@@ -190,7 +190,7 @@ registerBtns.forEach(btn => {
         btn.style.transform = 'scale(1)';
     });
 });
-
+g 
 // Add CSS classes for mobile menu
 document.addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style');
