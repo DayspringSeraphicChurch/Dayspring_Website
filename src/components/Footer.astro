@@ -4,7 +4,6 @@ import logo from '../assets/logo-white.png';
 import { site, services, branches, giveHref, formatTime, mapsUrl } from '../data/site';
 const year = new Date().getFullYear();
 const explore = [
-  { label: 'Home', href: '/' },
   { label: 'About Us', href: '/about/' },
   { label: 'What to Expect', href: '/visit/' },
   { label: 'Ministries', href: '/ministries/' },
@@ -63,13 +62,18 @@ const explore = [
 
 <style>
   .site-footer { padding-block: var(--space-2xl) var(--space-l); }
-  .footer-grid { display: grid; gap: var(--space-xl); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
-  .footer-brand { display: grid; gap: var(--space-m); align-content: start; }
-  .footer-brand img { width: clamp(120px, 10vw + 60px, 170px); }
-  .footer-brand p { color: rgba(255, 255, 255, 0.72); max-width: 30ch; }
+  /* Four columns that start and end on the same lines. */
+  .footer-grid { display: grid; gap: var(--space-xl); grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.25fr); align-items: stretch; }
+  .footer-grid > div { display: flex; flex-direction: column; }
+  .footer-grid > div > .footer-links { flex: 1; }
+  .footer-brand { gap: var(--space-s); }
+  .footer-brand img { width: 120px; }
+  .footer-brand p { color: rgba(255, 255, 255, 0.72); max-width: 32ch; }
+  .footer-brand .socials { margin-top: auto; padding-top: var(--space-xs); }
   .footer-h { font-family: var(--font-sans); font-size: var(--step--1); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: var(--space-s); }
-  .footer-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
-  .footer-grid > div:nth-child(2) .footer-links { grid-template-columns: repeat(2, minmax(0, max-content)); column-gap: 1.5rem; }
+  .footer-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.6rem; }
+  /* Explore: 2 × 5 grid whose rows stretch to the column height */
+  .footer-grid > div:nth-child(2) .footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); grid-auto-flow: column; grid-template-rows: repeat(5, 1fr); align-items: center; column-gap: 2rem; }
   .footer-links a, .footer-links li { color: rgba(255, 255, 255, 0.82); text-decoration: none; font-size: 0.95rem; overflow-wrap: anywhere; }
   .footer-links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
   .footer-links span { display: block; font-weight: 600; color: #fff; }
@@ -78,5 +82,13 @@ const explore = [
   .socials a:hover { background: var(--orange); }
   .socials svg { width: 18px; height: 18px; fill: #fff; }
   .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin-top: var(--space-2xl); padding-top: var(--space-m); border-top: 1px solid var(--line); font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); }
+  @media (max-width: 1100px) {
+    .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .footer-grid { grid-template-columns: 1fr; }
+    .footer-grid > div > .footer-links { flex: none; }
+    .footer-brand .socials { margin-top: var(--space-xs); }
+  }
   .tagline { font-family: var(--font-serif); font-style: italic; color: var(--gold); }
 </style>
