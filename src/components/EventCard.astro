@@ -12,7 +12,7 @@ const external = e.href?.startsWith('http');
 <article class="event" data-event data-end={end} hidden={hidden}>
   <div class="event-date" aria-hidden="true">
     <span class="m">{monthShort(start)}</span>
-    <span class="d">{dayLabel}</span>
+    <span class:list={["d", { range: dayLabel.length > 3 }]}>{dayLabel}</span>
     <span class="past-flag">Past</span>
   </div>
   <div class="event-body">
@@ -41,6 +41,7 @@ const external = e.href?.startsWith('http');
   .event-date { display: grid; align-content: center; justify-items: center; align-self: start; min-height: 6.25rem; padding: var(--space-s); border-radius: calc(var(--radius) - 4px); background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; text-align: center; }
   .m { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
   .d { font-family: var(--font-serif); font-size: var(--step-2); line-height: 1.1; white-space: nowrap; }
+  .d.range { font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem); letter-spacing: -0.01em; }
   .past-flag { display: none; margin-top: 0.3rem; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.8; }
   .event-body { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
   .tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); }
@@ -62,6 +63,7 @@ const external = e.href?.startsWith('http');
   @media (max-width: 380px) {
     .event { grid-template-columns: 1fr; }
     .event-date { grid-auto-flow: column; justify-content: start; gap: 0.6rem; min-height: 0; }
-    .past-flag { margin: 0; }
+    .d.range { font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem); letter-spacing: -0.01em; }
+  .past-flag { margin: 0; }
   }
 </style>

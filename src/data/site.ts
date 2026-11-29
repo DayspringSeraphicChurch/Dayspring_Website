@@ -94,7 +94,16 @@ export const nav: NavItem[] = [
   },
 ];
 
-export const giveHref = '/partner_with_us/';
+export const giveHref = '/give/';
+
+/** Online giving (Axra) — used until the church's own Paystack account is set up. */
+export const giving = {
+  naira: 'https://pay.useaxra.com/church/dayspring-seraphic-churc-naira',
+  foreign: 'https://pay.useaxra.com/church/dayspring-seraphic-church',
+  purposes: ['Tithe', 'Offering', 'Evangelism', 'Vision 2030'],
+  currencies: ['Dollar', 'Pounds', 'Euro', 'Rands', 'Franc', 'Shillings'],
+  crypto: ['USDC', 'USDT'],
+};
 
 /** Thin strip under the top bar. Set to null to hide it. */
 export const announcement: { label: string; text: string; href: string; cta: string } | null = {

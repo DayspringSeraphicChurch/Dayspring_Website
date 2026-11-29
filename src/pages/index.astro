@@ -8,7 +8,7 @@ import ServiceTimes from '../components/ServiceTimes.astro';
 import FeatureBand from '../components/FeatureBand.astro';
 import Salvation from '../components/Salvation.astro';
 import ComingUp from '../components/ComingUp.astro';
-import { site, giveHref } from '../data/site';
+import { site, giveHref, giving } from '../data/site';
 
 import preaching from '../assets/photos/preaching.jpg';
 import prayer from '../assets/photos/prayer.jpg';
@@ -18,9 +18,9 @@ import logoMark from '../assets/logo-mark.png';
 import book from '../assets/book.jpg';
 
 const giveWays = [
-  { title: 'Tithes & offerings', text: 'Your regular giving to the house of God.', icon: 'M7 20V4l10 16V4M4 10h16M4 14h16' },
-  { title: 'Church partnership', text: 'Stand with the ministry and its work in Akure and beyond.', icon: 'M7 11l3-3a2 2 0 0 1 2.8 0l.7.7M3 12l4-4 5 5M21 12l-4-4-6 6a2 2 0 0 0 2.8 2.8L21 12M3 12l6 6' },
-  { title: 'Camp Nehemiah', text: 'Support our annual camp meeting.', icon: 'M3 20l9-15 9 15H3zM12 5v15M8.5 20l3.5-6 3.5 6' },
+  { title: 'Give in Naira', text: 'Give in ₦ from Nigeria.', href: giving.naira, icon: 'M7 20V4l10 16V4M4 10h16M4 14h16' },
+  { title: 'Foreign currencies', text: 'Dollar, Pounds, Euro, Rands, Franc, Shillings and more.', href: giving.foreign, icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z' },
+  { title: 'Crypto', text: 'Stablecoins — USDC or USDT.', href: giving.foreign, icon: 'M9 7h5a2.5 2.5 0 0 1 0 5H9h5.5a2.5 2.5 0 0 1 0 5H9V7zM11 5v2M11 17v2M14 5v2M14 17v2' },
 ];
 ---
 
@@ -108,7 +108,7 @@ const giveWays = [
         {
           giveWays.map((g) => (
             <li>
-              <a href={giveHref}>
+              <a href={g.href} target="_blank" rel="noopener">
                 <span class="give-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="26" height="26"><path d={g.icon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </span>
@@ -125,9 +125,9 @@ const giveWays = [
       <div class="partner-copy on-purple reveal">
         <p class="eyebrow">Partner with us</p>
         <h2 id="partner-title" class="section-title">Give to the mission</h2>
-        <p>Church partnership, Camp Nehemiah, tithes and offerings — every form of giving can be made online in one place.</p>
+        <p>Tithes, offerings, evangelism and Vision 2030. Give in Naira, in foreign currencies or in crypto — from anywhere in the world.</p>
         <div class="btn-row">
-          <a class="btn btn-primary" href={giveHref}>Give now</a>
+          <a class="btn btn-primary" href={giveHref}>Ways to give</a>
         </div>
       </div>
     </div>
