@@ -2,9 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
-import Streams from '../../components/Streams.astro';
 import hero from '../../assets/photos/hero-worship.jpg';
-import { vision, mission, values } from '../../data/about';
+import { vision, mission, streams, values } from '../../data/about';
 ---
 
 <Base title="Mission & Vision" description="The vision, mission, 7 streams and core values of Dayspring Seraphic Church.">
@@ -25,7 +24,16 @@ import { vision, mission, values } from '../../data/about';
     </div>
   </section>
 
-  <Streams />
+  <section class="section bg-cream" aria-labelledby="streams-title">
+    <div class="container streams-wrap">
+      <p class="eyebrow">How we live it out</p>
+      <h2 id="streams-title" class="section-title">The 7 streams of our vision</h2>
+      <p class="section-intro">Seven fundamental streams guide our church's mission and purpose. Each represents a vital part of our faith and service to God.</p>
+      <ol class="streams">
+        {streams.map((s, i) => <li><span class="n">{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
+      </ol>
+    </div>
+  </section>
 
   <section class="section" aria-labelledby="pillars-title">
     <div class="container">
@@ -56,8 +64,11 @@ import { vision, mission, values } from '../../data/about';
   .refs { color: rgba(255, 255, 255, 0.75); font-weight: 600; }
   .bg-cream .section-title { margin-top: var(--space-xs); }
   .bg-cream .section-intro { margin-top: var(--space-s); }
-  .streams { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
-  .streams li { position: relative; padding: var(--space-l); border-radius: var(--radius); background: #fff; }
+  /* 7 cards: balanced rows (4 + 3 on wide screens, 2 + 2 + 2 + 1 on tablets), short rows centred */
+  .streams { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-m); }
+  .streams li { position: relative; flex: 0 1 calc((100% - 3 * var(--space-m)) / 4); padding: var(--space-l); border-radius: var(--radius); background: #fff; }
+  @media (max-width: 1100px) { .streams li { flex-basis: calc((100% - var(--space-m)) / 2); } }
+  @media (max-width: 560px) { .streams li { flex-basis: 100%; } }
   .n { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); font-family: var(--font-serif); font-size: 1.1rem; margin-bottom: var(--space-s); }
   .streams h3, .pillars h3 { font-size: var(--step-2); margin-bottom: 0.3rem; }
   .streams p, .pillars p { color: var(--muted); }
