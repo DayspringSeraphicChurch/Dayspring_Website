@@ -1,0 +1,67 @@
+---
+import { type ChurchEvent, formatEventDates, firstDate, lastDate, monthShort, dayOf } from '../data/events';
+interface Props { event: ChurchEvent; hidden?: boolean }
+const { event: e, hidden = false } = Astro.props;
+const start = firstDate(e);
+const end = lastDate(e);
+const multiMonth = monthShort(start) !== monthShort(end);
+const dayLabel = start === end ? `${dayOf(start)}` : multiMonth ? `${dayOf(start)}+` : `${dayOf(start)}–${dayOf(end)}`;
+const external = e.href?.startsWith('http');
+---
+
+<article class="event" data-event data-end={end} hidden={hidden}>
+  <div class="event-date" aria-hidden="true">
+    <span class="m">{monthShort(start)}</span>
+    <span class="d">{dayLabel}</span>
+    <span class="past-flag">Past</span>
+  </div>
+  <div class="event-body">
+    <p class="tag">{e.tag}</p>
+    <h3>{e.title}</h3>
+    <p class="when"><time datetime={start}>{formatEventDates(e)}</time></p>
+    {e.summary && <p class="summary">{e.summary}</p>}
+    {
+      e.dates.some((d) => d.label) && (
+        <ul class="parts">
+          {e.dates.map((d) => d.label && <li>{d.label}</li>)}
+        </ul>
+      )
+    }
+    <div class="event-actions">
+      {e.href && <a class="pill" href={e.href} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>Learn more</a>}
+      <a class="pill ghost add-cal" href={`/events/${e.slug}.ics`} download>Add to calendar</a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .event { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: var(--space-m); padding: var(--space-m); border-radius: var(--radius); background: #fff; border: 1px solid var(--line-dark); transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease); }
+  .event[hidden] { display: none; }
+  .event:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+  .event-date { display: grid; align-content: center; justify-items: center; align-self: start; min-height: 6.25rem; padding: var(--space-s); border-radius: calc(var(--radius) - 4px); background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; text-align: center; }
+  .m { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+  .d { font-family: var(--font-serif); font-size: var(--step-2); line-height: 1.1; white-space: nowrap; }
+  .past-flag { display: none; margin-top: 0.3rem; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.8; }
+  .event-body { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+  .tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); }
+  .event h3 { font-size: var(--step-2); }
+  .when { font-weight: 600; color: var(--purple); }
+  .summary, .parts { color: var(--muted); font-size: 0.95rem; }
+  .parts { margin: 0; padding-left: 1.1rem; }
+  .event-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+  .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0.4rem 1rem; border-radius: 999px; background: var(--orange); color: var(--on-orange); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
+  .pill.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line-dark); }
+  .pill:hover { filter: brightness(1.05); }
+  .pill.ghost:hover { border-color: var(--orange); }
+
+  .event.is-past { background: var(--cream); }
+  .event.is-past .event-date { background: #8e8a9c; }
+  .event.is-past .past-flag { display: block; }
+  .event.is-past .add-cal { display: none; }
+
+  @media (max-width: 380px) {
+    .event { grid-template-columns: 1fr; }
+    .event-date { grid-auto-flow: column; justify-content: start; gap: 0.6rem; min-height: 0; }
+    .past-flag { margin: 0; }
+  }
+</style>

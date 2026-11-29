@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import logoMark from '../assets/logo-mark.png';
-import { nav, giveHref, announcement } from '../data/site';
+import { nav, giveHref, announcement, type NavItem } from '../data/site';
 
 interface Props {
   /** Show the ← back arrow (inner pages). */
@@ -9,6 +9,9 @@ interface Props {
   currentPath?: string;
 }
 const { showBack = false, currentPath = '/' } = Astro.props;
+const norm = (p: string) => p.split('#')[0].replace(/\/$/, '') || '/';
+const isActive = (item: NavItem) =>
+  [item, ...(item.children ?? [])].some((n) => !n.href.includes('#') && !n.external && norm(n.href) === norm(currentPath) && norm(n.href) !== '/');
 // Don't advertise a page while the visitor is already on it.
 const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !== currentPath.replace(/\/$/, '');
 ---
@@ -36,13 +39,29 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
     <nav class="primary-nav" aria-label="Main">
       <ul>
         {
-          nav.map((item) => (
-            <li>
-              <a href={item.href} aria-current={currentPath === item.href ? 'page' : undefined}>
-                {item.label}
-              </a>
-            </li>
-          ))
+          nav.map((item, i) => {
+            const active = isActive(item);
+            return item.children ? (
+              <li class="has-sub" data-sub>
+                <a href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
+                <button class="caret" type="button" aria-expanded="false" aria-controls={`sub-${i}`} data-sub-toggle>
+                  <span class="visually-hidden">Show {item.label} options</span>
+                  <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+                <ul class="sub" id={`sub-${i}`}>
+                  {item.children.map((c) => (
+                    <li>
+                      <a href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener' } : {})}>{c.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ) : (
+              <li>
+                <a href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
+              </li>
+            );
+          })
         }
       </ul>
     </nav>
@@ -63,7 +82,24 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
     <nav aria-label="Mobile">
       <ul>
         <li><a href="/">Home</a></li>
-        {nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+        {
+          nav.map((item) =>
+            item.children ? (
+              <li>
+                <details>
+                  <summary>{item.label}</summary>
+                  <ul class="m-sub">
+                    {item.children.map((c) => (
+                      <li><a href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener' } : {})}>{c.label}</a></li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ) : (
+              <li><a href={item.href}>{item.label}</a></li>
+            )
+          )
+        }
       </ul>
       <a class="btn btn-primary" href={giveHref}>Give / Partner with us</a>
     </nav>
@@ -124,11 +160,24 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   .brand-sub { font-size: 0.62rem; letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.75; margin-top: 0.3rem; white-space: nowrap; }
 
   .primary-nav { margin-inline: auto; }
-  .primary-nav ul { display: flex; gap: clamp(0.75rem, 0.2rem + 1.2vw, 1.75rem); list-style: none; margin: 0; padding: 0; }
-  .primary-nav a { color: rgba(255, 255, 255, 0.86); text-decoration: none; font-weight: 500; font-size: 0.95rem; padding-block: 0.5rem; position: relative; white-space: nowrap; }
-  .primary-nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform 0.25s var(--ease); }
-  .primary-nav a:hover, .primary-nav a[aria-current='page'] { color: #fff; }
-  .primary-nav a:hover::after, .primary-nav a[aria-current='page']::after { transform: scaleX(1); }
+  .primary-nav > ul { display: flex; align-items: center; gap: clamp(0.5rem, 0.1rem + 1vw, 1.5rem); list-style: none; margin: 0; padding: 0; }
+  .primary-nav > ul > li { position: relative; display: flex; align-items: center; height: var(--header-h); }
+  .primary-nav > ul > li > a { color: rgba(255, 255, 255, 0.88); text-decoration: none; font-weight: 600; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; padding-block: 0.5rem; position: relative; white-space: nowrap; }
+  .primary-nav > ul > li > a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform 0.25s var(--ease); }
+  .primary-nav > ul > li:hover > a, .primary-nav a[aria-current='page'] { color: #fff; }
+  .primary-nav > ul > li:hover > a::after, .primary-nav > ul > li > a[aria-current='page']::after { transform: scaleX(1); }
+  .caret { display: grid; place-items: center; width: 22px; height: 28px; margin-left: 2px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, 0.7); border-radius: 4px; }
+  .has-sub:hover .caret, .caret[aria-expanded='true'] { color: var(--gold); }
+  .caret svg { transition: transform 0.2s var(--ease); }
+  .has-sub:hover .caret svg, .caret[aria-expanded='true'] svg { transform: rotate(180deg); }
+
+  /* Sonship-style dropdown card */
+  .sub { position: absolute; top: calc(100% - 10px); left: -1rem; min-width: 15rem; list-style: none; margin: 0; padding: 0.6rem 0; background: #fff; border-radius: 10px; box-shadow: 0 18px 40px -12px rgba(20, 18, 24, 0.45); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.18s var(--ease), transform 0.18s var(--ease), visibility 0s linear 0.18s; z-index: 10; }
+  .sub::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; height: 12px; } /* hover bridge */
+  .has-sub:hover > .sub, .has-sub:focus-within > .sub, .has-sub.open > .sub { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .sub a { display: block; padding: 0.55rem 1.2rem; color: var(--purple); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; white-space: nowrap; border-left: 3px solid transparent; }
+  .sub a:hover, .sub a:focus-visible { color: var(--orange); background: var(--cream); border-left-color: var(--orange); outline: none; }
+  .primary-nav > ul > li:last-child .sub { left: auto; right: -1rem; }
 
   .actions { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; }
   .primary-nav + .actions { margin-left: 0; }
@@ -152,11 +201,22 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   .mobile-menu ul { list-style: none; margin: 0 0 var(--space-l); padding: 0; }
   .mobile-menu li a { display: block; padding: 0.9rem 0; font-family: var(--font-serif); font-size: var(--step-2); color: #fff; text-decoration: none; border-bottom: 1px solid var(--line); }
   .mobile-menu .btn { width: 100%; }
+  .mobile-menu summary { display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 0; font-family: var(--font-serif); font-size: var(--step-2); color: #fff; border-bottom: 1px solid var(--line); cursor: pointer; list-style: none; }
+  .mobile-menu summary::-webkit-details-marker { display: none; }
+  .mobile-menu summary::after { content: '+'; color: var(--gold); font-family: var(--font-sans); }
+  .mobile-menu details[open] summary::after { content: '–'; }
+  .m-sub { list-style: none; margin: 0; padding: 0.3rem 0 0.6rem 1rem; border-bottom: 1px solid var(--line); }
+  .mobile-menu .m-sub a { font-family: var(--font-sans); font-size: var(--step-0); padding: 0.55rem 0; border: 0; color: rgba(255, 255, 255, 0.85); }
 
   /* Collapse nav below 1080px (6 links + Give + Live need ~1050px). */
   @media (max-width: 1079px) {
     .primary-nav { display: none; }
     .menu-toggle { display: grid; }
+  }
+  .brand-text { overflow: hidden; }
+  .brand-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 480px) {
+    .bar:has(.back) .brand-text { display: none; }
   }
   @media (max-width: 420px) {
     .brand-sub { display: none; }
@@ -190,6 +250,27 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
     });
   });
 
+  // Dropdowns: hover on desktop (CSS); caret button toggles for keyboard & touch.
+  const subs = document.querySelectorAll<HTMLElement>('[data-sub]');
+  const closeAll = (except?: HTMLElement) =>
+    subs.forEach((li) => {
+      if (li === except) return;
+      li.classList.remove('open');
+      li.querySelector('[data-sub-toggle]')?.setAttribute('aria-expanded', 'false');
+    });
+  subs.forEach((li) => {
+    const btn = li.querySelector<HTMLButtonElement>('[data-sub-toggle]');
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = !li.classList.contains('open');
+      closeAll(li);
+      li.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    li.addEventListener('focusout', (e) => { if (!li.contains(e.relatedTarget as Node)) { li.classList.remove('open'); btn?.setAttribute('aria-expanded', 'false'); } });
+  });
+  document.addEventListener('click', () => closeAll());
+
   // LIVE badge during service windows (Lagos time).
   const live = document.querySelector<HTMLElement>('[data-live]');
   const updateLive = () => { if (live) live.hidden = !liveService(); };
@@ -207,7 +288,7 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
     document.body.style.overflow = open ? 'hidden' : '';
   };
   toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setOpen(false); closeAll(); } });
   menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
   window.matchMedia('(min-width: 1080px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
 </script>

@@ -46,13 +46,52 @@ export const branches = [
   },
 ];
 
-export const nav = [
-  { label: 'About', href: '/About_Us/aboutus.html' },
-  { label: 'Sermons', href: '/Sermons/Messages.html' },
-  { label: 'Visit', href: '/visit/' },
-  { label: 'Announcements', href: '/Announcements/announcement.html' },
-  { label: 'Camp Nehemiah', href: '/Camp-Nehemiah26/' },
-  { label: 'Contact', href: '/Contact_Us/contact.html' },
+export interface NavItem { label: string; href: string; external?: boolean; children?: NavItem[] }
+
+/** Top bar — mirrors Sonship: About Us ▾, Ministries ▾, Sermons ▾, Calendar, Special Events ▾ (+ Give button). */
+export const nav: NavItem[] = [
+  {
+    label: 'About Us',
+    href: '/About_Us/aboutus.html',
+    children: [
+      { label: 'About Us', href: '/About_Us/aboutus.html' },
+      { label: 'What to Expect', href: '/visit/' },
+      { label: 'Mission & Vision', href: '/About_Us/aboutus.html#mission' },
+      { label: 'Our History', href: '/About_Us/aboutus.html#history' },
+      { label: 'Announcements', href: '/Announcements/announcement.html' },
+      { label: 'Contact Us', href: '/Contact_Us/contact.html' },
+    ],
+  },
+  {
+    label: 'Ministries',
+    href: '/ministries/',
+    children: [
+      { label: "Children's Church", href: '/ministries/children/' },
+      { label: 'Prayer Meeting', href: '/ministries/#prayer' },
+      { label: 'Bible Study', href: '/ministries/#bible-study' },
+    ],
+  },
+  {
+    label: 'Sermons',
+    href: '/Sermons/Messages.html',
+    children: [
+      { label: 'Sermon Archive', href: '/Sermons/Messages.html' },
+      { label: 'Watch Live', href: '/#watch' },
+      { label: 'Podcast (Telegram)', href: 'https://t.me/PstSamMakanju', external: true },
+      { label: 'Power For Exploit (Book)', href: '/powerforexploit/pfe.html' },
+      { label: 'Share a Testimony', href: '/Testimony/testimony.html' },
+    ],
+  },
+  { label: 'Calendar', href: '/calendar/' },
+  {
+    label: 'Special Events',
+    href: '/events/',
+    children: [
+      { label: 'All Special Events', href: '/events/' },
+      { label: 'Camp Nehemiah', href: '/Camp-Nehemiah26/' },
+      { label: 'GAP Convention', href: '/GOAP.2025/GOP.2026.html' },
+    ],
+  },
 ];
 
 export const giveHref = '/partner_with_us/';

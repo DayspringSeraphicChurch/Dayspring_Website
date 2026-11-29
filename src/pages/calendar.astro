@@ -1,0 +1,88 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { sortedEvents, monthIndex, monthName, firstDate, formatRange } from '../data/events';
+import { services, formatTime } from '../data/site';
+
+// Flatten so each date range becomes its own row (e.g. 12 Hours in June and October).
+const rows = sortedEvents
+  .flatMap((e) => e.dates.map((d) => ({ e, start: d.start, end: d.end ?? d.start, label: d.label })))
+  .sort((a, b) => a.start.localeCompare(b.start));
+const months = Array.from(new Set(rows.map((r) => monthIndex(r.start))));
+const year = firstDate(sortedEvents[0]).slice(0, 4);
+---
+
+<Base title="Church Calendar" description={`The ${year} church calendar for Dayspring Seraphic Church, Akure — services, conferences and special events.`}>
+  <PageHeader title={`${year} Church Calendar`} intro="Plan your year with us." crumbs={[{ label: 'Calendar' }]} />
+
+  <section class="section">
+    <div class="container cal-layout">
+      <aside class="weekly" aria-labelledby="weekly-title">
+        <h2 id="weekly-title">Every week</h2>
+        <ul>
+          {services.map((s) => <li><strong>{s.dayName}</strong><span>{s.name} · {formatTime(s.start)}</span></li>)}
+        </ul>
+        <a class="btn btn-primary" href="/events/">Special events</a>
+      </aside>
+
+      <div class="months">
+        {
+          months.map((m) => (
+            <section class="month" aria-labelledby={`m-${m}`}>
+              <h2 id={`m-${m}`}>{monthName(m)}</h2>
+              <ul>
+                {rows
+                  .filter((r) => monthIndex(r.start) === m)
+                  .map((r) => (
+                    <li class="row" data-end={r.end}>
+                      <time datetime={r.start}>{formatRange(r.start, r.end)}</time>
+                      <span class="title">
+                        {r.e.href ? <a href={r.e.href}>{r.label ?? r.e.title}</a> : (r.label ?? r.e.title)}
+                        {r.label && <small>{r.e.title}</small>}
+                      </span>
+                      <span class="tag">{r.e.tag}</span>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .cal-layout { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
+  .weekly { position: sticky; top: calc(var(--header-h) + var(--space-l)); display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple); color: #fff; }
+  .weekly h2 { font-size: var(--step-2); color: var(--gold); }
+  .weekly ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
+  .weekly li { display: grid; }
+  .weekly li span { color: rgba(255, 255, 255, 0.8); font-size: 0.95rem; }
+  .months { display: grid; gap: var(--space-xl); }
+  .month h2 { font-size: var(--step-3); padding-bottom: var(--space-xs); border-bottom: 2px solid var(--orange); margin-bottom: var(--space-xs); }
+  .month ul { list-style: none; margin: 0; padding: 0; }
+  .row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: var(--space-m); align-items: baseline; padding: var(--space-s) 0; border-bottom: 1px solid var(--line-dark); }
+  .row time { font-weight: 700; color: var(--purple); white-space: nowrap; }
+  .title { font-family: var(--font-serif); font-size: var(--step-1); display: grid; }
+  .title a { color: inherit; text-decoration-color: var(--orange); text-underline-offset: 4px; }
+  .title small { font-family: var(--font-sans); font-size: 0.85rem; color: var(--muted); }
+  .tag { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); white-space: nowrap; }
+  .row.is-past { opacity: 0.5; }
+  @media (max-width: 860px) {
+    .cal-layout { grid-template-columns: 1fr; }
+    .weekly { position: static; }
+  }
+  @media (max-width: 520px) {
+    .row { grid-template-columns: 1fr auto; gap: 0.2rem var(--space-s); }
+    .row time { grid-column: 1; }
+    .row .tag { grid-column: 2; grid-row: 1; }
+    .title { grid-column: 1 / -1; }
+  }
+</style>
+
+<script>
+  import { lagosToday } from '../scripts/schedule';
+  const today = lagosToday();
+  document.querySelectorAll<HTMLElement>('.row').forEach((r) => { if ((r.dataset.end ?? '') < today) r.classList.add('is-past'); });
+</script>

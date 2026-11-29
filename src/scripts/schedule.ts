@@ -20,7 +20,12 @@ export function lagosNow(date = new Date()) {
   };
 }
 
-const toMinutes = (hhmm: string) => {
+/** Today's date in Lagos as YYYY-MM-DD. */
+export function lagosToday(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: site.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+}
+
+const toMinutes =(hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 };

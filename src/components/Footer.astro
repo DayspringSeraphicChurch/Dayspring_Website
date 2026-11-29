@@ -1,8 +1,21 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/logo-white.png';
-import { site, nav, services, branches, giveHref, formatTime, mapsUrl } from '../data/site';
+import { site, services, branches, giveHref, formatTime, mapsUrl } from '../data/site';
 const year = new Date().getFullYear();
+const explore = [
+  { label: 'Home', href: '/' },
+  { label: 'About Us', href: '/About_Us/aboutus.html' },
+  { label: 'What to Expect', href: '/visit/' },
+  { label: 'Ministries', href: '/ministries/' },
+  { label: "Children's Church", href: '/ministries/children/' },
+  { label: 'Sermons', href: '/Sermons/Messages.html' },
+  { label: 'Calendar', href: '/calendar/' },
+  { label: 'Special Events', href: '/events/' },
+  { label: 'Announcements', href: '/Announcements/announcement.html' },
+  { label: 'Contact Us', href: '/Contact_Us/contact.html' },
+  { label: 'Give / Partner', href: giveHref },
+];
 ---
 
 <footer class="site-footer on-dark">
@@ -21,10 +34,7 @@ const year = new Date().getFullYear();
     <div>
       <h2 class="footer-h">Explore</h2>
       <ul class="footer-links">
-        <li><a href="/">Home</a></li>
-        {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
-        <li><a href="/Testimony/testimony.html">Share a testimony</a></li>
-        <li><a href={giveHref}>Give / Partner</a></li>
+        {explore.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
       </ul>
     </div>
 
@@ -59,6 +69,7 @@ const year = new Date().getFullYear();
   .footer-brand p { color: rgba(255, 255, 255, 0.72); max-width: 30ch; }
   .footer-h { font-family: var(--font-sans); font-size: var(--step--1); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: var(--space-s); }
   .footer-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .footer-grid > div:nth-child(2) .footer-links { grid-template-columns: repeat(2, minmax(0, max-content)); column-gap: 1.5rem; }
   .footer-links a, .footer-links li { color: rgba(255, 255, 255, 0.82); text-decoration: none; font-size: 0.95rem; overflow-wrap: anywhere; }
   .footer-links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
   .footer-links span { display: block; font-weight: 600; color: #fff; }

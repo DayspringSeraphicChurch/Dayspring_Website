@@ -1,0 +1,62 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import EventCard from '../../components/EventCard.astro';
+import { sortedEvents } from '../../data/events';
+import campWorship from '../../assets/photos/camp-worship.jpg';
+---
+
+<Base title="Special Events" description="Conferences, retreats, family days, prayer meetings and more at Dayspring Seraphic Church, Akure.">
+  <PageHeader title="Special Events" intro="Conferences, retreats, family days and prayer — mark your calendar." image={campWorship} crumbs={[{ label: 'Special Events' }]} />
+
+  <section class="section events-page" aria-labelledby="upcoming-title">
+    <div class="container">
+      <header class="head">
+        <p class="eyebrow">Coming up</p>
+        <h2 id="upcoming-title" class="section-title">Upcoming events</h2>
+        <p class="empty" data-empty hidden>The new calendar is coming soon. Check back shortly.</p>
+      </header>
+      <div class="event-grid" data-upcoming>
+        {sortedEvents.map((e) => <EventCard event={e} />)}
+      </div>
+
+      <details class="past-wrap" data-past-wrap hidden>
+        <summary><span>Earlier this year</span></summary>
+        <div class="event-grid" data-past></div>
+      </details>
+
+      <p class="note">Looking for the full year at a glance? <a href="/calendar/">See the church calendar</a>.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
+  .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-m); }
+  .past-wrap { margin-top: var(--space-2xl); }
+  .past-wrap[hidden] { display: none; }
+  .past-wrap summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.75rem; font-family: var(--font-serif); font-size: var(--step-2); margin-bottom: var(--space-m); }
+  .past-wrap summary::-webkit-details-marker { display: none; }
+  .past-wrap summary::after { content: '+'; color: var(--orange); font-size: 1.4em; line-height: 1; }
+  .past-wrap[open] summary::after { content: '–'; }
+  .note { margin-top: var(--space-xl); color: var(--muted); }
+  .note a { color: var(--purple); font-weight: 600; }
+  .empty { color: var(--muted); }
+</style>
+
+<script>
+  import { lagosToday } from '../../scripts/schedule';
+  const today = lagosToday();
+  const up = document.querySelector('[data-upcoming]')!;
+  const past = document.querySelector('[data-past]')!;
+  let pastCount = 0;
+  up.querySelectorAll<HTMLElement>('[data-event]').forEach((card) => {
+    if ((card.dataset.end ?? '') < today) {
+      card.classList.add('is-past');
+      past.prepend(card); // most recent first
+      pastCount++;
+    }
+  });
+  if (pastCount) document.querySelector<HTMLElement>('[data-past-wrap]')!.hidden = false;
+  if (!up.children.length) document.querySelector<HTMLElement>('[data-empty]')!.hidden = false;
+</script>

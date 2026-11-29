@@ -7,6 +7,7 @@ import WatchLive from '../components/WatchLive.astro';
 import ServiceTimes from '../components/ServiceTimes.astro';
 import FeatureBand from '../components/FeatureBand.astro';
 import Salvation from '../components/Salvation.astro';
+import ComingUp from '../components/ComingUp.astro';
 import { site, giveHref } from '../data/site';
 
 import preaching from '../assets/photos/preaching.jpg';
@@ -28,6 +29,7 @@ const giveWays = [
   <JoinWays />
   <WatchLive />
   <ServiceTimes />
+  <ComingUp />
 
   <FeatureBand
     id="sermons"
@@ -63,9 +65,9 @@ const giveWays = [
     focus="50% 30%"
     eyebrow="Annual camp meeting"
     title="Camp Nehemiah"
-    buttons={[{ label: 'See Camp Nehemiah', href: '/Camp-Nehemiah26/' }]}
+    buttons={[{ label: 'See Camp Nehemiah', href: '/Camp-Nehemiah26/' }, { label: 'All special events', href: '/events/' }]}
   >
-    <p>Days set apart to deepen faith, build community and experience God's presence. The 2026 edition — <em>Rooted and Built Up</em> — held November 4–7.</p>
+    <p>Days set apart to deepen faith, build community and experience God's presence. The 2026 edition — <em>Rooted and Built Up</em> — held November 3–7.</p>
   </FeatureBand>
 
   <FeatureBand
