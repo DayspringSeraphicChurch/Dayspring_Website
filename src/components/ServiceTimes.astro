@@ -1,0 +1,59 @@
+---
+import { services, branches, formatTime, mapsUrl } from '../data/site';
+interface Props { id?: string; heading?: string }
+const { id = 'services', heading = 'Service times & locations' } = Astro.props;
+---
+
+<section id={id} class="times section" aria-labelledby={`${id}-title`}>
+  <div class="container">
+    <header class="head reveal">
+      <p class="eyebrow">Join us</p>
+      <h2 id={`${id}-title`} class="section-title">{heading}</h2>
+      <p class="section-intro">Everyone is welcome. All times are West Africa Time (WAT).</p>
+    </header>
+
+    <ul class="service-list">
+      {
+        services.map((s) => (
+          <li class="service reveal">
+            <span class="day">{s.dayName}</span>
+            <span class="time">{formatTime(s.start)}</span>
+            <span class="name">{s.name}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <ul class="branches">
+      {
+        branches.map((b, i) => (
+          <li class="branch reveal">
+            <span class="eyebrow">Location {String(i + 1).padStart(2, '0')}</span>
+            <h3>{b.name}</h3>
+            <p>{b.address}</p>
+            <a class="link-arrow" href={mapsUrl(b.mapsQuery)} target="_blank" rel="noopener">
+              Get directions
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
+  .service-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
+  .service { display: grid; gap: 0.2rem; padding: var(--space-l); border-radius: var(--radius); background: var(--cream); border-top: 4px solid var(--orange); }
+  .day { font-size: var(--step--1); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--purple); }
+  .time { font-family: var(--font-serif); font-size: var(--step-4); line-height: 1.1; color: var(--ink); }
+  .name { color: var(--muted); font-weight: 500; }
+
+  .branches { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-m); }
+  .branch { position: relative; overflow: hidden; display: grid; gap: var(--space-xs); align-content: end; min-height: clamp(220px, 18vw + 120px, 300px); padding: var(--space-xl); border-radius: var(--radius-lg); color: #fff; background: radial-gradient(circle at 90% 10%, rgba(255, 102, 0, 0.28), transparent 50%), linear-gradient(150deg, var(--purple) 0%, var(--purple-ink) 100%); }
+  .branch .eyebrow { color: var(--gold); }
+  .branch h3 { font-size: var(--step-3); }
+  .branch p { color: rgba(255, 255, 255, 0.82); max-width: 36ch; }
+  .branch .link-arrow { color: #fff; margin-top: var(--space-xs); }
+  .branch .link-arrow:hover { color: var(--gold); }
+</style>

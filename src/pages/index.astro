@@ -1,0 +1,125 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import JoinWays from '../components/JoinWays.astro';
+import WatchLive from '../components/WatchLive.astro';
+import ServiceTimes from '../components/ServiceTimes.astro';
+import FeatureBand from '../components/FeatureBand.astro';
+import Salvation from '../components/Salvation.astro';
+import { site, giveHref } from '../data/site';
+
+import preaching from '../assets/photos/preaching.jpg';
+import prayer from '../assets/photos/prayer.jpg';
+import campWorship from '../assets/photos/camp-worship.jpg';
+import testimony from '../assets/photos/testimony.jpg';
+import congregation from '../assets/photos/congregation.jpg';
+import book from '../assets/book.jpg';
+---
+
+<Base showBack={false}>
+  <Hero />
+  <JoinWays />
+  <WatchLive />
+  <ServiceTimes />
+
+  <FeatureBand
+    id="sermons"
+    image={preaching}
+    focus="60% 30%"
+    eyebrow="The Word"
+    title="Messages from Pastor Sam Makanju"
+    buttons={[
+      { label: 'Listen on Telegram', href: site.socials.telegram, external: true },
+      { label: 'Watch on YouTube', href: site.socials.youtube, external: true },
+      { label: 'Sermon archive', href: '/Sermons/Messages.html' },
+    ]}
+  >
+    <p>Hear the latest sermons wherever you are, and be blessed.</p>
+  </FeatureBand>
+
+  <FeatureBand
+    id="midweek"
+    image={prayer}
+    grayscale
+    tone="light"
+    focus="50% 45%"
+    eyebrow="Midweek"
+    title="Prayer Meeting & Bible Study"
+    buttons={[{ label: 'Plan your visit', href: '/visit/' }]}
+  >
+    <p>Tuesdays at 5:00 PM we pray together. Thursdays at 5:00 PM we study the Word together. Come as you are.</p>
+  </FeatureBand>
+
+  <FeatureBand
+    id="camp-nehemiah"
+    image={campWorship}
+    focus="50% 30%"
+    eyebrow="Annual camp meeting"
+    title="Camp Nehemiah"
+    buttons={[{ label: 'See Camp Nehemiah', href: '/Camp-Nehemiah26/' }]}
+  >
+    <p>Days set apart to deepen faith, build community and experience God's presence. The 2026 edition — <em>Rooted and Built Up</em> — held November 4–7.</p>
+  </FeatureBand>
+
+  <FeatureBand
+    id="testimony"
+    image={testimony}
+    tone="deep"
+    focus="50% 25%"
+    eyebrow="Testimonies"
+    title="What has God done for you?"
+    buttons={[{ label: 'Share your testimony', href: '/Testimony/testimony.html' }]}
+  >
+    <p>Share what God did for you during any of our programmes, and it may be read during our next Sunday service.</p>
+  </FeatureBand>
+
+  <section class="book section bg-cream" aria-labelledby="book-title">
+    <div class="container book-grid">
+      <div class="book-media reveal">
+        <Image src={book} alt="Power For Exploit by Sam Makanju — book cover" widths={[480, 800, 1080]} sizes="(max-width: 900px) 100vw, 50vw" quality={75} />
+      </div>
+      <div class="book-copy reveal">
+        <p class="eyebrow">New book</p>
+        <h2 id="book-title" class="section-title">Power For Exploit</h2>
+        <p class="section-intro">
+          An inspiring book by Pastor Sam Makanju with powerful insights on faith, resilience and living a fruitful life as vessels of God's
+          grace.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="/powerforexploit/pfe.html">Get your copy</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="partner bg-purple section" aria-labelledby="partner-title">
+    <div class="container partner-grid">
+      <div class="partner-media reveal">
+        <Image src={congregation} alt="Members of the Dayspring congregation during a service" widths={[480, 800, 1200]} sizes="(max-width: 900px) 100vw, 50vw" quality={65} />
+      </div>
+      <div class="partner-copy on-purple reveal">
+        <p class="eyebrow">Partner with us</p>
+        <h2 id="partner-title" class="section-title">Give to the mission</h2>
+        <p>Church partnership, Camp Nehemiah, tithes and offerings — every form of giving can be made online in one place.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href={giveHref}>Give now</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Salvation />
+</Base>
+
+<style>
+  .book-grid, .partner-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl); align-items: center; }
+  .book-media, .partner-media { border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
+  .book-media img, .partner-media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .book-copy, .partner-copy { display: grid; gap: var(--space-m); }
+  .partner .eyebrow { color: var(--gold); }
+  .partner-copy p:not(.eyebrow) { font-size: var(--step-1); color: rgba(255, 255, 255, 0.86); max-width: 44ch; }
+  @media (max-width: 900px) {
+    .book-grid, .partner-grid { grid-template-columns: 1fr; }
+  }
+</style>

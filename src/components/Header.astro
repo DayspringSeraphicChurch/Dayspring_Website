@@ -1,0 +1,213 @@
+---
+import { Image } from 'astro:assets';
+import logoMark from '../assets/logo-mark.png';
+import { nav, giveHref, announcement } from '../data/site';
+
+interface Props {
+  /** Show the ← back arrow (inner pages). */
+  showBack?: boolean;
+  currentPath?: string;
+}
+const { showBack = false, currentPath = '/' } = Astro.props;
+// Don't advertise a page while the visitor is already on it.
+const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !== currentPath.replace(/\/$/, '');
+---
+
+<header class="site-header" data-header>
+  <div class="bar container-wide">
+    {
+      showBack && (
+        <a class="icon-btn back" href="/" data-back aria-label="Go back to the previous page">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      )
+    }
+
+    <a class="brand" href="/" aria-label="Dayspring Seraphic Church — home">
+      <Image src={logoMark} alt="" width={40} height={37} class="brand-mark" loading="eager" />
+      <span class="brand-text">
+        <span class="brand-name">Dayspring</span>
+        <span class="brand-sub">Seraphic Church</span>
+      </span>
+    </a>
+
+    <nav class="primary-nav" aria-label="Main">
+      <ul>
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={currentPath === item.href ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="actions">
+      <a class="live-badge" href="/#watch" data-live hidden>
+        <span class="dot" aria-hidden="true"></span> Live
+      </a>
+      <a class="btn btn-primary give" href={giveHref}>Give</a>
+      <button class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
+        <span class="visually-hidden">Open menu</span>
+        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobile-menu" data-menu hidden>
+    <nav aria-label="Mobile">
+      <ul>
+        <li><a href="/">Home</a></li>
+        {nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      </ul>
+      <a class="btn btn-primary" href={giveHref}>Give / Partner with us</a>
+    </nav>
+  </div>
+</header>
+
+{
+  showAnnouncement && announcement && (
+    <aside class="announce" aria-label="Announcement">
+      <div class="container-wide announce-inner">
+        <p>
+          <strong>{announcement.label}</strong> <span>{announcement.text}</span>
+        </p>
+        <a class="announce-cta" href={announcement.href}>
+          {announcement.cta}
+        </a>
+      </div>
+    </aside>
+  )
+}
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(20, 18, 24, 0.94);
+    backdrop-filter: saturate(140%) blur(10px);
+    -webkit-backdrop-filter: saturate(140%) blur(10px);
+    color: #fff;
+    border-bottom: 1px solid var(--line);
+  }
+  .bar {
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    gap: var(--space-s);
+  }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    text-decoration: none;
+    transition: background-color 0.2s var(--ease);
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
+
+  .brand { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: #fff; min-width: 0; }
+  .brand-mark { width: 40px; height: auto; flex: none; }
+  .brand-text { display: flex; flex-direction: column; line-height: 1; min-width: 0; }
+  .brand-name { font-family: var(--font-serif); font-size: 1.15rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .brand-sub { font-size: 0.62rem; letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.75; margin-top: 0.3rem; white-space: nowrap; }
+
+  .primary-nav { margin-inline: auto; }
+  .primary-nav ul { display: flex; gap: clamp(0.75rem, 0.2rem + 1.2vw, 1.75rem); list-style: none; margin: 0; padding: 0; }
+  .primary-nav a { color: rgba(255, 255, 255, 0.86); text-decoration: none; font-weight: 500; font-size: 0.95rem; padding-block: 0.5rem; position: relative; white-space: nowrap; }
+  .primary-nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform 0.25s var(--ease); }
+  .primary-nav a:hover, .primary-nav a[aria-current='page'] { color: #fff; }
+  .primary-nav a:hover::after, .primary-nav a[aria-current='page']::after { transform: scaleX(1); }
+
+  .actions { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; }
+  .primary-nav + .actions { margin-left: 0; }
+  .give { min-height: 40px; padding: 0.55em 1.3em; font-size: 0.95rem; }
+
+  .live-badge { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.8rem; border-radius: 999px; background: #e11d2e; color: #fff; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+  .live-badge[hidden] { display: none; }
+  .live-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: 0.25; } }
+
+  .menu-toggle { display: none; }
+  .burger { display: grid; gap: 4px; width: 18px; }
+  .burger span { height: 2px; background: currentColor; border-radius: 2px; transition: transform 0.25s var(--ease), opacity 0.2s; }
+  .menu-toggle[aria-expanded='true'] .burger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .menu-toggle[aria-expanded='true'] .burger span:nth-child(2) { opacity: 0; }
+  .menu-toggle[aria-expanded='true'] .burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  .mobile-menu { border-top: 1px solid var(--line); max-height: calc(100dvh - var(--header-h)); overflow-y: auto; }
+  .mobile-menu[hidden] { display: none; }
+  .mobile-menu nav { width: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto; padding-block: var(--space-m) var(--space-xl); }
+  .mobile-menu ul { list-style: none; margin: 0 0 var(--space-l); padding: 0; }
+  .mobile-menu li a { display: block; padding: 0.9rem 0; font-family: var(--font-serif); font-size: var(--step-2); color: #fff; text-decoration: none; border-bottom: 1px solid var(--line); }
+  .mobile-menu .btn { width: 100%; }
+
+  /* Collapse nav below 1080px (6 links + Give + Live need ~1050px). */
+  @media (max-width: 1079px) {
+    .primary-nav { display: none; }
+    .menu-toggle { display: grid; }
+  }
+  @media (max-width: 420px) {
+    .brand-sub { display: none; }
+    .give { padding-inline: 1rem; }
+  }
+  @media (max-width: 359px) {
+    .give { display: none; }
+  }
+
+  .announce { background: linear-gradient(90deg, var(--orange), var(--gold)); color: var(--on-orange); }
+  .announce-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; padding-block: 0.55rem; font-size: var(--step--1); }
+  .announce-inner strong { font-weight: 700; margin-right: 0.35rem; }
+  @media (max-width: 600px) {
+    .announce-inner { flex-wrap: nowrap; }
+    .announce-inner span { display: none; }
+  }
+  .announce-cta { flex: none; background: var(--ink); color: #fff; padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 0.8rem; }
+</style>
+
+<script>
+  import { liveService } from '../scripts/schedule';
+
+  // ← Back: previous page on this site if there is one, otherwise home.
+  document.querySelectorAll<HTMLAnchorElement>('[data-back]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      const ref = document.referrer;
+      if (ref && new URL(ref).origin === location.origin && history.length > 1) {
+        e.preventDefault();
+        history.back();
+      }
+    });
+  });
+
+  // LIVE badge during service windows (Lagos time).
+  const live = document.querySelector<HTMLElement>('[data-live]');
+  const updateLive = () => { if (live) live.hidden = !liveService(); };
+  updateLive();
+  setInterval(updateLive, 60_000);
+
+  // Mobile menu
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const setOpen = (open: boolean) => {
+    if (!toggle || !menu) return;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.querySelector('.visually-hidden')!.textContent = open ? 'Close menu' : 'Open menu';
+    menu.hidden = !open;
+    document.body.style.overflow = open ? 'hidden' : '';
+  };
+  toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+  window.matchMedia('(min-width: 1080px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
+</script>

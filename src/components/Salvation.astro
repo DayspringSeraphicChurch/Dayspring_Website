@@ -1,0 +1,99 @@
+---
+import { Image } from 'astro:assets';
+import hands from '../assets/photos/hands.jpg';
+
+const steps = [
+  { step: 'Accept that you are a sinner who needs a Saviour', ref: '1 John 1:8', verse: 'If we say we have no sin, we deceive ourselves, and the truth is not in us.' },
+  { step: 'Believe that Jesus died for your sins and was raised for your justification', ref: 'Romans 4:25', verse: 'He was delivered up for our trespasses, and raised for our justification.' },
+  { step: 'Confess the Lordship of Jesus with your mouth', ref: 'Romans 10:9–10', verse: 'If you declare with your mouth, “Jesus is Lord,” and believe in your heart that God raised him from the dead, you will be saved. For it is with your heart that you believe and are justified, and it is with your mouth that you profess your faith and are saved.' },
+  { step: 'Decide to turn away from your ungodly ways' },
+  { step: 'Embrace by faith the gift of eternal life' },
+  { step: 'Join a Bible-believing church', ref: 'Hebrews 10:25', verse: 'Not forsaking the assembling of ourselves together, as the manner of some is; but exhorting one another: and so much the more, as ye see the day approaching.' },
+];
+---
+
+<section id="salvation" class="salvation section" aria-labelledby="salvation-title">
+  <div class="container salv-grid">
+    <div class="salv-media reveal">
+      <Image src={hands} alt="Worshippers with hands raised in prayer" widths={[400, 640, 854]} sizes="(max-width: 900px) 100vw, 40vw" quality={70} />
+    </div>
+
+    <div class="salv-copy">
+      <header class="reveal">
+        <p class="eyebrow">New life in Christ</p>
+        <h2 id="salvation-title" class="section-title">Do you want to give your life to Christ?</h2>
+        <p class="section-intro">Follow these steps.</p>
+      </header>
+
+      <ol class="steps">
+        {
+          steps.map((s, i) =>
+            s.verse ? (
+              <li class="reveal">
+                <details>
+                  <summary>
+                    <span class="num">{i + 1}</span>
+                    <span>
+                      {s.step} <em>({s.ref})</em>
+                    </span>
+                  </summary>
+                  <p class="verse">“{s.verse}”</p>
+                </details>
+              </li>
+            ) : (
+              <li class="reveal">
+                <div class="plain">
+                  <span class="num">{i + 1}</span>
+                  <span>{s.step}</span>
+                </div>
+              </li>
+            )
+          )
+        }
+      </ol>
+
+      <div class="prayer reveal">
+        <h3>Pray this prayer of faith</h3>
+        <p>
+          Father, I am a sinner who needs a Saviour. Thank You for giving Jesus to save me. I believe He died for my sin, and by His
+          resurrection I receive pardon. I confess Jesus as my Lord, and I turn from every way of life not pleasing to You, and walk in
+          the light of the new life given me. Thank You, Father — in Jesus' name I have received.
+        </p>
+        <p class="amen">Amen!</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="/Contact_Us/contact.html">I prayed this prayer — contact us</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .salv-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: start; }
+  .salv-media { position: sticky; top: calc(var(--header-h) + var(--space-l)); border-radius: var(--radius-lg); overflow: hidden; }
+  .salv-media img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+  .salv-copy { display: grid; gap: var(--space-xl); }
+  .salv-copy header { display: grid; gap: var(--space-s); }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+  details, .plain { border: 1px solid var(--line-dark); border-radius: var(--radius); background: #fff; }
+  summary, .plain { display: flex; gap: var(--space-s); align-items: flex-start; padding: var(--space-m); font-weight: 600; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; margin-left: auto; font-size: 1.4rem; line-height: 1; color: var(--orange); transition: transform 0.2s var(--ease); }
+  details[open] summary::after { transform: rotate(45deg); }
+  summary em { font-weight: 400; color: var(--muted); font-style: normal; }
+  .num { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--purple); color: #fff; font-size: 0.9rem; }
+  .verse { padding: 0 var(--space-m) var(--space-m) calc(var(--space-m) + 2rem + var(--space-s)); font-family: var(--font-serif); font-style: italic; color: var(--purple); }
+
+  .prayer { display: grid; gap: var(--space-s); padding: var(--space-xl); border-radius: var(--radius-lg); background: var(--purple); color: #fff; }
+  .prayer h3 { font-size: var(--step-3); color: var(--gold); }
+  .prayer p { color: rgba(255, 255, 255, 0.9); }
+  .amen { font-family: var(--font-serif); font-size: var(--step-2); color: #fff !important; }
+
+  @media (max-width: 900px) {
+    .salv-grid { grid-template-columns: 1fr; }
+    .salv-media { position: static; }
+    .salv-media img { aspect-ratio: 16 / 10; object-position: 50% 30%; }
+  }
+</style>

@@ -1,0 +1,38 @@
+---
+// Sonship-style floating "Today" pill. Filled in client-side from Lagos time.
+---
+
+<div class="today" data-today hidden role="status">
+  <span class="today-label">Today</span>
+  <a href="/#services" data-today-link></a>
+  <button type="button" class="today-close" aria-label="Dismiss" data-today-close>×</button>
+</div>
+
+<style>
+  .today { position: fixed; left: max(1rem, env(safe-area-inset-left)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; gap: 0.6rem; max-width: calc(100vw - 2rem); padding: 0.45rem 0.45rem 0.45rem 0.9rem; background: #fff; color: var(--ink); border-radius: 999px; box-shadow: var(--shadow); font-size: 0.85rem; }
+  .today[hidden] { display: none; }
+  .today-label { font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.7rem; color: var(--orange); }
+  .today a { font-weight: 600; color: var(--purple); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .today a:hover { text-decoration: underline; }
+  .today-close { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: 50%; background: var(--cream); color: var(--ink); font-size: 1.1rem; line-height: 1; }
+</style>
+
+<script>
+  import { todaysService } from '../scripts/schedule';
+  import { formatTime } from '../data/site';
+
+  const bar = document.querySelector<HTMLElement>('[data-today]');
+  const link = document.querySelector<HTMLAnchorElement>('[data-today-link]');
+  const key = 'dsc-today-dismissed';
+  let dismissed: string | null = null;
+  try { dismissed = sessionStorage.getItem(key); } catch {}
+  const svc = todaysService();
+  if (bar && link && svc && dismissed !== svc.id) {
+    link.textContent = `${svc.short} · ${formatTime(svc.start)}`;
+    bar.hidden = false;
+    document.querySelector('[data-today-close]')?.addEventListener('click', () => {
+      bar.hidden = true;
+      try { sessionStorage.setItem(key, svc.id); } catch {}
+    });
+  }
+</script>

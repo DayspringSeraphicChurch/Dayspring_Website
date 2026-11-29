@@ -1,0 +1,71 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo-white.png';
+import { site, nav, services, branches, giveHref, formatTime, mapsUrl } from '../data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer on-dark">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <Image src={logo} alt="Dayspring Seraphic Church — Heralds of the New Dawn" width={180} height={178} />
+      <p>A Christ-centred Cherubim &amp; Seraphim church in Akure, Ondo State.</p>
+      <ul class="socials" aria-label="Social media">
+        <li><a href={site.socials.youtube} aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15V9l5.8 3-5.8 3Z"/></svg></a></li>
+        <li><a href={site.socials.facebook} aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.6c0-.9.2-1.4 1.6-1.4H18V1.5h-3.3C10.9 1.5 10 3.7 10 6.4v2.1H7.5V12H10v10.5h4V12h3.3l.5-3.5H14Z"/></svg></a></li>
+        <li><a href={site.socials.instagram} aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4ZM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4ZM12 2.2c2.7 0 3 0 4 .1 2.6.1 3.6 1.4 3.7 3.7.1 1 .1 1.3.1 4s0 3-.1 4c-.1 2.3-1.1 3.6-3.7 3.7-1 .1-1.3.1-4 .1s-3 0-4-.1c-2.6-.1-3.6-1.4-3.7-3.7-.1-1-.1-1.3-.1-4s0-3 .1-4C4.4 3.7 5.4 2.4 8 2.3c1-.1 1.3-.1 4-.1ZM12 0C9.3 0 8.9 0 7.9.1 4.3.3 2.3 2.3 2.1 5.9 2 6.9 2 7.3 2 10v4c0 2.7 0 3.1.1 4.1.2 3.6 2.2 5.6 5.8 5.8 1 .1 1.4.1 4.1.1s3.1 0 4.1-.1c3.6-.2 5.6-2.2 5.8-5.8.1-1 .1-1.4.1-4.1v-4c0-2.7 0-3.1-.1-4.1C21.7 2.3 19.7.3 16.1.1 15.1 0 14.7 0 12 0Z"/></svg></a></li>
+        <li><a href={site.socials.telegram} aria-label="Telegram — Pastor Sam Makanju's podcast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 19c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 12.5 1 11c-1.1-.3-1.1-1.1.2-1.6L20.6 2c.9-.3 1.7.2 1.3 1.4Z"/></svg></a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="footer-h">Explore</h2>
+      <ul class="footer-links">
+        <li><a href="/">Home</a></li>
+        {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+        <li><a href="/Testimony/testimony.html">Share a testimony</a></li>
+        <li><a href={giveHref}>Give / Partner</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="footer-h">Service times</h2>
+      <ul class="footer-links plain">
+        {services.map((s) => <li><span>{s.dayName}</span> {s.short} · {formatTime(s.start)}</li>)}
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="footer-h">Find us</h2>
+      <ul class="footer-links plain">
+        {branches.map((b) => <li><a href={mapsUrl(b.mapsQuery)} target="_blank" rel="noopener">{b.address}</a></li>)}
+        <li><a href={`tel:${site.contact.phone}`}>{site.contact.phoneDisplay}</a></li>
+        <li><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <p>© {year} {site.name}. All rights reserved.</p>
+    <p class="tagline">…{site.tagline}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer { padding-block: var(--space-2xl) var(--space-l); }
+  .footer-grid { display: grid; gap: var(--space-xl); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+  .footer-brand { display: grid; gap: var(--space-m); align-content: start; }
+  .footer-brand img { width: clamp(120px, 10vw + 60px, 170px); }
+  .footer-brand p { color: rgba(255, 255, 255, 0.72); max-width: 30ch; }
+  .footer-h { font-family: var(--font-sans); font-size: var(--step--1); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: var(--space-s); }
+  .footer-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .footer-links a, .footer-links li { color: rgba(255, 255, 255, 0.82); text-decoration: none; font-size: 0.95rem; overflow-wrap: anywhere; }
+  .footer-links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  .footer-links span { display: block; font-weight: 600; color: #fff; }
+  .socials { display: flex; gap: 0.6rem; list-style: none; margin: 0; padding: 0; }
+  .socials a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); transition: background-color 0.2s; }
+  .socials a:hover { background: var(--orange); }
+  .socials svg { width: 18px; height: 18px; fill: #fff; }
+  .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin-top: var(--space-2xl); padding-top: var(--space-m); border-top: 1px solid var(--line); font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); }
+  .tagline { font-family: var(--font-serif); font-style: italic; color: var(--gold); }
+</style>

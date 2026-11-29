@@ -1,0 +1,76 @@
+---
+import '@fontsource/libre-baskerville/400.css';
+import '@fontsource/libre-baskerville/400-italic.css';
+import '@fontsource/libre-baskerville/700.css';
+import '@fontsource-variable/dm-sans';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TodayBar from '../components/TodayBar.astro';
+import { site, services, branches } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  showBack?: boolean;
+  ogImage?: string;
+}
+const { title, description = site.description, showBack = true, ogImage = '/og-image.jpg' } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name} | Akure | Cherubim & Seraphim | ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const ogUrl = new URL(ogImage, site.url).href;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Church',
+  name: site.name,
+  url: site.url,
+  telephone: site.contact.phone,
+  email: site.contact.email,
+  slogan: site.tagline,
+  address: branches.map((b) => ({ '@type': 'PostalAddress', streetAddress: b.address, addressLocality: 'Akure', addressRegion: 'Ondo', addressCountry: 'NG' })),
+  sameAs: Object.values(site.socials),
+  event: services.map((s) => ({ '@type': 'Event', name: s.name, eventSchedule: { '@type': 'Schedule', byDay: `https://schema.org/${s.dayName}`, startTime: s.start, scheduleTimezone: site.timezone, repeatFrequency: 'P1W' } })),
+};
+---
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#141218" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogUrl} />
+    <meta name="google-site-verification" content="SSxb82fmyT3kVg4fMVmAtuaxKvdraHVdjSDUeKi3L9o" />
+    <script is:inline>document.documentElement.classList.remove('no-js');</script>
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header showBack={showBack} currentPath={Astro.url.pathname} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <TodayBar />
+    <script>
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } }),
+        { rootMargin: '0px 0px -8% 0px' }
+      );
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>

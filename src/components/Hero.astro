@@ -1,0 +1,61 @@
+---
+import { Image } from 'astro:assets';
+import heroImg from '../assets/photos/hero-worship.jpg';
+import logo from '../assets/logo-white.png';
+import { site } from '../data/site';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <Image
+    src={heroImg}
+    alt=""
+    class="hero-bg"
+    widths={[640, 960, 1280, 1920, 2400]}
+    sizes="100vw"
+    loading="eager"
+    fetchpriority="high"
+    quality={70}
+  />
+  <div class="hero-overlay" aria-hidden="true"></div>
+
+  <div class="hero-content container">
+    <h1 id="hero-title" class="visually-hidden">{site.name} — {site.tagline}</h1>
+    <Image src={logo} alt="" class="hero-logo" widths={[220, 340, 440, 700]} sizes="(max-width: 600px) 220px, (min-width: 1920px) 440px, 340px" loading="eager" />
+    <p class="hero-line">A Christ-centred Cherubim &amp; Seraphim church in Akure, Ondo State.</p>
+    <div class="hero-actions">
+      <a class="btn-circle" href="#services">Sunday<br />Service</a>
+      <a class="btn-circle" href="/visit/">Plan your<br />visit</a>
+      <a class="btn-circle" href="/About_Us/aboutus.html">About<br />us</a>
+    </div>
+  </div>
+
+  <a class="scroll-cue" href="#join" aria-label="Scroll to the next section">
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+  </a>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-height: max(560px, calc(100svh - var(--header-h) - 2.6rem));
+    padding-block: var(--space-3xl) calc(var(--space-3xl) + 1rem);
+    color: #fff;
+    text-align: center;
+    overflow: hidden;
+  }
+  .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; z-index: -2; transform: scale(1.04); }
+  .hero-overlay { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 40%, rgba(28, 26, 44, 0.45), rgba(28, 26, 44, 0.8) 72%), linear-gradient(180deg, rgba(20, 18, 24, 0.25) 0%, rgba(20, 18, 24, 0.8) 100%); }
+  .hero-content { display: grid; justify-items: center; gap: var(--space-l); }
+  .hero-logo { width: clamp(190px, 12vw + 140px, 22rem); height: auto; filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.45)); }
+  .hero-line { font-size: var(--step-1); max-width: 34ch; color: rgba(255, 255, 255, 0.9); }
+  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(0.75rem, 0.4rem + 1.5vw, 1.5rem); margin-top: var(--space-s); }
+  .scroll-cue { position: absolute; bottom: var(--space-m); left: 50%; translate: -50% 0; color: #fff; opacity: 0.8; animation: bob 2.2s infinite var(--ease); }
+  @keyframes bob { 50% { transform: translateY(6px); } }
+  @media (max-height: 640px) and (orientation: landscape) {
+    .hero-logo { width: 150px; }
+    .hero { min-height: 0; }
+  }
+</style>
