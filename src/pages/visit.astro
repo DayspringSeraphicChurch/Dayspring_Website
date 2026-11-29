@@ -1,24 +1,60 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import AboutNav from '../components/AboutNav.astro';
 import ServiceTimes from '../components/ServiceTimes.astro';
+import ComingUp from '../components/ComingUp.astro';
 import welcome from '../assets/photos/welcome.jpg';
-import { site } from '../data/site';
+import worship from '../assets/photos/worship-live.jpg';
+import { site, giveHref } from '../data/site';
+
+// Order follows Sonship's "What to Expect": worship, prayer, message, offering, fellowship.
+const parts = [
+  { title: 'Worship', text: 'Our services open with heartfelt praise and worship. Sing along, lift your hands, or simply take it all in — for us, worship is reverence for God in all we do.' },
+  { title: 'Prayer', text: 'Prayer is at the heart of Dayspring: consistent, effective and fervent communication with God. We pray together for the church, our families and our nation, and for anyone in need.' },
+  { title: 'The Word', text: "God's Word is taught with simplicity — explaining the faith to ground us in the truth and equipping every believer for the work of ministry. We hope you leave with something to live out all week." },
+  { title: 'Offering', text: "Giving is a voluntary act of worship. If you're our guest, please don't feel any pressure to give. If you'd like to, you can give during the service or online.", link: { label: 'Ways to give', href: giveHref } },
+  { title: 'Fellowship', text: "Don't rush off after the service — we'd love to meet you, pray with you, and help you find your place in the Dayspring family." },
+  { title: 'Your children', text: "Children are welcome. Our Children's Church teaches them to know and love Jesus from an early age.", link: { label: "Children's Church", href: '/ministries/children/' } },
+];
 ---
 
-<Base title="Plan Your Visit" description="Service times, locations and directions for Dayspring Seraphic Church in Akure. We would love to welcome you.">
-  <section class="page-hero" aria-labelledby="visit-title">
-    <Image src={welcome} alt="" class="page-hero-bg" widths={[640, 1280, 1920]} sizes="100vw" loading="eager" quality={65} />
-    <div class="container page-hero-content">
-      <p class="eyebrow">Plan your visit</p>
-      <h1 id="visit-title">We can't wait to welcome you</h1>
-      <p>Whether you're new to Akure or looking for a church home, you'll find a family here.</p>
+<Base title="What to Expect" description="Planning a visit to Dayspring Seraphic Church in Akure? Here's what to expect on a Sunday — worship, prayer, the Word, offering and fellowship.">
+  <PageHeader title="What to Expect" intro="We can't wait to welcome you." image={welcome} focus="50% 25%" />
+  <AboutNav />
+
+  <section class="section">
+    <div class="container expect">
+      <div class="copy">
+        <p class="section-intro intro">
+          Whether you're new to Akure or looking for a church home, you'll find a family here. Every Sunday we gather to worship God together. Here's what a service with us looks like.
+        </p>
+        <ol class="parts">
+          {
+            parts.map((p) => (
+              <li>
+                <h2>{p.title}</h2>
+                <p>{p.text}</p>
+                {p.link && <a class="link-arrow" href={p.link.href}>{p.link.label}</a>}
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <figure class="media">
+        <Image src={worship} alt="The Dayspring choir leading worship" widths={[480, 800]} sizes="(max-width: 900px) 100vw, 40vw" quality={70} />
+        <figcaption>
+          Can't make it in person? <a href="/#watch">Join us live online</a>.
+        </figcaption>
+      </figure>
     </div>
   </section>
 
   <ServiceTimes id="times" heading="When & where we meet" />
+  <ComingUp />
 
-  <section class="section bg-cream" aria-labelledby="contact-title">
+  <section class="section" aria-labelledby="contact-title">
     <div class="container contact">
       <div>
         <p class="eyebrow">Questions?</p>
@@ -34,14 +70,24 @@ import { site } from '../data/site';
 </Base>
 
 <style>
-  .page-hero { position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(340px, 30vw + 200px, 560px); padding-block: var(--space-3xl) var(--space-2xl); color: #fff; overflow: hidden; }
-  .page-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; z-index: -2; }
-  .page-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(28, 26, 44, 0.35), rgba(20, 18, 24, 0.9)); }
-  .page-hero-content { display: grid; gap: var(--space-s); }
-  .page-hero .eyebrow { color: var(--gold); }
-  .page-hero h1 { font-size: var(--step-5); max-width: 16ch; }
-  .page-hero p:not(.eyebrow) { font-size: var(--step-1); max-width: 44ch; color: rgba(255, 255, 255, 0.88); }
+  .expect { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: start; }
+  .intro { max-width: 58ch; margin-bottom: var(--space-xl); }
+  .parts { list-style: none; margin: 0; padding: 0; counter-reset: p; display: grid; gap: var(--space-xl); }
+  .parts li { counter-increment: p; position: relative; padding-left: 4rem; display: grid; gap: var(--space-xs); }
+  .parts li::before { content: counter(p, decimal-leading-zero); position: absolute; left: 0; top: 0.2rem; font-family: var(--font-serif); font-size: var(--step-2); color: var(--orange); }
+  .parts h2 { font-size: var(--step-3); }
+  .parts p { font-size: var(--step-1); color: #3c3a44; max-width: 60ch; }
+  .parts .link-arrow { color: var(--purple); }
+  .media { position: sticky; top: calc(var(--header-h) + var(--space-l)); margin: 0; display: grid; gap: var(--space-s); }
+  .media img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+  .media figcaption { color: var(--muted); }
+  .media a { color: var(--purple); font-weight: 600; }
   .contact { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-l); }
   .contact-actions { display: flex; flex-wrap: wrap; gap: var(--space-s); }
   .btn-ghost.dark { color: var(--ink); }
+  @media (max-width: 900px) {
+    .expect { grid-template-columns: 1fr; }
+    .media { position: static; order: -1; }
+    .media img { aspect-ratio: 16 / 10; }
+  }
 </style>

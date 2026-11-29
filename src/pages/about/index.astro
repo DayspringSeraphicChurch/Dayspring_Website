@@ -1,0 +1,89 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import AboutNav from '../../components/AboutNav.astro';
+import hero from '../../assets/photos/congregation.jpg';
+import sam from '../../assets/photos/pastor-sam.jpg';
+import { intro, vision, mission, values } from '../../data/about';
+
+const cards = [
+  { title: 'What to Expect', text: 'Planning your first visit? Here’s what a Sunday with us looks like.', href: '/visit/' },
+  { title: 'Mission & Vision', text: 'Our vision, our mission and the 7 streams that guide everything we do.', href: '/about/mission-vision/' },
+  { title: 'Our History', text: 'From a living-room gathering in May 2020 to two locations in Akure.', href: '/about/history/' },
+  { title: 'Statement of Faith', text: 'What we believe about God, Scripture, salvation and the Church.', href: '/about/statement-of-faith/' },
+  { title: 'Leadership', text: 'Meet the pastors who serve the Dayspring family.', href: '/about/leadership/' },
+];
+---
+
+<Base title="About Us" description="Dayspring Seraphic Church is a Christ-centred Cherubim & Seraphim community in Akure, born in worship and growing in grace.">
+  <PageHeader title="About Us" intro={intro} image={hero} focus="50% 35%" />
+  <AboutNav />
+
+  <section class="section">
+    <div class="container split">
+      <div class="copy">
+        <p class="eyebrow">Who we are</p>
+        <h2 class="section-title">Heralds of the New Dawn</h2>
+        <p class="lead">{mission.statement}</p>
+        <blockquote>
+          <p>“{vision.statement}”</p>
+          <cite>Our vision — {vision.scriptures.join(' · ')}</cite>
+        </blockquote>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="/visit/">Plan your visit</a>
+          <a class="btn btn-ghost dark" href="/about/leadership/">Meet our pastors</a>
+        </div>
+      </div>
+      <figure class="portrait">
+        <Image src={sam} alt="Pastor Sam Makanju, founding pastor" widths={[310]} sizes="310px" quality={85} />
+        <figcaption>Pastor Sam Makanju<br /><span>Founding Pastor</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section bg-cream">
+    <div class="container">
+      <h2 class="section-title center">Our core values</h2>
+      <ul class="values">
+        {values.map((v) => <li><h3>{v.title}</h3><p>{v.text}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Learn more about us</h2>
+      <ul class="cards">
+        {cards.map((c) => (
+          <li><a href={c.href}><h3>{c.title}</h3><p>{c.text}</p><span class="link-arrow">Read more</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-2xl); align-items: center; }
+  .copy { display: grid; gap: var(--space-m); }
+  .lead { font-size: var(--step-1); color: var(--muted); }
+  blockquote { margin: 0; padding: var(--space-m) var(--space-l); border-left: 4px solid var(--orange); background: var(--cream); border-radius: 0 var(--radius) var(--radius) 0; }
+  blockquote p { font-family: var(--font-serif); font-size: var(--step-2); }
+  cite { display: block; margin-top: 0.4rem; font-style: normal; font-size: 0.85rem; font-weight: 600; color: var(--purple); }
+  .btn-ghost.dark { color: var(--ink); }
+  .portrait { margin: 0; justify-self: center; display: grid; gap: var(--space-s); }
+  .portrait img { width: min(100%, 300px); aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 15%; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+  .portrait figcaption { font-family: var(--font-serif); font-size: var(--step-1); }
+  .portrait span { font-family: var(--font-sans); font-size: 0.85rem; color: var(--muted); }
+  .values { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .values li { padding: var(--space-l); border-radius: var(--radius); background: #fff; border-top: 4px solid var(--orange); }
+  .values h3 { font-size: var(--step-2); margin-bottom: 0.3rem; }
+  .values p { color: var(--muted); }
+  .cards { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-m); }
+  .cards a { display: grid; gap: var(--space-xs); height: 100%; padding: var(--space-l); border-radius: var(--radius); border: 1px solid var(--line-dark); text-decoration: none; transition: border-color .2s, box-shadow .2s; }
+  .cards a:hover { border-color: var(--orange); box-shadow: var(--shadow); }
+  .cards h3 { font-size: var(--step-2); }
+  .cards p { color: var(--muted); }
+  .cards .link-arrow { color: var(--purple); margin-top: auto; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+</style>

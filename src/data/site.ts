@@ -34,12 +34,12 @@ export const services = [
 
 export const branches = [
   {
-    name: 'Ilesha Garage',
+    name: 'Laibuga House',
     address: 'Laibuga House, Ilesha Garage, Akure South, Ondo State',
     mapsQuery: 'Laibuga House, Ilesha Garage, Akure, Ondo State, Nigeria',
   },
   {
-    name: 'Omoluorogbo',
+    name: 'Oke-Aro',
     // TODO: confirm wording — sent as "13/13 BUILDING, OPR OMOLUOROGBO GRAM, SCHOOL".
     address: '13/13 Building, opposite Omoluorogbo Grammar School, Akure, Ondo State',
     mapsQuery: 'Omoluorogbo Grammar School, Akure, Ondo State, Nigeria',
@@ -52,12 +52,14 @@ export interface NavItem { label: string; href: string; external?: boolean; chil
 export const nav: NavItem[] = [
   {
     label: 'About Us',
-    href: '/About_Us/aboutus.html',
+    href: '/about/',
     children: [
-      { label: 'About Us', href: '/About_Us/aboutus.html' },
+      { label: 'About Us', href: '/about/' },
       { label: 'What to Expect', href: '/visit/' },
-      { label: 'Mission & Vision', href: '/About_Us/aboutus.html#mission' },
-      { label: 'Our History', href: '/About_Us/aboutus.html#history' },
+      { label: 'Mission & Vision', href: '/about/mission-vision/' },
+      { label: 'Our History', href: '/about/history/' },
+      { label: 'Statement of Faith', href: '/about/statement-of-faith/' },
+      { label: 'Leadership', href: '/about/leadership/' },
       { label: 'Announcements', href: '/Announcements/announcement.html' },
       { label: 'Contact Us', href: '/Contact_Us/contact.html' },
     ],

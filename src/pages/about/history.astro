@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import AboutNav from '../../components/AboutNav.astro';
+import hero from '../../assets/photos/camp-worship.jpg';
+import { history } from '../../data/about';
+---
+
+<Base title="Our History" description="How Dayspring Seraphic Church began on 30 May 2020 in Akure, and where we are going.">
+  <PageHeader title="Our History" intro="Born in worship. Growing in grace." image={hero} focus="50% 30%" />
+  <AboutNav />
+
+  <section class="section">
+    <div class="container hist">
+      <div class="story">
+        <p class="eyebrow">How it began</p>
+        <h2 class="section-title">30 May 2020</h2>
+        {history.paragraphs.map((p) => <p>{p}</p>)}
+        <h3>Growth and development</h3>
+        <p>{history.growth}</p>
+        <h3>Looking ahead</h3>
+        <p>{history.future}</p>
+      </div>
+      <aside class="timeline" aria-label="Timeline">
+        <ol>
+          {history.timeline.map((t) => <li><span class="yr">{t.year}</span><p>{t.text}</p></li>)}
+        </ol>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hist { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-2xl); align-items: start; }
+  .story { display: grid; gap: var(--space-m); max-width: 68ch; }
+  .story p:not(.eyebrow) { font-size: var(--step-1); color: #3c3a44; }
+  .story h3 { font-size: var(--step-2); margin-top: var(--space-m); }
+  .timeline { position: sticky; top: calc(var(--header-h) + var(--space-l)); padding: var(--space-xl); border-radius: var(--radius-lg); background: var(--purple); color: #fff; }
+  .timeline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-l); border-left: 2px solid rgba(255, 201, 60, 0.5); }
+  .timeline li { position: relative; padding-left: var(--space-l); }
+  .timeline li::before { content: ''; position: absolute; left: -7px; top: 0.45rem; width: 12px; height: 12px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px var(--purple); }
+  .yr { font-family: var(--font-serif); font-size: var(--step-2); color: var(--gold); }
+  .timeline p { color: rgba(255, 255, 255, 0.85); }
+  @media (max-width: 860px) { .hist { grid-template-columns: 1fr; } .timeline { position: static; } }
+</style>

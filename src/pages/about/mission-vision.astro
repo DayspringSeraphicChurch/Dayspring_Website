@@ -1,0 +1,78 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import AboutNav from '../../components/AboutNav.astro';
+import hero from '../../assets/photos/hero-worship.jpg';
+import { vision, mission, streams, values } from '../../data/about';
+---
+
+<Base title="Mission & Vision" description="The vision, mission, 7 streams and core values of Dayspring Seraphic Church.">
+  <PageHeader title="Mission & Vision" image={hero} focus="50% 30%" />
+  <AboutNav />
+
+  <section class="section">
+    <div class="container mv">
+      <article class="panel vision">
+        <p class="eyebrow">Our vision</p>
+        <p class="big">“{vision.statement}”</p>
+        <p class="refs">Rooted in {vision.scriptures.join(' and ')}</p>
+      </article>
+      <article class="panel">
+        <p class="eyebrow">Our mission</p>
+        <p class="big small">{mission.statement}</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section bg-cream" aria-labelledby="streams-title">
+    <div class="container">
+      <p class="eyebrow">How we live it out</p>
+      <h2 id="streams-title" class="section-title">The 7 streams of our vision</h2>
+      <p class="section-intro">Seven fundamental streams guide our church's mission and purpose. Each represents a vital part of our faith and service to God.</p>
+      <ol class="streams">
+        {streams.map((s, i) => <li><span class="n">{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="pillars-title">
+    <div class="container">
+      <h2 id="pillars-title" class="section-title">Our mission in practice</h2>
+      <ul class="pillars">
+        {mission.pillars.map((p) => <li><h3>{p.title}</h3><p>{p.text}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section bg-purple" aria-labelledby="values-title">
+    <div class="container">
+      <h2 id="values-title" class="section-title">Core values</h2>
+      <ul class="vals">
+        {values.map((v) => <li><strong>{v.title}</strong><span>{v.text}</span></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .mv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-m); }
+  .panel { display: grid; gap: var(--space-s); align-content: start; padding: var(--space-xl); border-radius: var(--radius-lg); border: 1px solid var(--line-dark); }
+  .panel.vision { background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; border: 0; }
+  .panel.vision .eyebrow { color: var(--gold); }
+  .big { font-family: var(--font-serif); font-size: var(--step-3); line-height: 1.25; }
+  .big.small { font-size: var(--step-2); }
+  .refs { color: rgba(255, 255, 255, 0.75); font-weight: 600; }
+  .bg-cream .section-title { margin-top: var(--space-xs); }
+  .bg-cream .section-intro { margin-top: var(--space-s); }
+  .streams { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
+  .streams li { position: relative; padding: var(--space-l); border-radius: var(--radius); background: #fff; }
+  .n { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); font-family: var(--font-serif); font-size: 1.1rem; margin-bottom: var(--space-s); }
+  .streams h3, .pillars h3 { font-size: var(--step-2); margin-bottom: 0.3rem; }
+  .streams p, .pillars p { color: var(--muted); }
+  .pillars { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-l) var(--space-xl); }
+  .pillars li { padding-top: var(--space-s); border-top: 2px solid var(--orange); }
+  .vals { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .vals li { display: grid; gap: 0.3rem; padding: var(--space-l); border-radius: var(--radius); background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); }
+  .vals strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); color: var(--gold); }
+  .vals span { color: rgba(255, 255, 255, 0.85); }
+</style>
