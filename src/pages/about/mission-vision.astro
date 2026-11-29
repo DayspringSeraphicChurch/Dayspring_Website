@@ -2,8 +2,9 @@
 import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
+import Streams from '../../components/Streams.astro';
 import hero from '../../assets/photos/hero-worship.jpg';
-import { vision, mission, streams, values } from '../../data/about';
+import { vision, mission, values } from '../../data/about';
 ---
 
 <Base title="Mission & Vision" description="The vision, mission, 7 streams and core values of Dayspring Seraphic Church.">
@@ -24,16 +25,7 @@ import { vision, mission, streams, values } from '../../data/about';
     </div>
   </section>
 
-  <section class="section bg-cream" aria-labelledby="streams-title">
-    <div class="container">
-      <p class="eyebrow">How we live it out</p>
-      <h2 id="streams-title" class="section-title">The 7 streams of our vision</h2>
-      <p class="section-intro">Seven fundamental streams guide our church's mission and purpose. Each represents a vital part of our faith and service to God.</p>
-      <ol class="streams">
-        {streams.map((s, i) => <li><span class="n">{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
-      </ol>
-    </div>
-  </section>
+  <Streams />
 
   <section class="section" aria-labelledby="pillars-title">
     <div class="container">
