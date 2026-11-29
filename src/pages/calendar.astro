@@ -1,88 +1,428 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
-import { sortedEvents, monthIndex, monthName, firstDate, formatRange } from '../data/events';
-import { services, formatTime } from '../data/site';
+import welcome from '../assets/photos/welcome.jpg';
+import { GOOGLE_ADD_URL, WEBCAL_URL } from '../lib/calendar';
 
-// Flatten so each date range becomes its own row (e.g. 12 Hours in June and October).
-const rows = sortedEvents
-  .flatMap((e) => e.dates.map((d) => ({ e, start: d.start, end: d.end ?? d.start, label: d.label })))
-  .sort((a, b) => a.start.localeCompare(b.start));
-const months = Array.from(new Set(rows.map((r) => monthIndex(r.start))));
-const year = firstDate(sortedEvents[0]).slice(0, 4);
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 ---
 
-<Base title="Church Calendar" description={`The ${year} church calendar for Dayspring Seraphic Church, Akure — services, conferences and special events.`}>
-  <PageHeader title={`${year} Church Calendar`} intro="Plan your year with us." crumbs={[{ label: 'Calendar' }]} />
+<Base title="Calendar" description="Services, prayer meetings, conferences and special events at Dayspring Seraphic Church, Akure — live from the church calendar.">
+  <PageHeader title="Calendar" image={welcome} focus="50% 30%" />
 
-  <section class="section">
-    <div class="container cal-layout">
-      <aside class="weekly" aria-labelledby="weekly-title">
-        <h2 id="weekly-title">Every week</h2>
-        <ul>
-          {services.map((s) => <li><strong>{s.dayName}</strong><span>{s.name} · {formatTime(s.start)}</span></li>)}
-        </ul>
-        <a class="btn btn-primary" href="/events/">Special events</a>
-      </aside>
+  <div class="container subbar">
+    <nav aria-label="Breadcrumb">
+      <ol class="crumb"><li><a href="/">Home</a></li><li aria-current="page">Calendar</li></ol>
+    </nav>
+    <nav class="views" aria-label="Calendar views">
+      <a href="/events/">Events</a>
+      <a href="/calendar/" aria-current="page">Months</a>
+    </nav>
+  </div>
 
-      <div class="months">
-        {
-          months.map((m) => (
-            <section class="month" aria-labelledby={`m-${m}`}>
-              <h2 id={`m-${m}`}>{monthName(m)}</h2>
-              <ul>
-                {rows
-                  .filter((r) => monthIndex(r.start) === m)
-                  .map((r) => (
-                    <li class="row" data-end={r.end}>
-                      <time datetime={r.start}>{formatRange(r.start, r.end)}</time>
-                      <span class="title">
-                        {r.e.href ? <a href={r.e.href}>{r.label ?? r.e.title}</a> : (r.label ?? r.e.title)}
-                        {r.label && <small>{r.e.title}</small>}
-                      </span>
-                      <span class="tag">{r.e.tag}</span>
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          ))
-        }
+  <section class="section cal-section" aria-labelledby="cal-title">
+    <div class="container">
+      <div class="toolbar">
+        <h2 id="cal-title" class="cal-title" aria-live="polite" data-title>Calendar</h2>
+        <div class="tools">
+          <button class="tool" type="button" data-prev aria-label="Previous month">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button class="tool today-btn" type="button" data-today>Today</button>
+          <button class="tool" type="button" data-next aria-label="Next month">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <label class="picker">
+            <span class="visually-hidden">Jump to month</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <select data-picker></select>
+          </label>
+        </div>
       </div>
+
+      <div class="grid-wrap">
+        <table class="cal" data-cal>
+          <caption class="visually-hidden" data-caption>Church calendar</caption>
+          <thead>
+            <tr>{DAYS.map((d) => <th scope="col"><span class="full">{d}</span><span class="short" aria-hidden="true">{d.slice(0, 3)}</span></th>)}</tr>
+          </thead>
+          <tbody data-body></tbody>
+        </table>
+        <p class="status" data-status role="status">Loading the calendar…</p>
+      </div>
+
+      <section class="agenda" aria-labelledby="agenda-title" data-agenda hidden>
+        <h3 id="agenda-title" data-agenda-title></h3>
+        <ul data-agenda-list></ul>
+      </section>
     </div>
   </section>
+
+  <section class="section below bg-cream" aria-label="More">
+    <div class="container below-grid">
+      <div>
+        <h2 class="below-h">Upcoming Events</h2>
+        <ul class="upcoming" data-upcoming><li class="muted">Loading…</li></ul>
+        <a class="link-arrow" href="/events/">All special events</a>
+      </div>
+      <aside class="sync">
+        <h2 class="below-h">Never miss a date</h2>
+        <p>Add the church calendar to your phone. New events and changes show up automatically.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href={GOOGLE_ADD_URL} target="_blank" rel="noopener">Add to Google Calendar</a>
+          <a class="btn btn-ghost dark" href={WEBCAL_URL}>Apple / Outlook</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <dialog class="ev-dialog" data-dialog aria-labelledby="dlg-title">
+    <form method="dialog" class="dlg-close-row"><button class="dlg-x" aria-label="Close">×</button></form>
+    <div data-dialog-body></div>
+  </dialog>
 </Base>
 
 <style>
-  .cal-layout { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
-  .weekly { position: sticky; top: calc(var(--header-h) + var(--space-l)); display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple); color: #fff; }
-  .weekly h2 { font-size: var(--step-2); color: var(--gold); }
-  .weekly ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
-  .weekly li { display: grid; }
-  .weekly li span { color: rgba(255, 255, 255, 0.8); font-size: 0.95rem; }
-  .months { display: grid; gap: var(--space-xl); }
-  .month h2 { font-size: var(--step-3); padding-bottom: var(--space-xs); border-bottom: 2px solid var(--orange); margin-bottom: var(--space-xs); }
-  .month ul { list-style: none; margin: 0; padding: 0; }
-  .row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: var(--space-m); align-items: baseline; padding: var(--space-s) 0; border-bottom: 1px solid var(--line-dark); }
-  .row time { font-weight: 700; color: var(--purple); white-space: nowrap; }
-  .title { font-family: var(--font-serif); font-size: var(--step-1); display: grid; }
-  .title a { color: inherit; text-decoration-color: var(--orange); text-underline-offset: 4px; }
-  .title small { font-family: var(--font-sans); font-size: 0.85rem; color: var(--muted); }
-  .tag { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); white-space: nowrap; }
-  .row.is-past { opacity: 0.5; }
-  @media (max-width: 860px) {
-    .cal-layout { grid-template-columns: 1fr; }
-    .weekly { position: static; }
+  .subbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; padding-block: var(--space-s); border-bottom: 1px solid var(--line-dark); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .crumb { display: flex; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
+  .crumb li + li::before { content: '/'; margin-right: 0.4rem; opacity: 0.5; }
+  .crumb a, .views a { color: inherit; text-decoration: none; }
+  .crumb a:hover, .views a:hover { color: var(--orange); }
+  .views { display: flex; gap: 1rem; }
+  .views a[aria-current='page'] { color: var(--orange); }
+
+  .cal-section { padding-top: var(--space-xl); }
+  .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-bottom: var(--space-m); }
+  .cal-title { font-size: var(--step-3); }
+  .tools { display: flex; align-items: center; gap: 0.4rem; }
+  .tool { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 0.6rem; border: 1px solid var(--line-dark); border-radius: 10px; background: #fff; color: var(--purple); }
+  .tool:hover { border-color: var(--orange); color: var(--orange); }
+  .today-btn { font-weight: 600; font-size: 0.9rem; }
+  .picker { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-dark); border-radius: 10px; background: #fff; color: var(--purple); cursor: pointer; }
+  .picker:hover, .picker:focus-within { border-color: var(--orange); color: var(--orange); }
+  .picker select { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+
+  .grid-wrap { position: relative; }
+  .cal { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .cal th { background: var(--purple-ink); color: #fff; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.8rem 0.25rem; }
+  .cal th .short { display: none; }
+  .cal :global(td) { position: relative; vertical-align: top; height: clamp(96px, 7vw + 40px, 130px); padding: 0.35rem; border: 1px solid #e4e1ea; background: #fff; }
+  .cal :global(td.past) { background: #f7f6f9; }
+  .cal :global(td.other) { background: #f1eff4; }
+  .cal :global(td.today) { background: #fff6e8; box-shadow: inset 0 0 0 2px var(--orange); }
+  .cal :global(.num) { display: flex; justify-content: flex-end; gap: 0.35rem; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.2rem; }
+  .cal :global(td.today .num) { color: var(--orange); font-weight: 700; }
+  .cal :global(.num .label) { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.68rem; }
+  .cal :global(.ev) { display: block; width: 100%; margin-bottom: 2px; padding: 0.15rem 0.35rem; border: 0; border-radius: 5px; background: none; color: var(--purple); font-size: 0.76rem; line-height: 1.3; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal :global(.ev:hover) { background: rgba(66, 62, 97, 0.08); }
+  .cal :global(.ev .t) { font-weight: 700; margin-right: 0.25rem; }
+  .cal :global(.ev.allday) { background: var(--orange); color: var(--on-orange); font-weight: 600; }
+  .cal :global(.ev.allday:hover) { background: var(--orange-hover); }
+  .cal :global(td.past .ev) { opacity: 0.6; }
+  .cal :global(.more) { border: 0; background: none; padding: 0.1rem 0.35rem; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+  .cal :global(.more:hover) { color: var(--orange); }
+  .cal :global(.dots) { display: none; }
+  .cal :global(.day-btn) { display: none; }
+
+  .status { position: absolute; inset: 3rem 0 0; display: grid; place-items: center; color: var(--muted); background: rgba(255, 255, 255, 0.6); }
+  .status[hidden] { display: none; }
+
+  .agenda { margin-top: var(--space-l); }
+  .agenda[hidden] { display: none; }
+  .agenda h3 { font-size: var(--step-2); margin-bottom: var(--space-s); }
+  .agenda ul, .upcoming { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+  :global(.agenda-item) { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-s); width: 100%; padding: var(--space-s) var(--space-m); border: 1px solid var(--line-dark); border-radius: var(--radius); background: #fff; text-align: left; color: var(--ink); }
+  :global(.agenda-item:hover) { border-color: var(--orange); }
+  :global(.agenda-item .when) { font-weight: 700; color: var(--purple); font-size: 0.9rem; }
+  :global(.agenda-item .what) { font-family: var(--font-serif); font-size: var(--step-1); }
+  :global(.agenda-item small) { display: block; font-family: var(--font-sans); color: var(--muted); font-size: 0.85rem; }
+
+  .below-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: start; }
+  .below-h { font-size: var(--step-3); margin-bottom: var(--space-m); }
+  .upcoming { margin-bottom: var(--space-m); }
+  .muted { color: var(--muted); }
+  .sync { padding: var(--space-xl); border-radius: var(--radius-lg); background: var(--purple); color: #fff; display: grid; gap: var(--space-m); }
+  .sync .below-h { color: var(--gold); margin: 0; }
+  .sync p { color: rgba(255, 255, 255, 0.85); }
+  .sync .btn-ghost.dark { color: #fff; }
+  .btn-ghost.dark { color: var(--ink); }
+
+  .ev-dialog { width: min(92vw, 30rem); padding: 0; border: 0; border-radius: var(--radius-lg); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.5); }
+  .ev-dialog::backdrop { background: rgba(20, 18, 24, 0.55); }
+  .dlg-close-row { display: flex; justify-content: flex-end; padding: 0.5rem 0.5rem 0; }
+  .dlg-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--cream); font-size: 1.4rem; line-height: 1; }
+  .ev-dialog :global(.dlg) { display: grid; gap: var(--space-s); padding: 0 var(--space-l) var(--space-l); }
+  .ev-dialog :global(.dlg h3) { font-size: var(--step-3); }
+  .ev-dialog :global(.dlg .when) { font-weight: 600; color: var(--purple); }
+  .ev-dialog :global(.dlg .desc) { color: var(--muted); white-space: pre-line; }
+  .ev-dialog :global(.dlg ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+
+  @media (max-width: 900px) {
+    .below-grid { grid-template-columns: 1fr; }
   }
-  @media (max-width: 520px) {
-    .row { grid-template-columns: 1fr auto; gap: 0.2rem var(--space-s); }
-    .row time { grid-column: 1; }
-    .row .tag { grid-column: 2; grid-row: 1; }
-    .title { grid-column: 1 / -1; }
+  /* Phones: compact grid with dots; tap a day to see its events below. */
+  @media (max-width: 720px) {
+    .cal th .full { display: none; }
+    .cal th .short { display: inline; }
+    .cal th { letter-spacing: 0.06em; padding: 0.6rem 0; }
+    .cal :global(td) { height: 58px; padding: 0; }
+    .cal :global(.ev), .cal :global(.more) { display: none; }
+    .cal :global(.day-btn) { display: grid; align-content: start; justify-items: center; gap: 4px; width: 100%; height: 100%; padding: 0.35rem 0 0; border: 0; background: none; color: inherit; font-size: 0.85rem; }
+    .cal :global(.num) { display: none; }
+    .cal :global(td.today .day-btn) { color: var(--orange); font-weight: 700; }
+    .cal :global(td.selected) { box-shadow: inset 0 0 0 2px var(--purple); }
+    .cal :global(.dots) { display: flex; gap: 3px; }
+    .cal :global(.dot) { width: 6px; height: 6px; border-radius: 50%; background: var(--purple); }
+    .cal :global(.dot.allday) { background: var(--orange); }
+    .tools { width: 100%; justify-content: space-between; }
   }
 </style>
 
 <script>
   import { lagosToday } from '../scripts/schedule';
+
+  interface CalEvent { id: string; title: string; start: string; end: string; allDay: boolean; description?: string }
+
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const API = '/api/calendar.json';
+  const FALLBACK = '/calendar-data.json';
+  const MAX_IN_CELL = 3;
+
+  const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector(s) as T;
+  const body = $('[data-body]');
+  const title = $('[data-title]');
+  const caption = $('[data-caption]');
+  const status = $('[data-status]');
+  const picker = $<HTMLSelectElement>('[data-picker]');
+  const dialog = $<HTMLDialogElement>('[data-dialog]');
+  const dialogBody = $('[data-dialog-body]');
+  const agenda = $('[data-agenda]');
+  const agendaTitle = $('[data-agenda-title]');
+  const agendaList = $('[data-agenda-list]');
+  const upcomingEl = $('[data-upcoming]');
+
   const today = lagosToday();
-  document.querySelectorAll<HTMLElement>('.row').forEach((r) => { if ((r.dataset.end ?? '') < today) r.classList.add('is-past'); });
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const iso = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  const parse = (s: string) => new Date(`${s.slice(0, 10)}T00:00:00Z`);
+  const addDays = (s: string, n: number) => { const d = parse(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+  function fmtTime(t: string) {
+    const [h, m] = t.slice(11, 16).split(':').map(Number);
+    const h12 = h % 12 || 12;
+    return `${h12}${m ? `:${pad(m)}` : ''}${h < 12 ? 'am' : 'pm'}`;
+  }
+  function fmtDay(s: string, opts: { weekday?: boolean } = {}) {
+    const d = parse(s);
+    return `${opts.weekday ? DAYS[d.getUTCDay()] + ', ' : ''}${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
+  }
+  function whenText(e: CalEvent) {
+    if (e.allDay) {
+      const last = addDays(e.end, -1);
+      return last > e.start ? `${fmtDay(e.start, { weekday: true })} – ${fmtDay(last, { weekday: true })}` : `${fmtDay(e.start, { weekday: true })} · All day`;
+    }
+    return `${fmtDay(e.start, { weekday: true })} · ${fmtTime(e.start)} – ${fmtTime(e.end)}`;
+  }
+  /** Does the event fall on this day? (all-day end is exclusive) */
+  const onDay = (e: CalEvent, day: string) => (e.allDay ? e.start <= day && day < e.end : e.start.slice(0, 10) === day);
+
+  // ---------- data ----------
+  const cache = new Map<string, CalEvent[]>();
+  let fallback: CalEvent[] | null = null;
+  async function loadFallback() {
+    if (!fallback) fallback = (await (await fetch(FALLBACK)).json()).events as CalEvent[];
+    return fallback;
+  }
+  async function getRange(from: string, to: string): Promise<CalEvent[]> {
+    const key = `${from}|${to}`;
+    if (cache.has(key)) return cache.get(key)!;
+    let events: CalEvent[];
+    try {
+      const res = await fetch(`${API}?from=${from}&to=${to}`);
+      if (!res.ok) throw new Error(String(res.status));
+      events = (await res.json()).events;
+    } catch {
+      const all = await loadFallback();
+      events = all.filter((e) => e.end >= from && e.start.slice(0, 10) <= to);
+    }
+    cache.set(key, events);
+    return events;
+  }
+
+  // ---------- month grid ----------
+  let year = Number(today.slice(0, 4));
+  let month = Number(today.slice(5, 7)) - 1;
+  let selected = today;
+  let monthEvents: CalEvent[] = [];
+
+  function fromHash() {
+    const m = location.hash.match(/^#(\d{4})-(\d{2})$/);
+    if (m) { year = Number(m[1]); month = Math.min(11, Math.max(0, Number(m[2]) - 1)); }
+  }
+
+  function buildPicker() {
+    const y = Number(today.slice(0, 4));
+    picker.innerHTML = '';
+    for (let yy = y - 1; yy <= y + 1; yy++) {
+      const group = document.createElement('optgroup');
+      group.label = String(yy);
+      MONTHS.forEach((name, i) => {
+        const o = document.createElement('option');
+        o.value = `${yy}-${pad(i + 1)}`;
+        o.textContent = `${name} ${yy}`;
+        group.appendChild(o);
+      });
+      picker.appendChild(group);
+    }
+  }
+
+  async function render() {
+    const first = `${year}-${pad(month + 1)}-01`;
+    const gridStart = addDays(first, -parse(first).getUTCDay());
+    const lastOfMonth = iso(new Date(Date.UTC(year, month + 1, 0)));
+    const gridEnd = addDays(lastOfMonth, 6 - parse(lastOfMonth).getUTCDay());
+    const label = `${MONTHS[month]} ${year}`;
+    title.textContent = label;
+    caption.textContent = `Church calendar for ${label}`;
+    document.title = `${label} | Calendar | Dayspring Seraphic Church`;
+    picker.value = `${year}-${pad(month + 1)}`;
+    history.replaceState(null, '', `#${year}-${pad(month + 1)}`);
+
+    status.hidden = false;
+    status.textContent = 'Loading the calendar…';
+    try {
+      monthEvents = await getRange(gridStart, gridEnd);
+      status.hidden = true;
+    } catch {
+      monthEvents = [];
+      status.textContent = 'The calendar could not be loaded. Please try again shortly.';
+    }
+
+    const rows: string[] = [];
+    for (let d = gridStart; d <= gridEnd; ) {
+      const cells: string[] = [];
+      for (let i = 0; i < 7; i++, d = addDays(d, 1)) {
+        const date = parse(d);
+        const inMonth = date.getUTCMonth() === month;
+        const dayEvents = monthEvents.filter((e) => onDay(e, d));
+        const cls = [!inMonth && 'other', d < today && 'past', d === today && 'today', d === selected && 'selected'].filter(Boolean).join(' ');
+        const monthLabel = date.getUTCDate() === 1 && !inMonth ? `<span class="label">${MONTHS[date.getUTCMonth()].slice(0, 3)}</span>` : '';
+        const todayLabel = d === today ? '<span class="label">Today</span>' : '';
+        const shown = dayEvents.slice(0, MAX_IN_CELL).map((e) =>
+          `<button type="button" class="ev${e.allDay ? ' allday' : ''}" data-ev="${esc(e.id)}" title="${esc(e.title)}">${e.allDay ? '' : `<span class="t">${fmtTime(e.start)}</span>`}${esc(e.title)}</button>`
+        ).join('');
+        const more = dayEvents.length > MAX_IN_CELL ? `<button type="button" class="more" data-day="${d}">+${dayEvents.length - MAX_IN_CELL} more</button>` : '';
+        const dots = dayEvents.slice(0, 3).map((e) => `<span class="dot${e.allDay ? ' allday' : ''}"></span>`).join('');
+        const aria = `${fmtDay(d, { weekday: true })}${dayEvents.length ? `, ${dayEvents.length} event${dayEvents.length > 1 ? 's' : ''}` : ', no events'}`;
+        cells.push(`<td class="${cls}" data-date="${d}">
+          <div class="num">${todayLabel}${monthLabel}<span>${date.getUTCDate()}</span></div>
+          ${shown}${more}
+          <button type="button" class="day-btn" data-day="${d}" aria-label="${aria}"><span>${date.getUTCDate()}</span><span class="dots">${dots}</span></button>
+        </td>`);
+      }
+      rows.push(`<tr>${cells.join('')}</tr>`);
+    }
+    body.innerHTML = rows.join('');
+    renderAgenda();
+  }
+
+  function eventById(id: string) {
+    return monthEvents.find((e) => e.id === id) ?? upcoming.find((e) => e.id === id);
+  }
+
+  function itemHtml(e: CalEvent, showDate = false) {
+    const when = e.allDay ? (showDate ? fmtDay(e.start) : 'All day') : showDate ? `${fmtDay(e.start)}<br>${fmtTime(e.start)}` : fmtTime(e.start);
+    const multi = e.allDay && addDays(e.end, -1) > e.start ? `<small>${fmtDay(e.start)} – ${fmtDay(addDays(e.end, -1))}</small>` : '';
+    return `<li><button type="button" class="agenda-item" data-ev="${esc(e.id)}"><span class="when">${when}</span><span class="what">${esc(e.title)}${multi}</span></button></li>`;
+  }
+
+  function renderAgenda() {
+    const narrow = matchMedia('(max-width: 720px)').matches;
+    const dayEvents = monthEvents.filter((e) => onDay(e, selected));
+    const inView = monthEvents.length && selected >= `${year}-${pad(month + 1)}-01` && selected <= `${year}-${pad(month + 1)}-31`;
+    agenda.hidden = !(narrow && inView);
+    agendaTitle.textContent = `${selected === today ? 'Today · ' : ''}${fmtDay(selected, { weekday: true })}`;
+    agendaList.innerHTML = dayEvents.length ? dayEvents.map((e) => itemHtml(e)).join('') : '<li class="muted">No events on this day.</li>';
+  }
+
+  function googleTemplate(e: CalEvent) {
+    const fmt = (s: string, allDay: boolean) => (allDay ? s.replaceAll('-', '') : `${s.replaceAll('-', '').replace(':', '')}00`);
+    const p = new URLSearchParams({ action: 'TEMPLATE', text: `${e.title} — Dayspring Seraphic Church`, dates: `${fmt(e.start, e.allDay)}/${fmt(e.end, e.allDay)}`, ctz: 'Africa/Lagos' });
+    if (e.description) p.set('details', e.description);
+    return `https://calendar.google.com/calendar/render?${p}`;
+  }
+
+  function openEvent(e: CalEvent) {
+    dialogBody.innerHTML = `<div class="dlg">
+      <p class="eyebrow">${e.allDay ? 'Special event' : 'Church calendar'}</p>
+      <h3 id="dlg-title">${esc(e.title)}</h3>
+      <p class="when">${esc(whenText(e))}</p>
+      ${e.description ? `<p class="desc">${esc(e.description)}</p>` : ''}
+      <div class="btn-row"><a class="btn btn-primary" href="${googleTemplate(e)}" target="_blank" rel="noopener">Add to my calendar</a></div>
+    </div>`;
+    dialog.showModal();
+  }
+  function openDay(day: string) {
+    const list = monthEvents.filter((e) => onDay(e, day));
+    dialogBody.innerHTML = `<div class="dlg"><h3 id="dlg-title">${esc(fmtDay(day, { weekday: true }))}</h3><ul>${list.map((e) => itemHtml(e)).join('')}</ul></div>`;
+    dialog.showModal();
+  }
+
+  document.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    const evBtn = t.closest<HTMLElement>('[data-ev]');
+    if (evBtn) {
+      const e = eventById(evBtn.dataset.ev!);
+      if (e) { if (dialog.open) dialog.close(); openEvent(e); }
+      return;
+    }
+    const more = t.closest<HTMLElement>('.more[data-day]');
+    if (more) return openDay(more.dataset.day!);
+    const dayBtn = t.closest<HTMLElement>('.day-btn[data-day]');
+    if (dayBtn) {
+      selected = dayBtn.dataset.day!;
+      body.querySelectorAll('td.selected').forEach((td) => td.classList.remove('selected'));
+      dayBtn.closest('td')?.classList.add('selected');
+      renderAgenda();
+    }
+  });
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+  const go = (delta: number) => {
+    month += delta;
+    if (month < 0) { month = 11; year--; }
+    if (month > 11) { month = 0; year++; }
+    selected = `${year}-${pad(month + 1)}-01`;
+    if (today.startsWith(`${year}-${pad(month + 1)}`)) selected = today;
+    render();
+  };
+  $('[data-prev]').addEventListener('click', () => go(-1));
+  $('[data-next]').addEventListener('click', () => go(1));
+  $('[data-today]').addEventListener('click', () => { year = Number(today.slice(0, 4)); month = Number(today.slice(5, 7)) - 1; selected = today; render(); });
+  picker.addEventListener('change', () => { const [y, m] = picker.value.split('-').map(Number); year = y; month = m - 1; selected = `${picker.value}-01`; if (today.startsWith(picker.value)) selected = today; render(); });
+  window.addEventListener('hashchange', () => { fromHash(); render(); });
+  matchMedia('(max-width: 720px)').addEventListener('change', renderAgenda);
+
+  // ---------- upcoming list ----------
+  let upcoming: CalEvent[] = [];
+  async function renderUpcoming() {
+    try {
+      const events = await getRange(today, addDays(today, 120));
+      // Show special (all-day) events and anything not weekly; keep it to 8.
+      const counts = new Map<string, number>();
+      events.forEach((e) => counts.set(e.title, (counts.get(e.title) ?? 0) + 1));
+      upcoming = events.filter((e) => e.end > today && (e.allDay || (counts.get(e.title) ?? 0) <= 4)).slice(0, 8);
+      upcomingEl.innerHTML = upcoming.length ? upcoming.map((e) => itemHtml(e, true)).join('') : '<li class="muted">No upcoming special events yet.</li>';
+    } catch {
+      upcomingEl.innerHTML = '<li class="muted">Upcoming events could not be loaded.</li>';
+    }
+  }
+
+  buildPicker();
+  fromHash();
+  if (!today.startsWith(`${year}-${pad(month + 1)}`)) selected = `${year}-${pad(month + 1)}-01`;
+  render();
+  renderUpcoming();
 </script>
