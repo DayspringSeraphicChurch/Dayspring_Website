@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import poster from '../assets/photos/service-wide.jpg';
+import poster from '../assets/photos/worship-live.jpg';
 import { site } from '../data/site';
 // No YouTube API key needed:
 //  - live:  /embed/live_stream?channel=ID  (YouTube shows whatever is live on the channel)
@@ -41,7 +41,7 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
   .player { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: var(--ink); box-shadow: var(--shadow); }
   .player :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .player-facade { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: #fff; }
-  .player-facade img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.6); transition: filter 0.3s var(--ease); }
+  .player-facade img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: brightness(0.6); transition: filter 0.3s var(--ease); }
   .player-facade:hover img { filter: brightness(0.75); }
   .play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: clamp(64px, 6vw + 40px, 92px); aspect-ratio: 1; border-radius: 50%; background: var(--orange); color: var(--on-orange); box-shadow: 0 0 0 10px rgba(255, 102, 0, 0.25); transition: transform 0.25s var(--ease); }
   .player-facade:hover .play { transform: scale(1.06); }

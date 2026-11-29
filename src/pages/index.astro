@@ -13,8 +13,14 @@ import preaching from '../assets/photos/preaching.jpg';
 import prayer from '../assets/photos/prayer.jpg';
 import campWorship from '../assets/photos/camp-worship.jpg';
 import testimony from '../assets/photos/testimony.jpg';
-import congregation from '../assets/photos/congregation.jpg';
+import logoMark from '../assets/logo-mark.png';
 import book from '../assets/book.jpg';
+
+const giveWays = [
+  { title: 'Tithes & offerings', text: 'Your regular giving to the house of God.', icon: 'M7 20V4l10 16V4M4 10h16M4 14h16' },
+  { title: 'Church partnership', text: 'Stand with the ministry and its work in Akure and beyond.', icon: 'M7 11l3-3a2 2 0 0 1 2.8 0l.7.7M3 12l4-4 5 5M21 12l-4-4-6 6a2 2 0 0 0 2.8 2.8L21 12M3 12l6 6' },
+  { title: 'Camp Nehemiah', text: 'Support our annual camp meeting.', icon: 'M3 20l9-15 9 15H3zM12 5v15M8.5 20l3.5-6 3.5 6' },
+];
 ---
 
 <Base showBack={false}>
@@ -94,10 +100,26 @@ import book from '../assets/book.jpg';
   </section>
 
   <section class="partner bg-purple section" aria-labelledby="partner-title">
+    <Image src={logoMark} alt="" class="partner-watermark" width={520} />
     <div class="container partner-grid">
-      <div class="partner-media reveal">
-        <Image src={congregation} alt="Members of the Dayspring congregation during a service" widths={[480, 800, 1200]} sizes="(max-width: 900px) 100vw, 50vw" quality={65} />
-      </div>
+      <ul class="give-ways reveal" aria-label="Ways to give">
+        {
+          giveWays.map((g) => (
+            <li>
+              <a href={giveHref}>
+                <span class="give-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="26" height="26"><path d={g.icon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+                <span class="give-text">
+                  <strong>{g.title}</strong>
+                  <span>{g.text}</span>
+                </span>
+                <span class="give-arrow" aria-hidden="true">›</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
       <div class="partner-copy on-purple reveal">
         <p class="eyebrow">Partner with us</p>
         <h2 id="partner-title" class="section-title">Give to the mission</h2>
@@ -113,13 +135,25 @@ import book from '../assets/book.jpg';
 </Base>
 
 <style>
+  .partner { position: relative; overflow: hidden; isolation: isolate; }
+  .partner-watermark { position: absolute; right: -6%; top: 50%; translate: 0 -50%; width: clamp(280px, 40vw, 560px); opacity: 0.07; z-index: -1; pointer-events: none; }
+  .give-ways { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); order: 2; }
+  .give-ways a { display: flex; align-items: center; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius); background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); color: #fff; text-decoration: none; transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease); }
+  .give-ways a:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--orange); }
+  .give-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); }
+  .give-text { display: grid; gap: 0.15rem; flex: 1; }
+  .give-text strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); }
+  .give-text span { color: rgba(255, 255, 255, 0.78); font-size: 0.95rem; }
+  .give-arrow { font-size: 1.8rem; line-height: 1; color: var(--gold); }
   .book-grid, .partner-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl); align-items: center; }
-  .book-media, .partner-media { border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
-  .book-media img, .partner-media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .book-media { border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
+  .book-media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
   .book-copy, .partner-copy { display: grid; gap: var(--space-m); }
   .partner .eyebrow { color: var(--gold); }
   .partner-copy p:not(.eyebrow) { font-size: var(--step-1); color: rgba(255, 255, 255, 0.86); max-width: 44ch; }
   @media (max-width: 900px) {
     .book-grid, .partner-grid { grid-template-columns: 1fr; }
+    .give-ways a { padding: var(--space-m); }
+    .give-text strong { font-size: var(--step-1); }
   }
 </style>
