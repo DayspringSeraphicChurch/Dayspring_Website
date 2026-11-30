@@ -67,7 +67,7 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
     </nav>
 
     <div class="actions">
-      <a class="live-badge" href="/#watch" data-live hidden>
+      <a class="live-badge" href="/live/" data-live hidden>
         <span class="dot" aria-hidden="true"></span> Live
       </a>
       <a class="btn btn-primary give" href={giveHref}>Give</a>
@@ -211,6 +211,7 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   /* Collapse nav below 1080px (6 links + Give + Live need ~1050px). */
   @media (max-width: 1079px) {
     .primary-nav { display: none; }
+    .primary-nav + .actions { margin-left: auto; }
     .menu-toggle { display: grid; }
   }
   .brand-text { overflow: hidden; }

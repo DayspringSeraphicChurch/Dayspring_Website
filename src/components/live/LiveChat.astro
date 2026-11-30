@@ -1,0 +1,148 @@
+---
+// Chat panel for the live page (own platform, Supabase). Admin replies show a badge.
+---
+
+<aside class="chat" aria-label="Live chat">
+  <header class="ch-head">
+    <strong>Live chat</strong>
+    <span class="count" data-count hidden><span class="dot"></span><span data-n>0</span> online</span>
+  </header>
+  <ol class="msgs" data-msgs aria-live="polite" aria-relevant="additions"></ol>
+  <button type="button" class="jump" data-jump hidden>New messages ↓</button>
+  <form class="compose" data-compose>
+    <div class="name-row" data-name-row>
+      <label for="chat-name" class="sr">Your name</label>
+      <input id="chat-name" data-name placeholder="Your name (shown with your messages)" maxlength="40" autocomplete="name" />
+    </div>
+    <div class="send-row">
+      <label for="chat-body" class="sr">Message</label>
+      <input id="chat-body" data-body placeholder="Say something…" maxlength="500" autocomplete="off" enterkeyhint="send" />
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" fill="currentColor" /></svg></button>
+    </div>
+    <p class="err" data-err role="alert"></p>
+    <p class="rules">Be kind. Messages are seen by everyone and moderated by the media team.</p>
+  </form>
+</aside>
+
+<script>
+  import { joinChat, savedName, timeLabel, deviceId, type Msg } from '../../scripts/chat';
+
+  const root = document.querySelector<HTMLElement>('.chat')!;
+  const list = root.querySelector<HTMLOListElement>('[data-msgs]')!;
+  const nameIn = root.querySelector<HTMLInputElement>('[data-name]')!;
+  const bodyIn = root.querySelector<HTMLInputElement>('[data-body]')!;
+  const nameRow = root.querySelector<HTMLElement>('[data-name-row]')!;
+  const err = root.querySelector<HTMLElement>('[data-err]')!;
+  const jump = root.querySelector<HTMLButtonElement>('[data-jump]')!;
+  const seen = new Map<string, HTMLLIElement>();
+  const me = deviceId();
+
+  nameIn.value = savedName();
+  if (nameIn.value) nameRow.hidden = true;
+
+  const atBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+  const initials = (n: string) => n.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const hue = (n: string) => [...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+
+  function render(m: Msg) {
+    const key = String(m.id);
+    const existing = seen.get(key);
+    if (m.hidden) { existing?.remove(); seen.delete(key); return; }
+    if (existing) return;
+    const stick = atBottom();
+    const li = document.createElement('li');
+    li.className = 'msg' + (m.from_admin ? ' admin' : '') + (m.device === me ? ' mine' : '');
+    const av = document.createElement('span');
+    av.className = 'av';
+    av.textContent = initials(m.name) || '?';
+    av.style.background = m.from_admin ? 'var(--orange)' : `hsl(${hue(m.name)} 35% 42%)`;
+    const box = document.createElement('div');
+    const top = document.createElement('p');
+    top.className = 'who';
+    const nm = document.createElement('b');
+    nm.textContent = m.name;
+    top.append(nm);
+    if (m.from_admin) { const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = 'Host'; top.append(badge); }
+    const t = document.createElement('time');
+    t.textContent = timeLabel(m.created_at);
+    top.append(t);
+    const body = document.createElement('p');
+    body.className = 'txt';
+    body.textContent = m.body;
+    box.append(top, body);
+    li.append(av, box);
+    list.append(li);
+    seen.set(key, li);
+    while (list.children.length > 300) list.firstElementChild?.remove();
+    if (stick) list.scrollTop = list.scrollHeight;
+    else jump.hidden = false;
+  }
+
+  list.addEventListener('scroll', () => { if (atBottom()) jump.hidden = true; });
+  jump.addEventListener('click', () => { list.scrollTop = list.scrollHeight; jump.hidden = true; });
+
+  (async () => {
+  const chat = await joinChat({
+    onMessage: render,
+    onCount: (n) => {
+      root.querySelector<HTMLElement>('[data-count]')!.hidden = false;
+      root.querySelector<HTMLElement>('[data-n]')!.textContent = String(n);
+    },
+  });
+  list.scrollTop = list.scrollHeight;
+
+  root.querySelector<HTMLFormElement>('[data-compose]')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    const name = nameIn.value.trim();
+    const body = bodyIn.value.trim();
+    if (!name) { nameRow.hidden = false; nameIn.focus(); err.textContent = 'Please add your name first.'; return; }
+    if (!body) return;
+    savedName(name);
+    nameRow.hidden = true;
+    bodyIn.value = '';
+    try {
+      await chat.send(name, body);
+      list.scrollTop = list.scrollHeight;
+    } catch (x) {
+      bodyIn.value = body;
+      err.textContent = (x as Error).message;
+    }
+  });
+  // Let people change their name by clicking their own name
+  list.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('.mine .who b')) { nameRow.hidden = false; nameIn.focus(); }
+  });
+  })();
+</script>
+
+<style>
+  .chat { position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; background: #1d1b26; color: #fff; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--line); }
+  .ch-head { display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--line); }
+  .ch-head strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-1); }
+  .count { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--step--1); color: rgba(255, 255, 255, 0.7); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; }
+  .msgs { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0.75rem 0.6rem; display: grid; align-content: start; gap: 0.15rem; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+  :global(.msg) { display: grid; grid-template-columns: 30px 1fr; gap: 0.6rem; padding: 0.45rem 0.5rem; border-radius: 10px; }
+  :global(.msg:hover) { background: rgba(255, 255, 255, 0.04); }
+  :global(.msg.admin) { background: rgba(255, 102, 0, 0.1); }
+  :global(.msg .av) { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 0.7rem; font-weight: 700; color: #fff; }
+  :global(.msg .who) { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; line-height: 1.3; }
+  :global(.msg .who b) { font-weight: 700; color: #fff; }
+  :global(.msg.mine .who b) { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.4); }
+  :global(.msg .who time) { color: rgba(255, 255, 255, 0.45); font-size: 0.72rem; }
+  :global(.msg .badge) { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--orange); color: var(--ink); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+  :global(.msg .txt) { font-size: 0.92rem; line-height: 1.45; color: rgba(255, 255, 255, 0.92); overflow-wrap: anywhere; }
+  .jump { position: absolute; left: 50%; bottom: 8.5rem; translate: -50% 0; padding: 0.4rem 0.9rem; border-radius: 999px; border: 0; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 0.8rem; box-shadow: 0 6px 18px -6px #000; }
+  .compose { display: grid; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--line); background: #17151f; }
+  .compose input { width: 100%; min-height: 44px; padding: 0.6rem 0.85rem; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); color: #fff; font: inherit; font-size: 16px; }
+  .compose input::placeholder { color: rgba(255, 255, 255, 0.45); }
+  .compose input:focus { outline: none; border-color: var(--orange); }
+  .send-row { display: grid; grid-template-columns: 1fr 44px; gap: 0.5rem; }
+  .send-row button { display: grid; place-items: center; border: 0; border-radius: 10px; background: var(--orange); color: var(--ink); }
+  .name-row[hidden] { display: none; }
+  .err { color: #ffb38a; font-size: 0.8rem; }
+  .err:empty { display: none; }
+  .rules { font-size: 0.72rem; color: rgba(255, 255, 255, 0.45); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

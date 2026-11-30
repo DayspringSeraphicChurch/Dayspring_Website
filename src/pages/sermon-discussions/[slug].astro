@@ -1,0 +1,164 @@
+---
+// Sermon discussion guide — a copy of Elevation's sermon-discussions page:
+// video → title → meta (date • read time • Home Cells) → Watch full sermon / View more sermons →
+// Summary → Highlights → Scriptures → Discussion (starter, highlight Qs, additional Qs) → Prayer → Additional content.
+import Base from '../../layouts/Base.astro';
+import VideoFacade from '../../components/sermons/VideoFacade.astro';
+import { sermons, formatSermonDate, type Sermon } from '../../data/sermons';
+import { discussions, type Discussion } from '../../data/discussions';
+
+export function getStaticPaths() {
+  return sermons.filter((s) => discussions[s.id]).map((sermon) => ({ params: { slug: sermon.slug }, props: { sermon, d: discussions[sermon.id] } }));
+}
+const { sermon, d } = Astro.props as { sermon: Sermon; d: Discussion };
+
+const words = JSON.stringify(d).split(/\s+/).length;
+const readMins = Math.max(2, Math.round(words / 200));
+const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=KJV`;
+---
+
+<Base title={`Sermon Discussion: ${sermon.title}`} description={d.summary[0]}>
+  {d.draft && <meta slot="head" name="robots" content="noindex" />}
+  <article class="disc">
+    <div class="container narrow-wide">
+      <VideoFacade sermon={sermon} />
+    </div>
+
+    <header class="container narrow top">
+      <p class="eyebrow">Sermon discussion</p>
+      <h1>{sermon.title}</h1>
+      <p class="speaker">{sermon.speaker ?? sermon.label}</p>
+      <p class="meta">
+        <time datetime={sermon.published}>{formatSermonDate(sermon.published)}</time>
+        <span aria-hidden="true">•</span>
+        <span>{readMins} min. read</span>
+        <span aria-hidden="true">•</span>
+        <span class="tag">Home Cells</span>
+      </p>
+      <div class="btn-row center">
+        <a class="btn btn-primary" href={`/sermons/${sermon.slug}/`}>Watch full sermon</a>
+        <a class="btn btn-outline" href="/sermons/">View more sermons</a>
+      </div>
+      {d.draft && <p class="draft">Sample guide — this page shows the layout. The pastor’s own summary and questions for this sermon will replace it.</p>}
+    </header>
+
+    <div class="container narrow body">
+      <section>
+        <h2>Sermon Summary</h2>
+        {d.summary.map((p) => <p>{p}</p>)}
+      </section>
+
+      {
+        (d.highlights?.length || d.quotes?.length) && (
+          <section>
+            <h2>Sermon Highlights</h2>
+            {d.quotes?.map((q) => <blockquote>“{q}”</blockquote>)}
+            {d.highlights && (
+              <ul class="hl">
+                {d.highlights.map((h) => (
+                  <li>
+                    <strong>{h.point}</strong>
+                    {h.detail && <p>{h.detail}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )
+      }
+
+      {
+        d.scriptures?.length && (
+          <section>
+            <h2>Scriptures</h2>
+            <ul class="scr">
+              {d.scriptures.map((s) => (
+                <li><a href={bible(s)} target="_blank" rel="noopener">{s}</a></li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        (d.starter || d.highlightQuestions?.length || d.additionalQuestions?.length) && (
+          <section>
+            <h2>Sermon Discussion</h2>
+            {d.starter && (
+              <>
+                <h3>Conversation Starter</h3>
+                <p>{d.starter}</p>
+              </>
+            )}
+            {d.highlightQuestions?.length && (
+              <>
+                <h3>Highlights Questions</h3>
+                <ol class="qs">{d.highlightQuestions.map((q) => <li>{q}</li>)}</ol>
+              </>
+            )}
+            {d.additionalQuestions?.length && (
+              <>
+                <h3>Additional Questions</h3>
+                <ol class="qs">{d.additionalQuestions.map((q) => <li>{q}</li>)}</ol>
+              </>
+            )}
+          </section>
+        )
+      }
+
+      {
+        (d.prayerPrompt || d.prayer) && (
+          <section class="pray">
+            <h2>Prayer Prompt</h2>
+            {d.prayerPrompt && <p>{d.prayerPrompt}</p>}
+            {d.prayer && <p class="prayer">{d.prayer}</p>}
+          </section>
+        )
+      }
+
+      <section>
+        <h2>Additional Content</h2>
+        <ul class="add">
+          {(d.additional ?? []).map((a) => <li><a href={a.href}>{a.label}</a></li>)}
+          <li><a href={`/sermons/${sermon.slug}/`}>Watch the full sermon</a></li>
+          <li><a href="/calendar/">Prayer Meeting (Tuesday) and Bible Study (Thursday) times</a></li>
+          <li><a href="/live/#pray">Send us a prayer request</a></li>
+        </ul>
+      </section>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .disc { padding-block: var(--space-xl) var(--space-3xl); }
+  .narrow-wide { max-width: 64rem; }
+  .narrow { max-width: 46rem; }
+  .top { display: grid; justify-items: center; text-align: center; gap: var(--space-xs); padding-block: var(--space-xl) var(--space-l); border-bottom: 1px solid var(--line-dark); }
+  h1 { font-size: var(--step-4); }
+  .speaker { font-weight: 700; }
+  .meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; color: var(--muted); font-size: var(--step--1); }
+  .tag { color: var(--orange); font-weight: 700; }
+  .top .btn-row { margin-top: var(--space-s); }
+  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
+  .btn-outline:hover { border-color: var(--ink); }
+  .draft { margin-top: var(--space-s); padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .body { display: grid; gap: var(--space-2xl); padding-top: var(--space-2xl); }
+  .body section { display: grid; gap: var(--space-s); }
+  .body h2 { font-size: var(--step-3); margin-bottom: var(--space-2xs); }
+  .body h3 { font-family: var(--font-sans); font-weight: 700; font-size: var(--step-0); letter-spacing: 0.04em; margin-top: var(--space-s); }
+  .body p, .body li { font-size: var(--step-0); line-height: 1.75; color: #2f2d39; }
+  blockquote { margin: 0; padding-left: var(--space-m); border-left: 4px solid var(--orange); font-family: var(--font-serif); font-size: var(--step-1); line-height: 1.5; }
+  .hl { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-m); }
+  .hl li { padding-left: var(--space-m); border-left: 3px solid var(--purple); }
+  .hl strong { display: block; font-weight: 700; }
+  .scr { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .scr a { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--cream); font-weight: 600; text-decoration: none; font-size: var(--step--1); }
+  .scr a:hover { background: var(--orange); color: var(--on-orange); }
+  .qs { margin: 0; padding-left: 1.3rem; display: grid; gap: var(--space-xs); }
+  .qs li::marker { color: var(--orange); font-weight: 700; }
+  .pray { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple); }
+  .pray h2, .pray p { color: #fff; }
+  .prayer { font-family: var(--font-serif); font-style: italic; font-size: var(--step-1); line-height: 1.6; }
+  .add { margin: 0; padding-left: 1.2rem; }
+  .add a { font-weight: 600; }
+</style>

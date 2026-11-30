@@ -56,6 +56,7 @@ const jsonLd = {
     <meta name="google-site-verification" content="SSxb82fmyT3kVg4fMVmAtuaxKvdraHVdjSDUeKi3L9o" />
     <script is:inline>document.documentElement.classList.remove('no-js');</script>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>

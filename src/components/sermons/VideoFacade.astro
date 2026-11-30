@@ -1,0 +1,38 @@
+---
+// Large rounded player. Shows the branded thumbnail until pressed, then loads YouTube
+// (saves data on Nigerian mobile networks; nothing loads from YouTube until play).
+import SermonThumb from './SermonThumb.astro';
+import type { Sermon } from '../../data/sermons';
+interface Props { sermon: Sermon }
+const { sermon } = Astro.props;
+---
+
+<div class="player" data-yt={sermon.id}>
+  <button type="button" class="play" aria-label={`Play: ${sermon.title}`}>
+    <SermonThumb sermon={sermon} size="lg" eager />
+    <span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+  </button>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.player[data-yt]').forEach((p) => {
+    p.querySelector('.play')?.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.src = `https://www.youtube-nocookie.com/embed/${p.dataset.yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+      f.title = 'Sermon video';
+      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      f.allowFullscreen = true;
+      p.replaceChildren(f);
+    }, { once: true });
+  });
+</script>
+
+<style>
+  .player { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: var(--ink); box-shadow: 0 30px 60px -30px rgba(20, 18, 24, 0.55); }
+  .player :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .play { all: unset; position: absolute; inset: 0; cursor: pointer; display: block; }
+  .play :global(.thumb) { border-radius: 0; height: 100%; }
+  .pbtn { position: absolute; left: 80%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: clamp(64px, 9vw, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--orange); color: var(--ink); box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.5); transition: scale .2s var(--ease); }
+  .play:hover .pbtn, .play:focus-visible .pbtn { scale: 1.08; }
+  .play:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+</style>

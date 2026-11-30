@@ -1,0 +1,111 @@
+---
+import Base from '../../layouts/Base.astro';
+import SermonThumb from '../../components/sermons/SermonThumb.astro';
+import SermonCard from '../../components/sermons/SermonCard.astro';
+import { sermons, formatSermonDate } from '../../data/sermons';
+import { site } from '../../data/site';
+
+const [latest, ...rest] = sermons;
+// Filter chips: the first word-group of each label ("Victory Service", "Camp Nehemiah 2026", …)
+const groups = [...new Set(sermons.map((s) => s.label.split(' · ')[0]))];
+const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_confirmation=1`;
+---
+
+<Base title="Sermons" description="Watch the latest messages from Dayspring Seraphic Church, Akure — Victory Service, Camp Nehemiah, conferences and more.">
+  <section class="lib-hero">
+    <div class="container hero-grid">
+      <a class="feat" href={`/sermons/${latest.slug}/`}>
+        <SermonThumb sermon={latest} size="lg" eager />
+        <span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+      </a>
+      <div class="feat-copy">
+        <p class="eyebrow">Latest message</p>
+        <h1>{latest.title}</h1>
+        <p class="meta">{latest.speaker ?? latest.label} · {formatSermonDate(latest.published)}</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href={`/sermons/${latest.slug}/`}>Watch now</a>
+          <a class="btn btn-ghost" href={subscribe} target="_blank" rel="noopener">Subscribe on YouTube</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section lib">
+    <div class="container">
+      <div class="bar">
+        <h2 class="section-title">All sermons</h2>
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.7 10.7l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="currentColor" /></svg>
+          <span class="sr-only">Search sermons</span>
+          <input type="search" placeholder="Search sermons" id="q" autocomplete="off" />
+        </label>
+      </div>
+      <div class="chips" role="group" aria-label="Filter by service or event">
+        <button type="button" class="chip on" data-g="">All</button>
+        {groups.map((g) => <button type="button" class="chip" data-g={g}>{g}</button>)}
+      </div>
+
+      <div class="grid" id="grid">
+        {sermons.map((s) => <div class="cell" data-g={s.label.split(' · ')[0]} data-t={`${s.title} ${s.label} ${s.speaker ?? ''}`.toLowerCase()}><SermonCard sermon={s} /></div>)}
+      </div>
+      <p class="empty" hidden>No sermons match that search.</p>
+
+      <p class="older">Looking for older messages? <a href="/Sermons/Messages.html">Browse the archive</a> or <a href={site.socials.youtube} target="_blank" rel="noopener">see everything on YouTube</a>.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '../../scripts/share';
+  const q = document.getElementById('q') as HTMLInputElement;
+  const cells = [...document.querySelectorAll<HTMLElement>('#grid .cell')];
+  const empty = document.querySelector<HTMLElement>('.empty')!;
+  let group = '';
+  const apply = () => {
+    const term = q.value.trim().toLowerCase();
+    let n = 0;
+    cells.forEach((c) => {
+      const show = (!group || c.dataset.g === group) && (!term || c.dataset.t!.includes(term));
+      c.hidden = !show;
+      if (show) n++;
+    });
+    empty.hidden = n > 0;
+  };
+  q.addEventListener('input', apply);
+  document.querySelectorAll<HTMLButtonElement>('.chip').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b));
+      group = b.dataset.g || '';
+      apply();
+    }),
+  );
+</script>
+
+<style>
+  .lib-hero { background: var(--ink); color: #fff; padding-block: var(--space-2xl); }
+  .hero-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--space-2xl); align-items: center; }
+  .feat { position: relative; display: block; border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 30px 60px -30px #000; }
+  .feat :global(.thumb) { border-radius: 0; }
+  .pbtn { position: absolute; left: 80%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: clamp(56px, 7vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--orange); color: var(--ink); transition: scale .2s var(--ease); }
+  .feat:hover .pbtn { scale: 1.08; }
+  .feat-copy { display: grid; gap: var(--space-s); justify-items: start; }
+  .feat-copy h1 { font-size: var(--step-4); }
+  .meta { color: rgba(255, 255, 255, 0.72); }
+  .feat-copy .btn-row { margin-top: var(--space-xs); }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; gap: var(--space-l); } }
+
+  .bar { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: center; margin-bottom: var(--space-m); }
+  .search { display: flex; align-items: center; gap: 0.5rem; flex: 0 1 22rem; min-height: 48px; padding-inline: 1rem; border: 1.5px solid var(--line-dark); border-radius: 999px; color: var(--muted); }
+  .search:focus-within { border-color: var(--ink); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; background: none; color: var(--ink); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .chips { display: flex; gap: var(--space-xs); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--space-l); }
+  .chip { flex: none; min-height: 40px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font-weight: 600; font-size: var(--step--1); color: var(--ink); }
+  .chip:hover { border-color: var(--ink); }
+  .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-xl) var(--space-l); }
+  .cell[hidden] { display: none; }
+  .empty { padding-block: var(--space-xl); color: var(--muted); text-align: center; }
+  .older { margin-top: var(--space-2xl); text-align: center; color: var(--muted); }
+  .older a { color: var(--ink); font-weight: 600; }
+</style>

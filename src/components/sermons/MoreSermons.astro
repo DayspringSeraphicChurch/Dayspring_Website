@@ -1,0 +1,47 @@
+---
+// "More sermons" horizontal carousel with arrows and "See all", as on Elevation.
+import SermonCard from './SermonCard.astro';
+import type { Sermon } from '../../data/sermons';
+interface Props { items: Sermon[]; title?: string }
+const { items, title = 'More sermons' } = Astro.props;
+---
+
+<section class="more-s" aria-labelledby="more-title">
+  <header>
+    <h2 id="more-title">{title}</h2>
+    <div class="ctl">
+      <a href="/sermons/" class="all">See all</a>
+      <button type="button" class="arr" data-dir="-1" aria-label="Previous"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+      <button type="button" class="arr" data-dir="1" aria-label="Next"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+    </div>
+  </header>
+  <div class="track">
+    {items.map((s) => <div class="slide"><SermonCard sermon={s} /></div>)}
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.more-s').forEach((sec) => {
+    const track = sec.querySelector<HTMLElement>('.track')!;
+    sec.querySelectorAll<HTMLButtonElement>('.arr').forEach((b) =>
+      b.addEventListener('click', () => track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.9, behavior: 'smooth' })),
+    );
+  });
+</script>
+
+<style>
+  .more-s { padding-block: var(--space-2xl); border-top: 1px solid var(--line-dark); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); margin-bottom: var(--space-l); }
+  h2 { font-size: var(--step-3); }
+  .ctl { display: flex; align-items: center; gap: var(--space-xs); }
+  .all { font-weight: 700; font-size: var(--step--1); text-decoration: none; margin-right: var(--space-xs); }
+  .all:hover { color: var(--orange); }
+  .arr { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line-dark); background: #fff; color: var(--ink); }
+  .arr:hover { border-color: var(--ink); }
+  .track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * var(--space-l)) / 4); gap: var(--space-l); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 1rem; overscroll-behavior-x: contain; }
+  .track::-webkit-scrollbar { display: none; }
+  .slide { scroll-snap-align: start; min-width: 0; }
+  @media (max-width: 1100px) { .track { grid-auto-columns: calc((100% - 2 * var(--space-l)) / 3); } }
+  @media (max-width: 800px) { .track { grid-auto-columns: calc((100% - var(--space-l)) / 2); } }
+  @media (max-width: 520px) { .track { grid-auto-columns: 82%; } .arr { display: none; } }
+</style>

@@ -75,10 +75,12 @@ export const nav: NavItem[] = [
   },
   {
     label: 'Sermons',
-    href: '/Sermons/Messages.html',
+    href: '/sermons/',
     children: [
-      { label: 'Sermon Archive', href: '/Sermons/Messages.html' },
-      { label: 'Watch Live', href: '/#watch' },
+      { label: 'All Sermons', href: '/sermons/' },
+      { label: 'Watch Live', href: '/live/' },
+      { label: 'Sermon Discussions', href: '/sermon-discussions/' },
+      { label: 'Older Messages (Archive)', href: '/Sermons/Messages.html' },
       { label: 'Podcast (Telegram)', href: 'https://t.me/PstSamMakanju', external: true },
       { label: 'Power For Exploit (Book)', href: '/powerforexploit/pfe.html' },
       { label: 'Share a Testimony', href: '/Testimony/testimony.html' },

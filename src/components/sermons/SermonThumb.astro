@@ -1,0 +1,35 @@
+---
+// Simple branded thumbnail: the YouTube frame, darkened in church purple,
+// with the service label in orange and the title set in Baskerville.
+import { Image } from 'astro:assets';
+import logoMark from '../../assets/logo-mark.png';
+import { thumbFrame, type Sermon } from '../../data/sermons';
+interface Props { sermon: Sermon; size?: 'sm' | 'lg'; eager?: boolean }
+const { sermon, size = 'sm', eager = false } = Astro.props;
+const [main, part] = sermon.title.split(' — ');
+---
+
+<div class:list={['thumb', size]} aria-hidden="true">
+  <img src={thumbFrame(sermon.id)} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" referrerpolicy="no-referrer" />
+  <div class="tx">
+    <span class="lbl">{sermon.label}</span>
+    <span class="ttl">{main}</span>
+    {part && <span class="part">{part}</span>}
+  </div>
+  <Image src={logoMark} alt="" width={28} height={26} class="mk" />
+</div>
+
+<style>
+  .thumb { position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: var(--purple-deep); container-type: inline-size; }
+  .thumb img:not(.mk) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; filter: saturate(0.7); transform: scale(1.02); }
+  .thumb::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(28, 26, 44, 0.94) 0%, rgba(43, 40, 66, 0.82) 48%, rgba(66, 62, 97, 0.35) 100%); }
+  .tx { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.5em; padding: 7cqi 8cqi; max-width: 82%; }
+  .lbl { font-family: var(--font-sans); font-weight: 700; font-size: clamp(0.55rem, 3.6cqi, 1rem); letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); line-height: 1.3; }
+  .ttl { font-family: var(--font-serif); color: #fff; font-size: clamp(0.95rem, 8.4cqi, 3.4rem); line-height: 1.08; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .part { font-family: var(--font-sans); font-weight: 600; color: rgba(255, 255, 255, 0.8); font-size: clamp(0.6rem, 4cqi, 1.3rem); }
+  .lg .part { font-size: clamp(0.8rem, 3.2cqi, 1.6rem); }
+  .lg .tx { max-width: 64%; }
+  .lg .ttl { font-size: clamp(1.2rem, 6.6cqi, 4.2rem); }
+  .mk { position: absolute; right: 5cqi; bottom: 5cqi; width: clamp(16px, 6cqi, 40px); height: auto; opacity: 0.95; }
+  .thumb::before { content: ''; position: absolute; left: 8cqi; bottom: 7cqi; width: 12cqi; height: 3px; background: var(--orange); border-radius: 2px; }
+</style>

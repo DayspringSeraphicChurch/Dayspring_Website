@@ -1,0 +1,128 @@
+---
+// Salvation response + prayer request → Google Sheet + church email (via free Apps Script).
+---
+
+<section id="respond" class="respond section bg-cream" aria-labelledby="respond-title">
+  <div class="container r-grid">
+    <header>
+      <p class="eyebrow">Respond</p>
+      <h2 id="respond-title" class="section-title">We’d love to hear from you</h2>
+      <p class="section-intro">Tell us about your decision for Christ, or send a prayer request. Our pastors and prayer team receive every one.</p>
+    </header>
+
+    <div class="panel">
+      <div class="tabs" role="tablist" aria-label="Respond">
+        <button role="tab" id="t-salv" aria-controls="p-salv" aria-selected="true" type="button">I gave my life to Jesus</button>
+        <button role="tab" id="t-pray" aria-controls="p-pray" aria-selected="false" type="button" tabindex="-1">Prayer request</button>
+      </div>
+
+      <form id="p-salv" role="tabpanel" aria-labelledby="t-salv" class="rform" data-kind="salvation">
+        <fieldset class="choices">
+          <legend>Today I…</legend>
+          <label><input type="radio" name="response" value="Gave my life to Jesus for the first time" required /> gave my life to Jesus for the first time</label>
+          <label><input type="radio" name="response" value="Rededicated my life to Jesus" /> rededicated my life to Jesus</label>
+        </fieldset>
+        <div class="two">
+          <label>Full name<input name="name" required maxlength="80" autocomplete="name" /></label>
+          <label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+        </div>
+        <div class="two">
+          <label>Email <span class="opt">(optional)</span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+          <label>City / country<input name="location" maxlength="80" autocomplete="address-level2" /></label>
+        </div>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn btn-primary" type="submit">Send</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <form id="p-pray" role="tabpanel" aria-labelledby="t-pray" class="rform" data-kind="prayer" hidden>
+        <div class="two">
+          <label>Name<input name="name" required maxlength="80" autocomplete="name" /></label>
+          <label>Phone / WhatsApp <span class="opt">(optional)</span><input name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+        </div>
+        <label>Email <span class="opt">(optional)</span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+        <label>How can we pray for you?<textarea name="request" required rows="5" maxlength="2000"></textarea></label>
+        <label class="check"><input type="checkbox" name="share" value="yes" /> I’m happy for the wider prayer team to pray for this</label>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn btn-primary" type="submit">Send prayer request</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+  const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.respond [role=tab]')];
+  const select = (t: HTMLButtonElement) => {
+    tabs.forEach((b) => {
+      const on = b === t;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')!)!.hidden = !on;
+    });
+  };
+  tabs.forEach((t) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const n = tabs[(tabs.indexOf(t) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      select(n); n.focus();
+    });
+  });
+  // /live/#pray opens the prayer tab
+  if (location.hash === '#pray') { select(tabs[1]); document.getElementById('respond')?.scrollIntoView(); }
+  addEventListener('hashchange', () => { if (location.hash === '#pray') select(tabs[1]); });
+
+  document.querySelectorAll<HTMLFormElement>('.rform').forEach((f) =>
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const status = f.querySelector<HTMLElement>('.status')!;
+      const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      const data = new URLSearchParams(new FormData(f) as unknown as Record<string, string>);
+      data.set('kind', f.dataset.kind!);
+      data.set('page', location.pathname);
+      btn.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        if (FORMS) await fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data });
+        f.reset();
+        status.textContent = f.dataset.kind === 'salvation'
+          ? 'Thank you! Welcome to the family of God. Someone from our team will reach out to you soon.'
+          : 'Thank you. We are praying with you, and our team will reach out if you left your number.';
+        if (!FORMS) status.textContent += ' (Preview: not sent yet — the form is connected during setup.)';
+      } catch {
+        status.textContent = 'Something went wrong. Please try again, or call or WhatsApp the church.';
+      } finally {
+        btn.disabled = false;
+      }
+    }),
+  );
+</script>
+
+<style>
+  .r-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: start; }
+  .r-grid header { display: grid; gap: var(--space-m); position: sticky; top: calc(var(--header-h) + 1.5rem); }
+  @media (max-width: 900px) { .r-grid { grid-template-columns: 1fr; gap: var(--space-xl); } .r-grid header { position: static; } }
+  .panel { background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line-dark); }
+  .tabs button { min-height: 56px; padding: 0.5rem 1rem; border: 0; background: none; font-weight: 700; font-size: var(--step--1); color: var(--muted); border-bottom: 3px solid transparent; }
+  .tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--orange); }
+  .rform { display: grid; gap: var(--space-m); padding: var(--space-l); }
+  .rform[hidden] { display: none; }
+  .rform label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  .opt { font-weight: 400; color: var(--muted); }
+  .rform input:not([type=radio]):not([type=checkbox]), .rform textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  .rform input:focus, .rform textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .choices { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
+  .choices legend { font-family: var(--font-serif); font-size: var(--step-1); margin-bottom: var(--space-xs); }
+  .choices label, .check { display: flex !important; align-items: center; gap: 0.6rem; font-weight: 500 !important; font-size: var(--step-0) !important; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; cursor: pointer; }
+  .check { border: 0 !important; padding: 0 !important; font-size: var(--step--1) !important; }
+  .choices label:has(input:checked) { border-color: var(--orange); background: #fff6ef; }
+  .choices input, .check input { accent-color: var(--orange); width: 20px; height: 20px; flex: none; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .rform .btn { justify-self: start; }
+  .status { font-weight: 600; color: var(--purple); }
+  .status:empty { display: none; }
+</style>

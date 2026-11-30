@@ -1,0 +1,159 @@
+---
+// Media team view of the live chat: every message (including hidden ones), hide/unhide,
+// reply as the host, and how many people are online. Sign-in is by Supabase email + password.
+import Base from '../../layouts/Base.astro';
+const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
+---
+
+<Base title="Live chat admin" description="Moderation for the Dayspring live chat.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="adm">
+    <div class="container-wide">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Media team</p>
+          <h1>Live chat admin</h1>
+        </div>
+        <div class="stats">
+          <span><b data-online>–</b> online</span>
+          <span><b data-total>0</b> messages</span>
+          <span><b data-hidden>0</b> hidden</span>
+          {sheet && <a class="btn btn-ghost sm" href={sheet} target="_blank" rel="noopener">Prayer & salvation sheet</a>}
+          <a class="btn btn-ghost sm" href="/live/" target="_blank">Open live page</a>
+          <button type="button" class="btn btn-ghost sm" data-csv hidden>Download chat (CSV)</button>
+          <button type="button" class="btn btn-ghost sm" data-out hidden>Sign out</button>
+        </div>
+      </header>
+
+      <form class="login" data-login hidden>
+        <h2>Sign in</h2>
+        <label>Email<input type="email" name="email" required autocomplete="username" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <p class="msg" data-login-msg></p>
+      </form>
+
+      <p class="note" data-preview hidden>Preview mode: the chat isn’t connected to Supabase yet, so this shows sample messages. After setup, the media team signs in here.</p>
+
+      <div class="board" data-board hidden>
+        <ol class="list" data-list></ol>
+        <form class="reply" data-reply>
+          <input data-reply-body placeholder="Reply as Dayspring Media (shows a Host badge)…" maxlength="500" />
+          <button class="btn btn-primary" type="submit">Send</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { joinChat, supabase, chatConfigured, timeLabel, type Msg } from '../../scripts/chat';
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const rows = new Map<string, { m: Msg; li: HTMLLIElement }>();
+  let chat: Awaited<ReturnType<typeof joinChat>> | null = null;
+
+  function stats() {
+    const all = [...rows.values()];
+    $('[data-total]').textContent = String(all.length);
+    $('[data-hidden]').textContent = String(all.filter((r) => r.m.hidden).length);
+  }
+
+  function render(m: Msg) {
+    const key = String(m.id);
+    let r = rows.get(key);
+    if (!r) {
+      const li = document.createElement('li');
+      $('[data-list]').append(li);
+      r = { m, li };
+      rows.set(key, r);
+    }
+    r.m = { ...r.m, ...m };
+    const { li } = r;
+    li.className = 'row' + (r.m.hidden ? ' is-hidden' : '') + (r.m.from_admin ? ' host' : '');
+    li.innerHTML = '';
+    const t = document.createElement('time'); t.textContent = timeLabel(r.m.created_at);
+    const n = document.createElement('b'); n.textContent = r.m.name + (r.m.from_admin ? ' (Host)' : '');
+    const p = document.createElement('p'); p.textContent = r.m.body;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = r.m.hidden ? 'Unhide' : 'Hide';
+    btn.addEventListener('click', async () => {
+      try { await chat?.setHidden(r!.m.id, !r!.m.hidden); render({ ...r!.m, hidden: !r!.m.hidden }); } catch { alert('Could not update. Are you signed in as an admin?'); }
+    });
+    li.append(t, n, p, btn);
+    const list = $('[data-list]');
+    if (list.scrollHeight - list.scrollTop - list.clientHeight < 120) list.scrollTop = list.scrollHeight;
+    stats();
+  }
+
+  async function start() {
+    $('[data-login]').hidden = true;
+    $('[data-board]').hidden = false;
+    $('[data-csv]').hidden = false;
+    chat = await joinChat({ admin: true, onMessage: render, onCount: (n) => ($('[data-online]').textContent = String(n)) });
+  }
+
+  $('[data-reply]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = $<HTMLInputElement>('[data-reply-body]');
+    const body = inp.value.trim();
+    if (!body || !chat) return;
+    inp.value = '';
+    try { await (chat.send as (n: string, b: string, a?: boolean) => Promise<void>)('Dayspring Media', body, true); } catch { inp.value = body; }
+  });
+
+  $('[data-csv]').addEventListener('click', () => {
+    const esc = (s: string) => `"${String(s).replace(/"/g, '""')}"`;
+    const csv = ['time,name,message,hidden', ...[...rows.values()].map(({ m }) => [m.created_at, m.name, m.body, m.hidden ? 'yes' : 'no'].map(esc).join(','))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `dayspring-chat-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  });
+
+  (async () => {
+    if (!chatConfigured) { $('[data-preview]').hidden = false; return start(); }
+    const sb = supabase()!;
+    const { data } = await sb.auth.getSession();
+    if (data.session) { $('[data-out]').hidden = false; return start(); }
+    const form = $<HTMLFormElement>('[data-login]');
+    form.hidden = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')), password: String(fd.get('password')) });
+      if (error) { $('[data-login-msg]').textContent = 'Sign-in failed. Check the email and password.'; return; }
+      $('[data-out]').hidden = false;
+      start();
+    });
+    $('[data-out]').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+  })();
+</script>
+
+<style>
+  .adm { background: var(--ink); color: #fff; min-height: calc(100vh - var(--header-h)); padding-block: var(--space-xl); }
+  .top { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }
+  h1 { font-size: var(--step-4); }
+  .stats { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-m); align-items: center; color: rgba(255,255,255,.75); }
+  .stats b { color: #fff; font-size: var(--step-1); }
+  .btn.sm { min-height: 40px; padding: 0.4em 1em; font-size: var(--step--1); }
+  .login { display: grid; gap: var(--space-s); max-width: 24rem; padding: var(--space-l); border-radius: var(--radius-lg); background: #1d1b26; }
+  .login label { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
+  .login input, .reply input { min-height: 46px; padding: 0.6rem 0.85rem; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 16px; }
+  .login[hidden], .board[hidden] { display: none; }
+  .msg { color: #ffb38a; }
+  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: rgba(255, 201, 60, 0.12); color: var(--gold); }
+  .board { display: grid; grid-template-rows: 1fr auto; height: calc(100vh - var(--header-h) - 14rem); min-height: 24rem; border-radius: var(--radius-lg); background: #1d1b26; overflow: hidden; }
+  .list { list-style: none; margin: 0; padding: 0.5rem; overflow-y: auto; }
+  :global(.row) { display: grid; grid-template-columns: 5.5rem 10rem 1fr auto; gap: var(--space-s); align-items: center; padding: 0.55rem 0.7rem; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 0.92rem; }
+  :global(.row time) { color: rgba(255,255,255,.5); font-size: 0.8rem; }
+  :global(.row b) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.row p) { overflow-wrap: anywhere; }
+  :global(.row button) { padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid var(--line); background: none; color: #fff; font-size: 0.8rem; font-weight: 700; }
+  :global(.row button:hover) { background: rgba(255,255,255,.1); }
+  :global(.row.is-hidden) { opacity: 0.45; }
+  :global(.row.is-hidden p) { text-decoration: line-through; }
+  :global(.row.host b) { color: var(--orange); }
+  @media (max-width: 700px) { :global(.row) { grid-template-columns: 1fr auto; } :global(.row p) { grid-column: 1 / -1; } :global(.row time) { grid-column: 1; } }
+  .reply { display: grid; grid-template-columns: 1fr auto; gap: var(--space-xs); padding: var(--space-s); border-top: 1px solid var(--line); }
+</style>
