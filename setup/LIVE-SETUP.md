@@ -14,6 +14,8 @@ These three steps switch them on. About 20 minutes, done once, signed in as the 
 
 The free project pauses after 7 days with no activity. Weekly services keep it awake; if it ever pauses, press **Restore** in Supabase.
 
+Then in **SQL Editor** run all of `setup/supabase-more.sql` too (notifications, Telegram audio, discussion guides). In **Project Settings → API** also copy the **service_role** key (secret: it only goes into Vercel, never anywhere else).
+
 ## 2. Prayer requests and salvation responses: Google Sheet + church email
 
 Follow the steps at the top of `setup/forms-apps-script.gs`. You end with a Web app URL ending in `/exec`.
@@ -28,8 +30,43 @@ Vercel → the project → **Settings → Environment Variables**, add:
 | `PUBLIC_SUPABASE_ANON_KEY` | anon public key from step 1 (safe to be public; the database rules protect it) |
 | `PUBLIC_FORMS_URL` | Web app URL from step 2 |
 | `PUBLIC_RESPONSES_SHEET_URL` | (optional) link to the Google Sheet, shown on the admin page |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role key from step 1 (secret) |
+| `PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | from step 4 |
+| `CRON_SECRET` | any long random password you make up (step 4) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_SOURCE_CHATS`, `TELEGRAM_ADMIN_IDS`, `TELEGRAM_NOTIFY_CHATS` | from step 5 |
+| `VERCEL_DEPLOY_HOOK_URL` | from step 6 |
 
 Then **Deployments → Redeploy**.
+
+## 4. "Notify me when we go live" (free)
+
+1. On any computer with Node: `npx web-push generate-vapid-keys`. Put the Public Key in `PUBLIC_VAPID_PUBLIC_KEY` and the Private Key in `VAPID_PRIVATE_KEY`.
+2. Make up a long random `CRON_SECRET`.
+3. At cron-job.org (free) create a job that opens
+   `https://www.dayspringseraphicchurch.org/api/notify.json?key=YOUR_CRON_SECRET`
+   every 2 minutes on Sundays 7:30–10:00 and Tuesdays/Thursdays 16:45–18:00 (Africa/Lagos).
+   It only sends when YouTube says you're live, and only once per stream.
+4. The **Notify everyone** button on /live/admin/ sends one by hand at any time.
+
+iPhone users must first add the site to their home screen (Share → Add to Home Screen); the button tells them how. Everyone else just taps the bell.
+
+## 5. Telegram bot (audio on the website + "we're live" posts in the group)
+
+1. In Telegram, message **@BotFather** → `/newbot` → name it e.g. "Dayspring Website". Copy the token → `TELEGRAM_BOT_TOKEN`.
+2. Add the bot to the Dayspring Telegram group (and Pastor Sam's channel if wanted) **as an admin**.
+3. `TELEGRAM_SOURCE_CHATS` = `@dayspringSC` (comma-separate more). `TELEGRAM_NOTIFY_CHATS` = where the "we're live" post should go, e.g. `@dayspringSC`.
+4. Make up a long random `TELEGRAM_WEBHOOK_SECRET`.
+5. After redeploying, open once in a browser: `https://www.dayspringseraphicchurch.org/api/telegram?setup=YOUR_TELEGRAM_WEBHOOK_SECRET` → it should say `"ok":true`.
+6. Each media-team member sends `/start` to the bot privately; it replies with their Telegram ID. Put the IDs in `TELEGRAM_ADMIN_IDS` (comma-separated) and redeploy.
+
+From then on every audio or voice message posted in the group appears on **/sermons/audio/**. Old ones: forward them to the bot privately. Bot commands: `/list`, `/title 12 New title`, `/hide 12`, `/show 12`.
+Telegram only lets bots fetch files up to 20 MB; bigger files are listed with a "plays on Telegram" link. Export sermons at 48 kbps mono to stay under 20 MB (about 45 minutes per 16 MB).
+
+## 6. Discussion guides with AI (free)
+
+1. Vercel → project → **Settings → Git → Deploy Hooks** → create one (branch `main`) → copy the URL → `VERCEL_DEPLOY_HOOK_URL`.
+2. Get a free Gemini key at aistudio.google.com/apikey (church Gmail).
+3. Open **/sermon-discussions/admin/**, sign in, pick the sermon, enter where the sermon starts and ends in the video, paste the key once, press **Draft with AI**. Check every line, then **Publish**. The page updates about a minute later.
 
 ## On Sunday
 

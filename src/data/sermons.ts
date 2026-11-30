@@ -4,6 +4,7 @@
 // the latest 15 uploads, so every build also merges in the snapshot: nothing drops off.
 import snapshot from './youtube-snapshot.json';
 import { sermonNotes } from './sermon-notes';
+import { sermonMeta } from './remote';
 import { site } from './site';
 
 export interface Sermon {
@@ -99,7 +100,8 @@ export const sermons: Sermon[] = [...best.values()]
   .map((v) => {
     const parsed = parseTitle(v.title);
     if (!parsed) return null;
-    const note = sermonNotes[v.id] ?? {};
+    const meta = sermonMeta[v.id];
+    const note = { ...sermonNotes[v.id], ...(meta?.speaker ? { speaker: meta.speaker } : {}), ...(meta?.summary ? { summary: meta.summary } : {}) };
     const title = note.title ?? parsed.title;
     let slug = slugify(title.split(' ').length <= 2 ? `${parsed.label.split(' · ')[0]} ${title}` : title);
     if (used.has(slug)) slug = `${slug}-${v.id.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5)}`;

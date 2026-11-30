@@ -20,7 +20,7 @@ export const site = {
     youtube: 'https://www.youtube.com/@DayspringSeraphicChurch',
     facebook: 'https://facebook.com/DayspringSC/',
     instagram: 'https://instagram.com/dayspringseraphicchurch/',
-    telegram: 'https://t.me/PstSamMakanju',
+    telegram: 'https://t.me/dayspringSC',
   },
   youtubeChannelId: 'UCy9-3ajCGzP9bekDEJA5HeA',
 };
@@ -79,9 +79,9 @@ export const nav: NavItem[] = [
     children: [
       { label: 'All Sermons', href: '/sermons/' },
       { label: 'Watch Live', href: '/live/' },
+      { label: 'Listen (Audio)', href: '/sermons/audio/' },
       { label: 'Sermon Discussions', href: '/sermon-discussions/' },
-      { label: 'Older Messages (Archive)', href: '/Sermons/Messages.html' },
-      { label: 'Podcast (Telegram)', href: 'https://t.me/PstSamMakanju', external: true },
+      { label: 'Older Messages (Telegram)', href: 'https://t.me/dayspringSC', external: true },
       { label: 'Power For Exploit (Book)', href: '/powerforexploit/pfe.html' },
       { label: 'Share a Testimony', href: '/Testimony/testimony.html' },
     ],

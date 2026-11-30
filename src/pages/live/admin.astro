@@ -35,6 +35,18 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
 
       <p class="note" data-preview hidden>Preview mode: the chat isn’t connected to Supabase yet, so this shows sample messages. After setup, the media team signs in here.</p>
 
+      <div class="notify-box" data-notify-box hidden>
+        <div>
+          <strong>Tell everyone we’re live</strong>
+          <p>Sends a phone/browser notification to everyone who tapped “Notify me”, and posts in our Telegram group. It also happens automatically within 2 minutes of going live.</p>
+        </div>
+        <form data-notify-form>
+          <input data-notify-msg maxlength="180" placeholder="Optional message (default: the YouTube title)" />
+          <button class="btn btn-primary" type="submit">Notify everyone</button>
+        </form>
+        <p class="nmsg" data-notify-result role="status"></p>
+      </div>
+
       <div class="board" data-board hidden>
         <ol class="list" data-list></ol>
         <form class="reply" data-reply>
@@ -86,7 +98,20 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
     stats();
   }
 
+  $('[data-notify-form]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = $('[data-notify-result]');
+    if (!chatConfigured) { out.textContent = 'Preview: notifications are switched on during setup.'; return; }
+    if (!confirm('Send a “we’re live” notification to everyone now?')) return;
+    out.textContent = 'Sending…';
+    const { data } = await supabase()!.auth.getSession();
+    const r = await fetch('/api/notify.json', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ message: $<HTMLInputElement>('[data-notify-msg]').value }) });
+    const j = await r.json().catch(() => ({}));
+    out.textContent = r.ok && j.sent ? `Sent to ${j.pushed} phones/browsers and ${j.telegramPosts} Telegram chat(s).` : j.error || j.reason || 'Could not send.';
+  });
+
   async function start() {
+    $('[data-notify-box]').hidden = false;
     $('[data-login]').hidden = true;
     $('[data-board]').hidden = false;
     $('[data-csv]').hidden = false;
@@ -143,6 +168,14 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
   .login[hidden], .board[hidden] { display: none; }
   .msg { color: #ffb38a; }
   .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: rgba(255, 201, 60, 0.12); color: var(--gold); }
+  .notify-box { display: grid; grid-template-columns: 1fr minmax(0, 28rem); gap: var(--space-m); align-items: center; margin-bottom: var(--space-m); padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: #2a2140; }
+  .notify-box[hidden] { display: none; }
+  .notify-box p { font-size: var(--step--1); color: rgba(255,255,255,.7); }
+  .notify-box form { display: grid; grid-template-columns: 1fr auto; gap: var(--space-xs); }
+  .notify-box input { min-height: 46px; padding: 0.6rem 0.85rem; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 16px; min-width: 0; }
+  .nmsg { grid-column: 1 / -1; color: var(--gold) !important; }
+  .nmsg:empty { display: none; }
+  @media (max-width: 800px) { .notify-box { grid-template-columns: 1fr; } .notify-box form { grid-template-columns: 1fr; } }
   .board { display: grid; grid-template-rows: 1fr auto; height: calc(100vh - var(--header-h) - 14rem); min-height: 24rem; border-radius: var(--radius-lg); background: #1d1b26; overflow: hidden; }
   .list { list-style: none; margin: 0; padding: 0.5rem; overflow-y: auto; }
   :global(.row) { display: grid; grid-template-columns: 5.5rem 10rem 1fr auto; gap: var(--space-s); align-items: center; padding: 0.55rem 0.7rem; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 0.92rem; }

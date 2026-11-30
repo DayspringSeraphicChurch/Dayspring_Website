@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import poster from '../assets/photos/worship-live.jpg';
 import { site } from '../data/site';
+import NotifyButton from './NotifyButton.astro';
 // No YouTube API key needed:
 //  - live:  /embed/live_stream?channel=ID  (YouTube shows whatever is live on the channel)
 //  - other: /embed/videoseries?list=UU…    (channel uploads playlist = channel ID with UC → UU)
@@ -16,8 +17,9 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
       <p class="section-intro" data-watch-status>Every service streams live on our YouTube channel.</p>
       <div class="btn-row">
         <a class="btn btn-primary" href="#player" data-watch-play>Watch now</a>
-        <a class="btn btn-ghost dark" href={site.socials.youtube} target="_blank" rel="noopener">Open YouTube</a>
+        <a class="btn btn-ghost dark" href="/live/">Open the live page</a>
       </div>
+      <NotifyButton tone="light" />
     </div>
 
     <div class="player reveal" id="player" data-channel={site.youtubeChannelId} data-uploads={uploads}>

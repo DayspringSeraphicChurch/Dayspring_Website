@@ -8,7 +8,7 @@ export default defineConfig({
   trailingSlash: 'ignore',
   build: { format: 'directory' },
   // Pages are static; only /api/* runs as a Vercel function.
-  adapter: vercel(),
+  adapter: vercel({ maxDuration: 60 }),
   // Old About page now lives at /about/ (its anchors map to the new sub-pages).
   redirects: {
     '/About_Us/aboutus.html': '/about/',

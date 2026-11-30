@@ -1,0 +1,200 @@
+---
+// Listen: audio messages from our Telegram group, played right here.
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import prayer from '../../assets/photos/prayer.jpg';
+import { site } from '../../data/site';
+---
+
+<Base title="Listen" description="Listen to sermons, teachings and prayers from Dayspring Seraphic Church — straight from our Telegram group.">
+  <PageHeader title="Listen" intro="Messages, teachings and prayers from our Telegram group — play them right here." image={prayer} crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Listen' }]} />
+
+  <section class="section listen">
+    <div class="container narrow">
+      <div class="bar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.7 10.7l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="currentColor" /></svg>
+          <span class="sr-only">Search audio</span>
+          <input type="search" id="aq" placeholder="Search messages" autocomplete="off" />
+        </label>
+        <a class="btn btn-ghost dark" href={site.socials.telegram} target="_blank" rel="noopener">Open Telegram</a>
+      </div>
+      <p class="note" data-note hidden></p>
+      <ol class="tracks" data-tracks aria-live="polite"></ol>
+      <button type="button" class="btn btn-ghost dark more" data-more hidden>Load more</button>
+      <p class="empty" data-empty hidden>No audio messages yet.</p>
+    </div>
+  </section>
+
+  <div class="player-bar" data-bar hidden>
+    <div class="container pb">
+      <button type="button" class="pp" data-pp aria-label="Play"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path data-icon d="M8 5v14l11-7z" fill="currentColor" /></svg></button>
+      <div class="pb-main">
+        <p class="pb-title" data-ptitle></p>
+        <div class="seek">
+          <span data-cur>0:00</span>
+          <input type="range" min="0" max="100" step="1" value="0" data-seek aria-label="Seek" />
+          <span data-dur>0:00</span>
+        </div>
+      </div>
+      <div class="pb-side">
+        <button type="button" class="sk" data-skip="-15" aria-label="Back 15 seconds">−15</button>
+        <button type="button" class="sk" data-skip="30" aria-label="Forward 30 seconds">+30</button>
+        <button type="button" class="sk spd" data-speed aria-label="Playback speed">1×</button>
+      </div>
+    </div>
+    <audio data-audio preload="none"></audio>
+  </div>
+</Base>
+
+<script>
+  import { supabase, chatConfigured } from '../../scripts/chat';
+
+  type Track = { id: number; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const list = $('[data-tracks]');
+  const audio = $<HTMLAudioElement>('[data-audio]');
+  const bar = $('[data-bar]');
+  const seek = $<HTMLInputElement>('[data-seek]');
+  const PAGE = 30;
+  const BIG = 20 * 1024 * 1024;
+  let tracks: Track[] = [];
+  let current: Track | null = null;
+  let offset = 0;
+
+  const clock = (s: number) => {
+    s = Math.max(0, Math.floor(s || 0));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return (h ? `${h}:${String(m).padStart(2, '0')}` : `${m}`) + ':' + String(sec).padStart(2, '0');
+  };
+  const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
+
+  function row(t: Track) {
+    const li = document.createElement('li');
+    li.className = 'track';
+    li.dataset.id = String(t.id);
+    li.dataset.q = `${t.title} ${t.performer ?? ''} ${t.caption ?? ''}`.toLowerCase();
+    const playable = (t.size ?? 0) <= BIG;
+    const b = document.createElement(playable ? 'button' : 'a') as HTMLButtonElement & HTMLAnchorElement;
+    b.className = 'tp';
+    if (playable) { b.type = 'button'; b.setAttribute('aria-label', `Play ${t.title}`); b.addEventListener('click', () => play(t)); }
+    else { b.href = t.link ?? '#'; b.target = '_blank'; b.rel = 'noopener'; b.setAttribute('aria-label', `Listen to ${t.title} on Telegram`); }
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+    const info = document.createElement('div');
+    const h = document.createElement('p'); h.className = 'tt'; h.textContent = t.title;
+    const meta = document.createElement('p'); meta.className = 'tm';
+    meta.textContent = [day(t.posted_at), t.duration ? clock(t.duration) : '', t.performer ?? '', playable ? '' : 'plays on Telegram'].filter(Boolean).join(' · ');
+    info.append(h, meta);
+    if (t.caption && t.caption.trim() !== t.title) { const c = document.createElement('p'); c.className = 'tc'; c.textContent = t.caption; info.append(c); }
+    li.append(b, info);
+    return li;
+  }
+
+  function play(t: Track) {
+    if (current?.id === t.id) return toggle();
+    current = t;
+    audio.src = `/api/audio/${t.id}`;
+    $('[data-ptitle]').textContent = t.title;
+    bar.hidden = false;
+    document.body.classList.add('has-player');
+    document.querySelectorAll('.track').forEach((el) => el.classList.toggle('now', (el as HTMLElement).dataset.id === String(t.id)));
+    audio.play().catch(() => {});
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.performer ?? 'Dayspring Seraphic Church', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+      navigator.mediaSession.setActionHandler('seekbackward', () => (audio.currentTime -= 15));
+      navigator.mediaSession.setActionHandler('seekforward', () => (audio.currentTime += 30));
+    }
+  }
+  const toggle = () => (audio.paused ? audio.play() : audio.pause());
+  const icon = () => {
+    $('[data-icon]').setAttribute('d', audio.paused ? 'M8 5v14l11-7z' : 'M7 5h4v14H7zM13 5h4v14h-4z');
+    $('[data-pp]').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+  };
+  audio.addEventListener('play', icon);
+  audio.addEventListener('pause', icon);
+  audio.addEventListener('loadedmetadata', () => { $('[data-dur]').textContent = clock(audio.duration); seek.max = String(Math.floor(audio.duration) || 100); });
+  audio.addEventListener('timeupdate', () => {
+    $('[data-cur]').textContent = clock(audio.currentTime);
+    if (document.activeElement !== seek) seek.value = String(Math.floor(audio.currentTime));
+    if (current) try { localStorage.setItem('ds-audio-' + current.id, String(Math.floor(audio.currentTime))); } catch {}
+  });
+  audio.addEventListener('loadeddata', () => {
+    try { const pos = Number(localStorage.getItem('ds-audio-' + current?.id)); if (pos > 10 && pos < audio.duration - 10) audio.currentTime = pos; } catch {}
+  });
+  seek.addEventListener('input', () => (audio.currentTime = Number(seek.value)));
+  $('[data-pp]').addEventListener('click', toggle);
+  document.querySelectorAll<HTMLButtonElement>('[data-skip]').forEach((b) => b.addEventListener('click', () => (audio.currentTime += Number(b.dataset.skip))));
+  const speeds = [1, 1.25, 1.5, 0.75];
+  $('[data-speed]').addEventListener('click', (e) => {
+    audio.playbackRate = speeds[(speeds.indexOf(audio.playbackRate) + 1) % speeds.length];
+    (e.currentTarget as HTMLElement).textContent = `${audio.playbackRate}×`;
+  });
+
+  $<HTMLInputElement>('#aq').addEventListener('input', (e) => {
+    const q = (e.target as HTMLInputElement).value.trim().toLowerCase();
+    document.querySelectorAll<HTMLElement>('.track').forEach((el) => (el.hidden = !!q && !el.dataset.q!.includes(q)));
+  });
+
+  async function load() {
+    const sb = supabase();
+    if (!sb) {
+      const note = $('[data-note]');
+      note.hidden = false;
+      note.textContent = 'Preview: these are sample entries. Once the Telegram bot is connected, every audio posted in the group appears here automatically.';
+      const now = Date.now();
+      tracks = [
+        { id: 1, title: 'Christ Formation in Us (Part 3)', performer: 'Pastor Sam Makanju', caption: 'Victory Service', duration: 3120, size: 15e6, posted_at: new Date(now - 15 * 864e5).toISOString(), link: null },
+        { id: 2, title: 'Morning Prayer — Day 3', performer: null, caption: '7 Hours, 7 Days', duration: 1260, size: 6e6, posted_at: new Date(now - 30 * 864e5).toISOString(), link: null },
+        { id: 3, title: 'How to Be Led by God', performer: 'Pastor Sam Makanju', caption: 'Life Class', duration: 1540, size: 7e6, posted_at: new Date(now - 15 * 864e5).toISOString(), link: null },
+      ];
+      tracks.forEach((t) => list.append(row(t)));
+      return;
+    }
+    const { data } = await sb.from('audio_messages').select('id,title,performer,caption,duration,size,posted_at,link').order('posted_at', { ascending: false }).range(offset, offset + PAGE - 1);
+    const page = (data ?? []) as Track[];
+    page.forEach((t) => list.append(row(t)));
+    tracks.push(...page);
+    offset += page.length;
+    $('[data-more]').hidden = page.length < PAGE;
+    $('[data-empty]').hidden = tracks.length > 0;
+  }
+  $('[data-more]').addEventListener('click', load);
+  void chatConfigured;
+  load();
+</script>
+
+<style>
+  .narrow { max-width: 52rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: var(--space-s); justify-content: space-between; margin-bottom: var(--space-l); }
+  .search { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 18rem; min-height: 48px; padding-inline: 1rem; border: 1.5px solid var(--line-dark); border-radius: 999px; color: var(--muted); }
+  .search:focus-within { border-color: var(--ink); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; background: none; color: var(--ink); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .btn-ghost.dark { color: var(--ink); }
+  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .tracks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+  :global(.track) { display: grid; grid-template-columns: 52px 1fr; gap: var(--space-m); align-items: center; padding: var(--space-s) var(--space-m); border-radius: var(--radius); background: var(--cream); }
+  :global(.track[hidden]) { display: none; }
+  :global(.track.now) { background: #fff1e6; box-shadow: inset 4px 0 0 var(--orange); }
+  :global(.track .tp) { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; text-decoration: none; }
+  :global(.track .tp:hover) { background: var(--orange); color: var(--ink); }
+  :global(.track .tt) { font-weight: 700; line-height: 1.3; }
+  :global(.track .tm) { font-size: var(--step--1); color: var(--muted); }
+  :global(.track .tc) { font-size: var(--step--1); color: #3c3a46; margin-top: 0.2rem; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { margin: var(--space-l) auto 0; display: flex; }
+  .more[hidden] { display: none; }
+  .empty { text-align: center; color: var(--muted); padding: var(--space-xl); }
+
+  .player-bar { position: fixed; inset: auto 0 0 0; z-index: 60; background: var(--ink); color: #fff; box-shadow: 0 -10px 30px -10px rgba(0, 0, 0, 0.5); padding-bottom: env(safe-area-inset-bottom); }
+  .player-bar[hidden] { display: none; }
+  :global(body.has-player) { padding-bottom: 96px; }
+  .pb { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-m); align-items: center; padding-block: 0.75rem; }
+  .pp { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--orange); color: var(--ink); }
+  .pb-main { min-width: 0; }
+  .pb-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seek { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: center; font-size: 0.78rem; color: rgba(255, 255, 255, 0.7); font-variant-numeric: tabular-nums; }
+  .seek input { width: 100%; accent-color: var(--orange); }
+  .pb-side { display: flex; gap: 0.3rem; }
+  .sk { min-width: 44px; height: 40px; padding: 0 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: none; color: #fff; font-weight: 700; font-size: 0.8rem; }
+  @media (max-width: 560px) { .pb { grid-template-columns: auto 1fr; } .pb-side { grid-column: 1 / -1; justify-content: center; } :global(body.has-player) { padding-bottom: 140px; } }
+</style>

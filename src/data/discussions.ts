@@ -16,7 +16,9 @@ export interface Discussion {
   additional?: { label: string; href: string }[];
 }
 
-export const discussions: Record<string, Discussion> = {
+import { sermonMeta } from './remote';
+
+const local: Record<string, Discussion> = {
   // SAMPLE ONLY — shows how a guide looks. Replace with the pastor's notes for this sermon.
   wx8LQXTrqbM: {
     draft: true,
@@ -45,4 +47,10 @@ export const discussions: Record<string, Discussion> = {
     prayerPrompt: 'Take a moment to bring any decision you are facing before God, and ask for a heart that is quick to follow.',
     prayer: 'Father, thank You that I am Your child and that You lead Your children. Open my ears to Your voice and my eyes to Your Word. Where I have leaned on my own understanding, I lay it down. Order my steps, let Your peace rule in my heart, and give me the grace to obey quickly. In Jesus’ name, Amen.',
   },
+};
+
+// Guides published from the admin tool win over the ones written in this file.
+export const discussions: Record<string, Discussion> = {
+  ...local,
+  ...Object.fromEntries(Object.values(sermonMeta).filter((m) => m.discussion?.summary?.length).map((m) => [m.video_id, m.discussion!])),
 };
