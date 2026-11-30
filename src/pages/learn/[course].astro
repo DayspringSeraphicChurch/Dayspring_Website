@@ -1,0 +1,77 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import ClassSignup from '../../components/ClassSignup.astro';
+import bibleStudy from '../../assets/photos/bible-study.jpg';
+import preaching from '../../assets/photos/preaching.jpg';
+import welcome from '../../assets/photos/welcome.jpg';
+import { courses, type Course } from '../../data/learn';
+
+export function getStaticPaths() {
+  return courses.map((c) => ({ params: { course: c.slug }, props: { c } }));
+}
+const { c } = Astro.props as { c: Course };
+const photo = [welcome, bibleStudy, preaching][c.step - 1];
+const next = courses.find((x) => x.step === c.step + 1);
+const facts = c.facts.filter((f) => f.value);
+---
+
+<Base title={c.title} description={`${c.title} at Dayspring Seraphic Church — ${c.short}`}>
+  <PageHeader title={c.title} intro={c.short} image={photo} crumbs={[{ label: 'Learn', href: '/learn/' }, { label: c.title }]} />
+
+  <section class="section">
+    <div class="container grid">
+      <div class="main">
+        <p class="eyebrow">Step {c.step} of {courses.length}</p>
+        <p class="intro">{c.intro}</p>
+        <h2>What you’ll gain</h2>
+        <ul class="out">{c.outcomes.map((o) => <li>{o}</li>)}</ul>
+        {next && <p class="next">After this: <a href={`/learn/${next.slug}/`}>{next.title} →</a></p>}
+      </div>
+      <aside class="side">
+        <dl>
+          {facts.map((f) => (
+            <div>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+          <div>
+            <dt>Next class</dt>
+            <dd>Register and we’ll contact you with the start date</dd>
+          </div>
+        </dl>
+        <a class="btn btn-primary" href="#register">Register</a>
+        <p class="soon">Online lessons, notes and progress tracking are coming soon.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section bg-cream" id="register">
+    <div class="container narrow">
+      <h2 class="section-title">Register for the {c.title}</h2>
+      <div class="card"><ClassSignup course={c.slug} /></div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-2xl); align-items: start; }
+  .main { display: grid; gap: var(--space-m); }
+  .intro { font-size: var(--step-1); line-height: 1.6; }
+  .main h2 { font-size: var(--step-3); margin-top: var(--space-m); }
+  .out { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
+  .out li { position: relative; padding-left: 2rem; font-size: var(--step-0); }
+  .out li::before { content: '✓'; position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--orange); color: var(--ink); font-size: 0.8rem; font-weight: 800; }
+  .next { margin-top: var(--space-m); font-weight: 600; }
+  .next a { color: var(--purple); }
+  .side { position: sticky; top: calc(var(--header-h) + 1.5rem); display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple-deep); color: #fff; }
+  dl { margin: 0; display: grid; }
+  dl > div { padding-block: var(--space-s); border-bottom: 1px solid var(--line); }
+  dt { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+  dd { margin: 0.2rem 0 0; }
+  .soon { font-size: var(--step--1); color: rgba(255, 255, 255, 0.7); }
+  .narrow { max-width: 46rem; display: grid; gap: var(--space-l); }
+  .card { padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: var(--shadow); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .side { position: static; } }
+</style>

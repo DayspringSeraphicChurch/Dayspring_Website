@@ -1,12 +1,13 @@
 ---
-import { type ChurchEvent, formatEventDates, firstDate, lastDate, monthShort, dayOf } from '../data/events';
+import { type ChurchEvent, formatEventDates, firstDate, lastDate, monthShort, dayOf, eventUrl } from '../data/events';
 interface Props { event: ChurchEvent; hidden?: boolean }
 const { event: e, hidden = false } = Astro.props;
 const start = firstDate(e);
 const end = lastDate(e);
 const multiMonth = monthShort(start) !== monthShort(end);
 const dayLabel = start === end ? `${dayOf(start)}` : multiMonth ? `${dayOf(start)}+` : `${dayOf(start)}–${dayOf(end)}`;
-const external = e.href?.startsWith('http');
+const url = eventUrl(e);
+const external = url.startsWith('http');
 ---
 
 <article class="event" data-event data-end={end} hidden={hidden}>
@@ -28,7 +29,7 @@ const external = e.href?.startsWith('http');
       )
     }
     <div class="event-actions">
-      {e.href && <a class="pill" href={e.href} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>Learn more</a>}
+      <a class="pill" href={url} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>Learn more</a>
       <a class="pill ghost add-cal" href={`/events/${e.slug}.ics`} download>Add to calendar</a>
     </div>
   </div>

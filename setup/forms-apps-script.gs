@@ -14,25 +14,28 @@ const NOTIFY = 'dayspringingseraphs@gmail.com';
 const SHEETS = {
   prayer:    { name: 'Prayer Requests',      cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Request', 'Share with prayer team?', 'Page'] },
   salvation: { name: 'Salvation Responses',  cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Location', 'Response', 'Page'] },
+  class:     { name: 'Class Registrations',  cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Class', 'Message', 'Page'] },
 };
 
 function doPost(e) {
   const p = e.parameter || {};
   if (p.website) return ok_(); // honeypot field: bots fill it, people don't see it
-  const kind = p.kind === 'salvation' ? 'salvation' : 'prayer';
+  const kind = SHEETS[p.kind] ? p.kind : 'prayer';
   const conf = SHEETS[kind];
   const sheet = sheet_(conf);
   const clip = (v, n) => String(v || '').slice(0, n || 200);
   const now = new Date();
 
-  const row = kind === 'prayer'
-    ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.request, 2000), p.share === 'yes' ? 'Yes' : 'No', clip(p.page)]
-    : [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.location), clip(p.response, 120), clip(p.page)];
+  const row =
+    kind === 'prayer' ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.request, 2000), p.share === 'yes' ? 'Yes' : 'No', clip(p.page)]
+    : kind === 'salvation' ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.location), clip(p.response, 120), clip(p.page)]
+    : [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.course, 80), clip(p.message, 1000), clip(p.page)];
   sheet.appendRow(row);
 
-  const subject = kind === 'prayer'
-    ? `Prayer request from ${clip(p.name) || 'a visitor'}`
-    : `🎉 Salvation response: ${clip(p.name) || 'a visitor'} (${clip(p.response, 120)})`;
+  const subject =
+    kind === 'prayer' ? `Prayer request from ${clip(p.name) || 'a visitor'}`
+    : kind === 'salvation' ? `🎉 Salvation response: ${clip(p.name) || 'a visitor'} (${clip(p.response, 120)})`
+    : `New registration: ${clip(p.course, 80)} — ${clip(p.name) || 'a visitor'}`;
   const lines = conf.cols.map((c, i) => `${c}: ${row[i] instanceof Date ? row[i].toLocaleString('en-GB', { timeZone: 'Africa/Lagos' }) : row[i]}`);
   const mail = { to: NOTIFY, subject, body: lines.join('\n') + `\n\nAll responses: ${SpreadsheetApp.getActive().getUrl()}` };
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email || '')) mail.replyTo = p.email;

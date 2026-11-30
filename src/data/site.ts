@@ -86,14 +86,25 @@ export const nav: NavItem[] = [
       { label: 'Share a Testimony', href: '/Testimony/testimony.html' },
     ],
   },
+  {
+    label: 'Learn',
+    href: '/learn/',
+    children: [
+      { label: 'Foundational Class', href: '/learn/foundational-class/' },
+      { label: 'Discipleship Class', href: '/learn/discipleship-class/' },
+      { label: 'Dayspring School of Ministry', href: '/learn/school-of-ministry/' },
+    ],
+  },
   { label: 'Calendar', href: '/calendar/' },
   {
     label: 'Special Events',
     href: '/events/',
     children: [
       { label: 'All Special Events', href: '/events/' },
-      { label: 'Camp Nehemiah', href: '/Camp-Nehemiah26/' },
-      { label: 'GAP Convention', href: '/GOAP.2025/GOP.2026.html' },
+      { label: 'Camp Nehemiah', href: '/events/camp-nehemiah-2026/' },
+      { label: 'GAP Convention', href: '/events/gap-convention-2026/' },
+      { label: 'Faith Life Conference', href: '/events/faith-life-conference-2026/' },
+      { label: 'Singles Conference', href: '/events/singles-conference-2026/' },
     ],
   },
 ];

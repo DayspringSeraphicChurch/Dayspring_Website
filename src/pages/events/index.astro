@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
-import EventCard from '../../components/EventCard.astro';
+import EventPoster from '../../components/EventPoster.astro';
 import { sortedEvents } from '../../data/events';
 import campWorship from '../../assets/photos/camp-worship.jpg';
 ---
@@ -17,13 +17,14 @@ import campWorship from '../../assets/photos/camp-worship.jpg';
         <p class="empty" data-empty hidden>The new calendar is coming soon. Check back shortly.</p>
       </header>
       <div class="event-grid" data-upcoming>
-        {sortedEvents.map((e) => <EventCard event={e} />)}
+        {sortedEvents.map((e) => <EventPoster event={e} />)}
       </div>
 
-      <details class="past-wrap" data-past-wrap hidden>
-        <summary><span>Earlier this year</span></summary>
+      <section class="past-wrap" data-past-wrap hidden aria-labelledby="past-title">
+        <p class="eyebrow">Look back</p>
+        <h2 id="past-title" class="section-title">Earlier this year</h2>
         <div class="event-grid" data-past></div>
-      </details>
+      </section>
 
       <p class="note">Looking for the full year at a glance? <a href="/calendar/">See the church calendar</a>.</p>
     </div>
@@ -33,12 +34,10 @@ import campWorship from '../../assets/photos/camp-worship.jpg';
 <style>
   .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
   .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-m); }
-  .past-wrap { margin-top: var(--space-2xl); }
+  .event-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--space-xl) var(--space-l); }
+  .past-wrap { display: grid; gap: var(--space-s); margin-top: var(--space-3xl); padding-top: var(--space-2xl); border-top: 1px solid var(--line-dark); }
+  .past-wrap .event-grid { margin-top: var(--space-l); }
   .past-wrap[hidden] { display: none; }
-  .past-wrap summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.75rem; font-family: var(--font-serif); font-size: var(--step-2); margin-bottom: var(--space-m); }
-  .past-wrap summary::-webkit-details-marker { display: none; }
-  .past-wrap summary::after { content: '+'; color: var(--orange); font-size: 1.4em; line-height: 1; }
-  .past-wrap[open] summary::after { content: '–'; }
   .note { margin-top: var(--space-xl); color: var(--muted); }
   .note a { color: var(--purple); font-weight: 600; }
   .empty { color: var(--muted); }

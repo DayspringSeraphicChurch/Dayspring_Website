@@ -1,0 +1,69 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import ClassSignup from '../../components/ClassSignup.astro';
+import bibleStudy from '../../assets/photos/bible-study.jpg';
+import { courses } from '../../data/learn';
+---
+
+<Base title="Learn" description="Grow in faith at Dayspring: Foundational Class, Discipleship Class and the Dayspring School of Ministry.">
+  <PageHeader title="Learn & Grow" intro="A clear path from your first steps in faith to serving in ministry." image={bibleStudy} crumbs={[{ label: 'Learn' }]} />
+
+  <section class="section">
+    <div class="container">
+      <header class="head">
+        <p class="eyebrow">Your growth path</p>
+        <h2 class="section-title">Three steps, one journey</h2>
+      </header>
+      <ol class="path">
+        {
+          courses.map((c) => (
+            <li>
+              <a href={`/learn/${c.slug}/`}>
+                <span class="num">Step {c.step}</span>
+                <h3>{c.title}</h3>
+                <p>{c.short}</p>
+                <p class="who">{c.forWho}</p>
+                <span class="go">Learn more →</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section bg-cream" id="register">
+    <div class="container reg">
+      <header>
+        <p class="eyebrow">Register</p>
+        <h2 class="section-title">Join the next class</h2>
+        <p class="section-intro">Tell us which class you’d like to join and we’ll contact you with the start date. Online lessons are coming soon.</p>
+      </header>
+      <div class="card"><ClassSignup /></div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
+  .path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-l); counter-reset: s; position: relative; }
+  .path::before { content: ''; position: absolute; left: 8%; right: 8%; top: 2.1rem; height: 2px; background: linear-gradient(90deg, var(--orange), var(--gold)); z-index: 0; }
+  .path li { position: relative; z-index: 1; }
+  .path a { display: grid; gap: var(--space-xs); height: 100%; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; border: 1px solid var(--line-dark); text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+  .path a:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+  .num { justify-self: start; padding: 0.35rem 0.9rem; border-radius: 999px; background: var(--ink); color: #fff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  .path li:nth-child(3) .num { background: var(--orange); color: var(--ink); }
+  .path h3 { font-size: var(--step-2); margin-top: var(--space-xs); }
+  .path p { color: #3c3a46; }
+  .who { font-size: var(--step--1); color: var(--muted) !important; }
+  .go { margin-top: var(--space-xs); font-weight: 700; color: var(--purple); }
+  @media (max-width: 900px) {
+    .path { grid-template-columns: 1fr; }
+    .path::before { left: 2.2rem; right: auto; top: 1rem; bottom: 1rem; width: 2px; height: auto; background: linear-gradient(180deg, var(--orange), var(--gold)); }
+  }
+  .reg { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: start; }
+  .reg header { display: grid; gap: var(--space-m); }
+  .card { padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: var(--shadow); }
+  @media (max-width: 900px) { .reg { grid-template-columns: 1fr; gap: var(--space-xl); } }
+</style>

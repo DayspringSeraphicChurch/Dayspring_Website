@@ -1,0 +1,64 @@
+---
+// "Register for the next class" form → Google Sheet + church email (same free Apps Script as prayer requests).
+import { courses } from '../data/learn';
+interface Props { course?: string }
+const { course } = Astro.props;
+---
+
+<form class="signup" data-signup>
+  <div class="two">
+    <label>Full name<input name="name" required maxlength="80" autocomplete="name" /></label>
+    <label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+  </div>
+  <div class="two">
+    <label>Email <span class="opt">(optional)</span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+    <label>Class
+      <select name="course" required>
+        {courses.map((c) => <option value={c.title} selected={c.slug === course}>{c.title}</option>)}
+      </select>
+    </label>
+  </div>
+  <label>Anything we should know? <span class="opt">(optional)</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
+  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <button class="btn btn-primary" type="submit">Register</button>
+  <p class="status" role="status" aria-live="polite"></p>
+</form>
+
+<script>
+  const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
+  document.querySelectorAll<HTMLFormElement>('[data-signup]').forEach((f) =>
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const status = f.querySelector<HTMLElement>('.status')!;
+      const btn = f.querySelector<HTMLButtonElement>('button')!;
+      const data = new URLSearchParams(new FormData(f) as unknown as Record<string, string>);
+      data.set('kind', 'class');
+      data.set('page', location.pathname);
+      btn.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        if (FORMS) await fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data });
+        const course = data.get('course');
+        f.reset();
+        status.textContent = `Thank you! You’re registered for the ${course}. We’ll contact you with the start date.` + (FORMS ? '' : ' (Preview: not sent yet — connected during setup.)');
+      } catch {
+        status.textContent = 'Something went wrong. Please try again, or call or WhatsApp the church.';
+      } finally {
+        btn.disabled = false;
+      }
+    }),
+  );
+</script>
+
+<style>
+  .signup { display: grid; gap: var(--space-m); }
+  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  .opt { font-weight: 400; color: var(--muted); }
+  input, select, textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .btn { justify-self: start; }
+  .status { font-weight: 600; color: var(--purple); }
+  .status:empty { display: none; }
+</style>
