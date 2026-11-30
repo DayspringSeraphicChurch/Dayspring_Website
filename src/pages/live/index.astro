@@ -104,6 +104,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
 
   function embed(src: string, title: string) {
     const f = document.createElement('iframe');
+      f.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses to play (Error 153) without it
     f.src = src;
     f.title = title;
     f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';

@@ -1,0 +1,97 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import pastorSam from '../../assets/photos/pastor-sam.jpg';
+import { letters, formatLetterDate, type Letter } from '../../data/letters';
+import { renderProse, readingMinutes } from '../../lib/prose';
+
+export function getStaticPaths() {
+  return letters.map((letter) => ({ params: { slug: letter.slug }, props: { letter } }));
+}
+const { letter: l } = Astro.props as { letter: Letter };
+const others = letters.filter((x) => x.slug !== l.slug).slice(0, 3);
+const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=KJV`;
+---
+
+<Base title={`${l.title} | From the Pastor’s Desk`} description={l.excerpt ?? l.body.slice(0, 150)}>
+  {l.sample && <meta slot="head" name="robots" content="noindex" />}
+  <article class="letter">
+    <header class="container narrow head">
+      <a class="back" href="/pastors-desk/">← From the Pastor’s Desk</a>
+      <h1>{l.title}</h1>
+      {l.scripture && <p class="scr"><a href={bible(l.scripture)} target="_blank" rel="noopener">{l.scripture}</a></p>}
+      <div class="by">
+        <Image src={pastorSam} alt="" width={48} height={48} class="av" />
+        <div>
+          <strong>{l.author}</strong>
+          <span>{formatLetterDate(l.published_on)} · {readingMinutes(l.body)} min read</span>
+        </div>
+      </div>
+      {l.sample && <p class="sample">Sample — this page shows the layout until the first letter is published.</p>}
+    </header>
+
+    <div class="container narrow prose" set:html={renderProse(l.body)} />
+
+    <footer class="container narrow foot">
+      {l.tags.length > 0 && <ul class="tags">{l.tags.map((t) => <li>{t}</li>)}</ul>}
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" data-share={`/pastors-desk/${l.slug}/`} data-title={l.title}>Share this letter</button>
+        <a class="btn btn-outline" href={`https://wa.me/?text=${encodeURIComponent(`${l.title} — https://www.dayspringseraphicchurch.org/pastors-desk/${l.slug}/`)}`} target="_blank" rel="noopener">WhatsApp</a>
+        {l.facebook_url && <a class="btn btn-outline" href={l.facebook_url} target="_blank" rel="noopener">Comment on Facebook</a>}
+      </div>
+    </footer>
+
+    {
+      others.length > 0 && (
+        <section class="container narrow more">
+          <h2>More from the Pastor’s Desk</h2>
+          <ul>
+            {others.map((o) => (
+              <li>
+                <a href={`/pastors-desk/${o.slug}/`}>
+                  <span>{formatLetterDate(o.published_on)}</span>
+                  <strong>{o.title}</strong>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</Base>
+
+<script>
+  import '../../scripts/share';
+</script>
+
+<style>
+  .letter { padding-block: var(--space-2xl) var(--space-3xl); }
+  .narrow { max-width: 42rem; }
+  .head { display: grid; gap: var(--space-s); padding-bottom: var(--space-l); border-bottom: 1px solid var(--line-dark); margin-bottom: var(--space-xl); }
+  .back { font-size: var(--step--1); font-weight: 700; color: var(--orange); text-decoration: none; letter-spacing: 0.04em; }
+  h1 { font-size: var(--step-5); }
+  .scr a { font-family: var(--font-serif); font-style: italic; font-size: var(--step-1); color: var(--purple); }
+  .by { display: flex; align-items: center; gap: var(--space-s); margin-top: var(--space-xs); }
+  .av { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: top; }
+  .by div { display: grid; line-height: 1.3; }
+  .by span { font-size: var(--step--1); color: var(--muted); }
+  .sample { padding: 0.6rem 0.9rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .prose { font-family: var(--font-serif); font-size: clamp(1.08rem, 1rem + 0.35vw, 1.25rem); line-height: 1.85; color: #24222c; display: grid; gap: 1.1em; }
+  .prose :global(h2) { font-size: var(--step-3); margin-top: 0.6em; }
+  .prose :global(blockquote) { margin: 0.3em 0; padding: 0.2em 0 0.2em 1.1em; border-left: 4px solid var(--orange); font-style: italic; color: var(--purple); }
+  .prose :global(ul) { margin: 0; padding-left: 1.3em; display: grid; gap: 0.4em; }
+  .prose :global(a) { color: var(--purple); }
+  .prose > :global(p:first-child::first-letter) { float: left; font-size: 3.4em; line-height: 0.85; padding: 0.08em 0.1em 0 0; color: var(--orange); }
+  .foot { display: grid; gap: var(--space-m); margin-top: var(--space-2xl); padding-top: var(--space-l); border-top: 1px solid var(--line-dark); }
+  .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .tags li { padding: 0.25rem 0.75rem; border-radius: 999px; background: var(--cream); font-size: var(--step--1); font-weight: 600; }
+  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
+  .btn-outline:hover { border-color: var(--ink); }
+  .more { margin-top: var(--space-2xl); }
+  .more h2 { font-size: var(--step-2); margin-bottom: var(--space-s); }
+  .more ul { list-style: none; margin: 0; padding: 0; }
+  .more a { display: grid; padding-block: var(--space-s); border-bottom: 1px solid var(--line-dark); text-decoration: none; }
+  .more span { font-size: var(--step--1); color: var(--muted); }
+  .more a:hover strong { color: var(--orange); }
+</style>

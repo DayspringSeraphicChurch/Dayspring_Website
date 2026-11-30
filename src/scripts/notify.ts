@@ -12,7 +12,11 @@ function b64ToBytes(b64: string) {
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 }
 
+const framed = () => { try { return window.top !== window.self; } catch { return true; } };
+
 async function current(): Promise<State> {
+  // Before setup (no key) or inside a preview frame, browsers report "denied" by default: don't show that as blocked.
+  if (!VAPID || framed()) return 'off';
   if (!supported()) return isIOS() && !standalone() ? 'ios-install' : 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
   const reg = await navigator.serviceWorker.getRegistration('/');
@@ -21,7 +25,7 @@ async function current(): Promise<State> {
 }
 
 async function subscribe(): Promise<State> {
-  if (!VAPID) throw new Error('preview');
+  if (!VAPID || framed()) throw new Error('preview');
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return perm === 'denied' ? 'blocked' : 'off';
   const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
@@ -77,7 +81,7 @@ export function initNotifyButtons() {
       try {
         set(s === 'on' ? await unsubscribe() : await subscribe());
       } catch (e) {
-        set('off', (e as Error).message === 'preview' ? 'Preview: notifications are switched on during setup.' : 'Couldn’t turn on notifications. Please try again.');
+        set('off', (e as Error).message === 'preview' ? 'Preview: notifications work on the real website once they are switched on during setup.' : 'Couldn’t turn on notifications. Please try again.');
       }
     });
   });

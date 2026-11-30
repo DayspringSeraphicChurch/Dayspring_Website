@@ -1,0 +1,256 @@
+---
+// Media team editor for "From the Pastor's Desk": paste a Facebook post (AI tidies the formatting
+// without changing the words) or type a new letter, preview it, publish.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Pastor’s Desk editor" description="Media team editor for letters from the Pastor’s Desk.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="ed">
+    <div class="container wide">
+      <header class="top">
+        <p class="eyebrow">Media team</p>
+        <h1>From the Pastor’s Desk — editor</h1>
+      </header>
+      <p class="note" data-preview hidden>Preview: sign-in, saving and publishing switch on during setup. You can still try the editor, the live preview and the AI tidy-up.</p>
+
+      <form class="login card" data-login hidden>
+        <h2>Sign in</h2>
+        <label>Email<input type="email" name="email" required autocomplete="username" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <p class="err" data-login-msg></p>
+      </form>
+
+      <div class="layout" data-tool hidden>
+        <aside class="card side">
+          <button type="button" class="btn btn-primary" data-new>+ New letter</button>
+          <ul class="list" data-list></ul>
+        </aside>
+
+        <div class="main">
+          <section class="card">
+            <details class="paste" data-paste>
+              <summary>Paste from Facebook (AI tidies it up)</summary>
+              <p class="help">Copy the whole post from Facebook and paste it here. The AI only fixes formatting, spacing and typos — the pastor’s words stay the same. Check it in the preview before publishing.</p>
+              <textarea data-raw rows="6" placeholder="Paste the Facebook post here…"></textarea>
+              <div class="row">
+                <button type="button" class="btn btn-ghost dark" data-tidy>Tidy with AI</button>
+                <p class="msg" data-tidy-msg role="status"></p>
+              </div>
+              <div class="two">
+                <label>Gemini key <small>(same free key as the discussion tool)</small><input type="password" data-key autocomplete="off" /></label>
+                <label>Model<input data-model value="gemini-3.8-flash" /></label>
+              </div>
+            </details>
+
+            <label>Title<input data-f="title" maxlength="140" /></label>
+            <div class="three">
+              <label>Date<input type="date" data-f="published_on" /></label>
+              <label>Scripture<input data-f="scripture" placeholder="e.g. Romans 8:28" /></label>
+              <label>Topics <small>(comma separated)</small><input data-f="tags" placeholder="Faith, Prayer" /></label>
+            </div>
+            <label>Short intro for the list page<textarea data-f="excerpt" rows="2"></textarea></label>
+            <label>Letter
+              <small>Blank line = new paragraph · ## Heading · &gt; quote · - list · **bold** · *italic*</small>
+              <textarea data-f="body" rows="16"></textarea>
+            </label>
+            <div class="two">
+              <label>Author<input data-f="author" value="Pastor Sam Makanju" /></label>
+              <label>Facebook post link <small>(optional)</small><input data-f="facebook_url" placeholder="https://facebook.com/…" /></label>
+            </div>
+            <div class="row actions">
+              <button type="button" class="btn btn-ghost dark" data-save="draft">Save draft</button>
+              <button type="button" class="btn btn-primary" data-save="published">Publish</button>
+              <a class="btn btn-ghost dark" data-view target="_blank" hidden>View page</a>
+              <p class="msg" data-save-msg role="status"></p>
+            </div>
+          </section>
+
+          <section class="card pv">
+            <p class="eyebrow">Preview</p>
+            <h2 class="pv-title" data-pv-title>Title</h2>
+            <p class="pv-scr" data-pv-scr></p>
+            <div class="prose" data-pv-body></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase, chatConfigured } from '../../scripts/chat';
+  import { tidyLetter } from '../../scripts/ai-guide';
+  import { renderProse, slugify } from '../../lib/prose';
+
+  type Row = { id?: number; slug: string; title: string; author: string; published_on: string; scripture: string | null; excerpt: string | null; body: string; tags: string[]; facebook_url: string | null; status?: string };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const f = (k: string) => $<HTMLInputElement | HTMLTextAreaElement>(`[data-f="${k}"]`);
+  const store = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem(k) ?? ''; localStorage.setItem(k, v); } catch {} return v ?? ''; };
+  let current: Row | null = null;
+  let rows: Row[] = [];
+
+  const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  function fill(r: Partial<Row>) {
+    f('title').value = r.title ?? '';
+    f('published_on').value = r.published_on ?? today();
+    f('scripture').value = r.scripture ?? '';
+    f('tags').value = (r.tags ?? []).join(', ');
+    f('excerpt').value = r.excerpt ?? '';
+    f('body').value = r.body ?? '';
+    f('author').value = r.author ?? 'Pastor Sam Makanju';
+    f('facebook_url').value = r.facebook_url ?? '';
+    preview();
+  }
+  function read(): Row {
+    const title = f('title').value.trim();
+    return {
+      slug: current?.slug ?? slugify(title),
+      title,
+      author: f('author').value.trim() || 'Pastor Sam Makanju',
+      published_on: f('published_on').value || today(),
+      scripture: f('scripture').value.trim() || null,
+      excerpt: f('excerpt').value.trim() || null,
+      body: f('body').value.trim(),
+      tags: f('tags').value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 5),
+      facebook_url: /^https:\/\//.test(f('facebook_url').value.trim()) ? f('facebook_url').value.trim() : null,
+    };
+  }
+  function preview() {
+    $('[data-pv-title]').textContent = f('title').value || 'Title';
+    $('[data-pv-scr]').textContent = f('scripture').value;
+    $('[data-pv-body]').innerHTML = renderProse(f('body').value || 'The letter appears here as you type.');
+  }
+  document.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('input', preview));
+
+  function renderList() {
+    $('[data-list]').innerHTML = '';
+    rows.forEach((r) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = current?.slug === r.slug ? 'on' : '';
+      b.innerHTML = `<strong></strong><span></span>`;
+      b.querySelector('strong')!.textContent = r.title;
+      b.querySelector('span')!.textContent = `${r.status === 'published' ? 'Published' : 'Draft'} · ${r.published_on}`;
+      b.addEventListener('click', () => { current = r; fill(r); renderList(); });
+      li.append(b);
+      $('[data-list]').append(li);
+    });
+    if (!rows.length) $('[data-list]').innerHTML = '<li class="empty">No letters yet.</li>';
+  }
+  async function loadRows() {
+    const sb = supabase();
+    if (!sb) return renderList();
+    const { data } = await sb.from('letters').select('*').order('published_on', { ascending: false });
+    rows = (data ?? []) as Row[];
+    renderList();
+  }
+  $('[data-new]').addEventListener('click', () => { current = null; fill({}); renderList(); f('title').focus(); });
+
+  // AI tidy-up
+  const keyIn = $<HTMLInputElement>('[data-key]');
+  const modelIn = $<HTMLInputElement>('[data-model]');
+  keyIn.value = store('ds-gemini-key');
+  modelIn.value = store('ds-gemini-model') || modelIn.value;
+  keyIn.addEventListener('change', () => store('ds-gemini-key', keyIn.value.trim()));
+  modelIn.addEventListener('change', () => store('ds-gemini-model', modelIn.value.trim()));
+  $('[data-tidy]').addEventListener('click', async () => {
+    const msg = $('[data-tidy-msg]');
+    const raw = $<HTMLTextAreaElement>('[data-raw]').value.trim();
+    if (!raw) { msg.textContent = 'Paste the post first.'; return; }
+    if (!keyIn.value.trim()) { msg.textContent = 'Add your free Gemini key below first.'; return; }
+    msg.textContent = 'Tidying…';
+    try {
+      const r = await tidyLetter({ key: keyIn.value.trim(), model: modelIn.value.trim(), raw });
+      fill({ ...read(), title: r.title, scripture: r.scripture || null, excerpt: r.excerpt || null, tags: r.tags ?? [], body: r.body });
+      msg.textContent = 'Done. Compare it with the original before publishing.';
+    } catch (e) {
+      msg.textContent = (e as Error).message;
+    }
+  });
+
+  // Save / publish
+  document.querySelectorAll<HTMLButtonElement>('[data-save]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const msg = $('[data-save-msg]');
+      const sb = supabase();
+      if (!sb) { msg.textContent = 'Preview: saving switches on during setup.'; return; }
+      const r = read();
+      if (!r.title || r.body.length < 40) { msg.textContent = 'Add a title and the letter first.'; return; }
+      if (!r.slug || r.slug.length < 3) { msg.textContent = 'Please use a longer title.'; return; }
+      msg.textContent = 'Saving…';
+      const { error } = await sb.from('letters').upsert({ ...r, status: b.dataset.save, updated_at: new Date().toISOString() }, { onConflict: 'slug' });
+      if (error) { msg.textContent = error.message.includes('duplicate') ? 'Another letter already has this title.' : 'Could not save. Are you signed in as media team?'; return; }
+      current = { ...r, status: b.dataset.save };
+      await loadRows();
+      if (b.dataset.save === 'draft') { msg.textContent = 'Draft saved (not on the website yet).'; return; }
+      const { data } = await sb.auth.getSession();
+      const res = await fetch('/api/rebuild', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` } });
+      msg.textContent = res.ok ? 'Published! It appears on the website in about a minute.' : 'Saved as published. It will appear after the next website update.';
+      const v = $<HTMLAnchorElement>('[data-view]'); v.href = `/pastors-desk/${r.slug}/`; v.hidden = false;
+    }),
+  );
+
+  (async () => {
+    const start = () => { $('[data-login]').hidden = true; $('[data-tool]').hidden = false; fill({}); loadRows(); };
+    const sb = supabase();
+    if (!chatConfigured || !sb) { $('[data-preview]').hidden = false; ($('[data-paste]') as HTMLDetailsElement).open = true; return start(); }
+    const { data } = await sb.auth.getSession();
+    if (data.session) return start();
+    const form = $<HTMLFormElement>('[data-login]');
+    form.hidden = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')), password: String(fd.get('password')) });
+      if (error) { $('[data-login-msg]').textContent = 'Sign-in failed. Check the email and password.'; return; }
+      start();
+    });
+  })();
+</script>
+
+<style>
+  .ed { background: var(--cream); padding-block: var(--space-xl) var(--space-3xl); min-height: 80vh; }
+  .wide { max-width: 90rem; }
+  .top { display: grid; gap: var(--space-xs); margin-bottom: var(--space-l); }
+  h1 { font-size: var(--step-4); }
+  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); align-content: start; }
+  .login { max-width: 24rem; }
+  .login[hidden], .layout[hidden] { display: none; }
+  .layout { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--space-m); align-items: start; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-m); align-items: start; }
+  @media (max-width: 1200px) { .main { grid-template-columns: 1fr; } }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  .side { position: sticky; top: calc(var(--header-h) + 1rem); }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; max-height: 60vh; overflow: auto; }
+  .list button { display: grid; width: 100%; text-align: left; padding: 0.6rem 0.75rem; border: 0; border-radius: 10px; background: none; }
+  .list button:hover, .list button.on { background: var(--cream); }
+  .list span, .list .empty { font-size: 0.8rem; color: var(--muted); }
+  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  label small { font-weight: 400; color: var(--muted); }
+  input, textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  textarea { line-height: 1.6; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-m); }
+  .paste { padding: var(--space-m); border-radius: var(--radius); background: var(--cream); }
+  .paste summary { cursor: pointer; font-weight: 700; }
+  .paste[open] > *:not(summary) { margin-top: var(--space-s); }
+  .help { font-size: var(--step--1); color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; }
+  .btn-ghost.dark { color: var(--ink); }
+  .msg { font-weight: 600; color: var(--purple); }
+  .msg:empty { display: none; }
+  .actions .msg { flex-basis: 100%; }
+  .err { color: #b3261e; }
+  .pv { position: sticky; top: calc(var(--header-h) + 1rem); max-height: calc(100vh - var(--header-h) - 2rem); overflow: auto; }
+  .pv-title { font-size: var(--step-3); }
+  .pv-scr { font-family: var(--font-serif); font-style: italic; color: var(--purple); }
+  .prose { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.8; display: grid; gap: 1em; }
+  .prose :global(h2) { font-size: var(--step-2); }
+  .prose :global(blockquote) { margin: 0; padding-left: 1em; border-left: 4px solid var(--orange); font-style: italic; color: var(--purple); }
+  .prose :global(ul) { margin: 0; padding-left: 1.3em; }
+</style>

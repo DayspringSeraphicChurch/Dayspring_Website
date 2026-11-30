@@ -66,7 +66,11 @@ Telegram only lets bots fetch files up to 20 MB; bigger files are listed with a 
 
 1. Vercel → project → **Settings → Git → Deploy Hooks** → create one (branch `main`) → copy the URL → `VERCEL_DEPLOY_HOOK_URL`.
 2. Get a free Gemini key at aistudio.google.com/apikey (church Gmail).
-3. Open **/sermon-discussions/admin/**, sign in, pick the sermon, enter where the sermon starts and ends in the video, paste the key once, press **Draft with AI**. Check every line, then **Publish**. The page updates about a minute later.
+3. Open **/sermon-discussions/admin/**, sign in, pick the sermon. Choose where the audio is (YouTube section, Telegram audio or an audio file), press **Transcribe with AI**, correct the transcript, then **Draft guide with AI**. Check every line, then **Publish**. The page updates about a minute later.
+
+## 7. From the Pastor's Desk
+
+Open **/pastors-desk/admin/**, sign in, press **+ New letter**. Either type the letter, or paste a Facebook post and press **Tidy with AI** (it only fixes formatting and typos). Check the preview, then **Publish**.
 
 ## On Sunday
 

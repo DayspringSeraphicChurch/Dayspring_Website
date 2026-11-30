@@ -2,14 +2,14 @@
 // Publishing in /sermon-discussions/admin/ triggers a rebuild, so pages pick changes up within ~1 minute.
 import type { Discussion } from './discussions';
 
-export interface SermonMeta { video_id: string; speaker?: string | null; summary?: string | null; discussion?: Discussion | null }
+export interface SermonMeta { video_id: string; speaker?: string | null; summary?: string | null; discussion?: Discussion | null; transcript?: string | null; show_transcript?: boolean }
 
 async function load(): Promise<Record<string, SermonMeta>> {
   const url = import.meta.env.PUBLIC_SUPABASE_URL;
   const key = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return {};
   try {
-    const r = await fetch(`${url}/rest/v1/sermon_meta?status=eq.published&select=video_id,speaker,summary,discussion`, {
+    const r = await fetch(`${url}/rest/v1/sermon_meta?status=eq.published&select=video_id,speaker,summary,discussion,transcript,show_transcript`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
       signal: AbortSignal.timeout(8000),
     });

@@ -83,6 +83,7 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
       ? `https://www.youtube.com/embed/live_stream?channel=${player.dataset.channel}&autoplay=1`
       : `https://www.youtube-nocookie.com/embed/videoseries?list=${player.dataset.uploads}&autoplay=1`;
     const iframe = document.createElement('iframe');
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses to play (Error 153) without it
     iframe.src = src;
     iframe.title = live ? 'Dayspring Seraphic Church live stream' : 'Recent messages from Dayspring Seraphic Church';
     iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';

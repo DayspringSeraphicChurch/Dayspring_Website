@@ -14,6 +14,8 @@ export interface Sermon {
   label: string;         // service or series, e.g. "Victory Service"
   speaker?: string;
   summary?: string;
+  /** Full text of the message, when the media team chose to show it. */
+  transcript?: string;
   published: string;     // ISO date
   views: number;
   rawTitle: string;
@@ -106,7 +108,7 @@ export const sermons: Sermon[] = [...best.values()]
     let slug = slugify(title.split(' ').length <= 2 ? `${parsed.label.split(' · ')[0]} ${title}` : title);
     if (used.has(slug)) slug = `${slug}-${v.id.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5)}`;
     used.add(slug);
-    return { id: v.id, slug, title, label: parsed.label, speaker: note.speaker, summary: note.summary, published: v.published, views: v.views, rawTitle: v.title } satisfies Sermon;
+    return { id: v.id, slug, title, label: parsed.label, speaker: note.speaker, summary: note.summary, transcript: meta?.show_transcript && meta.transcript ? meta.transcript : undefined, published: v.published, views: v.views, rawTitle: v.title } satisfies Sermon;
   })
   .filter((s): s is Sermon => !!s)
   .sort((a, b) => b.published.localeCompare(a.published));

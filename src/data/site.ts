@@ -80,6 +80,7 @@ export const nav: NavItem[] = [
       { label: 'All Sermons', href: '/sermons/' },
       { label: 'Watch Live', href: '/live/' },
       { label: 'Listen (Audio)', href: '/sermons/audio/' },
+      { label: 'From the Pastor’s Desk', href: '/pastors-desk/' },
       { label: 'Sermon Discussions', href: '/sermon-discussions/' },
       { label: 'Older Messages (Telegram)', href: 'https://t.me/dayspringSC', external: true },
       { label: 'Power For Exploit (Book)', href: '/powerforexploit/pfe.html' },

@@ -58,3 +58,28 @@ create policy "admin writes meta" on public.sermon_meta for all using (public.is
 
 -- Lets the website check "is this signed-in person on the media team?"
 grant execute on function public.is_chat_admin() to anon, authenticated;
+
+-- 4. Transcripts (added later; safe to run again) ----------------------------
+alter table public.sermon_meta add column if not exists transcript text;
+alter table public.sermon_meta add column if not exists show_transcript boolean not null default false;
+
+-- 5. From the Pastor's Desk (short letters and writings) ---------------------
+create table if not exists public.letters (
+  id           bigint generated always as identity primary key,
+  slug         text not null unique check (slug ~ '^[a-z0-9-]{3,90}$'),
+  title        text not null,
+  author       text not null default 'Pastor Sam Makanju',
+  published_on date not null default current_date,
+  scripture    text,
+  excerpt      text,
+  body         text not null,
+  tags         text[] not null default '{}',
+  facebook_url text,
+  status       text not null default 'draft' check (status in ('draft', 'published')),
+  updated_at   timestamptz not null default now()
+);
+alter table public.letters enable row level security;
+drop policy if exists "read published letters" on public.letters;
+create policy "read published letters" on public.letters for select using (status = 'published' or public.is_chat_admin());
+drop policy if exists "admin writes letters" on public.letters;
+create policy "admin writes letters" on public.letters for all using (public.is_chat_admin()) with check (public.is_chat_admin());
