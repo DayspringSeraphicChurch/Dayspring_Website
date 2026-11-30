@@ -27,7 +27,7 @@ export const site = {
 
 /** day: 0 = Sunday … 6 = Saturday. Times are Africa/Lagos (WAT). */
 export const services = [
-  { id: 'sunday', name: 'Sunday Worship Service', short: 'Sunday Service', day: 0, dayName: 'Sunday', start: '07:45', durationMins: 180 },
+  { id: 'sunday', name: 'Victory Service', short: 'Victory Service', day: 0, dayName: 'Sunday', start: '08:00', durationMins: 240, note: 'Pre-service prayer from 7:45 AM' },
   { id: 'tuesday', name: 'Prayer Meeting', short: 'Prayer Meeting', day: 2, dayName: 'Tuesday', start: '17:00', durationMins: 120 },
   { id: 'thursday', name: 'Bible Study', short: 'Bible Study', day: 4, dayName: 'Thursday', start: '17:00', durationMins: 120 },
 ] as const;
@@ -110,7 +110,7 @@ export const giving = {
 /** Thin strip under the top bar. Set to null to hide it. */
 export const announcement: { label: string; text: string; href: string; cta: string } | null = {
   label: 'New here?',
-  text: 'Join us this Sunday at 7:45 AM — we would love to welcome you.',
+  text: 'Join us this Sunday — Victory Service at 8:00 AM, with prayer from 7:45 AM.',
   href: '/visit/',
   cta: 'Plan your visit',
 };
