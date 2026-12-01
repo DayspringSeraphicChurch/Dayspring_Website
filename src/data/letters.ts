@@ -19,7 +19,7 @@ async function load(): Promise<Letter[]> {
   if (!url || !key) return [];
   try {
     const r = await fetch(`${url}/rest/v1/letters?status=eq.published&select=slug,title,author,published_on,scripture,excerpt,body,tags,facebook_url&order=published_on.desc`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      headers: { apikey: key }, // works with both the new "publishable" key and the older "anon" key
       signal: AbortSignal.timeout(8000),
     });
     return r.ok ? ((await r.json()) as Letter[]) : [];

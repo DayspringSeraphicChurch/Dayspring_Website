@@ -38,7 +38,7 @@ async function load(): Promise<Testimony[]> {
   if (!url || !key) return [];
   try {
     const r = await fetch(`${url}/rest/v1/public_testimonies?select=*&order=created_at.desc&limit=300`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      headers: { apikey: key }, // works with both the new "publishable" key and the older "anon" key
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) return [];

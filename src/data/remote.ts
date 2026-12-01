@@ -10,7 +10,7 @@ async function load(): Promise<Record<string, SermonMeta>> {
   if (!url || !key) return {};
   try {
     const r = await fetch(`${url}/rest/v1/sermon_meta?status=eq.published&select=video_id,speaker,summary,discussion,transcript,show_transcript`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      headers: { apikey: key }, // works with both the new "publishable" key and the older "anon" key
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) return {};
