@@ -64,12 +64,15 @@ const parts = [
         <a class="btn btn-primary" href={`tel:${site.contact.phone}`}>Call {site.contact.phoneDisplay}</a>
         <a class="btn btn-ghost dark" href={`mailto:${site.contact.email}`}>Send an email</a>
         <a class="btn btn-ghost dark" href="/Contact_Us/contact.html">Contact form</a>
+        <p class="more-lines">Also: {site.contact.phones.slice(1).map((p, i) => <>{i > 0 && ' · '}<a href={`tel:${p.tel}`}>{p.display}</a></>)}</p>
       </div>
     </div>
   </section>
 </Base>
 
 <style>
+  .more-lines { flex-basis: 100%; font-size: var(--step--1); color: var(--muted); }
+  .more-lines a { color: var(--ink); font-weight: 600; }
   .expect { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: start; }
   .intro { max-width: 58ch; margin-bottom: var(--space-xl); }
   .parts { list-style: none; margin: 0; padding: 0; counter-reset: p; display: grid; gap: var(--space-xl); }

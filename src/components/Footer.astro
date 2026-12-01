@@ -48,7 +48,7 @@ const explore = [
       <h2 class="footer-h">Find us</h2>
       <ul class="footer-links plain">
         {branches.map((b) => <li><a href={mapsUrl(b.mapsQuery)} target="_blank" rel="noopener">{b.address}</a></li>)}
-        <li><a href={`tel:${site.contact.phone}`}>{site.contact.phoneDisplay}</a></li>
+        {site.contact.phones.map((p) => <li><a href={`tel:${p.tel}`}>{p.display}</a></li>)}
         <li><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></li>
       </ul>
     </div>

@@ -11,8 +11,14 @@ export const site = {
   timezone: 'Africa/Lagos',
   pastor: 'Pastor Sam Makanju',
   contact: {
-    phone: '+2347059176093',
-    phoneDisplay: '+234 705 917 6093',
+    // Church lines (first one is the main number used for "Call" buttons and Google).
+    phones: [
+      { tel: '+2348127681056', display: '+234 812 768 1056' },
+      { tel: '+2348051487579', display: '+234 805 148 7579' },
+      { tel: '+2348161209891', display: '+234 816 120 9891' },
+    ],
+    phone: '+2348127681056',
+    phoneDisplay: '+234 812 768 1056',
     // TODO: confirm spelling — current site shows "dayspringingseraphs".
     email: 'dayspringingseraphs@gmail.com',
   },

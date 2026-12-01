@@ -25,7 +25,7 @@ const jsonLd = {
   '@type': 'Church',
   name: site.name,
   url: site.url,
-  telephone: site.contact.phone,
+  telephone: site.contact.phones.map((p) => p.tel),
   email: site.contact.email,
   slogan: site.tagline,
   address: branches.map((b) => ({ '@type': 'PostalAddress', streetAddress: b.address, addressLocality: 'Akure', addressRegion: 'Ondo', addressCountry: 'NG' })),
