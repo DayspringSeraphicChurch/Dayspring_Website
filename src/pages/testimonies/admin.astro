@@ -1,0 +1,165 @@
+---
+// Media team: review testimonies. Only "public" ones can be approved for the website.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Testimonies — review" description="Media team review of testimonies.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="adm">
+    <div class="container">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Media team</p>
+          <h1>Testimonies</h1>
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-primary" data-publish>Update the website</button>
+          <a class="btn btn-ghost dark" href="/testimonies/" target="_blank">View page</a>
+        </div>
+      </header>
+      <p class="note" data-preview hidden>Preview: this review page works once Supabase is set up. Testimonies also arrive in the church email and the “Testimonies” tab of the Google Sheet.</p>
+      <p class="msg" data-msg role="status"></p>
+
+      <form class="login card" data-login hidden>
+        <h2>Sign in</h2>
+        <label>Email<input type="email" name="email" required autocomplete="username" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
+
+      <div data-tool hidden>
+        <div class="tabs" role="tablist">
+          <button type="button" class="on" data-f="pending">Waiting for review</button>
+          <button type="button" data-f="approved">On the website</button>
+          <button type="button" data-f="private">Private</button>
+          <button type="button" data-f="hidden">Hidden</button>
+        </div>
+        <ol class="list" data-list></ol>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase, chatConfigured } from '../../scripts/chat';
+  type T = { id: number; created_at: string; category: string; name: string; email: string | null; phone: string | null; country: string | null; body: string; edited_body: string | null; visibility: 'private' | 'public'; display_name: string; status: string; featured: boolean };
+  const $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector<E>(s)!;
+  let rows: T[] = [];
+  let filter = 'pending';
+  let changed = false;
+  const msg = (t: string) => ($('[data-msg]').textContent = t);
+  const shown = (t: T) => (t.display_name === 'full' ? t.name : t.display_name === 'first' ? t.name.trim().split(/\s+/)[0] : 'A grateful member');
+
+  function render() {
+    const list = $('[data-list]');
+    list.innerHTML = '';
+    const items = rows.filter((t) => (filter === 'private' ? t.visibility === 'private' : t.visibility === 'public' && t.status === filter));
+    if (!items.length) { list.innerHTML = '<li class="empty">Nothing here.</li>'; return; }
+    for (const t of items) {
+      const li = document.createElement('li');
+      li.className = 'item';
+      li.innerHTML = `<div class="meta"><span class="tag"></span><span class="date"></span></div>
+        <p class="who"></p><textarea rows="5"></textarea>
+        <div class="acts"></div>`;
+      li.querySelector('.tag')!.textContent = t.category;
+      li.querySelector('.date')!.textContent = new Date(t.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' });
+      li.querySelector('.who')!.textContent = `${t.name}${t.country ? ' · ' + t.country : ''}${t.phone ? ' · ' + t.phone : ''}${t.email ? ' · ' + t.email : ''}` + (t.visibility === 'public' ? `  —  will show as “${shown(t)}”` : '  —  private');
+      const ta = li.querySelector('textarea')!;
+      ta.value = t.edited_body ?? t.body;
+      ta.readOnly = t.visibility === 'private';
+      const acts = li.querySelector('.acts')!;
+      const btn = (label: string, fn: () => Promise<void>, cls = 'btn btn-ghost dark sm') => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = cls; b.textContent = label;
+        b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+        acts.append(b);
+      };
+      const save = async (patch: Partial<T>) => {
+        const { error } = await supabase()!.from('testimonies').update(patch).eq('id', t.id);
+        if (error) { msg('Could not save. Are you signed in as media team?'); return; }
+        Object.assign(t, patch);
+        changed = true;
+        msg('Saved. Press “Update the website” when you are done.');
+        render();
+      };
+      const edited = () => (ta.value.trim() !== t.body.trim() ? ta.value.trim() : null);
+      if (t.visibility === 'public') {
+        if (t.status !== 'approved') btn('Approve for website', () => save({ status: 'approved', edited_body: edited() }), 'btn btn-primary sm');
+        else btn('Save text', () => save({ edited_body: edited() }));
+        if (t.status === 'approved') btn(t.featured ? 'Unfeature' : 'Feature at the top', () => save({ featured: !t.featured }));
+        if (t.status !== 'hidden') btn('Hide', () => save({ status: 'hidden' }));
+      }
+      list.append(li);
+    }
+  }
+
+  async function load() {
+    const { data, error } = await supabase()!.from('testimonies').select('*').order('created_at', { ascending: false }).limit(500);
+    if (error) { msg('Could not load. Are you signed in as media team?'); return; }
+    rows = (data ?? []) as T[];
+    render();
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+      filter = b.dataset.f!;
+      render();
+    }),
+  );
+
+  $('[data-publish]').addEventListener('click', async () => {
+    const sb = supabase();
+    if (!sb) return msg('Preview: this works once Supabase is set up.');
+    const { data } = await sb.auth.getSession();
+    const r = await fetch('/api/rebuild', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` } });
+    msg(r.ok ? 'Updating… approved testimonies appear on the website in about a minute.' : 'Could not start the update (is VERCEL_DEPLOY_HOOK_URL set?).');
+    if (r.ok) changed = false;
+  });
+  addEventListener('beforeunload', (e) => { if (changed) e.preventDefault(); });
+
+  (async () => {
+    const sb = supabase();
+    if (!chatConfigured || !sb) { $('[data-preview]').hidden = false; return; }
+    const start = () => { $('[data-login]').hidden = true; $('[data-tool]').hidden = false; load(); };
+    const { data } = await sb.auth.getSession();
+    if (data.session) return start();
+    const form = $<HTMLFormElement>('[data-login]');
+    form.hidden = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')), password: String(fd.get('password')) });
+      if (error) return msg('Sign-in failed.');
+      start();
+    });
+  })();
+</script>
+
+<style>
+  .adm { background: var(--cream); padding-block: var(--space-xl) var(--space-3xl); min-height: 80vh; }
+  .container { max-width: 60rem; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); margin-bottom: var(--space-m); }
+  h1 { font-size: var(--step-4); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .btn-ghost.dark { color: var(--ink); }
+  :global(.btn.sm) { min-height: 40px; padding: 0.4em 1em; font-size: var(--step--1); }
+  .note { padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); margin-bottom: var(--space-m); }
+  .note[hidden], [data-tool][hidden], .login[hidden] { display: none; }
+  .msg { font-weight: 600; color: var(--purple); margin-bottom: var(--space-s); }
+  .msg:empty { display: none; }
+  .card { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; max-width: 24rem; }
+  label { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
+  input, textarea { width: 100%; min-height: 44px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-m); }
+  .tabs button { min-height: 40px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font-weight: 700; font-size: var(--step--1); }
+  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-m); }
+  :global(.item) { display: grid; gap: var(--space-xs); padding: var(--space-m); border-radius: var(--radius); background: #fff; box-shadow: 0 6px 20px -14px rgba(0,0,0,.4); }
+  :global(.item .meta) { display: flex; justify-content: space-between; font-size: var(--step--1); color: var(--muted); }
+  :global(.item .tag) { font-weight: 800; color: #b34700; text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; }
+  :global(.item .who) { font-weight: 600; font-size: var(--step--1); }
+  :global(.item textarea) { font-family: var(--font-serif); line-height: 1.6; }
+  :global(.item .acts) { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  :global(.empty) { color: var(--muted); padding: var(--space-l); text-align: center; }
+</style>

@@ -12,7 +12,7 @@ interface Props {
   /** CSS object-position for the photo, e.g. "50% 20%". */
   focus?: string;
   /** dark = deep overlay; light = lighter overlay so the photo shows more. */
-  tone?: 'dark' | 'light' | 'deep';
+  tone?: 'dark' | 'light' | 'deep' | 'heavy';
   grayscale?: boolean;
   id?: string;
 }
@@ -55,6 +55,9 @@ const titleId = `${id ?? title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-title`
   .band::after { content: ''; position: absolute; inset: 0; z-index: -1; }
   .band.dark::after { background: linear-gradient(180deg, rgba(28, 26, 44, 0.78), rgba(20, 18, 24, 0.86)); }
   .band.deep::after { background: rgba(20, 18, 24, 0.86); }
+  /* heavy: for busy photos with text in them — blur and darken so the headline stays readable */
+  .band.heavy .band-bg { filter: blur(6px) grayscale(0.4); transform: scale(1.06); }
+  .band.heavy::after { background: radial-gradient(ellipse at center, rgba(20, 18, 24, 0.8) 0%, rgba(20, 18, 24, 0.92) 70%); }
   .band.light::after { background: linear-gradient(180deg, rgba(28, 26, 44, 0.45), rgba(20, 18, 24, 0.75)); }
   .band-content { display: grid; justify-items: center; gap: var(--space-m); }
   .band .eyebrow { color: var(--gold); }

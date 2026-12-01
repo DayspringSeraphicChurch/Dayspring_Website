@@ -83,3 +83,39 @@ drop policy if exists "read published letters" on public.letters;
 create policy "read published letters" on public.letters for select using (status = 'published' or public.is_chat_admin());
 drop policy if exists "admin writes letters" on public.letters;
 create policy "admin writes letters" on public.letters for all using (public.is_chat_admin()) with check (public.is_chat_admin());
+
+-- 6. Testimonies -------------------------------------------------------------
+-- Anyone can submit; nothing is public until the media team approves it, and only if the person chose "public".
+create table if not exists public.testimonies (
+  id            bigint generated always as identity primary key,
+  created_at    timestamptz not null default now(),
+  category      text not null check (char_length(category) <= 60),
+  name          text not null check (char_length(name) between 1 and 80),
+  email         text check (char_length(email) <= 120),
+  phone         text check (char_length(phone) <= 40),
+  sex           text check (char_length(sex) <= 10),
+  country       text check (char_length(country) <= 60),
+  body          text not null check (char_length(body) between 10 and 4000),
+  visibility    text not null default 'private' check (visibility in ('private', 'public')),
+  display_name  text not null default 'first' check (display_name in ('full', 'first', 'anonymous')),
+  status        text not null default 'pending' check (status in ('pending', 'approved', 'hidden')),
+  featured      boolean not null default false,
+  edited_body   text check (char_length(edited_body) <= 4000)
+);
+alter table public.testimonies enable row level security;
+drop policy if exists "anyone submits testimony" on public.testimonies;
+create policy "anyone submits testimony" on public.testimonies for insert
+  with check (status = 'pending' and featured = false and edited_body is null);
+drop policy if exists "admin manages testimonies" on public.testimonies;
+create policy "admin manages testimonies" on public.testimonies for all using (public.is_chat_admin()) with check (public.is_chat_admin());
+
+-- What the website may show: approved + public only, never email/phone, name as the person chose.
+create or replace view public.public_testimonies as
+  select id, created_at, category, country, featured,
+         coalesce(edited_body, body) as body,
+         case display_name when 'full' then name
+                           when 'first' then split_part(trim(name), ' ', 1)
+                           else 'A grateful member' end as shown_name
+  from public.testimonies
+  where status = 'approved' and visibility = 'public';
+grant select on public.public_testimonies to anon, authenticated;

@@ -13,5 +13,7 @@ export default defineConfig({
   redirects: {
     '/About_Us/aboutus.html': '/about/',
     '/About_Us': '/about/',
+    '/Testimony/testimony.html': '/testimonies/',
+    '/Testimony': '/testimonies/',
   },
 });

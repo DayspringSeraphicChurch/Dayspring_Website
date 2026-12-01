@@ -91,7 +91,7 @@ export const nav: NavItem[] = [
       { label: 'Sermon Discussions', href: '/sermon-discussions/' },
       { label: 'Older Messages (Telegram)', href: 'https://t.me/dayspringSC', external: true },
       { label: 'Power For Exploit (Book)', href: '/powerforexploit/pfe.html' },
-      { label: 'Share a Testimony', href: '/Testimony/testimony.html' },
+      { label: 'Testimonies', href: '/testimonies/' },
     ],
   },
   {
