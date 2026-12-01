@@ -56,6 +56,7 @@ export const nav: NavItem[] = [
     children: [
       { label: 'About Us', href: '/about/' },
       { label: 'What to Expect', href: '/visit/' },
+      { label: 'Plan Your Visit', href: '/plan-a-visit/' },
       { label: 'Mission & Vision', href: '/about/mission-vision/' },
       { label: 'Our History', href: '/about/history/' },
       { label: 'Statement of Faith', href: '/about/statement-of-faith/' },
@@ -125,7 +126,7 @@ export const giving = {
 export const announcement: { label: string; text: string; href: string; cta: string } | null = {
   label: 'New here?',
   text: 'Join us this Sunday — Victory Service at 8:00 AM, with prayer from 7:45 AM.',
-  href: '/visit/',
+  href: '/plan-a-visit/',
   cta: 'Plan your visit',
 };
 

@@ -1,0 +1,159 @@
+---
+// Plan your visit: tell us you're coming (Sheet + church email), with times and directions alongside.
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import welcome from '../assets/photos/welcome.jpg';
+import { services, branches, formatTime, mapsUrl, site } from '../data/site';
+const sunday = services.find((s) => s.day === 0)!;
+---
+
+<Base title="Plan your visit" description="Planning to visit Dayspring Seraphic Church in Akure? Let us know you're coming and we'll be ready to welcome you. Victory Service, Sunday 8:00 AM.">
+  <PageHeader title="Plan your visit" intro="Let us know you’re coming — we’ll be ready to welcome you." image={welcome} focus="50% 25%" />
+
+  <section class="section">
+    <div class="container grid">
+      <div class="card form-card">
+        <h2>Tell us you’re coming</h2>
+        <p class="lead">It takes a minute. Someone from our welcome team will reach out before Sunday and look out for you when you arrive.</p>
+        <form class="vform" data-visit>
+          <div class="two">
+            <label>Full name<input name="name" required maxlength="80" autocomplete="name" /></label>
+            <label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+          </div>
+          <div class="two">
+            <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+            <label>Which Sunday?<select name="date" required data-sundays></select></label>
+          </div>
+          <div class="two">
+            <label>Location
+              <select name="branch">
+                {branches.map((b) => <option value={b.name}>{b.name}</option>)}
+              </select>
+            </label>
+            <div class="nums">
+              <label>Adults<input name="adults" type="number" min="1" max="30" value="1" inputmode="numeric" /></label>
+              <label>Children<input name="children" type="number" min="0" max="30" value="0" inputmode="numeric" /></label>
+            </div>
+          </div>
+          <label><span>How did you hear about us? <span class="opt">(optional)</span></span>
+            <select name="heard">
+              <option value="">Choose one</option>
+              <option>A friend or family member</option>
+              <option>Facebook / Instagram</option>
+              <option>YouTube</option>
+              <option>Telegram / WhatsApp</option>
+              <option>Walking or driving past</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" name="meet" value="yes" checked /> I’d like someone to meet me at the entrance</label>
+          <label><span>Anything we should know? <span class="opt">(optional)</span></span><textarea name="message" rows="3" maxlength="1000" placeholder="e.g. accessibility needs, a prayer request, questions"></textarea></label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button class="btn btn-primary" type="submit">Plan my visit</button>
+          <p class="status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <aside class="info">
+        <div class="card dark">
+          <p class="eyebrow">Sunday</p>
+          <p class="big">{sunday.name}</p>
+          <p class="time">{formatTime(sunday.start)}</p>
+          {'note' in sunday && <p class="note">{sunday.note}</p>}
+          <p class="small">Services usually last about {Math.round(sunday.durationMins / 60)} hours. Come as you are.</p>
+        </div>
+        {
+          branches.map((b) => (
+            <div class="card">
+              <p class="eyebrow">{b.name}</p>
+              <p>{b.address}</p>
+              <a class="link-arrow" href={mapsUrl(b.mapsQuery)} target="_blank" rel="noopener">Get directions</a>
+            </div>
+          ))
+        }
+        <div class="card">
+          <p class="eyebrow">First time?</p>
+          <p>See what a Sunday at Dayspring looks like — worship, prayer, the Word and fellowship.</p>
+          <a class="link-arrow" href="/visit/">What to expect</a>
+        </div>
+        <p class="call">Questions? Call or WhatsApp <a href={`tel:${site.contact.phone}`}>{site.contact.phoneDisplay}</a></p>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
+  // Next 6 Sundays (Lagos time)
+  const sel = document.querySelector<HTMLSelectElement>('[data-sundays]')!;
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Lagos' }));
+  const d = new Date(now);
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  if (now.getDay() === 0 && now.getHours() >= 12) d.setDate(d.getDate() + 7); // too late for today's service
+  for (let i = 0; i < 6; i++) {
+    const o = document.createElement('option');
+    o.value = d.toLocaleDateString('en-CA');
+    o.textContent = (i === 0 && now.getDay() === 0 ? 'Today, ' : i === 0 ? 'This Sunday, ' : '') + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    sel.append(o);
+    d.setDate(d.getDate() + 7);
+  }
+  const other = document.createElement('option');
+  other.value = 'Not sure yet';
+  other.textContent = 'Not sure yet';
+  sel.append(other);
+
+  const f = document.querySelector<HTMLFormElement>('[data-visit]')!;
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const status = f.querySelector<HTMLElement>('.status')!;
+    const btn = f.querySelector<HTMLButtonElement>('button')!;
+    const data = new URLSearchParams(new FormData(f) as unknown as Record<string, string>);
+    data.set('kind', 'visit');
+    data.set('page', location.pathname);
+    btn.disabled = true;
+    status.textContent = 'Sending…';
+    try {
+      if (FORMS) await fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data });
+      const when = sel.selectedOptions[0]?.textContent ?? 'Sunday';
+      f.reset();
+      status.textContent = `Thank you! We look forward to seeing you (${when}). Our welcome team will be in touch.` + (FORMS ? '' : ' (Preview: not sent yet — connected during setup.)');
+    } catch {
+      status.textContent = 'Something went wrong. Please try again, or call or WhatsApp the church.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { display: grid; gap: var(--space-xs); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; border: 1px solid var(--line-dark); }
+  .form-card { gap: var(--space-m); box-shadow: var(--shadow); border: 0; }
+  .form-card h2 { font-size: var(--step-3); }
+  .lead { color: var(--muted); }
+  .vform { display: grid; gap: var(--space-m); }
+  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  .opt { font-weight: 400; color: var(--muted); }
+  input:not([type=checkbox]), select, textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s); }
+  .check { display: flex; align-items: center; gap: 0.6rem; font-weight: 500; font-size: var(--step-0); }
+  .check input { width: 20px; height: 20px; accent-color: var(--orange); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .vform .btn { justify-self: start; }
+  .status { font-weight: 600; color: var(--purple); }
+  .status:empty { display: none; }
+  .info { display: grid; gap: var(--space-m); position: sticky; top: calc(var(--header-h) + 1.5rem); }
+  @media (max-width: 900px) { .info { position: static; } }
+  .dark { background: var(--purple-deep); color: #fff; border: 0; }
+  .dark .eyebrow { color: var(--gold); }
+  .big { font-family: var(--font-serif); font-size: var(--step-2); }
+  .time { font-family: var(--font-serif); font-size: var(--step-4); line-height: 1; color: var(--orange); }
+  .note { font-weight: 600; }
+  .small { font-size: var(--step--1); color: rgba(255, 255, 255, 0.75); }
+  .link-arrow { color: var(--purple); font-weight: 700; }
+  .call { font-size: var(--step--1); color: var(--muted); }
+  .call a { color: var(--ink); font-weight: 700; }
+</style>

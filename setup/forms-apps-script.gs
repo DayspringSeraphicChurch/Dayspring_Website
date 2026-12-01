@@ -14,6 +14,7 @@ const NOTIFY = 'dayspringingseraphs@gmail.com';
 const SHEETS = {
   prayer:    { name: 'Prayer Requests',      cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Request', 'Share with prayer team?', 'Page'] },
   salvation: { name: 'Salvation Responses',  cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Location', 'Response', 'Page'] },
+  visit:     { name: 'Planned Visits',       cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Sunday', 'Location', 'Adults', 'Children', 'Heard about us', 'Meet at entrance?', 'Message', 'Page'] },
   class:     { name: 'Class Registrations',  cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Class', 'Message', 'Page'] },
 };
 
@@ -29,12 +30,14 @@ function doPost(e) {
   const row =
     kind === 'prayer' ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.request, 2000), p.share === 'yes' ? 'Yes' : 'No', clip(p.page)]
     : kind === 'salvation' ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.location), clip(p.response, 120), clip(p.page)]
+    : kind === 'visit' ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.date, 40), clip(p.branch, 60), clip(p.adults, 3), clip(p.children, 3), clip(p.heard, 60), p.meet === 'yes' ? 'Yes' : 'No', clip(p.message, 1000), clip(p.page)]
     : [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.course, 80), clip(p.message, 1000), clip(p.page)];
   sheet.appendRow(row);
 
   const subject =
     kind === 'prayer' ? `Prayer request from ${clip(p.name) || 'a visitor'}`
     : kind === 'salvation' ? `🎉 Salvation response: ${clip(p.name) || 'a visitor'} (${clip(p.response, 120)})`
+    : kind === 'visit' ? `👋 Planned visit: ${clip(p.name) || 'a visitor'} — ${clip(p.date, 40)}`
     : `New registration: ${clip(p.course, 80)} — ${clip(p.name) || 'a visitor'}`;
   const lines = conf.cols.map((c, i) => `${c}: ${row[i] instanceof Date ? row[i].toLocaleString('en-GB', { timeZone: 'Africa/Lagos' }) : row[i]}`);
   const mail = { to: NOTIFY, subject, body: lines.join('\n') + `\n\nAll responses: ${SpreadsheetApp.getActive().getUrl()}` };

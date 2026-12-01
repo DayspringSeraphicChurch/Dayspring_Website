@@ -11,14 +11,14 @@ const { course } = Astro.props;
     <label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
   </div>
   <div class="two">
-    <label>Email <span class="opt">(optional)</span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+    <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
     <label>Class
       <select name="course" required>
         {courses.map((c) => <option value={c.title} selected={c.slug === course}>{c.title}</option>)}
       </select>
     </label>
   </div>
-  <label>Anything we should know? <span class="opt">(optional)</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
+  <label><span>Anything we should know? <span class="opt">(optional)</span></span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
   <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
   <button class="btn btn-primary" type="submit">Register</button>
   <p class="status" role="status" aria-live="polite"></p>
