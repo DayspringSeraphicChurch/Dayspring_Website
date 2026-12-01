@@ -3,6 +3,22 @@
 The live page works without any of this; chat runs in "preview" mode and forms don't send.
 These three steps switch them on. About 20 minutes, done once, signed in as the church Gmail.
 
+## 0. Accounts: everything in the church's name
+
+Use the church Gmail (dayspringingseraphs@gmail.com) for every account below, so nothing depends on one person.
+
+| What | What to do |
+|---|---|
+| **GitHub** (where the code lives) | Create a free GitHub account with the church Gmail. If the current repository belongs to someone else, they can transfer it: repository → Settings → Danger Zone → Transfer ownership → the church account. Or the church account simply receives the new code from scratch. |
+| **Vercel** (what runs the website) | Create a free (Hobby) Vercel account with the church Gmail and choose *Continue with GitHub* using the church GitHub. Then **Add New → Project → Import** the church repository. Moving a project between two free Vercel accounts usually needs a paid plan, so starting a fresh project is the simple, free route. |
+| **The domain** (dayspringseraphicchurch.org) | Find out where it was bought (the registrar, e.g. Whogohost, Namecheap, GoDaddy, or Vercel itself). The church must hold that login. Then add the domain to the new Vercel project (Settings → Domains). If Vercel says it belongs to another account, either the previous person removes it from their project (or uses Domains → ⋯ → Move), or Vercel asks you to prove ownership by adding a TXT record at the registrar. |
+| **Supabase** (chat, audio list, letters) | Create it new with the church Gmail (step 1). |
+| **Telegram bot, Google Sheet, Gemini key, cron-job.org** | Create them with the church Gmail or church Telegram. |
+
+After the new Vercel project works on the domain, the previous person can delete their old project.
+
+Tip: give a second trusted person access too (Vercel and Supabase free plans allow one owner; share the church Gmail password safely with the pastor or a second leader, ideally with 2-step verification on the Gmail).
+
 ## 1. Chat: Supabase (free plan, up to 200 people chatting at once)
 
 1. Create a free account at supabase.com, then **New project** (region: closest available, e.g. Frankfurt or London).
