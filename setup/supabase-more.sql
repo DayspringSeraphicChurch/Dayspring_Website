@@ -119,3 +119,11 @@ create or replace view public.public_testimonies as
   from public.testimonies
   where status = 'approved' and visibility = 'public';
 grant select on public.public_testimonies to anon, authenticated;
+
+-- 7. Access for the website (row-level security above still decides who sees what) --
+grant select, update on public.audio_messages to anon, authenticated;
+grant select, insert, update, delete on public.sermon_meta, public.letters to anon, authenticated;
+grant insert on public.testimonies to anon, authenticated;
+grant select, update on public.testimonies to authenticated;
+grant all on public.push_subscriptions, public.notify_log, public.audio_messages, public.sermon_meta,
+             public.letters, public.testimonies to service_role;

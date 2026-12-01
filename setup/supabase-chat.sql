@@ -60,3 +60,9 @@ create trigger chat_rate_limit before insert on public.chat_messages
 
 -- Send new / changed messages to open pages in real time.
 alter publication supabase_realtime add table public.chat_messages;
+
+-- Let the website reach these tables (row-level security above still decides who sees what).
+grant select, insert, update on public.chat_messages to anon, authenticated;
+grant select on public.chat_admins to authenticated;
+grant all on public.chat_messages, public.chat_admins to service_role;
+grant execute on function public.is_chat_admin() to anon, authenticated;
