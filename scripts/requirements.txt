@@ -1,0 +1,4 @@
+pyrofork==2.3.69
+tgcrypto==1.2.5
+internetarchive==5.13.0
+requests>=2.31

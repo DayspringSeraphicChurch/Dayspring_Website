@@ -82,7 +82,7 @@ export const POST: APIRoute = async ({ request }) => {
   const { data, error } = await sb
     .from('audio_messages')
     .upsert(
-      { file_id: a.file_id, file_unique: a.file_unique_id, title: titleFor(m, a), performer: a.performer ?? null, caption: m.caption ?? null, duration: a.duration ?? null, size: a.file_size ?? null, mime: a.mime_type ?? (a.kind === 'voice' ? 'audio/ogg' : null), posted_at: postedAt, link },
+      { file_id: a.file_id, file_unique: a.file_unique_id, title: titleFor(m, a), performer: a.performer ?? null, caption: m.caption ?? null, duration: a.duration ?? null, size: a.file_size ?? null, mime: a.mime_type ?? (a.kind === 'voice' ? 'audio/ogg' : null), posted_at: postedAt, link, tg_chat: chat.id, tg_msg: m.message_id },
       { onConflict: 'file_unique' },
     )
     .select('id,title')
@@ -93,7 +93,7 @@ export const POST: APIRoute = async ({ request }) => {
     else
       await reply(
         `✅ #${data.id} “${data.title}” is on the website: ${site.url}/sermons/audio/` +
-          ((a.file_size ?? 0) > MAX_PLAYABLE ? '\n⚠️ It is over 20 MB, so the website will link to Telegram for this one instead of playing it. Export at 48 kbps mono to keep sermons under 20 MB.' : '') +
+          ((a.file_size ?? 0) > MAX_PLAYABLE ? '\n⏳ It is over 20 MB, so it will be copied to our Internet Archive and become playable on the website within about an hour.' : '') +
           `\nRename: /title ${data.id} New title · Hide: /hide ${data.id}`,
       );
   }

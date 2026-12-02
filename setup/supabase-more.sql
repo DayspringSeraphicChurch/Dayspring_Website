@@ -127,3 +127,8 @@ grant insert on public.testimonies to anon, authenticated;
 grant select, update on public.testimonies to authenticated;
 grant all on public.push_subscriptions, public.notify_log, public.audio_messages, public.sermon_meta,
              public.letters, public.testimonies to service_role;
+
+-- 8. Big audio (over 20 MB) copied to Internet Archive by .github/workflows/archive-audio.yml (safe to run again)
+alter table public.audio_messages add column if not exists audio_url text;
+alter table public.audio_messages add column if not exists tg_chat bigint;   -- where the bot received it (to re-fetch big files)
+alter table public.audio_messages add column if not exists tg_msg bigint;

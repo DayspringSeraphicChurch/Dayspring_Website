@@ -13,8 +13,11 @@ export const GET: APIRoute = async ({ params, request }) => {
   const id = Number(params.id);
   const sb = db();
   if (!id || !sb) return new Response('Not found', { status: 404 });
-  const { data: row } = await sb.from('audio_messages').select('file_id,size,mime,hidden,link').eq('id', id).maybeSingle();
+  const { data: row } = await sb.from('audio_messages').select('file_id,size,mime,hidden,link,audio_url').eq('id', id).maybeSingle();
   if (!row || row.hidden) return new Response('Not found', { status: 404 });
+
+  // Big sermons are copied to the church's Internet Archive account (see scripts/archive_audio.py).
+  if (row.audio_url) return Response.redirect(row.audio_url, 302);
 
   const file = await telegram('getFile', { file_id: row.file_id });
   if (!file?.ok) {

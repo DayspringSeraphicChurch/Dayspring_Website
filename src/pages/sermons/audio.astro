@@ -50,7 +50,7 @@ import { site } from '../../data/site';
 <script>
   import { supabase, chatConfigured } from '../../scripts/chat';
 
-  type Track = { id: number; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null };
+  type Track = { id: number; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const list = $('[data-tracks]');
   const audio = $<HTMLAudioElement>('[data-audio]');
@@ -74,7 +74,7 @@ import { site } from '../../data/site';
     li.className = 'track';
     li.dataset.id = String(t.id);
     li.dataset.q = `${t.title} ${t.performer ?? ''} ${t.caption ?? ''}`.toLowerCase();
-    const playable = (t.size ?? 0) <= BIG;
+    const playable = (t.size ?? 0) <= BIG || !!t.audio_url;
     const b = document.createElement(playable ? 'button' : 'a') as HTMLButtonElement & HTMLAnchorElement;
     b.className = 'tp';
     if (playable) { b.type = 'button'; b.setAttribute('aria-label', `Play ${t.title}`); b.addEventListener('click', () => play(t)); }
@@ -83,7 +83,7 @@ import { site } from '../../data/site';
     const info = document.createElement('div');
     const h = document.createElement('p'); h.className = 'tt'; h.textContent = t.title;
     const meta = document.createElement('p'); meta.className = 'tm';
-    meta.textContent = [day(t.posted_at), t.duration ? clock(t.duration) : '', t.performer ?? '', playable ? '' : 'plays on Telegram'].filter(Boolean).join(' · ');
+    meta.textContent = [day(t.posted_at), t.duration ? clock(t.duration) : '', t.performer ?? '', playable ? '' : (t.link ? 'plays on Telegram' : 'coming soon')].filter(Boolean).join(' · ');
     info.append(h, meta);
     if (t.caption && t.caption.trim() !== t.title) { const c = document.createElement('p'); c.className = 'tc'; c.textContent = t.caption; info.append(c); }
     li.append(b, info);
@@ -93,7 +93,7 @@ import { site } from '../../data/site';
   function play(t: Track) {
     if (current?.id === t.id) return toggle();
     current = t;
-    audio.src = `/api/audio/${t.id}`;
+    audio.src = t.audio_url || `/api/audio/${t.id}`;
     $('[data-ptitle]').textContent = t.title;
     bar.hidden = false;
     document.body.classList.add('has-player');
@@ -150,7 +150,7 @@ import { site } from '../../data/site';
       tracks.forEach((t) => list.append(row(t)));
       return;
     }
-    const { data } = await sb.from('audio_messages').select('id,title,performer,caption,duration,size,posted_at,link').order('posted_at', { ascending: false }).range(offset, offset + PAGE - 1);
+    const { data } = await sb.from('audio_messages').select('id,title,performer,caption,duration,size,posted_at,link,audio_url').order('posted_at', { ascending: false }).range(offset, offset + PAGE - 1);
     const page = (data ?? []) as Track[];
     page.forEach((t) => list.append(row(t)));
     tracks.push(...page);
