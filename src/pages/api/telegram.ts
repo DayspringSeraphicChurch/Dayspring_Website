@@ -6,6 +6,9 @@
 //   /list            → last 10 audio messages with their numbers
 //   /title 12 New    → rename audio #12
 //   /hide 12, /show 12
+//
+// Travailing Prayer excerpts: any text (or photo caption) in the group that mentions "Travailing"
+// (or carries #PrayerExcerpt) is saved and shown on /live/travailing-prayer/. Edits are picked up too.
 import type { APIRoute } from 'astro';
 import { db, json, sameSecret, telegram } from '../../lib/server';
 import { env } from '../../lib/env';
@@ -39,7 +42,8 @@ function titleFor(m: any, a: any) {
 export const POST: APIRoute = async ({ request }) => {
   if (!sameSecret(request.headers.get('x-telegram-bot-api-secret-token'), env('TELEGRAM_WEBHOOK_SECRET'))) return json({ ok: false }, 401);
   const update = await request.json().catch(() => null);
-  const m = update?.channel_post ?? update?.message;
+  const edited = !!(update?.edited_channel_post ?? update?.edited_message);
+  const m = update?.channel_post ?? update?.message ?? update?.edited_channel_post ?? update?.edited_message;
   const sb = db();
   if (!m || !sb) return json({ ok: true });
 
@@ -86,6 +90,25 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: true });
   }
 
+  // Travailing Prayer excerpt (text post, or a picture with a caption) → website.
+  const words: string = (m.text ?? m.caption ?? '').trim();
+  if (!audioOf(m) && (fromSource || fromAdmin) && words.length >= 60 && /travail|#prayerexcerpt/i.test(words)) {
+    const at = ((m.forward_origin?.date ?? m.date) as number) * 1000;
+    const day = new Date(at).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+    const photo = m.photo?.length ? m.photo[m.photo.length - 1].file_id : null;
+    const row = {
+      day,
+      body: words.replace(/#prayerexcerpt/gi, '').trim().slice(0, 8000),
+      photo_file_id: photo,
+      tg_chat: m.forward_origin?.chat?.id ?? chat.id,
+      tg_msg: m.forward_origin?.message_id ?? m.message_id,
+      posted_at: new Date(at).toISOString(),
+    };
+    const { error } = await sb.from('prayer_excerpts').upsert(row, { onConflict: 'tg_chat,tg_msg' });
+    if (fromAdmin && !edited) await reply(error ? 'Sorry, that excerpt could not be saved.' : `✅ Prayer excerpt for ${day} is on the website: ${siteUrl(new URL(request.url).origin)}/live/travailing-prayer/`);
+    return json({ ok: true });
+  }
+
   const a = audioOf(m);
   if (!a || !(fromSource || fromAdmin)) return json({ ok: true });
 
@@ -104,7 +127,7 @@ export const POST: APIRoute = async ({ request }) => {
     .select('id,title')
     .single();
 
-  if (fromAdmin) {
+  if (fromAdmin && !edited) {
     if (error || !data) await reply('Sorry, that audio could not be saved. Please try again.');
     else
       await reply(
@@ -123,7 +146,7 @@ export const GET: APIRoute = async ({ url }) => {
   const r = await telegram('setWebhook', {
     url: `${url.origin}/api/telegram`,
     secret_token: secret,
-    allowed_updates: ['message', 'channel_post'],
+    allowed_updates: ['message', 'channel_post', 'edited_message', 'edited_channel_post'],
     drop_pending_updates: false,
   });
   return json(r ?? { error: 'TELEGRAM_BOT_TOKEN is missing' });

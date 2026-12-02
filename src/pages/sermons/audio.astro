@@ -593,6 +593,8 @@ const ICON = {
         note.textContent = 'You’re signed in as media team: use the #number buttons to hide or show messages. Visitors don’t see these.';
       }
     }
+    const qp = new URLSearchParams(location.search).get('q');
+    if (qp) { state.q = qp.toLowerCase(); $<HTMLInputElement>('[data-q]').value = qp; }
     all = rows.map(enrich);
     finaliseSeries();
     speakerOptions();

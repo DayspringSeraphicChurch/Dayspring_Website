@@ -1,0 +1,96 @@
+---
+// Travailing Prayer — A Daily Contact: the excerpts the media team posts in the Telegram group
+// after each prayer, collected here automatically by the bot.
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import prayer from '../../assets/photos/prayer.jpg';
+import { dailyPrayer, formatTime } from '../../data/site';
+---
+
+<Base title="Travailing Prayer — A Daily Contact" description="Excerpts from Travailing Prayer, Dayspring Seraphic Church’s live audio prayer, Monday to Friday at 6:00 AM.">
+  <PageHeader title="Travailing Prayer" intro={`${dailyPrayer.tagline} — ${dailyPrayer.when}, ${formatTime(dailyPrayer.start)} on live audio. Words from each morning’s prayer.`} image={prayer} dim crumbs={[{ label: 'Live', href: '/live/' }, { label: 'Travailing Prayer' }]} />
+
+  <section class="section tp">
+    <div class="container tp-wrap">
+      <div class="tp-cta">
+        <a class="btn btn-primary" href="/live/#audio">Join the next prayer</a>
+        <a class="btn btn-outline" href="/sermons/audio/?q=travailing">Listen to past prayers</a>
+      </div>
+      <p class="note" data-note hidden></p>
+      <ol class="feed" data-feed aria-live="polite"></ol>
+      <button type="button" class="btn btn-outline more" data-more hidden>Show earlier days</button>
+      <p class="empty" data-empty hidden>Excerpts appear here after each prayer.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { excerptHtml, dayLabel, type Excerpt } from '../../scripts/excerpts';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const PAGE = 15;
+  let from = 0;
+  let admin = false;
+
+  function card(e: Excerpt) {
+    const li = document.createElement('li');
+    li.className = 'ex' + (e.hidden ? ' is-hidden' : '');
+    li.id = `d-${e.day}`;
+    li.innerHTML = `<p class="ex-day"></p>${e.photo_file_id ? `<img class="ex-img" loading="lazy" alt="" src="/api/tg-photo/${e.id}">` : ''}<div class="ex-body"></div>`;
+    li.querySelector('.ex-day')!.textContent = dayLabel(e.day);
+    li.querySelector('.ex-body')!.innerHTML = excerptHtml(e.body);
+    if (admin) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'adm';
+      b.textContent = e.hidden ? 'Show on website' : 'Hide from website';
+      b.addEventListener('click', async () => {
+        const { error } = await supabase()!.from('prayer_excerpts').update({ hidden: !e.hidden }).eq('id', e.id);
+        if (!error) { e.hidden = !e.hidden; li.replaceWith(card(e)); }
+      });
+      li.append(b);
+    }
+    return li;
+  }
+
+  async function load() {
+    const sb = supabase();
+    if (!sb) { $('[data-empty]').hidden = false; return; }
+    const { data } = await sb.from('prayer_excerpts').select('id,day,body,photo_file_id,posted_at,hidden').order('day', { ascending: false }).order('posted_at', { ascending: true }).range(from, from + PAGE - 1);
+    const rows = (data ?? []) as Excerpt[];
+    rows.forEach((r) => $('[data-feed]').append(card(r)));
+    from += rows.length;
+    $('[data-more]').hidden = rows.length < PAGE;
+    $('[data-empty]').hidden = from > 0;
+  }
+  $('[data-more]').addEventListener('click', load);
+
+  (async () => {
+    const sb = supabase();
+    if (sb) {
+      const { data: s } = await sb.auth.getSession();
+      if (s.session) admin = !!(await sb.rpc('is_chat_admin')).data;
+      if (admin) { const n = $('[data-note]'); n.hidden = false; n.textContent = 'Media team: you can hide any excerpt from the website with the button under it.'; }
+    }
+    load();
+  })();
+</script>
+
+<style>
+  .tp-wrap { max-width: 46rem; display: grid; gap: var(--space-l); }
+  .tp-cta { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
+  .note { padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .note[hidden], .empty[hidden], .more[hidden] { display: none; }
+  .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-l); }
+  :global(.tp .ex) { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); border-left: 4px solid var(--orange); }
+  :global(.tp .ex.is-hidden) { opacity: 0.5; }
+  :global(.tp .ex-day) { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  :global(.tp .ex-img) { width: 100%; border-radius: var(--radius); }
+  :global(.tp .ex-body) { display: grid; gap: 0.8rem; line-height: 1.75; color: #2f2d39; }
+  :global(.tp .ex-body a) { color: var(--purple); word-break: break-word; }
+  :global(.tp .adm) { justify-self: start; min-height: 34px; padding: 0 0.8rem; border-radius: 999px; border: 1px dashed #b4532a; background: none; color: #b4532a; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+  .more { justify-self: center; }
+  .empty { text-align: center; color: var(--muted); padding: var(--space-xl); }
+</style>
