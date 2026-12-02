@@ -149,5 +149,6 @@ export const GET: APIRoute = async ({ url }) => {
     allowed_updates: ['message', 'channel_post', 'edited_message', 'edited_channel_post'],
     drop_pending_updates: false,
   });
-  return json(r ?? { error: 'TELEGRAM_BOT_TOKEN is missing' });
+  const info = await telegram('getWebhookInfo', {});
+  return json({ ...(r ?? { error: 'TELEGRAM_BOT_TOKEN is missing' }), allowed_updates: info?.result?.allowed_updates, pending: info?.result?.pending_update_count, last_error: info?.result?.last_error_message });
 };
