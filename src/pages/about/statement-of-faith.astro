@@ -3,10 +3,11 @@ import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
 import { statementOfFaith } from '../../data/about';
+import headerPhoto from '../../assets/photos/bible-study.jpg';
 ---
 
 <Base title="Statement of Faith" description="What Dayspring Seraphic Church believes about God, Scripture, salvation and the Church.">
-  <PageHeader title="Statement of Faith" intro="What we believe." />
+  <PageHeader image={headerPhoto} focus="50% 40%" title="Statement of Faith" intro="What we believe." />
   <AboutNav />
 
   <section class="section">

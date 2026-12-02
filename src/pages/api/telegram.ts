@@ -7,8 +7,8 @@
 //   /title 12 New    → rename audio #12
 //   /hide 12, /show 12
 //
-// Travailing Prayer excerpts: a picture posted in the group on weekday mornings whose text (read by
-// Gemini, GEMINI_API_KEY) says "Travailing Prayer" — or, without a key, any picture at 7:10–8:00 AM — or any text that mentions "Travailing" / #PrayerExcerpt, is saved and shown on
+// Travailing Prayer excerpts: a picture posted in the group Monday–Friday between 7:25 and 7:45 AM whose
+// text (read by Gemini, GEMINI_API_KEY) says "Travailing Prayer" or any text that mentions "Travailing" / #PrayerExcerpt, is saved and shown on
 // /live/travailing-prayer/. Pictures forwarded to the bot by the media team count too. Edits are picked up.
 import type { APIRoute } from 'astro';
 import { db, json, sameSecret, telegram } from '../../lib/server';
@@ -138,7 +138,7 @@ export const POST: APIRoute = async ({ request }) => {
     const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t);
     const g = (k: string) => p.find((x) => x.type === k)?.value ?? '';
     const mins = Number(g('hour')) * 60 + Number(g('minute'));
-    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(g('weekday')) && mins >= 6 * 60 + 30 && mins <= 10 * 60;
+    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(g('weekday')) && mins >= 7 * 60 + 25 && mins <= 7 * 60 + 45;
   })();
   // Second check for pictures: read the text in the image. It must say "Travailing Prayer".
   let readText = '';
@@ -148,11 +148,7 @@ export const POST: APIRoute = async ({ request }) => {
       if (!seen.travailing && !fromAdmin) return json({ ok: true }); // some other picture: ignore
       readText = seen.text;
     } else if (!fromAdmin) {
-      // Couldn't read it (no Gemini key yet / AI busy): fall back to the usual 7:10–8:00 posting time.
-      const t = new Date(((m.forward_origin?.date ?? m.date) as number) * 1000);
-      const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(t).split(':').map(Number);
-      const mins = hm[0] * 60 + hm[1];
-      if (mins < 7 * 60 + 10 || mins > 8 * 60) return json({ ok: true });
+      // Couldn't read it (AI busy): the 7:25–7:45 posting time alone decides.
     }
   }
   if (isExcerpt) {

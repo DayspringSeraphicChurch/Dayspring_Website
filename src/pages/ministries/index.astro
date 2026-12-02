@@ -15,10 +15,11 @@ const ministries = [
   { id: 'prayer', title: 'Prayer Meeting', text: 'Consistent, effective and fervent communication with God — together.', when: `${tue.dayName}s · ${formatTime(tue.start)}`, image: prayer, focus: '50% 30%' },
   { id: 'bible-study', title: 'Bible Study', text: 'Explaining the faith to ground us in the truth of God’s Word.', when: `${thu.dayName}s · ${formatTime(thu.start)}`, image: bibleStudy, focus: '50% 40%' },
 ];
+import headerPhoto from '../../assets/photos/congregation.jpg';
 ---
 
 <Base title="Ministries" description="Children's Church, Prayer Meeting and Bible Study at Dayspring Seraphic Church, Akure.">
-  <PageHeader title="Ministries" intro="Places to grow, serve and belong." crumbs={[{ label: 'Ministries' }]} />
+  <PageHeader image={headerPhoto} focus="50% 35%" title="Ministries" intro="Places to grow, serve and belong." crumbs={[{ label: 'Ministries' }]} />
 
   <section class="section">
     <div class="container list">

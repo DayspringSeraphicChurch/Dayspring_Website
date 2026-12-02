@@ -9,10 +9,11 @@ import { leaders } from '../../data/about';
 
 const photos = { sam, tife };
 const initials = (n: string) => n.replace(/^Pastor\s+/i, '').split(/\s+/).map((w) => w.replace(/[^A-Za-z]/g, '')[0]).join('').slice(0, 2);
+import headerPhoto from '../../assets/photos/preaching.jpg';
 ---
 
 <Base title="Leadership" description="Meet the pastors of Dayspring Seraphic Church, Akure — Pastor Sam Makanju, Pastor 'Tife Makanju and Pastor Collins Ademakinwa.">
-  <PageHeader title="Leadership" intro="A team called to serve God and His people." />
+  <PageHeader image={headerPhoto} focus="50% 30%" title="Leadership" intro="A team called to serve God and His people." />
   <AboutNav />
 
   <section class="section">
