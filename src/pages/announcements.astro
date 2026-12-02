@@ -1,0 +1,192 @@
+---
+// Announcements: what's coming up (from the church calendar in src/data/events.ts — past events drop off
+// by themselves), the weekly programmes, special programmes, locations and where to follow us.
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import NotifyButton from '../components/NotifyButton.astro';
+import hero from '../assets/photos/camp-worship.jpg';
+import { sortedEvents, formatEventDates, firstDate, lastDate, eventUrl } from '../data/events';
+import { flyerFor } from '../data/flyers';
+import { site, services, branches, dailyPrayer, formatTime, mapsUrl } from '../data/site';
+
+const weekly = [
+  ...services.map((s) => ({ day: s.dayName, name: s.name, time: formatTime(s.start), note: 'note' in s ? (s as { note?: string }).note : '', where: s.day === 0 ? 'Laibuga House' : 'Laibuga House & Oke-Aro' })),
+  { day: dailyPrayer.when, name: `${dailyPrayer.name} (online)`, time: formatTime(dailyPrayer.start), note: `${dailyPrayer.tagline} — live audio on our website and Telegram`, where: 'Online', href: '/live/#audio' },
+];
+const special = [
+  { name: 'Monthly Travailing Prayer', when: 'First Saturday of the month', time: '8:00 AM', text: 'Intensive prayer for breakthrough and divine intervention.', where: 'Laibuga House' },
+  { name: '12 Hours Prayer', when: '12 June & 1 October', time: '', text: 'Extended prayer for national and personal breakthrough.', where: 'Laibuga House' },
+  { name: 'Camp Nehemiah', when: 'Every year', time: '', text: 'Our annual camp meeting — powerful ministrations and fellowship.', where: 'Laibuga House', href: '/events/camp-nehemiah-2026/' },
+];
+const whatsapp = `https://wa.me/${site.contact.phones[0].tel.replace(/\D/g, '')}`;
+const follow = [
+  { name: 'Telegram', what: 'Prayer group & live audio', href: site.socials.telegram },
+  { name: 'WhatsApp', what: 'Updates', href: whatsapp },
+  { name: 'YouTube', what: 'Sermons & live services', href: site.socials.youtube },
+  { name: 'Facebook', what: 'Community', href: site.socials.facebook },
+  { name: 'Instagram', what: 'Photos', href: site.socials.instagram },
+  { name: 'TikTok', what: 'Short videos', href: 'https://www.tiktok.com/@dayspringseraphicchurch' },
+];
+---
+
+<Base title="Announcements" description="What’s coming up at Dayspring Seraphic Church, Akure — special events, weekly services, prayer programmes and our locations.">
+  <PageHeader title="Announcements" intro="The latest news, upcoming events and weekly programmes from the Dayspring family." image={hero} focus="50% 35%" crumbs={[{ label: 'Announcements' }]} />
+
+  <section class="section">
+    <div class="container">
+      <div class="head-row">
+        <div>
+          <p class="eyebrow">Coming up</p>
+          <h2 class="section-title">Special programmes &amp; events</h2>
+        </div>
+        <a class="btn btn-outline" href="/events/">Full calendar of events</a>
+      </div>
+      <ol class="ev-list" data-events>
+        {sortedEvents.filter((e) => !e.href || e.href.startsWith('/')).map((e) => {
+          const flyer = flyerFor(e.flyer);
+          return (
+            <li class="ev" data-end={lastDate(e)} data-start={firstDate(e)}>
+              <a href={eventUrl(e)}>
+                <div class="ev-img">
+                  {flyer ? <Image src={flyer} alt="" widths={[320, 640]} sizes="(max-width: 700px) 100vw, 320px" quality={70} /> : <span class="ev-date"><b>{formatEventDates(e)}</b></span>}
+                </div>
+                <div class="ev-body">
+                  <p class="ev-when"><span class="soon" hidden>Next up · </span>{formatEventDates(e)}</p>
+                  <h3>{e.title}</h3>
+                  {e.theme && <p class="ev-theme">“{e.theme}”</p>}
+                  {e.summary && <p class="ev-sum">{e.summary}</p>}
+                  {e.venue && <p class="ev-venue">{e.venue}</p>}
+                  <span class="link-arrow">Details</span>
+                </div>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+      <p class="empty" data-ev-empty hidden>No special events are scheduled right now — check back soon, or see the <a href="/events/">full calendar</a>.</p>
+    </div>
+  </section>
+
+  <section class="section bg-cream">
+    <div class="container">
+      <p class="eyebrow">Every week</p>
+      <h2 class="section-title">Weekly programmes</h2>
+      <ul class="weekly">
+        {weekly.map((w) => (
+          <li>
+            <span class="w-day">{w.day}</span>
+            <strong>{w.name}</strong>
+            <span class="w-time">{w.time}</span>
+            {w.note && <small>{w.note}</small>}
+            <span class="w-where">{w.where}</span>
+            {w.href && <a class="link-arrow" href={w.href}>Join live</a>}
+          </li>
+        ))}
+      </ul>
+
+      <h2 class="section-title sub">Special programmes</h2>
+      <ul class="weekly special">
+        {special.map((s) => (
+          <li>
+            <span class="w-day">{s.when}</span>
+            <strong>{s.name}</strong>
+            {s.time && <span class="w-time">{s.time}</span>}
+            <small>{s.text}</small>
+            <span class="w-where">{s.where}</span>
+            {s.href && <a class="link-arrow" href={s.href}>Learn more</a>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container two-col">
+      <div>
+        <p class="eyebrow">Our locations</p>
+        <h2 class="section-title">Where we meet</h2>
+        <div class="locs">
+          <article>
+            <h3>Laibuga House <span>Main church</span></h3>
+            <p>{branches[0].address}</p>
+            <p class="small">All major programmes and events. Sunday services for all branches.</p>
+            <a class="link-arrow" href={mapsUrl(branches[0].mapsQuery)} target="_blank" rel="noopener">Directions</a>
+          </article>
+          <article>
+            <h3>Oke-Aro <span>Branch</span></h3>
+            <p>{branches[1].address}</p>
+            <p class="small">Tuesday Prayer Meeting and Thursday Bible Study, 5:00 PM. On Sundays we all meet at Laibuga House.</p>
+            <a class="link-arrow" href={mapsUrl(branches[1].mapsQuery)} target="_blank" rel="noopener">Directions</a>
+          </article>
+        </div>
+      </div>
+      <div>
+        <p class="eyebrow">Stay connected</p>
+        <h2 class="section-title">Never miss an update</h2>
+        <div class="notify-box"><NotifyButton tone="light" telegram={false} /></div>
+        <ul class="follow">
+          {follow.map((f) => <li><a href={f.href} target="_blank" rel="noopener"><strong>{f.name}</strong><span>{f.what}</span></a></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Hide events that are over; mark the next one.
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const items = [...document.querySelectorAll<HTMLElement>('[data-events] .ev')];
+  let first = true;
+  for (const li of items) {
+    if (li.dataset.end! < today) { li.hidden = true; continue; }
+    if (first) { li.classList.add('next'); li.querySelector<HTMLElement>('.soon')!.hidden = false; first = false; }
+  }
+  if (first) document.querySelector<HTMLElement>('[data-ev-empty]')!.hidden = false;
+</script>
+
+<style>
+  .head-row { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }
+  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
+  .ev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-m); }
+  .ev[hidden] { display: none; }
+  .ev a { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: var(--space-l); align-items: center; padding: var(--space-m); border-radius: var(--radius-lg); background: #fff; border: 1px solid var(--line-dark); color: var(--ink); text-decoration: none; transition: border-color 0.2s, transform 0.2s var(--ease); }
+  .ev a:hover { border-color: var(--orange); transform: translateY(-2px); }
+  @media (max-width: 640px) { .ev a { grid-template-columns: 1fr; } }
+  .ev.next a { border: 2px solid var(--orange); box-shadow: 0 14px 40px -24px rgba(255, 102, 0, 0.7); }
+  .ev-img :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
+  .ev-date { display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: var(--radius); background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; text-align: center; padding: var(--space-m); font-family: var(--font-serif); font-size: var(--step-1); }
+  .ev-body { display: grid; gap: 0.35rem; }
+  .ev-when { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--orange); }
+  .ev-body h3 { font-size: var(--step-3); }
+  .ev-theme { font-family: var(--font-serif); font-style: italic; color: var(--purple); }
+  .ev-sum, .ev-venue { color: var(--muted); }
+  .empty { color: var(--muted); }
+  .empty[hidden] { display: none; }
+  .section-title.sub { margin-top: var(--space-xl); }
+  .weekly { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
+  .weekly li { display: grid; gap: 0.25rem; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; }
+  .w-day { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  .weekly strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-1); }
+  .w-time { font-weight: 800; font-size: var(--step-1); color: var(--purple); }
+  .weekly small { color: var(--muted); }
+  .w-where { font-size: var(--step--1); font-weight: 600; }
+  .special li { background: var(--purple-deep); color: #fff; }
+  .special strong { color: #fff; }
+  .special .w-day { color: var(--gold); }
+  .special .w-time { color: var(--gold); }
+  .special small { color: rgba(255, 255, 255, 0.75); }
+  .special .link-arrow { color: #fff; }
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--space-2xl); }
+  .locs { display: grid; gap: var(--space-m); margin-top: var(--space-l); }
+  .locs article { display: grid; gap: 0.35rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
+  .locs h3 { font-size: var(--step-2); }
+  .locs h3 span { font-family: var(--font-sans); font-size: var(--step--1); color: var(--orange); font-weight: 700; margin-left: 0.3rem; }
+  .small { font-size: var(--step--1); color: var(--muted); }
+  .notify-box { margin-top: var(--space-l); }
+  .follow { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-s); }
+  .follow a { display: grid; gap: 0.1rem; padding: var(--space-m); border-radius: var(--radius); border: 1px solid var(--line-dark); color: var(--ink); text-decoration: none; }
+  .follow a:hover { border-color: var(--orange); }
+  .follow span { font-size: var(--step--1); color: var(--muted); }
+  .link-arrow { color: var(--purple); font-weight: 700; }
+</style>

@@ -15,5 +15,9 @@ export default defineConfig({
     '/About_Us': '/about/',
     '/Testimony/testimony.html': '/testimonies/',
     '/Testimony': '/testimonies/',
+    '/Announcements/announcement.html': '/announcements/',
+    '/Announcements': '/announcements/',
+    '/powerforexploit/pfe.html': '/power-for-exploit/',
+    '/powerforexploit': '/power-for-exploit/',
   },
 });

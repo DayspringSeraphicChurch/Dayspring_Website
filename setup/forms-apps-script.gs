@@ -17,6 +17,7 @@ const SHEETS = {
   visit:     { name: 'Planned Visits',       cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Sunday', 'Location', 'Adults', 'Children', 'Heard about us', 'Meet at entrance?', 'Message', 'Page'] },
   testimony: { name: 'Testimonies',          cols: ['Received', 'Category', 'Name', 'Phone / WhatsApp', 'Email', 'Sex', 'Country', 'Testimony', 'Who can see it', 'Show name as', 'Page'] },
   class:     { name: 'Class Registrations',  cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Class', 'Message', 'Page'] },
+  book:      { name: 'Book Orders',          cols: ['Received', 'Name', 'Phone / WhatsApp', 'Email', 'Copies', 'Delivery', 'Address', 'Message', 'Page'] },
 };
 
 function doPost(e) {
@@ -33,15 +34,16 @@ function doPost(e) {
     : kind === 'salvation' ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.location), clip(p.response, 120), clip(p.page)]
     : kind === 'testimony' ? [now, clip(p.category, 60), clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.sex, 10), clip(p.country, 60), clip(p.body, 4000), p.visibility === 'public' ? 'Public (after review)' : 'Private', clip(p.display_name || '-', 20), clip(p.page)]
     : kind === 'visit' ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.date, 40), clip(p.branch, 60), clip(p.adults, 3), clip(p.children, 3), clip(p.heard, 60), p.meet === 'yes' ? 'Yes' : 'No', clip(p.message, 1000), clip(p.page)]
+    : kind === 'book' ? [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.copies, 4), clip(p.delivery, 40), clip(p.address, 300), clip(p.message, 600), clip(p.page)]
     : [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.course, 80), clip(p.message, 1000), clip(p.page)];
   sheet.appendRow(row);
 
   const subject =
     kind === 'prayer' ? `Prayer request from ${clip(p.name) || 'a visitor'}`
     : kind === 'salvation' ? `🎉 Salvation response: ${clip(p.name) || 'a visitor'} (${clip(p.response, 120)})`
-    : kind === 'testimony' ? [now, clip(p.category, 60), clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.sex, 10), clip(p.country, 60), clip(p.body, 4000), p.visibility === 'public' ? 'Public (after review)' : 'Private', clip(p.display_name || '-', 20), clip(p.page)]
     : kind === 'testimony' ? `🙌 Testimony (${p.visibility === 'public' ? 'public' : 'private'}): ${clip(p.category, 60)} — ${clip(p.name) || 'a member'}`
     : kind === 'visit' ? `👋 Planned visit: ${clip(p.name) || 'a visitor'} — ${clip(p.date, 40)}`
+    : kind === 'book' ? `📕 Book order: ${clip(p.copies, 4) || 1} × Power For Exploit — ${clip(p.name) || 'a reader'}`
     : `New registration: ${clip(p.course, 80)} — ${clip(p.name) || 'a visitor'}`;
   const lines = conf.cols.map((c, i) => `${c}: ${row[i] instanceof Date ? row[i].toLocaleString('en-GB', { timeZone: 'Africa/Lagos' }) : row[i]}`);
   const mail = { to: NOTIFY, subject, body: lines.join('\n') + `\n\nAll responses: ${SpreadsheetApp.getActive().getUrl()}` };
