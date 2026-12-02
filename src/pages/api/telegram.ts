@@ -7,8 +7,8 @@
 //   /title 12 New    → rename audio #12
 //   /hide 12, /show 12
 //
-// Travailing Prayer excerpts: the picture posted in the group on weekdays between 7:10 and 8:00 AM
-// (no caption needed), or any text that mentions "Travailing" / #PrayerExcerpt, is saved and shown on
+// Travailing Prayer excerpts: a picture posted in the group on weekday mornings whose text (read by
+// Gemini, GEMINI_API_KEY) says "Travailing Prayer" — or, without a key, any picture at 7:10–8:00 AM — or any text that mentions "Travailing" / #PrayerExcerpt, is saved and shown on
 // /live/travailing-prayer/. Pictures forwarded to the bot by the media team count too. Edits are picked up.
 import type { APIRoute } from 'astro';
 import { db, json, sameSecret, telegram } from '../../lib/server';
@@ -38,6 +38,41 @@ function titleFor(m: any, a: any) {
     return `Travailing Prayer — ${when}`;
   }
   return title;
+}
+
+/**
+ * Reads the text in a picture with Gemini (free key in GEMINI_API_KEY) to confirm it is a
+ * Travailing Prayer excerpt. Returns null when there's no key or the check couldn't run.
+ */
+async function readPrayerImage(fileId: string): Promise<{ travailing: boolean; text: string } | null> {
+  const key = env('GEMINI_API_KEY');
+  if (!key) return null;
+  try {
+    const file = await telegram('getFile', { file_id: fileId });
+    if (!file?.ok) return null;
+    const img = await fetch(`https://api.telegram.org/file/bot${env('TELEGRAM_BOT_TOKEN')}/${file.result.file_path}`);
+    if (!img.ok) return null;
+    const data = Buffer.from(await img.arrayBuffer()).toString('base64');
+    const model = env('GEMINI_MODEL') || 'gemini-3.8-flash';
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      signal: AbortSignal.timeout(25_000),
+      body: JSON.stringify({
+        contents: [{ parts: [
+          { inlineData: { mimeType: 'image/jpeg', data } },
+          { text: 'Read all the text in this church graphic exactly as written, keeping line breaks (leave out logos and small footer text such as "EVERY WEEKDAY AT 6AM" or "LIVE"). Set travailing to true only if the image shows the words "Travailing Prayer" or "#TravailingPrayer" in any capitalisation.' },
+        ] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { travailing: { type: 'BOOLEAN' }, text: { type: 'STRING' } }, required: ['travailing', 'text'] } },
+      }),
+    });
+    if (!res.ok) return null;
+    const j = await res.json();
+    const out = JSON.parse(j?.candidates?.[0]?.content?.parts?.[0]?.text ?? 'null');
+    return out && typeof out.travailing === 'boolean' ? { travailing: out.travailing, text: String(out.text ?? '').trim() } : null;
+  } catch {
+    return null;
+  }
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -103,15 +138,30 @@ export const POST: APIRoute = async ({ request }) => {
     const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t);
     const g = (k: string) => p.find((x) => x.type === k)?.value ?? '';
     const mins = Number(g('hour')) * 60 + Number(g('minute'));
-    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(g('weekday')) && mins >= 7 * 60 + 10 && mins <= 8 * 60 && (!words || /travail|prayer|amen/i.test(words));
+    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(g('weekday')) && mins >= 6 * 60 + 30 && mins <= 10 * 60;
   })();
+  // Second check for pictures: read the text in the image. It must say "Travailing Prayer".
+  let readText = '';
+  if (isExcerpt && m.photo?.length && !(words.length >= 60 && /travail/i.test(words))) {
+    const seen = await readPrayerImage(m.photo[m.photo.length - 1].file_id);
+    if (seen) {
+      if (!seen.travailing && !fromAdmin) return json({ ok: true }); // some other picture: ignore
+      readText = seen.text;
+    } else if (!fromAdmin) {
+      // Couldn't read it (no Gemini key yet / AI busy): fall back to the usual 7:10–8:00 posting time.
+      const t = new Date(((m.forward_origin?.date ?? m.date) as number) * 1000);
+      const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(t).split(':').map(Number);
+      const mins = hm[0] * 60 + hm[1];
+      if (mins < 7 * 60 + 10 || mins > 8 * 60) return json({ ok: true });
+    }
+  }
   if (isExcerpt) {
     const at = ((m.forward_origin?.date ?? m.date) as number) * 1000;
     const day = new Date(at).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
     const photo = m.photo?.length ? m.photo[m.photo.length - 1].file_id : null;
     const row = {
       day,
-      body: words.replace(/#prayerexcerpt/gi, '').trim().slice(0, 8000),
+      body: (readText || words).replace(/#prayerexcerpt/gi, '').trim().slice(0, 8000),
       photo_file_id: photo,
       tg_chat: m.forward_origin?.chat?.id ?? chat.id,
       tg_msg: m.forward_origin?.message_id ?? m.message_id,

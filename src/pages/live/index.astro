@@ -96,6 +96,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
             </div>
             <div class="screen" id="screen" data-channel={site.youtubeChannelId} data-latest={latest?.id} data-services={JSON.stringify(svc)}>
               <div class="offline" data-offline>
+                <Image src={poster} alt="" class="off-bg" widths={[480, 960, 1440]} sizes="(max-width: 1000px) 100vw, 70vw" loading="eager" quality={60} />
                 <div class="off-card">
                   <p class="pill"><span class="dot"></span><span data-vstate>Checking…</span></p>
                   <p class="next" data-next></p>
@@ -336,7 +337,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .screen :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .offline { position: absolute; inset: 0; }
   .off-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .offline { background: radial-gradient(700px 360px at 20% 10%, rgba(255, 102, 0, 0.35), transparent 60%), radial-gradient(600px 400px at 90% 100%, rgba(255, 201, 60, 0.15), transparent 60%), linear-gradient(160deg, var(--purple), var(--purple-ink)); }
+  .offline::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 18, 24, 0.55), rgba(28, 26, 44, 0.85)); }
   .off-card { z-index: 1; }
   .off-card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-xs); padding: var(--space-m); text-align: center; }
   .pill { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.8rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: var(--step--1); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
