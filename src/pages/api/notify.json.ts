@@ -25,7 +25,7 @@ export const GET: APIRoute = async ({ url }) => {
   if (audio.live) {
     if (await sentRecently(ONE_ALERT_PER)) return json({ sent: false, reason: 'An alert already went out for this service.', audio: true });
     const { date, hour } = lagosClock();
-    return json(await sendLive({ origin: url.origin, key: `audio-${date}-${hour}`, ...audioMessage(), path: '/live/#audio' }));
+    return json(await sendLive({ origin: url.origin, key: `audio-${date}-${hour}`, ...(await audioMessage()), path: '/live/#audio' }));
   }
   return json({ sent: false, reason: 'Not live.', link: `${siteUrl(url.origin)}/live/` });
 };
@@ -36,7 +36,7 @@ export const POST: APIRoute = async ({ request }) => {
   const [video, audio] = await Promise.all([youtubeLive(), seraphLive()]);
   const message = typeof body.message === 'string' && body.message.trim() ? body.message.trim().slice(0, 180) : '';
   const audioOnly = !video.live && audio.live;
-  const a = audioMessage();
+  const a = await audioMessage();
   return json(
     await sendLive({
       origin: new URL(request.url).origin,

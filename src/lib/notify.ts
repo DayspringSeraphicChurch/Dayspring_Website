@@ -83,10 +83,18 @@ export function lagosClock() {
   return { date: `${g('year')}-${g('month')}-${g('day')}`, hour: g('hour'), minutes, day };
 }
 
-export function audioMessage() {
-  const { minutes, day } = lagosClock();
+export async function audioMessage() {
+  const { minutes, day, date } = lagosClock();
   const prayer = day >= 1 && day <= 5 && minutes >= 5 * 60 + 45 && minutes <= 6 * 60 + 40; // Mon–Fri
-  return prayer
-    ? { title: '🎙️ Travailing Prayer is live', body: 'A Daily Contact — join the prayer on the website now.' }
-    : { title: '🎙️ We’re live on audio', body: 'Listen live on the Dayspring website.' };
+  if (!prayer) return { title: '🎙️ We’re live on audio', body: 'Listen live on the Dayspring website.' };
+  // Add today's prayer points (typed by the media team on /live/prayer-points/) when there are any.
+  let extra = '';
+  const sb = db();
+  if (sb) {
+    const { data } = await sb.from('prayer_points').select('theme, points').eq('day', date).maybeSingle();
+    const pts = (data?.points ?? []) as string[];
+    if (data?.theme) extra = ` Today: ${data.theme}.`;
+    else if (pts.length) extra = ` Today we pray for: ${pts.slice(0, 2).join('; ')}${pts.length > 2 ? '…' : '.'}`;
+  }
+  return { title: '🎙️ Travailing Prayer is live', body: `A Daily Contact — join the prayer on the website now.${extra}`.slice(0, 230) };
 }

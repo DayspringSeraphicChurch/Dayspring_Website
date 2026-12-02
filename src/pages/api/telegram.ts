@@ -27,7 +27,13 @@ function audioOf(m: any) {
 function titleFor(m: any, a: any) {
   const firstLine = (m.caption ?? '').split('\n').map((l: string) => l.trim()).find(Boolean);
   const fromFile = a.file_name?.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ');
-  return (a.title || firstLine || fromFile || (a.kind === 'voice' ? 'Voice message' : 'Audio message')).slice(0, 160);
+  const title = (a.title || firstLine || fromFile || (a.kind === 'voice' ? 'Voice message' : 'Audio message')).slice(0, 160);
+  // Daily prayer recordings get one tidy, dated title so they group as a series on the Listen page.
+  if (/travail/i.test(`${title} ${m.caption ?? ''}`)) {
+    const when = new Date(((m.forward_origin?.date ?? m.date) as number) * 1000).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
+    return `Travailing Prayer — ${when}`;
+  }
+  return title;
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -49,7 +55,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (fromSource && m.video_chat_started) {
     if (!(await sentRecently(90))) {
       const { date, hour } = lagosClock();
-      const a = audioMessage();
+      const a = await audioMessage();
       await sendLive({ origin: new URL(request.url).origin, key: `tg-${date}-${hour}`, title: a.title.replace('on audio', 'on Telegram & the website'), body: a.body, path: '/live/#audio' });
     }
     return json({ ok: true });

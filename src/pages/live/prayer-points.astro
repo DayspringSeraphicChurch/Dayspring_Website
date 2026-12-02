@@ -1,0 +1,151 @@
+---
+// Media team: type the Travailing Prayer points for the week (Monday – Friday).
+// They show on the live page above the player and go out in the 6 AM alert. No website update needed.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Prayer points — media team" description="Media team editor for Travailing Prayer points.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="ed pp">
+    <div class="container">
+      <header class="top">
+        <p class="eyebrow">Media team</p>
+        <h1>Travailing Prayer — prayer points</h1>
+        <p class="lead">Type the points for each day (one per line). They appear on the live page and in the 6 AM alert straight away — no need to update the website. Leave a day empty and nothing shows.</p>
+      </header>
+      <p class="note" data-preview hidden>Preview: sign-in and saving switch on during setup.</p>
+
+      <form class="login card" data-login hidden>
+        <h2>Sign in</h2>
+        <label>Email<input type="email" name="email" required autocomplete="username" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <p class="err" data-login-msg></p>
+      </form>
+
+      <div data-tool hidden>
+        <div class="week">
+          <button type="button" class="btn btn-ghost dark" data-week="-1">← Previous week</button>
+          <p class="wk" data-wk></p>
+          <button type="button" class="btn btn-ghost dark" data-week="1">Next week →</button>
+        </div>
+        <div class="days" data-days></div>
+        <div class="bar">
+          <button type="button" class="btn btn-primary" data-save>Save the week</button>
+          <p class="msg" data-msg role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase, chatConfigured } from '../../scripts/chat';
+
+  type Day = { day: string; theme: string | null; scripture: string | null; points: string[] };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const todayLagos = () => new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }) + 'T00:00:00Z');
+
+  // Monday of the week to show (on Saturday/Sunday, show the coming week).
+  let monday = (() => {
+    const t = todayLagos();
+    const dow = t.getUTCDay();
+    const back = dow === 0 ? -1 : dow === 6 ? -2 : dow - 1;
+    t.setUTCDate(t.getUTCDate() - back);
+    return t;
+  })();
+  const dates = () => NAMES.map((_, i) => { const d = new Date(monday); d.setUTCDate(d.getUTCDate() + i); return d; });
+
+  async function load() {
+    const ds = dates();
+    $('[data-wk]').textContent = `${ds[0].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} – ${ds[4].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
+    const sb = supabase();
+    let rows: Day[] = [];
+    if (sb) rows = ((await sb.from('prayer_points').select('day,theme,scripture,points').gte('day', iso(ds[0])).lte('day', iso(ds[4]))).data ?? []) as Day[];
+    const today = iso(todayLagos());
+    $('[data-days]').replaceChildren(
+      ...ds.map((d, i) => {
+        const r = rows.find((x) => x.day === iso(d));
+        const card = document.createElement('div');
+        card.className = 'card day' + (iso(d) === today ? ' today' : '');
+        card.dataset.day = iso(d);
+        card.innerHTML = `
+          <h2>${NAMES[i]} <span>${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}${iso(d) === today ? ' · today' : ''}</span></h2>
+          <div class="two">
+            <label>Theme <small>(optional)</small><input data-k="theme" maxlength="120" placeholder="e.g. Grace for families" /></label>
+            <label>Scripture <small>(optional)</small><input data-k="scripture" maxlength="80" placeholder="e.g. Psalm 127:1" /></label>
+          </div>
+          <label>Prayer points <small>(one per line)</small><textarea data-k="points" rows="5" placeholder="Pray for…"></textarea></label>`;
+        (card.querySelector('[data-k="theme"]') as HTMLInputElement).value = r?.theme ?? '';
+        (card.querySelector('[data-k="scripture"]') as HTMLInputElement).value = r?.scripture ?? '';
+        (card.querySelector('[data-k="points"]') as HTMLTextAreaElement).value = (r?.points ?? []).join('\n');
+        return card;
+      }),
+    );
+  }
+
+  $('[data-save]').addEventListener('click', async () => {
+    const msg = $('[data-msg]');
+    const sb = supabase();
+    if (!sb) { msg.textContent = 'Preview: saving switches on during setup.'; return; }
+    const rows = [...document.querySelectorAll<HTMLElement>('.day')].map((c) => {
+      const v = (k: string) => (c.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value.trim();
+      return { day: c.dataset.day!, theme: v('theme') || null, scripture: v('scripture') || null, points: v('points').split('\n').map((p) => p.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 15), updated_at: new Date().toISOString() };
+    });
+    const keep = rows.filter((r) => r.points.length || r.theme || r.scripture);
+    const empty = rows.filter((r) => !(r.points.length || r.theme || r.scripture)).map((r) => r.day);
+    msg.textContent = 'Saving…';
+    const a = keep.length ? await sb.from('prayer_points').upsert(keep) : { error: null };
+    const b = empty.length ? await sb.from('prayer_points').delete().in('day', empty) : { error: null };
+    msg.textContent = a.error || b.error ? 'Could not save. Are you signed in as media team?' : 'Saved. It shows on the live page now.';
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-week]').forEach((b) =>
+    b.addEventListener('click', () => { monday = new Date(monday); monday.setUTCDate(monday.getUTCDate() + 7 * Number(b.dataset.week)); $('[data-msg]').textContent = ''; load(); }),
+  );
+
+  (async () => {
+    const start = () => { $('[data-login]').hidden = true; $('[data-tool]').hidden = false; load(); };
+    const sb = supabase();
+    if (!chatConfigured || !sb) { $('[data-preview]').hidden = false; return start(); }
+    const { data } = await sb.auth.getSession();
+    if (data.session) return start();
+    const form = $<HTMLFormElement>('[data-login]');
+    form.hidden = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')), password: String(fd.get('password')) });
+      if (error) { $('[data-login-msg]').textContent = 'Sign-in failed. Check the email and password.'; return; }
+      start();
+    });
+  })();
+</script>
+
+<style is:global>
+  .pp { background: var(--cream); padding-block: var(--space-xl) var(--space-3xl); min-height: 80vh; }
+  .pp .container { max-width: 60rem; }
+  .pp .top { display: grid; gap: var(--space-xs); margin-bottom: var(--space-l); }
+  .pp h1 { font-size: var(--step-4); }
+  .pp .lead { color: var(--muted); max-width: 60ch; }
+  .pp .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .pp .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
+  .pp .login { max-width: 24rem; }
+  .pp .login[hidden], .pp [data-tool][hidden] { display: none; }
+  .pp .week { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; justify-content: space-between; margin-bottom: var(--space-m); }
+  .pp .wk { font-weight: 800; }
+  .pp .btn-ghost.dark { color: var(--ink); }
+  .pp .days { display: grid; gap: var(--space-m); }
+  .pp .day h2 { font-size: var(--step-1); font-family: var(--font-sans); font-weight: 800; }
+  .pp .day h2 span { font-weight: 500; color: var(--muted); font-size: var(--step-0); }
+  .pp .day.today { box-shadow: 0 0 0 2px var(--orange), 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
+  .pp label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  .pp label small { font-weight: 400; color: var(--muted); }
+  .pp input, .pp textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  .pp textarea { line-height: 1.6; resize: vertical; }
+  .pp .day .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .pp .bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; margin-top: var(--space-m); padding: var(--space-s) 0; background: var(--cream); }
+  .pp .msg { font-weight: 600; color: var(--purple); }
+  .pp .err { color: #b42318; font-weight: 600; }
+</style>

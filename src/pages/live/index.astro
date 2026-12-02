@@ -8,10 +8,14 @@ import { Image } from 'astro:assets';
 import poster from '../../assets/photos/worship-live.jpg';
 import MoreSermons from '../../components/sermons/MoreSermons.astro';
 import NotifyButton from '../../components/NotifyButton.astro';
+import PrayingCount from '../../components/live/PrayingCount.astro';
+import { googleLink, prayerRec, serviceRecs } from '../../lib/ics';
 import { sermons } from '../../data/sermons';
 import { site, services, giveHref, formatTime, dailyPrayer } from '../../data/site';
 
 const latest = sermons[0];
+const gPrayer = googleLink(prayerRec());
+const gSunday = googleLink(serviceRecs()[0]);
 const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName, start: s.start, dur: s.durationMins, note: (s as { note?: string }).note ?? '' }));
 ---
 
@@ -30,6 +34,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
             <button type="button" class="btn btn-ghost icon" data-share="/live/" data-title="Join Dayspring live" aria-label="Share"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z" fill="currentColor" /></svg></button>
           </div>
         </header>
+        <PrayingCount />
         <div class="notify-row"><NotifyButton /><p class="al-small">We’ll alert you the moment we go live — audio or video.</p></div>
 
         <div class="blocks">
@@ -58,7 +63,19 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
                 <h3>{dailyPrayer.name}</h3>
                 <p class="pc-tag">{dailyPrayer.tagline}</p>
                 <p class="pc-cd" data-prayer-cd aria-live="off"></p>
+                <details class="cal">
+                  <summary>📅 Remind me every weekday</summary>
+                  <div class="cal-menu">
+                    <a href={gPrayer} target="_blank" rel="noopener">Google Calendar (Android)</a>
+                    <a href="/ics/travailing-prayer.ics">iPhone / Outlook / other</a>
+                  </div>
+                </details>
               </div>
+            </div>
+            <div class="points" data-points hidden>
+              <p class="pt-head"><span data-pt-when>Today’s prayer points</span><span class="pt-theme" data-pt-theme></span></p>
+              <p class="pt-scr" data-pt-scr hidden></p>
+              <ol data-pt-list></ol>
             </div>
           </section>
 
@@ -93,7 +110,17 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
 
   <section class="times section">
     <div class="container">
-      <h2 class="section-title">When we’re live</h2>
+      <div class="times-head">
+        <h2 class="section-title">When we’re live</h2>
+        <details class="cal light">
+          <summary>📅 Add all to my calendar</summary>
+          <div class="cal-menu">
+            <a href={gSunday} target="_blank" rel="noopener">Google Calendar — Sunday service</a>
+            <a href={gPrayer} target="_blank" rel="noopener">Google Calendar — Travailing Prayer</a>
+            <a href="/ics/services.ics">iPhone / Outlook — everything</a>
+          </div>
+        </details>
+      </div>
       <ul class="t-grid">
         <li class="daily">
           <span class="d">{dailyPrayer.when} · Audio</span>
@@ -123,6 +150,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
 <script>
   import '../../scripts/share';
   import { lagosNow } from '../../scripts/schedule';
+  import { supabase } from '../../scripts/chat';
 
   type Svc = { name: string; day: number; dayName: string; start: string; dur: number; note: string };
   const screen = document.getElementById('screen')!;
@@ -160,6 +188,8 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
 
   function goLive(videoId: string | null, title?: string) {
     document.documentElement.classList.add('is-live');
+    videoOn = true;
+    window.dispatchEvent(new CustomEvent('ds-live', { detail: true }));
     $('[data-eyebrow]').innerHTML = '<span class="live-dot"></span> Live now';
     if (title) $('[data-title]').textContent = title;
     if (playing) return;
@@ -197,8 +227,13 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
 
   // ---- live audio (Seraphmedia) + daily prayer countdown
   const PRAYER = { start: 6 * 60, end: 6 * 60 + 30 };
+  let videoOn = false, audioOn = false;
+  const inPrayer = () => { const { day, minutes } = lagosNow(); return day >= 1 && day <= 5 && minutes >= 6 * 60 - 5 && minutes < 6 * 60 + 35; };
+  const announce = () => window.dispatchEvent(new CustomEvent('ds-live', { detail: videoOn || audioOn || inPrayer() || upcoming()[0].inWindow }));
   function setAudio(a?: { live: boolean; listeners?: number }) {
     if (!a) return;
+    audioOn = a.live;
+    announce();
     const box = $('[data-audio-status]');
     box.classList.toggle('on', a.live);
     $('[data-audio-label]').textContent = a.live ? `On air now${a.listeners ? ` · ${a.listeners} listening` : ''}` : 'Off air';
@@ -227,6 +262,28 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   }
   prayerTick();
   setInterval(prayerTick, 30_000);
+
+  // Today's prayer points (or the next prayer day's), typed by the media team.
+  async function loadPoints() {
+    const sb = supabase();
+    if (!sb) return;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+    const { data } = await sb.from('prayer_points').select('day,theme,scripture,points').gte('day', today).order('day').limit(1);
+    const r = data?.[0] as { day: string; theme: string | null; scripture: string | null; points: string[] } | undefined;
+    if (!r || (!r.points?.length && !r.theme)) return;
+    const box = $('[data-points]');
+    const label = r.day === today ? 'Today’s prayer points' : `Prayer points for ${new Date(r.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
+    $('[data-pt-when]').textContent = label;
+    $('[data-pt-theme]').textContent = r.theme ? ` · ${r.theme}` : '';
+    const scr = $('[data-pt-scr]');
+    scr.hidden = !r.scripture;
+    scr.textContent = r.scripture ?? '';
+    $('[data-pt-list]').replaceChildren(...(r.points ?? []).map((p) => Object.assign(document.createElement('li'), { textContent: p })));
+    box.hidden = false;
+  }
+  loadPoints();
+  announce();
+  setInterval(announce, 60_000);
   // keep the audio status fresh even when the video is playing
   setInterval(async () => { try { const j = await (await fetch('/api/live.json')).json(); setAudio(j.audio); } catch {} }, 60_000);
 
@@ -306,6 +363,23 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .audio-cta { gap: 0.4rem; }
   .audio-cta[hidden] { display: none; }
   .t-grid li.daily { background: #fff1e6; box-shadow: inset 0 0 0 2px rgba(255, 102, 0, 0.35); }
+  .points { margin-top: var(--space-l); padding: var(--space-m) var(--space-l); border-radius: var(--radius); background: rgba(255, 255, 255, 0.07); border-left: 4px solid var(--gold); }
+  .points[hidden] { display: none; }
+  .pt-head { font-weight: 800; letter-spacing: 0.04em; }
+  .pt-theme { color: var(--gold); font-weight: 700; }
+  .pt-scr { font-family: var(--font-serif); font-style: italic; color: rgba(255, 255, 255, 0.75); margin-top: 0.2rem; }
+  .points ol { margin: var(--space-s) 0 0; padding-left: 1.3rem; display: grid; gap: 0.45rem; color: rgba(255, 255, 255, 0.9); }
+  .points li::marker { color: var(--gold); font-weight: 800; }
+  .cal { position: relative; margin-top: var(--space-xs); }
+  .cal summary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0 1rem; border-radius: 999px; background: rgba(20, 18, 24, 0.12); font-weight: 800; font-size: var(--step--1); cursor: pointer; list-style: none; }
+  .cal summary::-webkit-details-marker { display: none; }
+  .cal-menu { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; min-width: 16rem; display: grid; padding: 0.4rem; border-radius: 14px; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3); }
+  .cal-menu a { padding: 0.7rem 0.8rem; border-radius: 10px; color: var(--ink); font-weight: 700; font-size: var(--step--1); text-decoration: none; }
+  .cal-menu a:hover { background: var(--cream); }
+  .cal.light summary { background: var(--cream); color: var(--ink); border: 1px solid var(--line-dark); }
+  .cal.light .cal-menu { left: auto; right: 0; }
+  .times-head { display: flex; flex-wrap: wrap; gap: var(--space-s); justify-content: space-between; align-items: center; margin-bottom: var(--space-l); }
+  .times-head .section-title { margin-bottom: 0; }
   .times .section-title { margin-bottom: var(--space-l); }
   .t-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
   .t-grid li { display: grid; gap: 0.2rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }

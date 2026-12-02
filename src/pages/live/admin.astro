@@ -20,6 +20,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
           <span><b data-hidden>0</b> hidden</span>
           {sheet && <a class="btn btn-ghost sm" href={sheet} target="_blank" rel="noopener">Prayer & salvation sheet</a>}
           <a class="btn btn-ghost sm" href="/live/" target="_blank">Open live page</a>
+          <a class="btn btn-ghost sm" href="/live/prayer-points/">Prayer points</a>
           <button type="button" class="btn btn-ghost sm" data-csv hidden>Download chat (CSV)</button>
           <button type="button" class="btn btn-ghost sm" data-out hidden>Sign out</button>
         </div>

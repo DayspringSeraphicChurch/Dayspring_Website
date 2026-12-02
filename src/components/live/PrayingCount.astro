@@ -1,0 +1,95 @@
+---
+// "🙏 I'm praying" — a live count of everyone praying along. Shows only while we're live
+// (audio or video). One tap per phone per session; counts update for everyone in real time.
+---
+
+<div class="praying" data-praying hidden>
+  <button type="button" class="pray-btn" data-pray aria-pressed="false">
+    <span class="hands" aria-hidden="true">🙏</span>
+    <span data-pray-label>I’m praying</span>
+  </button>
+  <p class="pray-count" aria-live="polite"><strong data-pray-n>0</strong> <span data-pray-txt>praying with us</span></p>
+</div>
+
+<script>
+  import { supabase, deviceId } from '../../scripts/chat';
+
+  const root = document.querySelector<HTMLElement>('[data-praying]')!;
+  const btn = root.querySelector<HTMLButtonElement>('[data-pray]')!;
+  const n = root.querySelector<HTMLElement>('[data-pray-n]')!;
+  const txt = root.querySelector<HTMLElement>('[data-pray-txt]')!;
+
+  // One session per morning / afternoon in Lagos, e.g. "2026-12-07-am".
+  const session = () => {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    const g = (t: string) => p.find((x) => x.type === t)?.value ?? '';
+    return `${g('year')}-${g('month')}-${g('day')}-${Number(g('hour')) < 12 ? 'am' : 'pm'}`;
+  };
+  let current = session();
+  let channel: ReturnType<NonNullable<ReturnType<typeof supabase>>['channel']> | null = null;
+  const tappedKey = () => `ds-prayed-${current}`;
+
+  const show = (count: number) => {
+    n.textContent = count.toLocaleString();
+    txt.textContent = count === 1 ? 'praying with us' : 'praying with us';
+  };
+  const markTapped = () => {
+    btn.setAttribute('aria-pressed', 'true');
+    root.querySelector('[data-pray-label]')!.textContent = 'Amen — praying';
+  };
+
+  async function refresh() {
+    const sb = supabase();
+    if (!sb) return;
+    const { data } = await sb.rpc('prayer_count', { p_session: current });
+    if (typeof data === 'number') show(data);
+  }
+
+  function join() {
+    const sb = supabase();
+    if (!sb || channel) return;
+    channel = sb.channel(`pray-${current}`, { config: { broadcast: { self: false } } });
+    channel.on('broadcast', { event: 'count' }, ({ payload }) => typeof payload?.n === 'number' && show(payload.n)).subscribe();
+  }
+
+  btn.addEventListener('click', async () => {
+    btn.classList.remove('pop');
+    void btn.offsetWidth;
+    btn.classList.add('pop');
+    try { if (localStorage.getItem(tappedKey())) return; } catch {}
+    const sb = supabase();
+    if (!sb) { show(Number(n.textContent) + 1); markTapped(); return; }
+    const { data } = await sb.rpc('pray', { p_session: current, p_device: deviceId() });
+    if (typeof data === 'number') {
+      show(data);
+      channel?.send({ type: 'broadcast', event: 'count', payload: { n: data } });
+    }
+    markTapped();
+    try { localStorage.setItem(tappedKey(), '1'); } catch {}
+  });
+
+  // The live page tells us when we're live (audio or video).
+  window.addEventListener('ds-live', (e) => {
+    const on = !!(e as CustomEvent<boolean>).detail;
+    root.hidden = !on;
+    if (!on) return;
+    const s = session();
+    if (s !== current) { current = s; channel?.unsubscribe(); channel = null; btn.setAttribute('aria-pressed', 'false'); }
+    try { if (localStorage.getItem(tappedKey())) markTapped(); } catch {}
+    join();
+    refresh();
+  });
+  setInterval(() => !root.hidden && refresh(), 30_000);
+</script>
+
+<style>
+  .praying { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.6rem 0.7rem 0.6rem 0.6rem; border-radius: 999px; background: rgba(255, 201, 60, 0.1); border: 1px solid rgba(255, 201, 60, 0.35); width: fit-content; }
+  .praying[hidden] { display: none; }
+  .pray-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0 1.2rem; border-radius: 999px; border: 0; background: var(--gold); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+  .pray-btn[aria-pressed='true'] { background: #fff; }
+  .hands { font-size: 1.3rem; line-height: 1; }
+  .pray-btn.pop .hands { animation: pop 0.5s ease; }
+  @keyframes pop { 40% { transform: scale(1.5) rotate(-8deg); } }
+  .pray-count { color: #fff; }
+  .pray-count strong { font-size: var(--step-1); color: var(--gold); font-variant-numeric: tabular-nums; }
+</style>
