@@ -1,0 +1,162 @@
+---
+// Full-width embedded Google Map with an info card (no API key needed).
+// The card has a tab per branch; picking one moves the map there.
+import { site, branches, services, formatTime, mapsUrl } from '../data/site';
+
+const sunday = services.find((s) => s.day === 0) ?? services[0];
+const embed = (q: string) => `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed`;
+const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+---
+
+<section class="church-map" id="map" aria-label="Map and directions" data-church-map>
+  <iframe
+    class="frame"
+    title={`Map to ${branches[0].name}`}
+    src={embed(branches[0].mapsQuery)}
+    loading="lazy"
+    referrerpolicy="no-referrer-when-downgrade"
+    allowfullscreen
+  ></iframe>
+
+  <div class="panel">
+    {branches.length > 1 && (
+      <div class="tabs" role="tablist" aria-label="Choose a location">
+        {branches.map((b, i) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={i === 0 ? 'true' : 'false'}
+            data-i={i}
+            data-embed={embed(b.mapsQuery)}
+            data-dir={directions(b.mapsQuery)}
+            data-open={mapsUrl(b.mapsQuery)}
+            data-name={b.name}
+            data-address={b.address}
+          >{b.name}</button>
+        ))}
+      </div>
+    )}
+
+    <ul class="rows">
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
+        <strong data-address>{branches[0].address}</strong>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4 3.3 2-1 1.7L11 13V7h2v5.4Z" /></svg>
+        <span>Sundays, {sunday.name} at {formatTime(sunday.start)}</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z" /></svg>
+        <span class="phones">{site.contact.phones.map((p, i) => <>{i > 0 && ', '}<a href={`tel:${p.tel}`}>{p.display}</a></>)}</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z" /></svg>
+        <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
+      </li>
+    </ul>
+
+    <div class="btns">
+      <a class="btn btn-primary" data-dir-link href={directions(branches[0].mapsQuery)} target="_blank" rel="noopener">Directions</a>
+      <a class="btn btn-ghost" data-open-link href={mapsUrl(branches[0].mapsQuery)} target="_blank" rel="noopener">Open in Google Maps</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-church-map]').forEach((root) => {
+    const frame = root.querySelector<HTMLIFrameElement>('.frame')!;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const address = root.querySelector<HTMLElement>('[data-address]')!;
+    const dir = root.querySelector<HTMLAnchorElement>('[data-dir-link]')!;
+    const open = root.querySelector<HTMLAnchorElement>('[data-open-link]')!;
+
+    const select = (i: number) => {
+      const t = tabs[i];
+      if (!t) return;
+      tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+      if (frame.src !== t.dataset.embed) frame.src = t.dataset.embed!;
+      frame.title = `Map to ${t.dataset.name}`;
+      address.textContent = t.dataset.address!;
+      dir.href = t.dataset.dir!;
+      open.href = t.dataset.open!;
+    };
+    tabs.forEach((t, i) => t.addEventListener('click', () => select(i)));
+
+    // Links elsewhere on the page: <a href="#map" data-map-loc="1">
+    document.querySelectorAll<HTMLAnchorElement>('[data-map-loc]').forEach((a) =>
+      a.addEventListener('click', () => select(Number(a.dataset.mapLoc))),
+    );
+  });
+</script>
+
+<style>
+  .church-map {
+    position: relative;
+    min-height: clamp(420px, 60vh, 620px);
+    background: #e8e6df;
+    scroll-margin-top: var(--header-h);
+  }
+  .frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .panel {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-10%, -50%);
+    width: min(440px, calc(100% - 2rem));
+    display: grid;
+    gap: var(--space-m);
+    padding: var(--space-l);
+    background: #fff;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 18px 50px rgba(20, 18, 40, 0.22);
+  }
+  .tabs {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.3rem;
+    background: var(--cream);
+    border-radius: 999px;
+  }
+  .tabs button {
+    flex: 1;
+    min-height: 40px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-weight: 700;
+    font-size: var(--step--1);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tabs button[aria-selected='true'] { background: var(--purple); color: #fff; }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
+  .rows li { display: grid; grid-template-columns: 20px 1fr; gap: 0.8rem; align-items: start; line-height: 1.45; }
+  .rows svg { width: 20px; height: 20px; fill: var(--purple); margin-top: 0.1rem; }
+  .rows a { color: #c44f00; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  .rows a:hover { text-decoration: underline; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .btns .btn { min-height: 44px; padding-inline: 1.2rem; font-size: var(--step--1); }
+  .btns .btn-ghost { color: var(--purple); }
+  .btns .btn-ghost:hover { background: rgba(66, 62, 97, 0.08); }
+
+  /* Phones: map on top, card underneath (not covering the map) */
+  @media (max-width: 760px) {
+    .church-map { min-height: 0; display: grid; }
+    .frame { position: static; height: 340px; }
+    .panel {
+      position: static;
+      transform: none;
+      width: auto;
+      margin: -2.5rem 1rem 1.5rem;
+      z-index: 1;
+    }
+  }
+</style>

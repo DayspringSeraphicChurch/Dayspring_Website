@@ -2,8 +2,9 @@
 // Plan your visit: tell us you're coming (Sheet + church email), with times and directions alongside.
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
+import ChurchMap from '../components/ChurchMap.astro';
 import welcome from '../assets/photos/welcome.jpg';
-import { services, branches, formatTime, mapsUrl, site } from '../data/site';
+import { services, branches, formatTime, site } from '../data/site';
 const sunday = services.find((s) => s.day === 0)!;
 ---
 
@@ -63,11 +64,11 @@ const sunday = services.find((s) => s.day === 0)!;
           <p class="small">Services usually last about {Math.round(sunday.durationMins / 60)} hours. Come as you are.</p>
         </div>
         {
-          branches.map((b) => (
+          branches.map((b, i) => (
             <div class="card">
               <p class="eyebrow">{b.name}</p>
               <p>{b.address}</p>
-              <a class="link-arrow" href={mapsUrl(b.mapsQuery)} target="_blank" rel="noopener">Get directions</a>
+              <a class="link-arrow" href="#map" data-map-loc={i}>See on map</a>
             </div>
           ))
         }
@@ -80,6 +81,8 @@ const sunday = services.find((s) => s.day === 0)!;
       </aside>
     </div>
   </section>
+
+  <ChurchMap />
 </Base>
 
 <script>
