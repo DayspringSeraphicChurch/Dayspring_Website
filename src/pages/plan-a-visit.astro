@@ -48,7 +48,7 @@ const sunday = services.find((s) => s.day === 0)!;
             </select>
           </label>
           <label class="check"><input type="checkbox" name="meet" value="yes" checked /> I’d like someone to meet me at the entrance</label>
-          <label><span>Anything we should know? <span class="opt">(optional)</span></span><textarea name="message" rows="3" maxlength="1000" placeholder="e.g. accessibility needs, a prayer request, questions"></textarea></label>
+          <label class="grow"><span>Anything we should know? <span class="opt">(optional)</span></span><textarea name="message" rows="3" maxlength="1000" placeholder="e.g. accessibility needs, a prayer request, questions"></textarea></label>
           <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <button class="btn btn-primary" type="submit">Plan my visit</button>
           <p class="status" role="status" aria-live="polite"></p>
@@ -130,13 +130,17 @@ const sunday = services.find((s) => s.day === 0)!;
 </script>
 
 <style>
-  .grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; }
+  .grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-xl); align-items: stretch; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
   .card { display: grid; gap: var(--space-xs); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; border: 1px solid var(--line-dark); }
-  .form-card { gap: var(--space-m); box-shadow: var(--shadow); border: 0; }
+  .form-card { display: flex; flex-direction: column; gap: var(--space-m); box-shadow: var(--shadow); border: 0; }
+  /* Form fills the column height; the message box takes up the extra space so both columns end level */
+  .vform { flex: 1; display: flex; flex-direction: column; }
+  .vform .grow { flex: 1; grid-template-rows: auto 1fr; }
+  .vform .grow textarea { height: 100%; min-height: 110px; resize: none; }
   .form-card h2 { font-size: var(--step-3); }
   .lead { color: var(--muted); }
-  .vform { display: grid; gap: var(--space-m); }
+  .vform { gap: var(--space-m); }
   label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
   .opt { font-weight: 400; color: var(--muted); }
   input:not([type=checkbox]), select, textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
@@ -149,8 +153,7 @@ const sunday = services.find((s) => s.day === 0)!;
   .vform .btn { justify-self: start; }
   .status { font-weight: 600; color: var(--purple); }
   .status:empty { display: none; }
-  .info { display: grid; gap: var(--space-m); position: sticky; top: calc(var(--header-h) + 1.5rem); }
-  @media (max-width: 900px) { .info { position: static; } }
+  .info { display: grid; gap: var(--space-m); align-content: start; }
   .dark { background: var(--purple-deep); color: #fff; border: 0; }
   .dark .eyebrow { color: var(--gold); }
   .big { font-family: var(--font-serif); font-size: var(--step-2); }
