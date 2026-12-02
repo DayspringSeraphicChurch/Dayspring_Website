@@ -76,7 +76,7 @@ export const nav: NavItem[] = [
       { label: 'What to Expect', href: '/visit/' },
       { label: 'Plan Your Visit', href: '/plan-a-visit/' },
       { label: 'Mission & Vision', href: '/about/mission-vision/' },
-      { label: 'Our Pledge', href: '/about/#pledge' },
+      { label: 'Our Pledge', href: '/about/pledge/' },
       { label: 'Our History', href: '/about/history/' },
       { label: 'Statement of Faith', href: '/about/statement-of-faith/' },
       { label: 'Leadership', href: '/about/leadership/' },
