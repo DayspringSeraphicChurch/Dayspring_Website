@@ -40,7 +40,7 @@ const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destin
     <ul class="rows">
       <li>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
-        <strong data-address>{branches[0].address}</strong>
+        <strong data-addr-line>{branches[0].address}</strong>
       </li>
       <li>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4 3.3 2-1 1.7L11 13V7h2v5.4Z" /></svg>
@@ -67,7 +67,7 @@ const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destin
   document.querySelectorAll<HTMLElement>('[data-church-map]').forEach((root) => {
     const frame = root.querySelector<HTMLIFrameElement>('.frame')!;
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-    const address = root.querySelector<HTMLElement>('[data-address]')!;
+    const address = root.querySelector<HTMLElement>('[data-addr-line]')!;
     const dir = root.querySelector<HTMLAnchorElement>('[data-dir-link]')!;
     const open = root.querySelector<HTMLAnchorElement>('[data-open-link]')!;
 
