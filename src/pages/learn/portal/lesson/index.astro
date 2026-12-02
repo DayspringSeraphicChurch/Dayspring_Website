@@ -63,7 +63,7 @@ import Portal from '../../../../layouts/Portal.astro';
 </Portal>
 
 <script>
-  import { $, sb, esc, param, fmtDate, courseTitle, requireUser, courseState } from '../../../../scripts/lms';
+  import { $, sb, esc, param, fmtDate, courseTitle, unit, requireUser, courseState } from '../../../../scripts/lms';
 
   const id = Number(param('id'));
   const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -82,7 +82,7 @@ import Portal from '../../../../layouts/Portal.astro';
     $('[data-page]').hidden = false;
     document.title = `${lesson.title} | Student portal`;
     $<HTMLAnchorElement>('[data-back]').href = `/learn/portal/course/?c=${lesson.course}`;
-    $('[data-kicker]').textContent = `${courseTitle(lesson.course)} · Lesson ${idx + 1} of ${st.total}`;
+    $('[data-kicker]').textContent = `${courseTitle(lesson.course)} · ${unit(lesson.course)} ${idx + 1} of ${st.total}`;
     $('[data-title]').textContent = lesson.title;
     $('[data-summary]').textContent = lesson.summary ?? '';
     const markDone = () => { $('[data-done]').hidden = false; const n = st.lessons[idx + 1]; if (n) { const a = $<HTMLAnchorElement>('[data-next]'); a.href = `/learn/portal/lesson/?id=${n.id}`; a.hidden = false; } };

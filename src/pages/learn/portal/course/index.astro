@@ -29,7 +29,7 @@ import Portal from '../../../../layouts/Portal.astro';
 </Portal>
 
 <script>
-  import { $, sb, esc, param, courseTitle, requireUser, courseState, type Enrollment } from '../../../../scripts/lms';
+  import { $, sb, esc, param, courseTitle, unit, requireUser, courseState, type Enrollment } from '../../../../scripts/lms';
 
   (async () => {
     const user = await requireUser();
@@ -47,15 +47,15 @@ import Portal from '../../../../layouts/Portal.astro';
     $('[data-page]').hidden = false;
     $('[data-title]').textContent = courseTitle(course);
     $('[data-status]').textContent = e.status === 'completed' ? 'Completed' : 'In progress';
-    $('[data-sub]').textContent = `${st.doneCount} of ${st.total} lessons done`;
+    $('[data-sub]').textContent = `${st.doneCount} of ${st.total} ${unit(course).toLowerCase()}s done`;
     const pct = st.total ? Math.round((st.doneCount / st.total) * 100) : 0;
     $('[data-pct]').textContent = `${pct}%`;
     $('[data-ring]').style.setProperty('--p', `${pct}%`);
     $('[data-none]').hidden = st.total > 0;
     $('[data-lessons]').innerHTML = st.lessons.map((l, i) => {
       const icon = l.state === 'done' ? '✓' : l.state === 'open' ? '▶' : '🔒';
-      const meta = l.state === 'done' ? `Done${l.done?.score != null ? ` · quiz ${l.done.score}%` : ''}` : l.state === 'open' ? 'Up next' : 'Unlocks after the lesson before';
-      const inner = `<span class="ic">${icon}</span><span class="tx"><span class="n">Lesson ${i + 1}</span><strong>${esc(l.title)}</strong><span class="m">${meta}</span></span>`;
+      const meta = l.state === 'done' ? `Done${l.done?.score != null ? ` · quiz ${l.done.score}%` : ''}` : l.state === 'open' ? 'Up next' : `Unlocks after the ${unit(course).toLowerCase()} before`;
+      const inner = `<span class="ic">${icon}</span><span class="tx"><span class="n">${course === 'school-of-ministry' ? `DSM ${101 + i}` : `Lesson ${i + 1}`}</span><strong>${esc(l.title)}</strong><span class="m">${meta}</span></span>`;
       return `<li class="ls ${l.state}">${l.state === 'locked' ? `<div class="ls-in">${inner}</div>` : `<a class="ls-in" href="/learn/portal/lesson/?id=${l.id}">${inner}</a>`}</li>`;
     }).join('');
     if (e.status === 'completed') {

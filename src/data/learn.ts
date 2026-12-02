@@ -103,3 +103,25 @@ export const courses: Course[] = [
     ],
   },
 ];
+
+/**
+ * Dayspring School of Ministry — details for its own pages (/learn/school-of-ministry/).
+ * Anything left empty is simply not shown. Course codes follow the class list (Systematic Theology = DSM 102).
+ */
+export const som = {
+  name: 'Dayspring School of Ministry',
+  alsoKnownAs: 'Bible and Ministry Training School',
+  admissionsOpen: true,
+  session: '', // e.g. '2026/2027 Session'
+  duration: '', // e.g. '6 months'
+  study: {
+    physical: { title: 'In person', where: 'Laibuga House, Ilesha Garage, Akure', when: '', fee: '' }, // when: e.g. 'Saturdays, 9AM – 12PM'; fee: e.g. 'Free'
+    online: { title: 'Online', where: 'In the Dayspring student portal', when: 'At your own pace', fee: '' },
+  },
+  requirements: [] as string[], // e.g. ['Completed the Foundational and Discipleship classes', 'A recommendation from your pastor']
+  codes: ['DSM 101', 'DSM 102', 'DSM 103', 'DSM 104', 'DSM 105', 'DSM 106', 'DSM 107', 'DSM 108', 'DSM 109', 'DSM 110'],
+  faculty: [
+    { name: 'Pastor Sam Makanju', role: 'Lead Instructor', photo: 'sam' as const, bio: 'Founder and Lead Pastor of Dayspring Seraphic Church and convener of Camp Nehemiah — devoted to sound Bible teaching and to training believers for the work of ministry.' },
+  ],
+  whatsapp: 'Hello Dayspring, I would like to know about the next intake of the School of Ministry.',
+};

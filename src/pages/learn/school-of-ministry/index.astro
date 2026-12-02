@@ -1,0 +1,240 @@
+---
+// Dayspring School of Ministry — its own front door: hero, about, courses, how you can study,
+// the journey (apply → admitted → learn → graduate), faculty, admissions, certificate check.
+import { Image } from 'astro:assets';
+import Base from '../../../layouts/Base.astro';
+import hero from '../../../assets/photos/preaching.jpg';
+import notes from '../../../assets/photos/taking-notes.jpg';
+import sam from '../../../assets/photos/pastor-sam.jpg';
+import { courses, som } from '../../../data/learn';
+import { site } from '../../../data/site';
+
+const c = courses.find((x) => x.slug === 'school-of-ministry')!;
+const mods = c.modules ?? [];
+const photos = { sam };
+const wa = `https://wa.me/${site.contact.phones[0].tel.replace(/\D/g, '')}?text=${encodeURIComponent(som.whatsapp)}`;
+const apply = '/learn/portal/?apply=school-of-ministry';
+const ways = [som.study.physical, som.study.online];
+const why = [
+  { t: 'Rooted in the Word', d: 'Every course is grounded in Scripture and sound doctrine — the Word taught with simplicity and depth.' },
+  { t: 'Empowered by the Spirit', d: 'Ministry is more than knowledge: we train you to depend on the Holy Spirit and walk in His power.' },
+  { t: 'Practical', d: 'Preaching, leading, counselling and evangelism — real preparation for life and service in the local church.' },
+  { t: 'Character first', d: 'Calling, integrity and faithfulness matter as much as gifting. We form ministers, not just inform them.' },
+];
+const steps = [
+  { t: 'Apply', d: 'Create your student account and choose the School of Ministry.' },
+  { t: 'Get admitted', d: 'The school coordinator reviews and approves your place.' },
+  { t: 'Learn', d: 'Course notes, quizzes and assignments — in class and in the student portal.' },
+  { t: 'Graduate', d: 'Finish every course and receive your certificate.' },
+];
+---
+
+<Base title="Dayspring School of Ministry" description="Dayspring School of Ministry (Bible and Ministry Training School), Akure — 10 courses from Bible survey and systematic theology to pastoral ministry and the anointing. Study in person or online.">
+  <section class="hero">
+    <Image src={hero} alt="" class="hero-bg" widths={[640, 1280, 1920]} sizes="100vw" loading="eager" quality={65} />
+    <div class="container hero-in">
+      <p class="kicker"><span></span> {som.name}</p>
+      <h1>Trained and sent for the <em>work</em> of ministry.</h1>
+      <p class="ref">“…for the perfecting of the saints, for the work of the ministry.” — Ephesians 4:12</p>
+      <div class="btns">
+        {som.admissionsOpen ? <a class="btn btn-primary" href={apply}>Apply now</a> : <a class="btn btn-primary" href={wa} target="_blank" rel="noopener">Ask about the next intake</a>}
+        <a class="btn btn-ghost" href="#courses">See the courses</a>
+        <a class="btn btn-ghost" href="/learn/portal/">Student login</a>
+      </div>
+    </div>
+  </section>
+
+  <nav class="subnav" aria-label="School of Ministry">
+    <div class="container sn-in">
+      <a href="#about">About</a><a href="#courses">Courses</a><a href="#study">How you’ll study</a><a href="#faculty">Faculty</a><a href="#admissions">Admissions</a><a href="/learn/verify/">Verify a certificate</a>
+      <a class="sn-cta" href={som.admissionsOpen ? apply : wa}>{som.admissionsOpen ? 'Apply' : 'Enquire'}</a>
+    </div>
+  </nav>
+
+  <section class="section" id="about">
+    <div class="container about">
+      <div>
+        <p class="eyebrow">About the school</p>
+        <h2 class="section-title">Equipping believers for the Great Commission</h2>
+        <p class="lead">The {som.name} — our {som.alsoKnownAs} — exists to inspire, equip and impact believers for the fulfilment of the Great Commission. It is for workers, leaders and everyone sensing God’s call to serve: a place to be thoroughly grounded in the Word, formed in character and released into ministry.</p>
+        <div class="btns"><a class="btn btn-primary" href="#courses">The courses</a><a class="btn btn-outline" href="#faculty">Meet the faculty</a></div>
+      </div>
+      <ul class="why">
+        {why.map((w) => <li><strong>{w.t}</strong><span>{w.d}</span></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section courses-sec" id="courses">
+    <div class="container">
+      <div class="c-head">
+        <div>
+          <p class="eyebrow">The programme{som.session && ` · ${som.session}`}</p>
+          <h2 class="section-title">{mods.length} courses</h2>
+          <p class="sub">From the whole story of Scripture to the anointing on a minister’s life.{som.duration && ` Duration: ${som.duration}.`}</p>
+        </div>
+        <span class="status">{som.admissionsOpen ? 'Now enrolling' : 'Admissions closed'}</span>
+      </div>
+      <ol class="cgrid">
+        {mods.map((m, i) => (
+          <li>
+            <span class="code">{som.codes[i] ?? `DSM ${101 + i}`}</span>
+            <h3>{m.title}</h3>
+            <p>{m.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="study">
+    <div class="container">
+      <p class="eyebrow">How you can study</p>
+      <h2 class="section-title">In class, online — or both</h2>
+      <div class="ways">
+        {ways.map((w, i) => (
+          <article class:list={['way', { dark: i === 1 }]}>
+            <h3>{w.title}</h3>
+            {w.fee && <p class="fee">{w.fee}</p>}
+            <ul>
+              <li>{w.where}</li>
+              {w.when && <li>{w.when}</li>}
+              {i === 0 ? <><li>Lectures, discussion and practicals</li><li>Fellowship with fellow students</li></> : <><li>Course notes to read or download</li><li>A quiz after each course and assignments with feedback</li><li>Track your progress on any phone</li></>}
+            </ul>
+            <a class:list={['btn', i === 1 ? 'btn-primary' : 'btn-outline']} href={som.admissionsOpen ? apply : wa}>{som.admissionsOpen ? 'Apply' : 'Enquire'}</a>
+          </article>
+        ))}
+        <figure class="way photo"><Image src={notes} alt="Students taking notes" widths={[480, 800]} sizes="(max-width: 900px) 100vw, 33vw" quality={65} /></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section journey">
+    <div class="container">
+      <p class="eyebrow">Begin your ministry journey</p>
+      <h2 class="section-title">Four steps</h2>
+      <ol class="steps">
+        {steps.map((s, i) => <li><span class="n">{i + 1}</span><strong>{s.t}</strong><p>{s.d}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="faculty">
+    <div class="container">
+      <p class="eyebrow">Faculty</p>
+      <h2 class="section-title">Taught by servants of God</h2>
+      <div class="faculty">
+        {som.faculty.map((f) => (
+          <article class="fac">
+            {f.photo && <Image src={photos[f.photo]} alt={f.name} widths={[300, 600]} sizes="300px" quality={80} />}
+            <div>
+              <h3>{f.name}</h3>
+              <p class="role">{f.role}</p>
+              <p>{f.bio}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section admissions" id="admissions">
+    <div class="container adm">
+      <div>
+        <p class="eyebrow">Admissions</p>
+        <h2 class="section-title">{som.admissionsOpen ? 'Applications are open' : 'Applications are closed for now'}</h2>
+        <p class="lead">{som.admissionsOpen ? 'Create your student account and choose the School of Ministry. The school coordinator will review your application and let you know.' : 'We are not taking new applications at the moment. Ask us about the next intake.'}</p>
+        {som.requirements.length > 0 && <><h3>Who can apply</h3><ul class="req">{som.requirements.map((r) => <li>{r}</li>)}</ul></>}
+        <div class="btns">
+          {som.admissionsOpen && <a class="btn btn-primary" href={apply}>Apply now</a>}
+          <a class="btn btn-ghost" href={wa} target="_blank" rel="noopener">Ask on WhatsApp</a>
+          <a class="btn btn-ghost" href="/learn/portal/">Already a student? Log in</a>
+        </div>
+      </div>
+      <form class="verify" action="/learn/verify/" method="get">
+        <h3>Verify a certificate</h3>
+        <p>Enter the number printed at the foot of a Dayspring certificate.</p>
+        <input name="no" placeholder="DSC-XXXXXXXX" required maxlength="20" />
+        <button class="btn btn-primary" type="submit">Verify</button>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { position: relative; isolation: isolate; min-height: min(86vh, 760px); display: grid; align-items: end; color: #fff; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(43, 40, 66, 0.55) 0%, rgba(28, 26, 44, 0.85) 70%, var(--purple-ink) 100%), linear-gradient(90deg, rgba(66, 62, 97, 0.65), transparent 70%); }
+  .hero-in { padding-block: var(--space-3xl, 5rem) var(--space-2xl); display: grid; gap: var(--space-m); }
+  .kicker { display: flex; align-items: center; gap: 0.8rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 255, 255, 0.85); }
+  .kicker span { width: 36px; height: 2px; background: var(--gold); }
+  .hero h1 { font-size: clamp(2.6rem, 7vw, 5.6rem); line-height: 1.02; max-width: 14ch; }
+  .hero h1 em { color: var(--gold); }
+  .ref { font-family: var(--font-serif); font-style: italic; color: rgba(255, 255, 255, 0.85); font-size: var(--step-1); }
+  .btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .hero .btn-ghost { color: #fff; }
+  .subnav { position: sticky; top: var(--header-h); z-index: 20; background: var(--purple-ink); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .sn-in { display: flex; gap: 0.2rem 1.4rem; align-items: center; overflow-x: auto; scrollbar-width: none; min-height: 52px; }
+  .sn-in a { color: rgba(255, 255, 255, 0.8); font-weight: 700; font-size: var(--step--1); text-decoration: none; white-space: nowrap; }
+  .sn-in a:hover { color: #fff; }
+  .sn-cta { margin-left: auto; padding: 0.4rem 1rem; border-radius: 999px; background: var(--orange); color: var(--ink) !important; }
+  section[id] { scroll-margin-top: calc(var(--header-h) + 60px); }
+  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
+  .about { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
+  @media (max-width: 900px) { .about { grid-template-columns: 1fr; } }
+  .about > div { display: grid; gap: var(--space-m); }
+  .lead { font-size: var(--step-1); color: var(--muted); line-height: 1.6; }
+  .why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-m); }
+  @media (max-width: 560px) { .why { grid-template-columns: 1fr; } }
+  .why li { display: grid; gap: 0.35rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
+  .why strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-1); color: var(--purple); }
+  .why span { color: var(--muted); font-size: var(--step--1); line-height: 1.6; }
+  .courses-sec { background: var(--purple-ink); color: #fff; }
+  .courses-sec .eyebrow { color: var(--gold); }
+  .c-head { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }
+  .sub { color: rgba(255, 255, 255, 0.75); margin-top: 0.4rem; }
+  .status { padding: 0.4rem 1rem; border-radius: 999px; background: rgba(255, 201, 60, 0.15); color: var(--gold); font-weight: 800; font-size: var(--step--1); }
+  .cgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-m); }
+  .cgrid li { display: grid; gap: 0.4rem; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); transition: border-color 0.2s, transform 0.2s var(--ease); }
+  .cgrid li:hover { border-color: var(--orange); transform: translateY(-2px); }
+  .code { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: var(--orange); }
+  .cgrid h3 { font-size: var(--step-1); line-height: 1.25; }
+  .cgrid p { color: rgba(255, 255, 255, 0.72); font-size: var(--step--1); line-height: 1.6; }
+  .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-m); margin-top: var(--space-l); }
+  @media (max-width: 900px) { .ways { grid-template-columns: 1fr; } }
+  .way { display: grid; gap: var(--space-s); align-content: start; padding: var(--space-xl) var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
+  .way.dark { background: var(--purple); color: #fff; }
+  .way h3 { font-size: var(--step-3); }
+  .fee { font-family: var(--font-serif); font-size: var(--step-4); color: var(--orange); line-height: 1; }
+  .way ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
+  .way.dark li { color: rgba(255, 255, 255, 0.85); }
+  .way .btn { justify-self: start; margin-top: var(--space-s); }
+  .way.photo { padding: 0; overflow: hidden; margin: 0; }
+  .way.photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .journey { background: var(--cream); }
+  .steps { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-m); counter-reset: none; }
+  .steps li { display: grid; gap: 0.4rem; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; position: relative; }
+  .steps .n { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--purple); color: #fff; font-weight: 900; }
+  .steps strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); }
+  .steps p { color: var(--muted); font-size: var(--step--1); }
+  .faculty { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: var(--space-m); margin-top: var(--space-l); }
+  .fac { display: grid; grid-template-columns: 160px 1fr; gap: var(--space-l); align-items: center; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
+  @media (max-width: 520px) { .fac { grid-template-columns: 1fr; } }
+  .fac :global(img) { width: 160px; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 10%; border-radius: var(--radius); }
+  .fac h3 { font-size: var(--step-2); }
+  .role { font-weight: 800; color: var(--orange); font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .fac p:not(.role) { color: #3c3a46; line-height: 1.6; }
+  .admissions { background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; }
+  .admissions .eyebrow { color: var(--gold); }
+  .admissions .lead { color: rgba(255, 255, 255, 0.8); }
+  .admissions .btn-ghost { color: #fff; }
+  .adm { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
+  @media (max-width: 900px) { .adm { grid-template-columns: 1fr; } }
+  .adm > div { display: grid; gap: var(--space-m); }
+  .req { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; color: rgba(255, 255, 255, 0.85); }
+  .verify { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; color: var(--ink); }
+  .verify h3 { font-size: var(--step-2); }
+  .verify p { color: var(--muted); font-size: var(--step--1); }
+  .verify input { min-height: 48px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; text-transform: uppercase; }
+  .verify .btn { justify-self: start; }
+</style>

@@ -8,7 +8,8 @@ import welcome from '../../assets/photos/welcome.jpg';
 import { courses, type Course } from '../../data/learn';
 
 export function getStaticPaths() {
-  return courses.map((c) => ({ params: { course: c.slug }, props: { c } }));
+  // The School of Ministry has its own pages (src/pages/learn/school-of-ministry/).
+  return courses.filter((c) => c.slug !== 'school-of-ministry').map((c) => ({ params: { course: c.slug }, props: { c } }));
 }
 const { c } = Astro.props as { c: Course };
 const photo = [welcome, bibleStudy, preaching][c.step - 1];

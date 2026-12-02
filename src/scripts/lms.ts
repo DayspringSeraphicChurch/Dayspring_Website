@@ -6,6 +6,8 @@ export const COURSES: Record<string, { title: string; short: string }> = {
   'discipleship-class': { title: 'Discipleship Class', short: 'Discipleship' },
   'school-of-ministry': { title: 'Dayspring School of Ministry', short: 'School of Ministry' },
 };
+/** What one unit is called: School of Ministry has courses (DSM 101…), the classes have lessons. */
+export const unit = (c: string) => (c === 'school-of-ministry' ? 'Course' : 'Lesson');
 export const courseTitle = (c: string | null | undefined) => (c && COURSES[c]?.title) || 'All classes';
 
 export type Lesson = { id: number; course: string; position: number; title: string; summary: string | null; pdf_path: string | null; assignment: string | null; pass_mark: number; published: boolean };
