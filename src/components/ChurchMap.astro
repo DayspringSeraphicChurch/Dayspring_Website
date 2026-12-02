@@ -106,10 +106,10 @@ const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destin
   }
   .panel {
     position: absolute;
-    left: 50%;
+    right: max(1.5rem, calc((100% - var(--container, 1200px)) / 2));
     top: 50%;
-    transform: translate(-10%, -50%);
-    width: min(440px, calc(100% - 2rem));
+    transform: translateY(-50%);
+    width: min(420px, 42%);
     display: grid;
     gap: var(--space-m);
     padding: var(--space-l);
