@@ -28,7 +28,7 @@ const initials = (n: string) => n.replace(/^Pastor\s+/i, '').split(/\s+/).map((w
             <article class:list={['leader', { flip: i % 2 === 1, short: !l.bio.length }]}>
               <div class="photo">
                 {l.photo ? (
-                  <Image src={photos[l.photo]} alt={l.name} widths={[310]} sizes="310px" quality={85} />
+                  <Image src={photos[l.photo]} alt={l.name} widths={[310, 620]} sizes="310px" quality={85} />
                 ) : (
                   <span class="mono" aria-hidden="true">{initials(l.name)}</span>
                 )}

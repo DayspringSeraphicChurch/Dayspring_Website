@@ -9,6 +9,7 @@ import { events, sortedEvents, formatEventDates, firstDate, lastDate, type Churc
 import { flyerFor } from '../../../data/flyers';
 import { sermons } from '../../../data/sermons';
 import { mapsUrl } from '../../../data/site';
+import BankAccount from '../../../components/BankAccount.astro';
 
 export function getStaticPaths() {
   return events.filter((e) => !e.href).map((event) => ({ params: { slug: event.slug }, props: { event } }));
@@ -107,6 +108,14 @@ const others = [...sortedEvents.slice(idx + 1), ...sortedEvents.slice(0, idx)].s
           <button type="button" class="btn btn-outline" data-share={`/events/${e.slug}/`} data-title={e.title}>Share</button>
         </div>
         {e.register?.note && <p class="reg-note" data-register-note>{e.register.note}</p>}
+        {
+          e.give && (
+            <div class="ev-give">
+              <BankAccount label={e.give.label} bank={e.give.bank} number={e.give.number} name={e.give.name} />
+              {e.give.online && <p class="reg-note">Giving from abroad? <a href={e.give.online} target="_blank" rel="noopener">Give in foreign currency or crypto</a>.</p>}
+            </div>
+          )
+        }
       </div>
     </div>
 
@@ -147,6 +156,7 @@ const others = [...sortedEvents.slice(idx + 1), ...sortedEvents.slice(0, idx)].s
 </script>
 
 <style>
+  .ev-give { display: grid; gap: var(--space-xs); margin-top: var(--space-m); max-width: 30rem; }
   .ev { padding-block: var(--space-xl) var(--space-3xl); }
   .ev-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: start; }
   .flyer-col { position: sticky; top: calc(var(--header-h) + 1.5rem); }

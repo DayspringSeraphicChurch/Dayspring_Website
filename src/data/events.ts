@@ -1,3 +1,4 @@
+import { giving } from './site';
 // 2026 church calendar. Dates are plain YYYY-MM-DD (Lagos). Add next year's events here.
 
 export interface Speaker { name: string; role?: string }
@@ -19,6 +20,8 @@ export interface ChurchEvent {
   times?: { label: string; time: string }[];
   venue?: string;
   register?: { href: string; note?: string };
+  /** Giving for this event: a bank account (and the online/foreign option). */
+  give?: { bank: string; number: string; name: string; label: string; online?: string };
   notes?: string[];
   /** Sermon label on YouTube whose videos belong to this event (shown as "Watch the messages"). */
   sermonLabel?: string;
@@ -131,6 +134,7 @@ export const events: ChurchEvent[] = [
     speakers: [{ name: 'Prophet Abraham Adebayo' }, SAM, TIFE],
     venue: LAIBUGA,
     register: { href: 'https://bit.ly/CampNehemiah26' },
+    give: { ...giving.camp, label: 'Giving & partnership', online: giving.foreign },
     sermonLabel: 'Camp Nehemiah 2026',
   },
   { slug: 'christmas-outreach-2026', title: 'Christmas Outreach Program', dates: [{ start: '2026-12-04', end: '2026-12-05' }], tag: 'Outreach' },

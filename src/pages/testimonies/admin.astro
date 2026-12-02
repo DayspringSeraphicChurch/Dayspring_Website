@@ -89,6 +89,15 @@ import Base from '../../layouts/Base.astro';
         if (t.status === 'approved') btn(t.featured ? 'Unfeature' : 'Feature at the top', () => save({ featured: !t.featured }));
         if (t.status !== 'hidden') btn('Hide', () => save({ status: 'hidden' }));
       }
+      btn('Delete', async () => {
+        if (!confirm(`Delete ${t.name}’s testimony permanently? This cannot be undone.`)) return;
+        const { error } = await supabase()!.from('testimonies').delete().eq('id', t.id);
+        if (error) { msg('Could not delete. Are you signed in as media team?'); return; }
+        rows = rows.filter((x) => x.id !== t.id);
+        changed = true;
+        msg('Deleted. Press “Update the website” when you are done.');
+        render();
+      }, 'btn btn-ghost dark sm danger');
       list.append(li);
     }
   }
@@ -162,4 +171,5 @@ import Base from '../../layouts/Base.astro';
   :global(.item textarea) { font-family: var(--font-serif); line-height: 1.6; }
   :global(.item .acts) { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   :global(.empty) { color: var(--muted); padding: var(--space-l); text-align: center; }
+  :global(.danger) { color: #b42318 !important; border-color: rgba(180, 35, 24, 0.4) !important; }
 </style>

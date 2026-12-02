@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
+import Pledge from '../../components/about/Pledge.astro';
 import hero from '../../assets/photos/congregation.jpg';
 import sam from '../../assets/photos/pastor-sam.jpg';
 import { intro, vision, mission, values } from '../../data/about';
@@ -36,7 +37,7 @@ const cards = [
         </div>
       </div>
       <figure class="portrait">
-        <Image src={sam} alt="Pastor Sam Makanju, lead pastor" widths={[310]} sizes="310px" quality={85} />
+        <Image src={sam} alt="Pastor Sam Makanju, lead pastor" widths={[310, 620]} sizes="310px" quality={85} />
         <figcaption>Pastor Sam Makanju<br /><span>Lead Pastor</span></figcaption>
       </figure>
     </div>
@@ -50,6 +51,8 @@ const cards = [
       </ul>
     </div>
   </section>
+
+  <Pledge />
 
   <section class="section">
     <div class="container">

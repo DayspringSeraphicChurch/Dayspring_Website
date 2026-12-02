@@ -11,7 +11,8 @@ import NotifyButton from '../../components/NotifyButton.astro';
 import PrayingCount from '../../components/live/PrayingCount.astro';
 import { googleLink, prayerRec, serviceRecs } from '../../lib/ics';
 import { sermons } from '../../data/sermons';
-import { site, services, giveHref, formatTime, dailyPrayer } from '../../data/site';
+import { site, services, giveHref, formatTime, dailyPrayer, giving } from '../../data/site';
+import BankAccount from '../../components/BankAccount.astro';
 
 const latest = sermons[0];
 const gPrayer = googleLink(prayerRec());
@@ -35,6 +36,10 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
           </div>
         </header>
         <PrayingCount />
+        <details class="give-bank">
+          <summary>💳 Give by bank transfer</summary>
+          <BankAccount tone="dark" label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
+        </details>
         <div class="notify-row"><NotifyButton /><p class="al-small">We’ll alert you the moment we go live — audio or video.</p></div>
 
         <div class="blocks">
@@ -380,6 +385,10 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .cal.light .cal-menu { left: auto; right: 0; }
   .times-head { display: flex; flex-wrap: wrap; gap: var(--space-s); justify-content: space-between; align-items: center; margin-bottom: var(--space-l); }
   .times-head .section-title { margin-bottom: 0; }
+  .give-bank { margin-top: var(--space-m); max-width: 28rem; }
+  .give-bank summary { cursor: pointer; font-weight: 700; color: rgba(255, 255, 255, 0.85); list-style: none; }
+  .give-bank summary::-webkit-details-marker { display: none; }
+  .give-bank[open] summary { margin-bottom: var(--space-xs); }
   .times .section-title { margin-bottom: var(--space-l); }
   .t-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
   .t-grid li { display: grid; gap: 0.2rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }

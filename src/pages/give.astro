@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import congregation from '../assets/photos/hero-worship.jpg';
 import { giving } from '../data/site';
+import BankAccount from '../components/BankAccount.astro';
 
 const options = [
   {
@@ -53,6 +54,17 @@ const options = [
         }
       </div>
 
+      <div class="banks">
+        <div class="banks-head">
+          <h3>Or give by bank transfer</h3>
+          <p class="note">From any Nigerian bank app. Add a short note such as “Tithe” or “Offering” so we know what it’s for.</p>
+        </div>
+        <div class="bank-grid">
+          <BankAccount label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
+          <BankAccount label={giving.camp.for} bank={giving.camp.bank} number={giving.camp.number} name={giving.camp.name} />
+        </div>
+      </div>
+
       <div class="purposes">
         <h3>Give towards</h3>
         <ul class="chips big">{giving.purposes.map((p) => <li>{p}</li>)}</ul>
@@ -76,6 +88,9 @@ const options = [
   .symbol { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); font-family: var(--font-serif); font-size: 1.9rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
   .chips li { padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); }
+  .banks { display: grid; gap: var(--space-m); }
+  .banks-head h3 { font-size: var(--step-2); }
+  .bank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-m); }
   .purposes { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
   .purposes h3 { font-size: var(--step-2); }
   .chips.big li { background: #fff; border-color: var(--line-dark); color: var(--purple); font-size: 0.95rem; }

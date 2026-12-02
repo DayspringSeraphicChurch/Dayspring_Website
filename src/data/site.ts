@@ -76,6 +76,7 @@ export const nav: NavItem[] = [
       { label: 'What to Expect', href: '/visit/' },
       { label: 'Plan Your Visit', href: '/plan-a-visit/' },
       { label: 'Mission & Vision', href: '/about/mission-vision/' },
+      { label: 'Our Pledge', href: '/about/#pledge' },
       { label: 'Our History', href: '/about/history/' },
       { label: 'Statement of Faith', href: '/about/statement-of-faith/' },
       { label: 'Leadership', href: '/about/leadership/' },
@@ -97,8 +98,7 @@ export const nav: NavItem[] = [
     href: '/sermons/',
     children: [
       { label: 'All Sermons', href: '/sermons/' },
-      { label: 'Watch Live', href: '/live/' },
-      { label: 'Listen Live (Audio)', href: '/live/#audio' },
+      { label: 'Live — Watch & Listen', href: '/live/' },
       { label: 'Audio Library', href: '/sermons/audio/' },
       { label: 'From the Pastor’s Desk', href: '/pastors-desk/' },
       { label: 'Sermon Discussions', href: '/sermon-discussions/' },
@@ -139,6 +139,10 @@ export const giving = {
   purposes: ['Tithe', 'Offering', 'Evangelism', 'Vision 2030'],
   currencies: ['Dollar', 'Pounds', 'Euro', 'Rands', 'Franc', 'Shillings'],
   crypto: ['USDC', 'USDT'],
+  /** Bank transfer (Naira). */
+  bank: { bank: 'Providus Bank', number: '1307917459', name: 'Dayspring Seraphic Church', for: 'Offerings & partnership' },
+  /** Camp Nehemiah giving & partnership. */
+  camp: { bank: 'Globus Bank', number: '1000472206', name: 'Dayspring Seraphic Church Worldwide', for: 'Camp Nehemiah giving & partnership' },
 };
 
 /** Thin strip under the top bar. Set to null to hide it. */

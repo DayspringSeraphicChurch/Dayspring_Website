@@ -1,0 +1,35 @@
+---
+// A bank account with a one-tap "Copy" button for the account number.
+interface Props { bank: string; number: string; name: string; label?: string; tone?: 'dark' | 'light' }
+const { bank, number, name, label, tone = 'light' } = Astro.props;
+---
+
+<div class:list={['acct', tone]}>
+  {label && <p class="a-label">{label}</p>}
+  <p class="a-bank">{bank}</p>
+  <p class="a-num"><span>{number.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</span>
+    <button type="button" class="copy" data-copy={number} aria-label={`Copy account number ${number}`}>Copy</button>
+  </p>
+  <p class="a-name">{name}</p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.acct .copy').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'Copied ✓'; } catch { b.textContent = b.dataset.copy!; }
+      setTimeout(() => (b.textContent = 'Copy'), 2500);
+    }),
+  );
+</script>
+
+<style>
+  .acct { display: grid; gap: 0.2rem; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); }
+  .acct.light { background: #fff; border: 1px solid var(--line-dark); color: var(--ink); }
+  .acct.dark { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; }
+  .a-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  .dark .a-label { color: var(--gold); }
+  .a-bank { font-weight: 700; }
+  .a-num { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-family: var(--font-sans); font-size: var(--step-3); font-weight: 800; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .copy { min-height: 34px; padding: 0 0.85rem; border-radius: 999px; border: 1.5px solid currentColor; background: none; color: inherit; font: inherit; font-size: 0.8rem; font-weight: 700; letter-spacing: 0; cursor: pointer; }
+  .a-name { font-size: var(--step--1); opacity: 0.8; }
+</style>
