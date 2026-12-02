@@ -32,3 +32,28 @@ export const readingMinutes = (body: string) => Math.max(1, Math.round(body.spli
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-').slice(0, 80).replace(/^-|-$/g, '');
+
+/** A short intro for list pages, taken from the first lines of a letter (about 2 sentences, ≤ 180 characters). */
+export function autoExcerpt(body: string, max = 180) {
+  const text = body
+    .replace(/\r\n/g, '\n')
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter((b) => b && !b.startsWith('## '))
+    .join(' ')
+    .replace(/^>\s?/gm, '')
+    .replace(/^[-•]\s/gm, '')
+    .replace(/\*\*?(.+?)\*\*?/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length <= max) return text;
+  const sentences = text.match(/[^.!?]+[.!?]+["”’)]*\s*/g) ?? [];
+  let out = '';
+  for (const s of sentences) {
+    if ((out + s).length > max) break;
+    out += s;
+  }
+  if (out.trim().length >= 60) return out.trim();
+  const cut = text.slice(0, max);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:–-]+$/, '') + '…';
+}

@@ -1,5 +1,7 @@
 // "From the Pastor's Desk": short letters and writings. Published ones come from the admin page
 // (Supabase) at build time. The sample below only shows while there are no real letters yet.
+import { autoExcerpt } from '../lib/prose';
+
 export interface Letter {
   slug: string;
   title: string;
@@ -22,7 +24,7 @@ async function load(): Promise<Letter[]> {
       headers: { apikey: key }, // works with both the new "publishable" key and the older "anon" key
       signal: AbortSignal.timeout(8000),
     });
-    return r.ok ? ((await r.json()) as Letter[]) : [];
+    return r.ok ? ((await r.json()) as Letter[]).map((l) => ({ ...l, excerpt: l.excerpt?.trim() || autoExcerpt(l.body) })) : [];
   } catch {
     return [];
   }

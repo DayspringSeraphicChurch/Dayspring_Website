@@ -44,6 +44,16 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
           </div>
         </section>
 
+        <section class="card auto">
+          <h2><span>✨</span> Do it for me</h2>
+          <p class="help">Once your Gemini key is saved (step 2, below), one click transcribes the sermon and drafts the whole guide. When this sermon has a matching audio in our Telegram group, it is used automatically (no start and end times needed). Otherwise enter the sermon’s start and end times in step 2 first.</p>
+          <label class="check"><input type="checkbox" data-auto-publish /> Publish straight away when it’s done (otherwise it waits for you to check it)</label>
+          <div class="row">
+            <button type="button" class="btn btn-primary" data-auto>Transcribe and draft the guide</button>
+            <p class="msg" data-auto-msg role="status"></p>
+          </div>
+        </section>
+
         <!-- 2 -->
         <section class="card">
           <h2><span>2</span> Transcribe the sermon</h2>
@@ -63,6 +73,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
           </div>
           <div data-pane="telegram" hidden>
             <label>Audio from the Telegram group<select data-tg><option value="">Loading…</option></select></label>
+            <p class="help" data-tg-match hidden></p>
           </div>
           <div data-pane="file" hidden>
             <label>Audio file from your phone or computer (MP3, M4A, OGG, WAV — up to 70 MB)<input type="file" accept="audio/*" data-audiofile /></label>
@@ -197,18 +208,17 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
       $('[data-status]').textContent = data.status === 'published' ? 'Published' : 'Draft saved';
     }
   }
-  sel.addEventListener('change', loadSermon);
+  sel.addEventListener('change', () => { loadSermon(); matchTelegram(); });
 
   // ---- source tabs
-  document.querySelectorAll<HTMLButtonElement>('[data-src]').forEach((b) =>
-    b.addEventListener('click', () => {
-      source = b.dataset.src as typeof source;
-      document.querySelectorAll('[data-src]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-      document.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== source));
-      $('[data-transcribe-row]').hidden = source === 'text';
-      if (source === 'telegram') loadTelegram();
-    }),
-  );
+  function setSource(src: typeof source) {
+    source = src;
+    document.querySelectorAll<HTMLElement>('[data-src]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.src === src)));
+    document.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== source));
+    $('[data-transcribe-row]').hidden = source === 'text';
+    if (source === 'telegram') loadTelegram();
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-src]').forEach((b) => b.addEventListener('click', () => setSource(b.dataset.src as typeof source)));
   $<HTMLInputElement>('[data-file]').addEventListener('change', async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (f) { transcriptBox().value = cleanTranscript(await f.text()); countWords(); }
@@ -216,16 +226,45 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
   transcriptBox().addEventListener('input', countWords);
 
   // ---- Telegram audio list
-  let tgLoaded = false;
-  async function loadTelegram() {
-    if (tgLoaded) return;
-    tgLoaded = true;
+  let tgLoaded: Promise<any[]> | null = null;
+  function loadTelegram() {
+    tgLoaded ??= fillTelegram();
+    return tgLoaded;
+  }
+  const words = (t: string) => new Set(t.toLowerCase().replace(/_/g, ' ').replace(/\bpt\b\.?/g, 'part').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 1 && !['the', 'of', 'in', 'and', 'a', 'to', 'service', 'victory'].includes(w)));
+  /** Find the Telegram audio of the chosen sermon: similar title, posted within a week of the service. */
+  async function matchTelegram() {
+    const s = sermon();
+    const note = $('[data-tg-match]');
+    note.hidden = true;
+    if (!s) return null;
+    const rows = await loadTelegram();
+    const want = words(s.title);
+    const day = Date.parse(s.published);
+    let best: any = null, bestScore = 0;
+    for (const r of rows) {
+      const have = words(r.title);
+      const common = [...want].filter((w) => have.has(w)).length;
+      const score = common / Math.max(1, Math.min(want.size, have.size));
+      const near = Math.abs(Date.parse(r.posted_at) - day) < 8 * 864e5;
+      const total = score + (near ? 0.25 : 0);
+      if (total > bestScore) { bestScore = total; best = r; }
+    }
+    if (!best || bestScore < 0.75) return null;
+    $<HTMLSelectElement>('[data-tg]').value = String(best.id);
+    note.hidden = false;
+    note.textContent = `Matched automatically: “${best.title}” (${new Date(best.posted_at).toLocaleDateString('en-GB')}). Change it above if that’s not the right one.`;
+    setSource('telegram');
+    return best;
+  }
+  async function fillTelegram() {
     const sel = $<HTMLSelectElement>('[data-tg]');
     const sb = supabase();
-    const rows = sb ? ((await sb.from('audio_messages').select('id,title,posted_at,size').order('posted_at', { ascending: false }).limit(100)).data ?? []) : [];
+    const rows = sb ? ((await sb.from('audio_messages').select('id,title,posted_at,size').order('posted_at', { ascending: false }).limit(300)).data ?? []) : [];
     sel.innerHTML = rows.length
       ? rows.map((r: any) => `<option value="${r.id}">${new Date(r.posted_at).toLocaleDateString('en-GB')} — ${String(r.title).replace(/</g, '&lt;')}</option>`).join('')
       : '<option value="">No Telegram audio yet (the bot is set up in step 5 of the setup guide)</option>';
+    return rows;
   }
 
   /** Download a Telegram audio through our own player link, piece by piece. */
@@ -268,10 +307,10 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
     return { youtubeId: id, start, end };
   }
 
-  $('[data-transcribe]').addEventListener('click', async () => {
+  async function runTranscribe(): Promise<boolean> {
     const msg = $('[data-tr-msg]');
     const key = keyIn.value.trim();
-    if (!key) { ($('[data-keybox]') as HTMLDetailsElement).open = true; msg.textContent = 'Add your free Gemini key first (below).'; return; }
+    if (!key) { ($('[data-keybox]') as HTMLDetailsElement).open = true; msg.textContent = 'Add your free Gemini key first (below).'; return false; }
     const btn = $<HTMLButtonElement>('[data-transcribe]');
     btn.disabled = true;
     try {
@@ -281,12 +320,15 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
       transcriptBox().value = await transcribe({ key, model: modelIn.value.trim(), ...src });
       countWords();
       msg.textContent = 'Transcript ready. Read it through and fix any names or words, then draft the guide.';
+      return true;
     } catch (e) {
       msg.textContent = (e as Error).message;
+      return false;
     } finally {
       btn.disabled = false;
     }
-  });
+  }
+  $('[data-transcribe]').addEventListener('click', () => void runTranscribe());
 
   // ---- key
   const keyIn = $<HTMLInputElement>('[data-key]');
@@ -300,10 +342,10 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
   modelIn.addEventListener('change', () => store('ds-gemini-model', modelIn.value.trim()));
 
   // ---- draft
-  $('[data-draft]').addEventListener('click', async () => {
+  async function runDraft(): Promise<boolean> {
     const msg = $('[data-draft-msg]');
     const key = keyIn.value.trim();
-    if (!key) { ($('[data-keybox]') as HTMLDetailsElement).open = true; msg.textContent = 'Add your free Gemini key first (step 2).'; return; }
+    if (!key) { ($('[data-keybox]') as HTMLDetailsElement).open = true; msg.textContent = 'Add your free Gemini key first (step 2).'; return false; }
     const transcript = transcriptBox().value.trim();
     const btn = $<HTMLButtonElement>('[data-draft]');
     btn.disabled = true;
@@ -319,8 +361,48 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
       fill(d);
       msg.textContent = 'Draft ready below. Please check every line before publishing.';
       field('shortSummary').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return true;
     } catch (e) {
       msg.textContent = (e as Error).message;
+      return false;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $('[data-draft]').addEventListener('click', () => void runDraft());
+
+  // ---- one click: transcribe → draft → (publish)
+  $('[data-auto]').addEventListener('click', async () => {
+    const msg = $('[data-auto-msg]');
+    const btn = $<HTMLButtonElement>('[data-auto]');
+    if (!keyIn.value.trim()) { ($('[data-keybox]') as HTMLDetailsElement).open = true; msg.textContent = 'Add your free Gemini key in step 2 first.'; $('[data-keybox]').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    btn.disabled = true;
+    try {
+      if (source === 'video' || source === 'telegram') {
+        msg.textContent = 'Looking for this sermon’s audio in our Telegram group…';
+        const m = await matchTelegram();
+        if (!m && source === 'video') {
+          const st = toSeconds($<HTMLInputElement>('[data-start]').value), en = toSeconds($<HTMLInputElement>('[data-end]').value);
+          if (st == null || en == null) {
+            msg.textContent = 'No matching Telegram audio found. In step 2, type where the sermon starts and ends in the video (e.g. 1:05:00 and 1:55:00), then click again.';
+            $<HTMLInputElement>('[data-start]').focus();
+            return;
+          }
+        }
+      }
+      if (transcriptBox().value.trim().length < 500) {
+        msg.textContent = 'Step 1 of 2: transcribing… (2–4 minutes for an hour; keep this page open)';
+        if (!(await runTranscribe())) { msg.textContent = 'Transcribing stopped: ' + $('[data-tr-msg]').textContent; return; }
+      }
+      msg.textContent = 'Step 2 of 2: drafting the guide…';
+      if (!(await runDraft())) { msg.textContent = 'Drafting stopped: ' + $('[data-draft-msg]').textContent; return; }
+      if ($<HTMLInputElement>('[data-auto-publish]').checked) {
+        msg.textContent = 'Publishing…';
+        $<HTMLButtonElement>('[data-save="published"]').click();
+        msg.textContent = 'Done — publishing now. The result shows under the Publish button in step 4.';
+      } else {
+        msg.textContent = 'Done! Check the guide in step 4 below, then press Publish.';
+      }
     } finally {
       btn.disabled = false;
     }
@@ -360,7 +442,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
 
   // ---- start
   (async () => {
-    const start = () => { $('[data-login]').hidden = true; $('[data-tool]').hidden = false; loadSermon(); };
+    const start = () => { $('[data-login]').hidden = true; $('[data-tool]').hidden = false; loadSermon(); matchTelegram(); };
     const sb = supabase();
     if (!chatConfigured || !sb) { $('[data-preview]').hidden = false; return start(); }
     const { data } = await sb.auth.getSession();
@@ -388,6 +470,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
   .steps[hidden], .login[hidden] { display: none; }
   .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
   .card h2 { display: flex; align-items: center; gap: 0.7rem; font-size: var(--step-2); }
+  .auto { border: 2px solid var(--orange); }
   .card h2 span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--orange); color: var(--ink); font-family: var(--font-sans); font-weight: 800; font-size: 1rem; }
   label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
   label small { font-weight: 400; color: var(--muted); }

@@ -50,7 +50,7 @@ import Base from '../../layouts/Base.astro';
               <label>Scripture<input data-f="scripture" placeholder="e.g. Romans 8:28" /></label>
               <label>Topics <small>(comma separated)</small><input data-f="tags" placeholder="Faith, Prayer" /></label>
             </div>
-            <label>Short intro for the list page<textarea data-f="excerpt" rows="2"></textarea></label>
+            <label>Short intro for the list page <small>(optional — left blank, it is taken from the first lines of the letter)</small><textarea data-f="excerpt" rows="2"></textarea></label>
             <label>Letter
               <small>Blank line = new paragraph · ## Heading · &gt; quote · - list · **bold** · *italic*</small>
               <textarea data-f="body" rows="16"></textarea>
@@ -82,7 +82,7 @@ import Base from '../../layouts/Base.astro';
 <script>
   import { supabase, chatConfigured } from '../../scripts/chat';
   import { tidyLetter } from '../../scripts/ai-guide';
-  import { renderProse, slugify } from '../../lib/prose';
+  import { renderProse, slugify, autoExcerpt } from '../../lib/prose';
 
   type Row = { id?: number; slug: string; title: string; author: string; published_on: string; scripture: string | null; excerpt: string | null; body: string; tags: string[]; facebook_url: string | null; status?: string };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -111,13 +111,14 @@ import Base from '../../layouts/Base.astro';
       author: f('author').value.trim() || 'Pastor Sam Makanju',
       published_on: f('published_on').value || today(),
       scripture: f('scripture').value.trim() || null,
-      excerpt: f('excerpt').value.trim() || null,
+      excerpt: f('excerpt').value.trim() || autoExcerpt(f('body').value.trim()) || null,
       body: f('body').value.trim(),
       tags: f('tags').value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 5),
       facebook_url: /^https:\/\//.test(f('facebook_url').value.trim()) ? f('facebook_url').value.trim() : null,
     };
   }
   function preview() {
+    (f('excerpt') as HTMLTextAreaElement).placeholder = f('body').value.trim() ? `Automatic: ${autoExcerpt(f('body').value)}` : '';
     $('[data-pv-title]').textContent = f('title').value || 'Title';
     $('[data-pv-scr]').textContent = f('scripture').value;
     $('[data-pv-body]').innerHTML = renderProse(f('body').value || 'The letter appears here as you type.');
