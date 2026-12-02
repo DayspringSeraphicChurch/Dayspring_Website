@@ -5,7 +5,7 @@ import PageHeader from '../../components/PageHeader.astro';
 import testimonyPhoto from '../../assets/photos/testimony.jpg';
 import { testimonies, categories } from '../../data/testimonies';
 const featured = testimonies.find((t) => t.featured) ?? testimonies[0];
-const wall = testimonies.filter((t) => t !== featured);
+const wall = testimonies; // every testimony is on the wall (the featured one is also highlighted at the top)
 const usedCats = [...new Set(testimonies.map((t) => t.category))];
 ---
 

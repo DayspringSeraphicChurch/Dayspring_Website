@@ -1,0 +1,164 @@
+---
+// One place for the media team: sign in once, then every tool is a tap away.
+// (Signing in here signs you in on every admin page — they share the same login.)
+import Base from '../../layouts/Base.astro';
+const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
+
+const tools = [
+  { group: 'Live', items: [
+    { title: 'Live chat & alerts', text: 'Moderate the chat, see who’s online, send “We’re live” to everyone.', href: '/live/admin/', icon: '💬', stat: 'chat' },
+    { title: 'Prayer points', text: 'Type the Travailing Prayer points for the week.', href: '/live/prayer-points/', icon: '🙏', stat: 'points' },
+    { title: 'Prayer excerpts', text: 'The daily excerpt from Telegram — hide any that shouldn’t show.', href: '/live/travailing-prayer/', icon: '📜', stat: 'excerpt' },
+  ] },
+  { group: 'Messages', items: [
+    { title: 'Sermon discussions', text: 'Transcribe a sermon and draft its discussion guide with AI.', href: '/sermon-discussions/admin/', icon: '📖', stat: 'guides' },
+    { title: 'Audio library', text: 'Hide or show audio messages (the #number buttons).', href: '/sermons/audio/', icon: '🎧', stat: 'audio' },
+    { title: 'From the Pastor’s Desk', text: 'Write, tidy and publish letters.', href: '/pastors-desk/admin/', icon: '✍️', stat: 'letters' },
+  ] },
+  { group: 'People', items: [
+    { title: 'Testimonies', text: 'Review, edit, choose how names show, publish or delete.', href: '/testimonies/admin/', icon: '✨', stat: 'testimonies' },
+    ...(sheet ? [{ title: 'Prayer, salvation & visit forms', text: 'Every form response, in the Google Sheet.', href: sheet, icon: '📋', stat: '', external: true }] : []),
+  ] },
+];
+---
+
+<Base title="Media team" description="Dayspring media team tools.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="adm">
+    <div class="container">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Dayspring media team</p>
+          <h1>Admin</h1>
+          <p class="who" data-who></p>
+        </div>
+        <div class="top-btns" data-actions hidden>
+          <button type="button" class="btn btn-primary" data-rebuild>Update the website</button>
+          <button type="button" class="btn btn-ghost dark" data-out>Sign out</button>
+        </div>
+      </header>
+      <p class="msg" data-msg role="status"></p>
+
+      <form class="login card" data-login hidden>
+        <h2>Sign in</h2>
+        <label>Email<input type="email" name="email" required autocomplete="username" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <p class="err" data-login-msg></p>
+      </form>
+
+      <div data-tools hidden>
+        {tools.map((g) => (
+          <section class="group">
+            <h2>{g.group}</h2>
+            <div class="grid">
+              {g.items.map((t) => (
+                <a class="tool" href={t.href} target={(t as { external?: boolean }).external ? '_blank' : undefined} rel={(t as { external?: boolean }).external ? 'noopener' : undefined}>
+                  <span class="ic" aria-hidden="true">{t.icon}</span>
+                  <span class="tt">{t.title}</span>
+                  <span class="tx">{t.text}</span>
+                  {t.stat && <span class="st" data-stat={t.stat}></span>}
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+        <p class="hint">Changes to prayer points, excerpts, audio and the live chat show straight away. Testimonies, letters and discussion guides appear after <strong>Update the website</strong> (about 1–2 minutes).</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase, chatConfigured } from '../../scripts/chat';
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const stat = (k: string, text: string, warn = false) => { const el = document.querySelector<HTMLElement>(`[data-stat="${k}"]`); if (el) { el.textContent = text; el.classList.toggle('warn', warn); } };
+  const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+
+  async function stats() {
+    const sb = supabase()!;
+    const c = async (table: string, f: (q: any) => any) => (await f(sb.from(table).select('*', { count: 'exact', head: true }))).count ?? 0;
+    const [pending, drafts, guides, audio] = await Promise.all([
+      c('testimonies', (q) => q.eq('status', 'pending').eq('visibility', 'public')),
+      c('letters', (q) => q.eq('status', 'draft')),
+      c('sermon_meta', (q) => q.eq('status', 'published')),
+      c('audio_messages', (q) => q),
+    ]);
+    stat('testimonies', pending ? `${pending} waiting for review` : 'Nothing waiting', pending > 0);
+    stat('letters', drafts ? `${drafts} draft${drafts > 1 ? 's' : ''}` : 'No drafts');
+    stat('guides', `${guides} published`);
+    stat('audio', `${audio} messages`);
+    const { data: pts } = await sb.from('prayer_points').select('day').gte('day', today()).order('day').limit(5);
+    const dow = new Date().toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Africa/Lagos' });
+    const weekday = !['Sat', 'Sun'].includes(dow);
+    const hasToday = (pts ?? []).some((p) => p.day === today());
+    stat('points', weekday ? (hasToday ? 'Today’s points are set' : 'Nothing set for today') : `${(pts ?? []).length} day(s) ahead set`, weekday && !hasToday);
+    const { data: ex } = await sb.from('prayer_excerpts').select('day').order('day', { ascending: false }).limit(1);
+    stat('excerpt', ex?.[0] ? `Latest: ${new Date(ex[0].day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : 'None yet');
+    stat('chat', 'Open during services');
+  }
+
+  async function start() {
+    const sb = supabase()!;
+    const { data } = await sb.auth.getSession();
+    const ok = data.session && (await sb.rpc('is_chat_admin')).data;
+    if (!ok) {
+      if (data.session) $('[data-login-msg]').textContent = 'This account is not on the media team.';
+      $('[data-login]').hidden = false;
+      return;
+    }
+    $('[data-login]').hidden = true;
+    $('[data-tools]').hidden = false;
+    $('[data-actions]').hidden = false;
+    $('[data-who]').textContent = `Signed in as ${data.session!.user.email}`;
+    stats().catch(() => {});
+  }
+
+  (async () => {
+    const sb = supabase();
+    if (!chatConfigured || !sb) { $('[data-tools]').hidden = false; $('[data-msg]').textContent = 'Preview: sign-in switches on during setup.'; return; }
+    const form = $<HTMLFormElement>('[data-login]');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')), password: String(fd.get('password')) });
+      if (error) { $('[data-login-msg]').textContent = 'Sign-in failed. Check the email and password.'; return; }
+      start();
+    });
+    $('[data-out]').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+    $('[data-rebuild]').addEventListener('click', async () => {
+      const { data } = await sb.auth.getSession();
+      const r = await fetch('/api/rebuild', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` } });
+      $('[data-msg]').textContent = r.ok ? 'Updating… the website refreshes in about 1–2 minutes.' : 'Could not start the update.';
+    });
+    start();
+  })();
+</script>
+
+<style>
+  .adm { background: var(--cream); padding-block: var(--space-xl) var(--space-3xl); min-height: 80vh; }
+  .top { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }
+  h1 { font-size: var(--step-5); line-height: 1; }
+  .who { color: var(--muted); margin-top: 0.3rem; }
+  .top-btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .top-btns[hidden], [data-tools][hidden], .login[hidden] { display: none; }
+  .btn-ghost.dark { color: var(--ink); }
+  .msg { font-weight: 600; color: var(--purple); margin-bottom: var(--space-m); }
+  .msg:empty { display: none; }
+  .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); max-width: 24rem; }
+  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  input { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; }
+  .err { color: #b42318; font-weight: 600; }
+  .group { margin-bottom: var(--space-xl); }
+  .group h2 { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); margin-bottom: var(--space-s); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-m); }
+  .tool { display: grid; gap: 0.35rem; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; color: var(--ink); text-decoration: none; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); border: 1px solid transparent; transition: transform 0.2s var(--ease), border-color 0.2s; }
+  .tool:hover { transform: translateY(-2px); border-color: var(--orange); }
+  .ic { font-size: 1.6rem; }
+  .tt { font-weight: 800; font-size: var(--step-1); }
+  .tx { color: var(--muted); font-size: var(--step--1); line-height: 1.5; }
+  .st { margin-top: 0.4rem; justify-self: start; padding: 0.2rem 0.65rem; border-radius: 999px; background: var(--cream); font-size: 0.78rem; font-weight: 700; }
+  .st:empty { display: none; }
+  .st.warn { background: #fff1e6; color: #b4532a; }
+  .hint { color: var(--muted); font-size: var(--step--1); max-width: 60ch; }
+</style>

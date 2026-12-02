@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
     <div class="container">
       <header class="top">
         <div>
-          <p class="eyebrow">Media team</p>
+          <p class="eyebrow"><a class="adm-home" href="/admin/">← Admin home</a> · Media team</p>
           <h1>Testimonies</h1>
         </div>
         <div class="row">
@@ -140,7 +140,7 @@ import Base from '../../layouts/Base.astro';
     if (!sb) return msg('Preview: this works once Supabase is set up.');
     const { data } = await sb.auth.getSession();
     const r = await fetch('/api/rebuild', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` } });
-    msg(r.ok ? 'Updating… approved testimonies appear on the website in about a minute.' : 'Could not start the update (is VERCEL_DEPLOY_HOOK_URL set?).');
+    msg(r.ok ? 'Updating… changes appear on the website in about 1–2 minutes (refresh the page then).' : 'Could not start the update (is VERCEL_DEPLOY_HOOK_URL set?).');
     if (r.ok) changed = false;
   });
   addEventListener('beforeunload', (e) => { if (changed) e.preventDefault(); });
