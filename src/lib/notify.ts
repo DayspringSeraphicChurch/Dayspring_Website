@@ -5,10 +5,15 @@ import { db, telegram } from './server';
 import { env } from './env';
 import { site } from '../data/site';
 
-/** The website's own address (works before and after the domain moves to this project). */
-export function siteUrl() {
-  const own = env('PUBLIC_SITE_URL') || (env('VERCEL_PROJECT_PRODUCTION_URL') ? `https://${env('VERCEL_PROJECT_PRODUCTION_URL')}` : '');
-  return (own || site.url).replace(/\/$/, '');
+/**
+ * The address of THIS website, for links in alerts and bot replies. Never the old site:
+ * 1. PUBLIC_SITE_URL if set; 2. Vercel's production address (becomes the church domain once it's
+ * moved here); 3. the address the request came in on.
+ */
+export function siteUrl(origin?: string) {
+  const prod = env('VERCEL_PROJECT_PRODUCTION_URL');
+  const own = env('PUBLIC_SITE_URL') || (prod ? `https://${prod}` : '') || origin || site.url;
+  return own.replace(/\/$/, '');
 }
 
 /** True when any automatic "we're live" went out in the last `minutes` (so people get one alert per service). */
@@ -20,11 +25,11 @@ export async function sentRecently(minutes: number) {
   return !!data?.length;
 }
 
-export async function sendLive(opts: { key: string; title: string; body: string; path?: string; force?: boolean }) {
+export async function sendLive(opts: { key: string; title: string; body: string; path?: string; force?: boolean; origin?: string }) {
   const sb = db();
   if (!sb) return { error: 'Supabase is not set up yet.' };
   const path = opts.path ?? '/live/';
-  const link = `${siteUrl()}${path}`;
+  const link = `${siteUrl(opts.origin)}${path}`;
 
   const { data: done } = await sb.from('notify_log').select('key').eq('key', opts.key).maybeSingle();
   if (done && !opts.force) return { sent: false, reason: 'Already sent for this stream.' };
@@ -66,7 +71,7 @@ export async function sendLive(opts: { key: string; title: string; body: string;
   }
 
   await sb.from('notify_log').upsert({ key: opts.key, pushed, sent_at: new Date().toISOString() });
-  return { sent: true, pushed, removed, telegramPosts };
+  return { sent: true, pushed, removed, telegramPosts, link };
 }
 
 /** Lagos date + whether we're in the daily prayer window, for messages and keys. */

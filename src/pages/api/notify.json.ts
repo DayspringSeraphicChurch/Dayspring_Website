@@ -9,7 +9,7 @@ import type { APIRoute } from 'astro';
 import { isAdmin, json, sameSecret } from '../../lib/server';
 import { youtubeLive } from '../../lib/youtube';
 import { seraphLive } from '../../lib/seraph';
-import { sendLive, sentRecently, lagosClock, audioMessage } from '../../lib/notify';
+import { sendLive, sentRecently, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
 import { env } from '../../lib/env';
 
 export const prerender = false;
@@ -20,14 +20,14 @@ export const GET: APIRoute = async ({ url }) => {
   const [video, audio] = await Promise.all([youtubeLive(), seraphLive()]);
   if (video.live && video.videoId) {
     if (await sentRecently(ONE_ALERT_PER)) return json({ sent: false, reason: 'An alert already went out for this service.', video: true, audio: audio.live });
-    return json(await sendLive({ key: video.videoId, title: 'We’re live now!', body: video.title ? `${video.title} — join us on the Dayspring website.` : 'Join us on the Dayspring website.' }));
+    return json(await sendLive({ origin: url.origin, key: video.videoId, title: 'We’re live now!', body: video.title ? `${video.title} — join us on the Dayspring website.` : 'Join us on the Dayspring website.' }));
   }
   if (audio.live) {
     if (await sentRecently(ONE_ALERT_PER)) return json({ sent: false, reason: 'An alert already went out for this service.', audio: true });
     const { date, hour } = lagosClock();
-    return json(await sendLive({ key: `audio-${date}-${hour}`, ...audioMessage(), path: '/live/#audio' }));
+    return json(await sendLive({ origin: url.origin, key: `audio-${date}-${hour}`, ...audioMessage(), path: '/live/#audio' }));
   }
-  return json({ sent: false, reason: 'Not live.' });
+  return json({ sent: false, reason: 'Not live.', link: `${siteUrl(url.origin)}/live/` });
 };
 
 export const POST: APIRoute = async ({ request }) => {
@@ -39,6 +39,7 @@ export const POST: APIRoute = async ({ request }) => {
   const a = audioMessage();
   return json(
     await sendLive({
+      origin: new URL(request.url).origin,
       key: video.videoId ?? `manual-${new Date().toISOString().slice(0, 16)}`,
       title: video.live ? 'We’re live now!' : audioOnly ? a.title : 'Dayspring Live',
       body: message || (video.title ? `${video.title} — join us on the Dayspring website.` : audioOnly ? a.body : 'Join us on the Dayspring website.'),

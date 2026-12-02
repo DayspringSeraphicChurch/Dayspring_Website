@@ -50,7 +50,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (!(await sentRecently(90))) {
       const { date, hour } = lagosClock();
       const a = audioMessage();
-      await sendLive({ key: `tg-${date}-${hour}`, title: a.title.replace('on audio', 'on Telegram & the website'), body: a.body, path: '/live/#audio' });
+      await sendLive({ origin: new URL(request.url).origin, key: `tg-${date}-${hour}`, title: a.title.replace('on audio', 'on Telegram & the website'), body: a.body, path: '/live/#audio' });
     }
     return json({ ok: true });
   }
@@ -102,7 +102,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (error || !data) await reply('Sorry, that audio could not be saved. Please try again.');
     else
       await reply(
-        `✅ #${data.id} “${data.title}” is on the website: ${siteUrl()}/sermons/audio/` +
+        `✅ #${data.id} “${data.title}” is on the website: ${siteUrl(new URL(request.url).origin)}/sermons/audio/` +
           ((a.file_size ?? 0) > MAX_PLAYABLE ? '\n⏳ It is over 20 MB, so it will be copied to our Internet Archive and become playable on the website within about an hour.' : '') +
           `\nRename: /title ${data.id} New title · Hide: /hide ${data.id}`,
       );
