@@ -75,7 +75,13 @@ async def download(app, row, folder):
         return await app.download_media(msg, file_name=folder + '/')
 
 
+REQUIRED = ['SUPABASE_SERVICE_ROLE_KEY', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_API_ID', 'TELEGRAM_API_HASH', 'IA_ACCESS_KEY', 'IA_SECRET_KEY']
+
+
 async def main():
+    missing = [k for k in REQUIRED if not os.environ.get(k, '').strip()]
+    if missing:
+        sys.exit('Missing GitHub secret(s): ' + ', '.join(missing) + ' — check the names in Settings → Secrets and variables → Actions.')
     rows = pending()
     if not rows:
         print('Nothing to archive.')
@@ -110,7 +116,7 @@ async def main():
                         'language': 'eng',
                     }
                     res = upload(ident, files={name: path}, metadata=meta, retries=5, retries_sleep=20, checksum=True,
-                                 access_key=os.environ['IA_ACCESS_KEY'], secret_key=os.environ['IA_SECRET_KEY'])
+                                 access_key=os.environ['IA_ACCESS_KEY'].strip(), secret_key=os.environ['IA_SECRET_KEY'].strip())
                     bad = [r for r in res if getattr(r, 'status_code', 200) >= 300]
                     if bad:
                         raise RuntimeError(f'archive.org upload failed: {bad[0].status_code} {bad[0].text[:200]}')
@@ -119,7 +125,7 @@ async def main():
                     print(f'  done → {url}')
                 except Exception as e:  # noqa: BLE001 — keep going with the others
                     failures += 1
-                    print(f'  FAILED: {e!r}')
+                    print(f'  FAILED: {e!r}', flush=True)
     if failures:
         sys.exit(1)  # show the run as failed in GitHub so someone notices
 
