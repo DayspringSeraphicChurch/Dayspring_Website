@@ -82,10 +82,10 @@ export interface Leader {
 export const leaders: Leader[] = [
   {
     name: 'Pastor Sam Makanju',
-    role: 'Founding Pastor',
+    role: 'Lead Pastor',
     photo: 'sam',
     bio: [
-      'Pastor Sam Makanju is the founding pastor of Dayspring Seraphic Church, President of Sam Makanju Ministries, and the lead instructor at Dayspring Bible and Ministry Training School.',
+      'Pastor Sam Makanju is the founder and lead pastor of Dayspring Seraphic Church, President of Sam Makanju Ministries, and the lead instructor at Dayspring Bible and Ministry Training School.',
       'He is a man devoted to sound Bible teaching, to the end that believers build a solid walk with the Lord and are trained for the work of ministry.',
       'He teaches in conferences, organises crusades, and is committed to Christian family life. He is the convener of Camp Nehemiah, a camp meeting for ministers in the C&S. He holds a master’s degree in Agricultural Extension.',
       'He is married to Pastor ’Tife, and the union is blessed with many children.',
@@ -104,7 +104,7 @@ export const leaders: Leader[] = [
   },
   {
     name: 'Pastor Collins Ademakinwa',
-    role: 'Pastor',
+    role: 'Associate Pastor',
     bio: [],
   },
 ];

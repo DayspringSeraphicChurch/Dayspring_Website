@@ -28,7 +28,7 @@ export interface ChurchEvent {
 
 const LAIBUGA = 'Laibuga House, Ilesha Garage, Akure, Ondo State';
 const SAM: Speaker = { name: 'Pastor Sam Makanju', role: 'Lead Pastor' };
-const TIFE: Speaker = { name: 'Pastor ‘Tife Makanju' };
+const TIFE: Speaker = { name: 'Pastor ‘Tife Makanju', role: 'Associate Pastor' };
 
 export const events: ChurchEvent[] = [
   { slug: 'workers-retreat-2026', title: "Workers' Retreat", dates: [{ start: '2026-02-07' }], tag: 'Workers' },
@@ -49,7 +49,7 @@ export const events: ChurchEvent[] = [
     tag: 'Conference',
     theme: 'The Testimony of Christ',
     flyer: 'faith-life-conference-2026',
-    speakers: [SAM, TIFE, { name: 'Pastor Collins Ademakinwa' }],
+    speakers: [SAM, TIFE, { name: 'Pastor Collins Ademakinwa', role: 'Associate Pastor' }],
     times: [{ label: 'Fri 3 Apr', time: '5:00 PM' }, { label: 'Sat 4 Apr', time: '9:00 AM' }, { label: 'Sun 5 Apr', time: '8:00 AM' }],
     venue: LAIBUGA,
     register: { href: 'https://formurl.com/to/FaithLifeConference2026', note: 'Registration is free but compulsory.' },
