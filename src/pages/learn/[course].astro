@@ -47,6 +47,28 @@ const facts = c.facts.filter((f) => f.value);
     </div>
   </section>
 
+  {
+    c.modules?.length ? (
+      <section class="section modules-sec">
+        <div class="container">
+          <p class="eyebrow">What you’ll learn</p>
+          <h2 class="section-title">{c.modulesTitle ?? 'What you’ll learn'}</h2>
+          <ol class="modules">
+            {c.modules.map((m, i) => (
+              <li>
+                <span class="m-n">{String(i + 1).padStart(2, '0')}</span>
+                <div>
+                  <h3>{m.title}{m.tag && <span class="m-tag">{m.tag}</span>}</h3>
+                  <p>{m.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    ) : null
+  }
+
   <section class="section bg-cream" id="register">
     <div class="container narrow">
       <h2 class="section-title">Register for the {c.title}</h2>
@@ -74,4 +96,10 @@ const facts = c.facts.filter((f) => f.value);
   .narrow { max-width: 46rem; display: grid; gap: var(--space-l); }
   .card { padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: var(--shadow); }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .side { position: static; } }
+  .modules { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-m); counter-reset: none; }
+  .modules li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-m); align-items: start; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; border: 1px solid var(--line-dark); }
+  .m-n { font-family: var(--font-serif); font-size: var(--step-3); line-height: 1; color: var(--orange); }
+  .modules h3 { font-size: var(--step-1); line-height: 1.25; }
+  .m-tag { display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--cream); color: var(--purple); font-family: var(--font-sans); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; vertical-align: middle; }
+  .modules p { margin-top: 0.35rem; color: var(--muted); line-height: 1.6; }
 </style>

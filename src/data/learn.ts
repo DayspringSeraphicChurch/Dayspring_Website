@@ -10,6 +10,9 @@ export interface Course {
   outcomes: string[];
   /** Shown as facts on the page; leave a value empty to hide it. */
   facts: { label: string; value: string }[];
+  /** The lessons / courses, in order, with a line on what each covers. */
+  modules?: { title: string; text: string; tag?: string }[];
+  modulesTitle?: string;
 }
 
 export const courses: Course[] = [
@@ -31,6 +34,19 @@ export const courses: Course[] = [
       { label: 'Duration', value: '' }, // TODO
       { label: 'When', value: '' }, // TODO
       { label: 'Cost', value: 'Free' },
+    ],
+    modulesTitle: 'The 10 lessons',
+    modules: [
+      { title: 'Knowing God and the necessity of salvation', text: 'What it really means to know God — not just facts about Him — why sin separates us from Him, why religion can’t save, and how Jesus restores the relationship.' },
+      { title: 'Now that you are saved', text: 'What changed the day you believed: a new creation, a child of God, forgiven. Five assurances for new believers, and your next steps — the Word, prayer, baptism, the Holy Spirit and telling others.' },
+      { title: 'In-Christ realities (1)', text: 'Your identity and your rights as a new creation: an heir of God, free from bondage, with authority in Christ — and the gifts of the Spirit.' },
+      { title: 'In-Christ realities (2)', text: 'Your responsibilities as a believer, the assurance of salvation, and the ministry of the Holy Spirit — including how to receive the baptism of the Holy Spirit.' },
+      { title: 'Spiritual growth', text: 'New birth happens in a moment; growth is a process. What helps you grow, how to keep a daily quiet time, building a prayer life, and the signs that you are growing.' },
+      { title: 'Church culture (1)', text: 'How to choose a local church, what the church is and what it is for, and how authority works in the local assembly.' },
+      { title: 'Church culture (2)', text: 'What Dayspring holds dear; honour, loyalty and unity in the church — and the danger of disloyalty; giving and receiving in the body of Christ.' },
+      { title: 'Church culture (3)', text: 'Dayspring’s family values and the doctrine and practices of the C&S church that we keep — for those becoming members.', tag: 'Members' },
+      { title: 'And He gave pastors', text: 'Who a pastor is, the role God gave pastors in the church, and how believers should relate with their pastors.' },
+      { title: 'Spiritual stewardship', text: 'Serving God in and through the local church: finding your place, using your gifts and being faithful with what God has entrusted to you.' },
     ],
   },
   {
@@ -59,7 +75,7 @@ export const courses: Course[] = [
     title: 'Dayspring School of Ministry',
     short: 'Equipping workers and leaders for the work of ministry.',
     forWho: 'Workers, leaders and those sensing a call to serve.',
-    intro: 'The Dayspring School of Ministry trains believers for service, in line with our mission to inspire, equip and impact believers for the fulfilment of the Great Commission.',
+    intro: 'The Dayspring School of Ministry (our Bible and Ministry Training School) trains believers for service, in line with our mission to inspire, equip and impact believers for the fulfilment of the Great Commission. Pastor Sam Makanju is the lead instructor.',
     outcomes: [
       'A deeper grounding in Scripture and sound doctrine',
       'Ministry in the power of the Spirit',
@@ -71,6 +87,19 @@ export const courses: Course[] = [
       { label: 'Duration', value: '' }, // TODO
       { label: 'When', value: '' }, // TODO
       { label: 'Admission', value: '' }, // TODO
+    ],
+    modulesTitle: 'The 10 courses',
+    modules: [
+      { title: 'Old Testament & New Testament Survey', text: 'The whole story of the Bible, book by book — its history, themes and message, and how the Old and New Testaments fit together in Christ.' },
+      { title: 'Systematic Theology', text: 'What the whole Bible teaches on the great doctrines: God, Christ, the Holy Spirit, man, sin, salvation, the Church and the last things.', tag: 'DSM 102' },
+      { title: 'Hermeneutics & Homiletics', text: 'How to interpret Scripture rightly, and how to prepare and preach sermons that are faithful, clear and life-changing.' },
+      { title: 'Pastoral Ministry, Christian Leadership & Church Administration', text: 'Shepherding people, leading with character and vision, and running the work of the church in order and excellence.' },
+      { title: 'Church History', text: 'How the Church has grown from Pentecost to today — its movements, revivals and lessons — including the story of the C&S.' },
+      { title: 'Evangelism & Mission', text: 'Sharing the gospel with confidence, winning souls and taking part in God’s mission to the nations.' },
+      { title: 'Apologetics', text: 'Giving a clear, gracious answer for the hope within you, and responding to common questions and objections to the faith.' },
+      { title: 'Spiritual Formation & Discipleship', text: 'Growing in Christ-likeness through spiritual disciplines, and making disciples who make disciples.' },
+      { title: 'Understanding Callings, Assignments & Ministry Ethics', text: 'Discovering your calling and assignment, and serving with integrity, accountability and godly conduct.' },
+      { title: 'Understanding the Anointing', text: 'The work of the Holy Spirit in a minister’s life: what the anointing is, how it grows, and how to steward it faithfully.' },
     ],
   },
 ];
