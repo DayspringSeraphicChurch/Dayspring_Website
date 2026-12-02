@@ -29,7 +29,19 @@ export const site = {
     telegram: 'https://t.me/dayspringSC',
   },
   youtubeChannelId: 'UCy9-3ajCGzP9bekDEJA5HeA',
+  /** Live audio on Seraphmedia (free C&S audio streaming). */
+  seraph: {
+    slug: 'p-2a039723e4',
+    embed: 'https://www.seraphmedia.com.ng/embed/live/p-2a039723e4',
+    page: 'https://www.seraphmedia.com.ng/live/c/p-2a039723e4',
+    profile: 'https://www.seraphmedia.com.ng/u/dayspringseraphicchurch/live',
+  },
+  /** Joins the live voice/video chat in the Telegram group directly. */
+  telegramLive: 'https://t.me/dayspringSC?videochat',
 };
+
+/** Daily audio-only prayer stream (Africa/Lagos). */
+export const dailyPrayer = { name: 'Travailing Prayer', tagline: 'A Daily Contact', start: '06:00', end: '06:30' };
 
 /** day: 0 = Sunday … 6 = Saturday. Times are Africa/Lagos (WAT). */
 export const services = [
@@ -86,7 +98,8 @@ export const nav: NavItem[] = [
     children: [
       { label: 'All Sermons', href: '/sermons/' },
       { label: 'Watch Live', href: '/live/' },
-      { label: 'Listen (Audio)', href: '/sermons/audio/' },
+      { label: 'Listen Live (Audio)', href: '/live/#audio' },
+      { label: 'Audio Library', href: '/sermons/audio/' },
       { label: 'From the Pastor’s Desk', href: '/pastors-desk/' },
       { label: 'Sermon Discussions', href: '/sermon-discussions/' },
       { label: 'Older Messages (Telegram)', href: 'https://t.me/dayspringSC', external: true },

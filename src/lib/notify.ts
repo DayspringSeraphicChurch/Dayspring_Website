@@ -1,0 +1,86 @@
+// Send "we're live" to everyone: phone/browser notifications + a post in our Telegram group(s).
+// Used by the scheduler (/api/notify.json), the media-team button and the Telegram bot.
+import webpush from 'web-push';
+import { db, telegram } from './server';
+import { env } from './env';
+import { site } from '../data/site';
+
+/** The website's own address (works before and after the domain moves to this project). */
+export function siteUrl() {
+  const own = env('PUBLIC_SITE_URL') || (env('VERCEL_PROJECT_PRODUCTION_URL') ? `https://${env('VERCEL_PROJECT_PRODUCTION_URL')}` : '');
+  return (own || site.url).replace(/\/$/, '');
+}
+
+/** True when any automatic "we're live" went out in the last `minutes` (so people get one alert per service). */
+export async function sentRecently(minutes: number) {
+  const sb = db();
+  if (!sb) return false;
+  const since = new Date(Date.now() - minutes * 60_000).toISOString();
+  const { data } = await sb.from('notify_log').select('key').gte('sent_at', since).limit(1);
+  return !!data?.length;
+}
+
+export async function sendLive(opts: { key: string; title: string; body: string; path?: string; force?: boolean }) {
+  const sb = db();
+  if (!sb) return { error: 'Supabase is not set up yet.' };
+  const path = opts.path ?? '/live/';
+  const link = `${siteUrl()}${path}`;
+
+  const { data: done } = await sb.from('notify_log').select('key').eq('key', opts.key).maybeSingle();
+  if (done && !opts.force) return { sent: false, reason: 'Already sent for this stream.' };
+  // Claim the key first so two checks running together don't both send.
+  await sb.from('notify_log').upsert({ key: opts.key, pushed: 0, sent_at: new Date().toISOString() });
+
+  let pushed = 0;
+  let removed = 0;
+  const pub = env('PUBLIC_VAPID_PUBLIC_KEY');
+  const priv = env('VAPID_PRIVATE_KEY');
+  if (pub && priv) {
+    webpush.setVapidDetails(`mailto:${site.contact.email}`, pub, priv);
+    const payload = JSON.stringify({ title: opts.title, body: opts.body, url: path, tag: 'live' });
+    const { data: subs } = await sb.from('push_subscriptions').select('endpoint, p256dh, auth');
+    const dead: string[] = [];
+    for (let i = 0; i < (subs ?? []).length; i += 50) {
+      await Promise.all(
+        subs!.slice(i, i + 50).map((s) =>
+          webpush
+            .sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3 * 3600, urgency: 'high' })
+            .then(() => pushed++)
+            .catch((e: { statusCode?: number }) => { if (e.statusCode === 404 || e.statusCode === 410) dead.push(s.endpoint); }),
+        ),
+      );
+    }
+    if (dead.length) { await sb.from('push_subscriptions').delete().in('endpoint', dead); removed = dead.length; }
+  }
+
+  const chats = (env('TELEGRAM_NOTIFY_CHATS') ?? '').split(',').map((c) => c.trim()).filter(Boolean);
+  let telegramPosts = 0;
+  for (const chat_id of chats) {
+    const r = await telegram('sendMessage', {
+      chat_id,
+      text: `🔴 ${opts.title}\n${opts.body}\n\n👉 ${link}`,
+      link_preview_options: { url: link, prefer_large_media: true },
+      reply_markup: { inline_keyboard: [[{ text: 'Join on the website', url: link }]] },
+    }).catch(() => null);
+    if (r?.ok) telegramPosts++;
+  }
+
+  await sb.from('notify_log').upsert({ key: opts.key, pushed, sent_at: new Date().toISOString() });
+  return { sent: true, pushed, removed, telegramPosts };
+}
+
+/** Lagos date + whether we're in the daily prayer window, for messages and keys. */
+export function lagosClock() {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const g = (t: string) => p.find((x) => x.type === t)?.value ?? '00';
+  const minutes = Number(g('hour')) * 60 + Number(g('minute'));
+  return { date: `${g('year')}-${g('month')}-${g('day')}`, hour: g('hour'), minutes };
+}
+
+export function audioMessage() {
+  const { minutes } = lagosClock();
+  const prayer = minutes >= 5 * 60 + 45 && minutes <= 6 * 60 + 40;
+  return prayer
+    ? { title: '🎙️ Travailing Prayer is live', body: 'A Daily Contact — join the prayer on the website now.' }
+    : { title: '🎙️ We’re live on audio', body: 'Listen live on the Dayspring website.' };
+}

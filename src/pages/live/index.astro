@@ -9,13 +9,13 @@ import poster from '../../assets/photos/worship-live.jpg';
 import MoreSermons from '../../components/sermons/MoreSermons.astro';
 import NotifyButton from '../../components/NotifyButton.astro';
 import { sermons } from '../../data/sermons';
-import { site, services, giveHref, formatTime } from '../../data/site';
+import { site, services, giveHref, formatTime, dailyPrayer } from '../../data/site';
 
 const latest = sermons[0];
 const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName, start: s.start, dur: s.durationMins, note: (s as { note?: string }).note ?? '' }));
 ---
 
-<Base title="Watch Live" description="Join Dayspring Seraphic Church live — Victory Service every Sunday from 7:45 AM, Prayer Meeting on Tuesday and Bible Study on Thursday. Chat with the church family and send prayer requests.">
+<Base title="Watch & Listen Live" description="Join Dayspring Seraphic Church live — video or audio. Travailing Prayer every day at 6 AM, Victory Service every Sunday from 7:45 AM, Prayer Meeting on Tuesday and Bible Study on Thursday.">
   <section class="live-top">
     <div class="container-wide lt-grid">
       <div class="stage">
@@ -27,6 +27,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
               <p class="next" data-next></p>
               <p class="cd" data-countdown aria-live="off"></p>
               <div class="btn-row center">
+                <a class="btn btn-primary audio-cta" href="#audio" data-audio-cta hidden><span class="live-dot"></span> Audio is live — listen now</a>
                 <button type="button" class="btn btn-primary" data-play-latest>Watch the latest message</button>
               </div>
             </div>
@@ -45,10 +46,46 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
           </div>
         </div>
         <div class="notify-row"><NotifyButton /></div>
-        <p class="also">Low on data? Tap the ⚙ on the video and pick 144p or 240p. Also live on <a href={site.socials.youtube} target="_blank" rel="noopener">YouTube</a> and <a href={site.socials.telegram} target="_blank" rel="noopener">Telegram</a>.</p>
+        <p class="also">Low on data? <a href="#audio">Listen to the audio stream</a> instead, or tap the ⚙ on the video and pick 144p. Also live on <a href={site.socials.youtube} target="_blank" rel="noopener">YouTube</a> and <a href={site.telegramLive} target="_blank" rel="noopener">Telegram</a>.</p>
       </div>
 
       <div class="chat-col"><LiveChat /></div>
+    </div>
+  </section>
+
+  <section class="audio-live" id="audio" aria-labelledby="audio-h">
+    <div class="container al-grid">
+      <div class="al-main">
+        <p class="eyebrow">Live audio</p>
+        <h2 id="audio-h">Listen live</h2>
+        <p class="al-lead">Audio only — light on data and easy to follow on the move. Join the daily prayer and every service from anywhere.</p>
+        <p class="al-status" data-audio-status><span class="dot"></span><span data-audio-label>Checking…</span></p>
+        <div class="al-player">
+          <iframe src={site.seraph.embed} title="Dayspring Seraphic Church — live audio on Seraphmedia" loading="lazy" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        <div class="al-btns">
+          <a class="btn btn-primary" href={site.seraph.page} target="_blank" rel="noopener">Open in Seraphmedia</a>
+          <a class="btn btn-ghost" href={site.telegramLive} target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.1zM9 14.2l9.1-5.8-7.2 6.8-.3 3.1z" fill="currentColor" /></svg>
+            Join on Telegram
+          </a>
+        </div>
+        <p class="al-note">Seraphmedia is free and needs no account. If the player doesn’t start, use “Open in Seraphmedia”.</p>
+      </div>
+
+      <aside class="al-side">
+        <div class="prayer-card">
+          <p class="pc-day">Every day · {formatTime(dailyPrayer.start)} – {formatTime(dailyPrayer.end)}</p>
+          <h3>{dailyPrayer.name}</h3>
+          <p class="pc-tag">{dailyPrayer.tagline}</p>
+          <p class="pc-cd" data-prayer-cd aria-live="off"></p>
+        </div>
+        <div class="al-also">
+          <p><strong>Also on audio</strong> — every Sunday Victory Service, Tuesday Prayer Meeting and Thursday Bible Study.</p>
+          <NotifyButton telegram={false} />
+          <p class="al-small">We’ll alert you the moment we go live — video or audio.</p>
+        </div>
+      </aside>
     </div>
   </section>
 
@@ -56,6 +93,12 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
     <div class="container">
       <h2 class="section-title">When we’re live</h2>
       <ul class="t-grid">
+        <li class="daily">
+          <span class="d">Every day · Audio</span>
+          <strong>{dailyPrayer.name}</strong>
+          <span>{formatTime(dailyPrayer.start)} – {formatTime(dailyPrayer.end)}</span>
+          <small>{dailyPrayer.tagline}</small>
+        </li>
         {
           services.map((s) => (
             <li>
@@ -141,6 +184,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
       const r = await fetch('/api/live.json', { cache: 'no-store' });
       if (!r.ok) throw 0;
       const j = await r.json();
+      setAudio(j.audio);
       if (j.live) return goLive(j.videoId, j.title);
     } catch {
       // API unreachable: fall back to the service times
@@ -148,6 +192,34 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
     }
     if (!document.documentElement.classList.contains('is-live')) showOffline();
   }
+
+  // ---- live audio (Seraphmedia) + daily prayer countdown
+  const PRAYER = { start: 6 * 60, end: 6 * 60 + 30 };
+  function setAudio(a?: { live: boolean; listeners?: number }) {
+    if (!a) return;
+    const box = $('[data-audio-status]');
+    box.classList.toggle('on', a.live);
+    $('[data-audio-label]').textContent = a.live ? `On air now${a.listeners ? ` · ${a.listeners} listening` : ''}` : 'Off air';
+    const cta = document.querySelector<HTMLElement>('[data-audio-cta]');
+    if (cta) cta.hidden = !a.live || document.documentElement.classList.contains('is-live');
+  }
+  function prayerTick() {
+    const now = lagosNow().minutes;
+    const el = $('[data-prayer-cd]');
+    if (now >= PRAYER.start && now < PRAYER.end) {
+      el.innerHTML = '<span class="live-dot"></span> Praying now — join in';
+      el.classList.add('now');
+      return;
+    }
+    el.classList.remove('now');
+    const diff = (PRAYER.start - now + 1440) % 1440;
+    const h = Math.floor(diff / 60), m = diff % 60;
+    el.textContent = `Starts in ${h ? `${h}h ` : ''}${m}m`;
+  }
+  prayerTick();
+  setInterval(prayerTick, 30_000);
+  // keep the audio status fresh even when the video is playing
+  setInterval(async () => { try { const j = await (await fetch('/api/live.json')).json(); setAudio(j.audio); } catch {} }, 60_000);
 
   $('[data-play-latest]')?.addEventListener('click', () => {
     embed(`https://www.youtube-nocookie.com/embed/${screen.dataset.latest}?autoplay=1&rel=0&playsinline=1`, 'Latest message');
@@ -194,6 +266,34 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
     .chat-col { position: static; height: min(70vh, 34rem); }
   }
 
+  .audio-live { background: radial-gradient(900px 380px at 85% 0%, rgba(255, 102, 0, 0.18), transparent 60%), var(--purple-deep); color: #fff; padding-block: var(--space-2xl); scroll-margin-top: var(--header-h); }
+  .al-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+  @media (max-width: 900px) { .al-grid { grid-template-columns: 1fr; } }
+  .al-main { display: grid; gap: var(--space-s); justify-items: start; }
+  .audio-live .eyebrow { color: var(--gold); }
+  .audio-live h2 { font-size: var(--step-4); line-height: 1.05; }
+  .al-lead { color: rgba(255, 255, 255, 0.78); max-width: 52ch; }
+  .al-status { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: var(--step--1); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+  .al-status .dot { width: 9px; height: 9px; border-radius: 50%; background: #9a97a8; }
+  .al-status.on { background: rgba(255, 59, 48, 0.18); color: #ffd7d4; }
+  .al-status.on .dot { background: #ff3b30; animation: pulse 1.4s infinite; }
+  .al-player { width: 100%; max-width: 620px; border-radius: 14px; overflow: hidden; background: #0f0d18; box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.7); }
+  .al-player iframe { display: block; width: 100%; height: 170px; border: 0; }
+  .al-btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
+  .al-btns .btn-ghost { color: #fff; display: inline-flex; gap: 0.5rem; align-items: center; }
+  .al-note, .al-small { font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); }
+  .al-side { display: grid; gap: var(--space-m); }
+  .prayer-card { display: grid; gap: 0.3rem; padding: var(--space-l); border-radius: var(--radius-lg); background: linear-gradient(150deg, var(--orange), #ff9a3c); color: var(--ink); }
+  .pc-day { font-size: var(--step--1); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+  .prayer-card h3 { font-size: var(--step-3); line-height: 1.1; }
+  .pc-tag { font-family: var(--font-serif); font-style: italic; font-size: var(--step-1); }
+  .pc-cd { margin-top: var(--space-xs); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pc-cd.now { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .al-also { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .al-also p { color: rgba(255, 255, 255, 0.82); }
+  .audio-cta { gap: 0.4rem; }
+  .audio-cta[hidden] { display: none; }
+  .t-grid li.daily { background: #fff1e6; box-shadow: inset 0 0 0 2px rgba(255, 102, 0, 0.35); }
   .times .section-title { margin-bottom: var(--space-l); }
   .t-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
   .t-grid li { display: grid; gap: 0.2rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
