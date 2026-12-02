@@ -5,7 +5,7 @@ interface Props { title: string }
 const { title } = Astro.props;
 ---
 
-<Base title={`${title} | Student portal`} description="Dayspring Seraphic Church student portal — Foundational Class, Discipleship Class and School of Ministry.">
+<Base title={title === 'Student portal' ? title : `${title} | Student portal`} description="Dayspring Seraphic Church student portal — Foundational Class, Discipleship Class and School of Ministry.">
   <meta slot="head" name="robots" content="noindex, nofollow" />
   <div class="portal">
     <div class="pbar">
