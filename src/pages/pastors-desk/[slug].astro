@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
-import pastorSam from '../../assets/photos/pastor-sam.jpg';
+import pastorSam from '../../assets/photos/pastor-sam-face.jpg';
 import { letters, formatLetterDate, type Letter } from '../../data/letters';
 import { renderProse, readingMinutes } from '../../lib/prose';
 
@@ -11,6 +11,8 @@ export function getStaticPaths() {
 const { letter: l } = Astro.props as { letter: Letter };
 const others = letters.filter((x) => x.slug !== l.slug).slice(0, 3);
 const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=KJV`;
+// Pastor Sam's photo only on his own letters (any spelling: "Pastor Sam Makanju", "Pst. Sam Makanju"…)
+const isPastorSam = /\bsam\b/i.test(l.author) && /makanju/i.test(l.author);
 ---
 
 <Base title={`${l.title} | From the Pastor’s Desk`} description={l.excerpt ?? l.body.slice(0, 150)}>
@@ -21,7 +23,7 @@ const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${e
       <h1>{l.title}</h1>
       {l.scripture && <p class="scr"><a href={bible(l.scripture)} target="_blank" rel="noopener">{l.scripture}</a></p>}
       <div class="by">
-        <Image src={pastorSam} alt="" width={48} height={48} class="av" />
+        {isPastorSam && <Image src={pastorSam} alt="" width={96} height={96} class="av" />}
         <div>
           <strong>{l.author}</strong>
           <span>{formatLetterDate(l.published_on)} · {readingMinutes(l.body)} min read</span>
@@ -73,7 +75,7 @@ const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${e
   h1 { font-size: var(--step-5); }
   .scr a { font-family: var(--font-serif); font-style: italic; font-size: var(--step-1); color: var(--purple); }
   .by { display: flex; align-items: center; gap: var(--space-s); margin-top: var(--space-xs); }
-  .av { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: top; }
+  .av { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(20, 18, 24, 0.18); }
   .by div { display: grid; line-height: 1.3; }
   .by span { font-size: var(--step--1); color: var(--muted); }
   .sample { padding: 0.6rem 0.9rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
