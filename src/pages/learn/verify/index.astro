@@ -1,0 +1,47 @@
+---
+// Public check that a Dayspring certificate is genuine.
+import Base from '../../../layouts/Base.astro';
+---
+
+<Base title="Verify a certificate" description="Check that a Dayspring Seraphic Church class certificate is genuine.">
+  <section class="section ver">
+    <div class="container narrow">
+      <p class="eyebrow">Dayspring Seraphic Church</p>
+      <h1>Verify a certificate</h1>
+      <form data-f>
+        <label>Certificate number<input name="no" placeholder="DSC-XXXXXXXX" required maxlength="20" /></label>
+        <button class="btn btn-primary" type="submit">Check</button>
+      </form>
+      <div class="res" data-res hidden></div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase } from '../../../scripts/chat';
+  import { courseTitle, fmtDate, esc } from '../../../scripts/lms';
+  const f = document.querySelector<HTMLFormElement>('[data-f]')!;
+  const res = document.querySelector<HTMLElement>('[data-res]')!;
+  async function check(no: string) {
+    const sb = supabase();
+    if (!sb) return;
+    const { data } = await sb.rpc('lms_verify', { p_no: no });
+    res.hidden = false;
+    res.className = 'res ' + (data ? 'ok' : 'bad');
+    res.innerHTML = data ? `✓ <strong>Genuine.</strong> ${esc(data.name)} completed the <strong>${esc(courseTitle(data.course))}</strong> on ${fmtDate(data.completed_at)}.` : '✗ We could not find a certificate with that number.';
+  }
+  f.addEventListener('submit', (e) => { e.preventDefault(); check(String(new FormData(f).get('no')).trim()); });
+  const no = new URLSearchParams(location.search).get('no');
+  if (no) { (f.elements.namedItem('no') as HTMLInputElement).value = no; check(no); }
+</script>
+
+<style>
+  .narrow { max-width: 36rem; display: grid; gap: var(--space-m); }
+  form { display: grid; gap: var(--space-m); }
+  form .btn { justify-self: start; }
+  label { display: grid; gap: 0.35rem; font-weight: 600; }
+  input { min-height: 48px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; text-transform: uppercase; }
+  .res { padding: var(--space-m); border-radius: var(--radius); }
+  .res.ok { background: #e7f6ec; color: #13693a; }
+  .res.bad { background: #fde8e8; color: #7a1d12; }
+</style>

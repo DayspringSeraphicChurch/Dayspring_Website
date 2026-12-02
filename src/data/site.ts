@@ -114,6 +114,7 @@ export const nav: NavItem[] = [
       { label: 'Foundational Class', href: '/learn/foundational-class/' },
       { label: 'Discipleship Class', href: '/learn/discipleship-class/' },
       { label: 'Dayspring School of Ministry', href: '/learn/school-of-ministry/' },
+      { label: 'Student portal (sign in)', href: '/learn/portal/' },
     ],
   },
   { label: 'Calendar', href: '/calendar/' },

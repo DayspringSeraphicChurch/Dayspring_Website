@@ -41,8 +41,8 @@ const facts = c.facts.filter((f) => f.value);
             <dd>Register and we’ll contact you with the start date</dd>
           </div>
         </dl>
-        <a class="btn btn-primary" href="#register">Register</a>
-        <p class="soon">Online lessons, notes and progress tracking are coming soon.</p>
+        <a class="btn btn-primary" href={`/learn/portal/?apply=${c.slug}`}>Join online</a>
+        <p class="soon">Already a student? <a href="/learn/portal/">Sign in to the portal</a>.</p>
       </aside>
     </div>
   </section>
@@ -71,13 +71,31 @@ const facts = c.facts.filter((f) => f.value);
 
   <section class="section bg-cream" id="register">
     <div class="container narrow">
-      <h2 class="section-title">Register for the {c.title}</h2>
-      <div class="card"><ClassSignup course={c.slug} /></div>
+      <h2 class="section-title">Join the {c.title}</h2>
+      <div class="portal-cta">
+        <div>
+          <p><strong>Study online in the student portal</strong></p>
+          <p class="pc-sub">Create your account — once the coordinator approves your place you’ll get the lesson notes, a short quiz after each lesson, assignments and a certificate when you finish.</p>
+        </div>
+        <div class="pc-btns">
+          <a class="btn btn-primary" href={`/learn/portal/?apply=${c.slug}`}>Create my student account</a>
+          <a class="btn btn-ghost dark" href="/learn/portal/">I already have an account</a>
+        </div>
+      </div>
+      <details class="interest">
+        <summary>Not ready for an account? Just register your interest</summary>
+        <div class="card"><ClassSignup course={c.slug} /></div>
+      </details>
     </div>
   </section>
 </Base>
 
 <style>
+  .portal-cta { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: center; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple-deep); color: #fff; margin-bottom: var(--space-m); }
+  .portal-cta .pc-sub { color: rgba(255, 255, 255, 0.8); max-width: 46ch; margin-top: 0.3rem; }
+  .pc-btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .portal-cta .btn-ghost.dark { color: #fff; }
+  .interest summary { cursor: pointer; font-weight: 700; color: var(--purple); margin-bottom: var(--space-s); }
   .grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-2xl); align-items: start; }
   .main { display: grid; gap: var(--space-m); }
   .intro { font-size: var(--step-1); line-height: 1.6; }

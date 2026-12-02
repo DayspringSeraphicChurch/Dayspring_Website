@@ -1,0 +1,386 @@
+---
+// Teacher tools for the e-learning portal: approve students, manage lessons (PDFs, quizzes,
+// assignments), review assignments, post announcements and follow each student's progress.
+import Base from '../../layouts/Base.astro';
+import { courses } from '../../data/learn';
+---
+
+<Base title="E-learning — teacher tools" description="Dayspring e-learning admin.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="lms-adm">
+    <div class="container">
+      <header class="top">
+        <div>
+          <p class="eyebrow"><a class="adm-home" href="/admin/">← Admin home</a> · Media team</p>
+          <h1>E-learning</h1>
+        </div>
+        <a class="btn btn-outline" href="/learn/portal/" target="_blank">Open the student portal</a>
+      </header>
+      <p class="note" data-gate>Checking your sign-in…</p>
+
+      <div data-tool hidden>
+        <nav class="tabs" role="tablist">
+          <button type="button" class="on" data-t="apps">Applications <b data-n-apps></b></button>
+          <button type="button" data-t="students">Students &amp; progress</button>
+          <button type="button" data-t="lessons">Lessons</button>
+          <button type="button" data-t="subs">Assignments <b data-n-subs></b></button>
+          <button type="button" data-t="ann">Announcements</button>
+        </nav>
+        <p class="msg" data-msg role="status"></p>
+
+        <!-- Applications -->
+        <section data-p="apps">
+          <div class="list" data-apps></div>
+        </section>
+
+        <!-- Students -->
+        <section data-p="students" hidden>
+          <div class="filters"><select data-s-course><option value="">All classes</option>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select><input type="search" data-s-q placeholder="Search name or phone" /></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Student</th><th>Phone</th><th>Class</th><th>Status</th><th>Progress</th><th></th></tr></thead><tbody data-students></tbody></table></div>
+        </section>
+
+        <!-- Lessons -->
+        <section data-p="lessons" hidden>
+          <div class="filters">
+            <select data-l-course>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select>
+            <button type="button" class="btn btn-primary sm" data-l-new>+ New lesson</button>
+            <label class="bulk btn btn-outline sm">Upload PDFs (lesson-01.pdf, lesson-02.pdf…)<input type="file" accept="application/pdf" multiple data-bulk hidden /></label>
+          </div>
+          <div class="lessons-grid">
+            <ol class="llist" data-llist></ol>
+            <form class="card editor" data-editor hidden>
+              <h2 data-e-head>Edit lesson</h2>
+              <div class="three">
+                <label>Position<input type="number" name="position" min="1" required /></label>
+                <label>Pass mark %<input type="number" name="pass_mark" min="0" max="100" value="60" /></label>
+                <label class="chk"><input type="checkbox" name="published" /> Published (students can see it)</label>
+              </div>
+              <label>Title<input name="title" required maxlength="160" /></label>
+              <label>Short summary<textarea name="summary" rows="3"></textarea></label>
+              <div class="pdfrow">
+                <p><strong>Lesson notes (PDF)</strong> <span class="small" data-e-pdf></span></p>
+                <input type="file" accept="application/pdf" data-e-file />
+              </div>
+              <label>Quiz <small>— one question per block: first line the question, then options with “-”; mark the right one with “*”. Leave a blank line between questions.</small>
+                <textarea name="quiz" rows="12" placeholder={'What does God require of stewards?\n- Talent\n- Wealth\n* Faithfulness\n- Influence\n\nNext question…'}></textarea></label>
+              <label>Assignment question <small>(optional)</small><textarea name="assignment" rows="2"></textarea></label>
+              <div class="row">
+                <button class="btn btn-primary" type="submit">Save lesson</button>
+                <button class="btn btn-outline" type="button" data-e-del>Delete lesson</button>
+              </div>
+              <p class="err" data-e-err></p>
+            </form>
+          </div>
+        </section>
+
+        <!-- Assignments -->
+        <section data-p="subs" hidden>
+          <div class="filters"><label class="chk"><input type="checkbox" data-sub-open checked /> Only those waiting for feedback</label></div>
+          <div class="list" data-subs></div>
+        </section>
+
+        <!-- Announcements -->
+        <section data-p="ann" hidden>
+          <form class="card annf" data-annf>
+            <div class="two">
+              <label>Title<input name="title" required maxlength="160" /></label>
+              <label>For<select name="course"><option value="">Every student</option>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select></label>
+            </div>
+            <label>Message<textarea name="body" rows="3" maxlength="4000"></textarea></label>
+            <button class="btn btn-primary" type="submit">Post announcement</button>
+          </form>
+          <div class="list" data-anns></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { $, sb, esc, fmtDate, courseTitle, type Lesson, type Enrollment, type Student } from '../../scripts/lms';
+
+  const msg = (t: string) => { $('[data-msg]').textContent = t; if (t) setTimeout(() => ($('[data-msg]').textContent === t) && ($('[data-msg]').textContent = ''), 5000); };
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-t]')];
+  tabs.forEach((b) => b.addEventListener('click', () => {
+    tabs.forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll<HTMLElement>('[data-p]').forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t));
+    load[b.dataset.t as keyof typeof load]();
+  }));
+
+  let students = new Map<string, Student>();
+  async function loadStudents() {
+    const { data } = await sb().from('lms_students').select('*');
+    students = new Map((data ?? []).map((s) => [s.user_id, s as Student]));
+  }
+  const nameOf = (id: string) => students.get(id)?.full_name ?? 'Unknown';
+
+  // ── Applications
+  async function apps() {
+    await loadStudents();
+    const { data } = await sb().from('lms_enrollments').select('*').eq('status', 'pending').order('created_at');
+    const list = (data ?? []) as Enrollment[];
+    $('[data-n-apps]').textContent = list.length ? String(list.length) : '';
+    const box = $('[data-apps]');
+    box.innerHTML = list.length ? '' : '<p class="small">No applications waiting. 🎉</p>';
+    for (const e of list) {
+      const s = students.get(e.user_id);
+      const row = document.createElement('div');
+      row.className = 'card item';
+      row.innerHTML = `<div><strong>${esc(s?.full_name ?? 'Unknown')}</strong> <span class="small">· ${esc(s?.phone ?? '')}</span><p class="small">${esc(courseTitle(e.course))} · applied ${fmtDate(e.created_at)}</p></div><div class="row"><button class="btn btn-primary sm" data-a="approved">Approve</button><button class="btn btn-outline sm" data-a="rejected">Decline</button></div>`;
+      row.querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+        const { error } = await sb().from('lms_enrollments').update({ status: b.dataset.a, decided_at: new Date().toISOString() }).eq('id', e.id);
+        if (error) return msg('Could not save.');
+        msg(b.dataset.a === 'approved' ? `${s?.full_name ?? 'Student'} approved — their lessons are open now.` : 'Declined.');
+        apps();
+      }));
+      box.append(row);
+    }
+  }
+
+  // ── Students & progress
+  async function studentsTab() {
+    await loadStudents();
+    const [{ data: ens }, { data: prog }, { data: les }] = await Promise.all([
+      sb().from('lms_enrollments').select('*').neq('status', 'pending').order('created_at', { ascending: false }),
+      sb().from('lms_progress').select('user_id,lesson_id'),
+      sb().from('lms_lessons').select('id,course,published'),
+    ]);
+    const lessonCourse = new Map((les ?? []).map((l) => [l.id, l.course]));
+    const totals = new Map<string, number>();
+    (les ?? []).filter((l) => l.published).forEach((l) => totals.set(l.course, (totals.get(l.course) ?? 0) + 1));
+    const done = new Map<string, number>();
+    (prog ?? []).forEach((p) => { const k = `${p.user_id}|${lessonCourse.get(p.lesson_id)}`; done.set(k, (done.get(k) ?? 0) + 1); });
+    const render = () => {
+      const c = $<HTMLSelectElement>('[data-s-course]').value;
+      const q = $<HTMLInputElement>('[data-s-q]').value.trim().toLowerCase();
+      const rows = ((ens ?? []) as Enrollment[]).filter((e) => (!c || e.course === c) && (!q || `${nameOf(e.user_id)} ${students.get(e.user_id)?.phone ?? ''}`.toLowerCase().includes(q)));
+      $('[data-students]').innerHTML = rows.map((e) => {
+        const d = done.get(`${e.user_id}|${e.course}`) ?? 0, t = totals.get(e.course) ?? 0;
+        const pct = t ? Math.round((d / t) * 100) : 0;
+        return `<tr><td><strong>${esc(nameOf(e.user_id))}</strong></td><td>${esc(students.get(e.user_id)?.phone ?? '')}</td><td>${esc(courseTitle(e.course))}</td><td><span class="st ${e.status}">${e.status}</span>${e.certificate_no ? `<br><small>${e.certificate_no}</small>` : ''}</td><td><div class="mini"><span style="width:${pct}%"></span></div><small>${d}/${t}</small></td><td>${e.status === 'rejected' ? `<button class="linkish" data-re="${e.id}">Approve</button>` : ''}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="small">No students yet.</td></tr>';
+      document.querySelectorAll<HTMLButtonElement>('[data-re]').forEach((b) => b.addEventListener('click', async () => { await sb().from('lms_enrollments').update({ status: 'approved' }).eq('id', Number(b.dataset.re)); studentsTab(); }));
+    };
+    $('[data-s-course]').onchange = render;
+    $('[data-s-q]').oninput = render;
+    render();
+  }
+
+  // ── Lessons
+  let lessons: Lesson[] = [];
+  let editing: Lesson | null = null;
+  const course = () => $<HTMLSelectElement>('[data-l-course]').value;
+  const quizToText = (qs: { q: string; options: string[]; answer: number }[]) => qs.map((q) => [q.q, ...q.options.map((o, i) => `${i === q.answer ? '*' : '-'} ${o}`)].join('\n')).join('\n\n');
+  function textToQuiz(t: string) {
+    const out: { q: string; options: string[]; answer: number }[] = [];
+    for (const block of t.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean)) {
+      const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+      const q = lines.shift()!.replace(/^\d+[.)]\s*/, '');
+      const options: string[] = []; let answer = -1;
+      for (const l of lines) { const m = l.match(/^([-*•])\s*(.+)$/); if (!m) throw new Error(`“${l}” — start each option with - or *`); if (m[1] === '*') answer = options.length; options.push(m[2]); }
+      if (options.length < 2) throw new Error(`“${q}” needs at least two options.`);
+      if (answer < 0) throw new Error(`Mark the correct option with * for: “${q}”`);
+      out.push({ q, options, answer });
+    }
+    return out;
+  }
+  async function lessonsTab() {
+    const { data } = await sb().from('lms_lessons').select('*').eq('course', course()).order('position').order('id');
+    lessons = (data ?? []) as Lesson[];
+    $('[data-llist]').innerHTML = lessons.map((l) => `<li><button type="button" data-l="${l.id}" class="${editing?.id === l.id ? 'on' : ''}"><span class="pos">${l.position}</span><span><strong>${esc(l.title)}</strong><small>${l.published ? '● Published' : '○ Draft'} · ${l.pdf_path ? 'PDF set' : 'no PDF'}</small></span></button></li>`).join('') || '<li class="small">No lessons yet — add one.</li>';
+    document.querySelectorAll<HTMLButtonElement>('[data-l]').forEach((b) => b.addEventListener('click', () => edit(lessons.find((x) => x.id === Number(b.dataset.l))!)));
+  }
+  async function edit(l: Lesson | null) {
+    editing = l;
+    const f = $<HTMLFormElement>('[data-editor]');
+    f.hidden = false;
+    $('[data-e-err]').textContent = '';
+    $('[data-e-head]').textContent = l ? `Edit lesson ${l.position}` : 'New lesson';
+    const v = (k: string, val: string) => ((f.elements.namedItem(k) as HTMLInputElement).value = val);
+    v('position', String(l?.position ?? (lessons.at(-1)?.position ?? 0) + 1));
+    v('pass_mark', String(l?.pass_mark ?? 60));
+    v('title', l?.title ?? ''); v('summary', l?.summary ?? ''); v('assignment', l?.assignment ?? '');
+    (f.elements.namedItem('published') as HTMLInputElement).checked = l?.published ?? false;
+    $<HTMLInputElement>('[data-e-file]').value = '';
+    $('[data-e-pdf]').textContent = l?.pdf_path ? `(${l.pdf_path.split('/').pop()} — choose a file to replace it)` : '(none yet)';
+    let quiz = '';
+    if (l) { const { data } = await sb().from('lms_quiz').select('questions').eq('lesson_id', l.id).maybeSingle(); quiz = data ? quizToText(data.questions) : ''; }
+    v('quiz', quiz);
+    $('[data-e-del]').hidden = !l;
+    lessonsTab();
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('[data-l-new]').addEventListener('click', () => edit(null));
+  $('[data-l-course]').addEventListener('change', () => { editing = null; $('[data-editor]').hidden = true; lessonsTab(); });
+  $<HTMLFormElement>('[data-editor]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const g = (k: string) => (f.elements.namedItem(k) as HTMLInputElement).value.trim();
+    let quiz: ReturnType<typeof textToQuiz> = [];
+    try { quiz = g('quiz') ? textToQuiz(g('quiz')) : []; } catch (err) { $('[data-e-err]').textContent = (err as Error).message; return; }
+    const row: Partial<Lesson> = { course: course(), position: Number(g('position')) || 1, title: g('title'), summary: g('summary') || null, assignment: g('assignment') || null, pass_mark: Number(g('pass_mark')) || 60, published: (f.elements.namedItem('published') as HTMLInputElement).checked };
+    const file = $<HTMLInputElement>('[data-e-file]').files?.[0];
+    if (file) {
+      const path = `${course()}/lesson-${String(row.position).padStart(2, '0')}-${Date.now()}.pdf`;
+      $('[data-e-err]').textContent = 'Uploading PDF…';
+      const up = await sb().storage.from('lms-files').upload(path, file, { contentType: 'application/pdf', upsert: true });
+      if (up.error) { $('[data-e-err]').textContent = 'PDF upload failed: ' + up.error.message; return; }
+      row.pdf_path = path;
+    }
+    const res = editing ? await sb().from('lms_lessons').update(row).eq('id', editing.id).select().single() : await sb().from('lms_lessons').insert(row).select().single();
+    if (res.error) { $('[data-e-err]').textContent = 'Could not save: ' + res.error.message; return; }
+    const saved = res.data as Lesson;
+    const q = quiz.length ? await sb().from('lms_quiz').upsert({ lesson_id: saved.id, questions: quiz }) : await sb().from('lms_quiz').delete().eq('lesson_id', saved.id);
+    if (q.error) { $('[data-e-err]').textContent = 'Lesson saved, but the quiz could not be saved: ' + q.error.message; return; }
+    $('[data-e-err]').textContent = '';
+    msg(`Saved “${saved.title}”${quiz.length ? ` with ${quiz.length} quiz questions` : ''}.`);
+    edit(saved);
+  });
+  $('[data-e-del]').addEventListener('click', async () => {
+    if (!editing || !confirm(`Delete “${editing.title}”? Students’ progress on it will be removed too.`)) return;
+    await sb().from('lms_lessons').delete().eq('id', editing.id);
+    editing = null; $('[data-editor]').hidden = true; msg('Lesson deleted.'); lessonsTab();
+  });
+  $<HTMLInputElement>('[data-bulk]').addEventListener('change', async (e) => {
+    const files = [...((e.target as HTMLInputElement).files ?? [])];
+    let n = 0, skipped: string[] = [];
+    for (const file of files) {
+      const pos = Number(file.name.match(/(\d+)/)?.[1]);
+      const l = lessons.find((x) => x.position === pos);
+      if (!l) { skipped.push(file.name); continue; }
+      msg(`Uploading ${file.name}…`);
+      const path = `${course()}/lesson-${String(pos).padStart(2, '0')}-${Date.now()}.pdf`;
+      const up = await sb().storage.from('lms-files').upload(path, file, { contentType: 'application/pdf', upsert: true });
+      if (up.error) { skipped.push(file.name); continue; }
+      await sb().from('lms_lessons').update({ pdf_path: path }).eq('id', l.id);
+      n++;
+    }
+    (e.target as HTMLInputElement).value = '';
+    msg(`Uploaded ${n} PDF${n === 1 ? '' : 's'}.${skipped.length ? ` Skipped: ${skipped.join(', ')} (no lesson with that number).` : ''}`);
+    lessonsTab();
+  });
+
+  // ── Assignments
+  async function subsTab() {
+    await loadStudents();
+    const onlyOpen = $<HTMLInputElement>('[data-sub-open]').checked;
+    let q = sb().from('lms_submissions').select('*').order('created_at', { ascending: false }).limit(200);
+    if (onlyOpen) q = q.is('reviewed_at', null);
+    const [{ data }, { data: les }] = await Promise.all([q, sb().from('lms_lessons').select('id,title,course,position')]);
+    const L = new Map((les ?? []).map((l) => [l.id, l]));
+    const box = $('[data-subs]');
+    box.innerHTML = data?.length ? '' : '<p class="small">Nothing waiting for feedback.</p>';
+    for (const s of data ?? []) {
+      const l = L.get(s.lesson_id);
+      const card = document.createElement('div');
+      card.className = 'card item col';
+      card.innerHTML = `<p class="small">${esc(courseTitle(l?.course))} · Lesson ${l?.position ?? ''}: ${esc(l?.title ?? '')} · ${fmtDate(s.created_at)}</p><p><strong>${esc(nameOf(s.user_id))}</strong></p>${s.body ? `<p class="ans">${esc(s.body).replace(/\n/g, '<br>')}</p>` : ''}${s.file_path ? '<p><button class="linkish" data-file>Open attached file</button></p>' : ''}<label>Feedback<textarea rows="3">${esc(s.feedback ?? '')}</textarea></label><div class="row"><button class="btn btn-primary sm" data-save>${s.reviewed_at ? 'Update feedback' : 'Send feedback'}</button></div>`;
+      card.querySelector('[data-file]')?.addEventListener('click', async () => { const { data: u } = await sb().storage.from('lms-submissions').createSignedUrl(s.file_path, 600); if (u?.signedUrl) window.open(u.signedUrl, '_blank', 'noopener'); });
+      card.querySelector('[data-save]')!.addEventListener('click', async () => {
+        const feedback = card.querySelector('textarea')!.value.trim();
+        const { error } = await sb().from('lms_submissions').update({ feedback: feedback || null, reviewed_at: new Date().toISOString() }).eq('id', s.id);
+        msg(error ? 'Could not save.' : `Feedback sent to ${nameOf(s.user_id)}.`);
+        if (!error) subsTab();
+      });
+      box.append(card);
+    }
+    const { count } = await sb().from('lms_submissions').select('*', { count: 'exact', head: true }).is('reviewed_at', null);
+    $('[data-n-subs]').textContent = count ? String(count) : '';
+  }
+  $('[data-sub-open]').addEventListener('change', subsTab);
+
+  // ── Announcements
+  async function annTab() {
+    const { data } = await sb().from('lms_announcements').select('*').order('created_at', { ascending: false }).limit(50);
+    const box = $('[data-anns]');
+    box.innerHTML = '';
+    for (const a of data ?? []) {
+      const d = document.createElement('div');
+      d.className = 'card item';
+      d.innerHTML = `<div><p class="small">${esc(courseTitle(a.course))} · ${fmtDate(a.created_at)}</p><strong>${esc(a.title)}</strong>${a.body ? `<p>${esc(a.body)}</p>` : ''}</div><button class="btn btn-outline sm">Delete</button>`;
+      d.querySelector('button')!.addEventListener('click', async () => { await sb().from('lms_announcements').delete().eq('id', a.id); annTab(); });
+      box.append(d);
+    }
+  }
+  $<HTMLFormElement>('[data-annf]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget as HTMLFormElement);
+    const { error } = await sb().from('lms_announcements').insert({ title: String(f.get('title')), body: String(f.get('body')) || null, course: String(f.get('course')) || null });
+    if (error) return msg('Could not post.');
+    (e.currentTarget as HTMLFormElement).reset();
+    msg('Posted — students see it on their dashboard.');
+    annTab();
+  });
+
+  const load = { apps, students: studentsTab, lessons: lessonsTab, subs: subsTab, ann: annTab };
+
+  (async () => {
+    const client = supabase();
+    if (!client) { $('[data-gate]').textContent = 'Preview: this works once Supabase is set up.'; return; }
+    const { data } = await client.auth.getSession();
+    if (!data.session || !(await client.rpc('is_chat_admin')).data) {
+      $('[data-gate]').innerHTML = 'Please <a href="/admin/">sign in on the admin page</a> first, then come back here.';
+      return;
+    }
+    $('[data-gate]').hidden = true;
+    $('[data-tool]').hidden = false;
+    apps();
+    subsTab().then(() => {});
+  })();
+</script>
+
+<style is:global>
+  .lms-adm { background: var(--cream); padding-block: var(--space-xl) var(--space-3xl); min-height: 80vh; }
+  .lms-adm .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); margin-bottom: var(--space-l); }
+  .lms-adm h1 { font-size: var(--step-5); line-height: 1; }
+  .lms-adm .note { padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; }
+  .lms-adm .note[hidden], .lms-adm [hidden] { display: none !important; }
+  .lms-adm .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
+  .lms-adm .btn.sm { min-height: 38px; padding: 0 1rem; font-size: var(--step--1); }
+  .lms-adm .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-m); }
+  .lms-adm .tabs button { min-height: 42px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font: inherit; font-weight: 700; font-size: var(--step--1); cursor: pointer; }
+  .lms-adm .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .lms-adm .tabs b { margin-left: 0.3rem; padding: 0 0.45rem; border-radius: 999px; background: var(--orange); color: var(--ink); font-size: 0.75rem; }
+  .lms-adm .tabs b:empty { display: none; }
+  .lms-adm .msg { font-weight: 700; color: var(--purple); margin-bottom: var(--space-s); }
+  .lms-adm .msg:empty { display: none; }
+  .lms-adm .err { color: #b42318; font-weight: 600; }
+  .lms-adm .small { font-size: var(--step--1); color: var(--muted); }
+  .lms-adm .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); }
+  .lms-adm .list { display: grid; gap: var(--space-s); }
+  .lms-adm .item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); padding: var(--space-m) var(--space-l); }
+  .lms-adm .item.col { display: grid; }
+  .lms-adm .row { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+  .lms-adm .filters { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; margin-bottom: var(--space-m); }
+  .lms-adm label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  .lms-adm label small { font-weight: 400; color: var(--muted); }
+  .lms-adm input:not([type=checkbox]):not([type=file]), .lms-adm select, .lms-adm textarea { width: 100%; min-height: 44px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+  .lms-adm .filters select, .lms-adm .filters input { width: auto; min-width: 14rem; }
+  .lms-adm textarea { line-height: 1.55; resize: vertical; }
+  .lms-adm .chk { display: flex; align-items: center; gap: 0.5rem; }
+  .lms-adm .chk input { width: 20px; height: 20px; accent-color: var(--orange); }
+  .lms-adm .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .lms-adm .three { display: grid; grid-template-columns: 8rem 8rem 1fr; gap: var(--space-m); align-items: end; }
+  @media (max-width: 640px) { .lms-adm .three { grid-template-columns: 1fr 1fr; } }
+  .lms-adm .bulk { cursor: pointer; display: inline-flex; align-items: center; }
+  .lms-adm .lessons-grid { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--space-m); align-items: start; }
+  @media (max-width: 900px) { .lms-adm .lessons-grid { grid-template-columns: 1fr; } }
+  .lms-adm .llist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+  .lms-adm .llist button { width: 100%; display: grid; grid-template-columns: 2rem 1fr; gap: 0.6rem; align-items: center; text-align: left; padding: 0.7rem; border-radius: 12px; border: 1px solid transparent; background: #fff; font: inherit; cursor: pointer; }
+  .lms-adm .llist button.on, .lms-adm .llist button:hover { border-color: var(--orange); }
+  .lms-adm .llist .pos { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--cream); font-weight: 800; }
+  .lms-adm .llist small { display: block; color: var(--muted); font-size: 0.75rem; }
+  .lms-adm .pdfrow { display: grid; gap: 0.4rem; padding: var(--space-m); border-radius: var(--radius); background: var(--cream); }
+  .lms-adm .tbl-wrap { overflow-x: auto; background: #fff; border-radius: var(--radius-lg); }
+  .lms-adm .tbl { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
+  .lms-adm .tbl th, .lms-adm .tbl td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line-dark); text-align: left; vertical-align: middle; }
+  .lms-adm .tbl th { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .lms-adm .st { padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; background: #e7f6ec; color: #13693a; }
+  .lms-adm .st.completed { background: #ede9fe; color: var(--purple); }
+  .lms-adm .st.rejected { background: #fde8e8; color: #b42318; }
+  .lms-adm .mini { width: 7rem; height: 8px; border-radius: 999px; background: #eee6da; overflow: hidden; }
+  .lms-adm .mini span { display: block; height: 100%; background: var(--orange); }
+  .lms-adm .ans { padding: var(--space-s) var(--space-m); border-radius: 10px; background: var(--cream); }
+  .lms-adm .linkish { border: 0; background: none; padding: 0; color: var(--purple); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+</style>

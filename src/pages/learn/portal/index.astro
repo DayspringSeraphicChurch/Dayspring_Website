@@ -1,0 +1,247 @@
+---
+// Student portal home: sign in / create account, then the dashboard (classes, progress, announcements).
+import Portal from '../../../layouts/Portal.astro';
+import { courses } from '../../../data/learn';
+---
+
+<Portal title="Student portal">
+  <section class="container pwrap">
+    <p class="loading" data-loading>Loading…</p>
+
+    <!-- Signed out -->
+    <div class="auth" data-auth hidden>
+      <div class="auth-copy">
+        <p class="eyebrow">Learn &amp; grow</p>
+        <h1>Dayspring student portal</h1>
+        <p class="lead">Your lessons, quizzes and progress for the Foundational Class, Discipleship Class and School of Ministry — on your phone or computer.</p>
+        <ul class="perks">
+          <li>📖 Lesson notes to read or download</li>
+          <li>✅ A short quiz after each lesson</li>
+          <li>✍️ Submit assignments and get feedback</li>
+          <li>🎓 A certificate when you finish</li>
+        </ul>
+      </div>
+
+      <div class="pcard auth-card">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-tab="in">Sign in</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="up">Create account</button>
+        </div>
+
+        <form data-in>
+          <label>Email<input type="email" name="email" required autocomplete="username" /></label>
+          <label>Password<input type="password" name="password" required autocomplete="current-password" minlength="6" /></label>
+          <button class="btn btn-primary" type="submit">Sign in</button>
+          <button class="linkish" type="button" data-forgot>Forgot your password?</button>
+          <p class="err" data-in-err></p>
+        </form>
+
+        <form data-up hidden>
+          <label>Full name<input name="full_name" required maxlength="80" autocomplete="name" /></label>
+          <div class="two">
+            <label>Phone / WhatsApp<input name="phone" required type="tel" maxlength="30" autocomplete="tel" /></label>
+            <label>Email<input type="email" name="email" required autocomplete="email" /></label>
+          </div>
+          <label>Choose a password <small>(at least 6 characters)</small><input type="password" name="password" required minlength="6" autocomplete="new-password" /></label>
+          <label>Which class are you joining?
+            <select name="course" data-course-pick>
+              {courses.map((c) => <option value={c.slug}>{c.title}</option>)}
+            </select>
+          </label>
+          <button class="btn btn-primary" type="submit">Create my account</button>
+          <p class="small">After you sign up, the class coordinator approves your place — usually within a day.</p>
+          <p class="err" data-up-err></p>
+        </form>
+
+        <form data-reset hidden>
+          <p><strong>Set a new password</strong></p>
+          <label>New password<input type="password" name="password" required minlength="6" autocomplete="new-password" /></label>
+          <button class="btn btn-primary" type="submit">Save password</button>
+          <p class="err" data-reset-err></p>
+        </form>
+        <p class="msg" data-auth-msg></p>
+      </div>
+    </div>
+
+    <!-- Signed in -->
+    <div class="dash" data-dash hidden>
+      <header class="dash-head">
+        <div>
+          <p class="eyebrow">Student portal</p>
+          <h1 data-hello>Welcome</h1>
+        </div>
+      </header>
+
+      <div class="dash-grid">
+        <div class="col">
+          <h2 class="h2">My classes</h2>
+          <div class="classes" data-classes></div>
+          <div class="pcard apply" data-apply hidden>
+            <p><strong>Join another class</strong></p>
+            <div class="row">
+              <select data-apply-course></select>
+              <button type="button" class="btn btn-primary" data-apply-btn>Apply</button>
+            </div>
+            <p class="msg" data-apply-msg></p>
+          </div>
+        </div>
+        <aside class="col">
+          <h2 class="h2">Announcements</h2>
+          <div class="ann" data-ann><p class="small">No announcements yet.</p></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</Portal>
+
+<script>
+  import { supabase, chatConfigured } from '../../../scripts/chat';
+  import { $, sb, esc, param, fmtDate, firstName, COURSES, courseTitle, ensureProfile, apply, courseState, type Enrollment, type Student } from '../../../scripts/lms';
+
+  const show = (k: 'auth' | 'dash') => { $('[data-loading]').hidden = true; $('[data-auth]').hidden = k !== 'auth'; $('[data-dash]').hidden = k !== 'dash'; };
+  const msg = (t: string) => ($('[data-auth-msg]').textContent = t);
+
+  // ---- auth forms
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+  const setTab = (t: string) => {
+    tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    $('[data-in]').hidden = t !== 'in';
+    $('[data-up]').hidden = t !== 'up';
+    $('[data-reset]').hidden = t !== 'reset';
+    msg('');
+  };
+  tabs.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab!)));
+  const pre = param('apply');
+  if (pre && COURSES[pre]) { setTab('up'); $<HTMLSelectElement>('[data-course-pick]').value = pre; }
+
+  $<HTMLFormElement>('[data-in]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget as HTMLFormElement);
+    $('[data-in-err]').textContent = '';
+    const { error } = await sb().auth.signInWithPassword({ email: String(f.get('email')).trim(), password: String(f.get('password')) });
+    if (error) { $('[data-in-err]').textContent = /confirm/i.test(error.message) ? 'Please confirm your email first — check your inbox.' : 'Wrong email or password.'; return; }
+    start();
+  });
+
+  $<HTMLFormElement>('[data-up]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    const f = new FormData(form);
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    $('[data-up-err]').textContent = '';
+    btn.disabled = true;
+    const meta = { full_name: String(f.get('full_name')).trim(), phone: String(f.get('phone')).trim(), course: String(f.get('course')) };
+    const { data, error } = await sb().auth.signUp({ email: String(f.get('email')).trim(), password: String(f.get('password')), options: { data: meta, emailRedirectTo: `${location.origin}/learn/portal/` } });
+    btn.disabled = false;
+    if (error) { $('[data-up-err]').textContent = /registered|exists/i.test(error.message) ? 'That email already has an account — sign in instead.' : error.message; return; }
+    if (!data.session) { setTab('in'); msg('Almost done! We’ve sent you an email — tap the link in it to confirm your account, then sign in.'); return; }
+    start();
+  });
+
+  $('[data-forgot]').addEventListener('click', async () => {
+    const email = $<HTMLInputElement>('[data-in] input[name=email]').value.trim();
+    if (!email) { $('[data-in-err]').textContent = 'Type your email above first, then tap “Forgot your password?”.'; return; }
+    const { error } = await sb().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/learn/portal/?reset=1` });
+    msg(error ? 'Could not send the reset email right now. Please try again later, or contact the church office.' : 'Check your email for a link to set a new password.');
+  });
+
+  $<HTMLFormElement>('[data-reset]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget as HTMLFormElement);
+    const { error } = await sb().auth.updateUser({ password: String(f.get('password')) });
+    if (error) { $('[data-reset-err]').textContent = error.message; return; }
+    history.replaceState(null, '', '/learn/portal/');
+    start();
+  });
+
+  // ---- dashboard
+  async function dashboard(user: { id: string; user_metadata?: Record<string, unknown> }) {
+    const me = (await ensureProfile(user)) as Student | null;
+    $('[data-hello]').textContent = me ? `Welcome, ${firstName(me.full_name)}` : 'Welcome';
+    const { data: ens } = await sb().from('lms_enrollments').select('*').eq('user_id', user.id).order('created_at');
+    const list = (ens ?? []) as Enrollment[];
+    const box = $('[data-classes]');
+    box.replaceChildren();
+    if (!list.length) box.innerHTML = '<div class="pcard"><p>You haven’t joined a class yet. Choose one below to apply.</p></div>';
+    for (const en of list) {
+      const card = document.createElement('article');
+      card.className = 'pcard klass';
+      const title = courseTitle(en.course);
+      if (en.status === 'pending') {
+        card.innerHTML = `<div class="k-top"><h3>${esc(title)}</h3><span class="pill wait">Waiting for approval</span></div><p class="small">You applied on ${fmtDate(en.created_at)}. The class coordinator will approve your place soon — you’ll see your lessons here once approved.</p>`;
+      } else if (en.status === 'rejected') {
+        card.innerHTML = `<div class="k-top"><h3>${esc(title)}</h3><span class="pill no">Not approved</span></div><p class="small">Please contact the church office about this class.</p>`;
+      } else {
+        const st = await courseState(en.course, user.id);
+        const pct = st.total ? Math.round((st.doneCount / st.total) * 100) : 0;
+        const finished = en.status === 'completed';
+        card.innerHTML = `<div class="k-top"><h3>${esc(title)}</h3><span class="pill ${finished ? 'done' : 'ok'}">${finished ? 'Completed' : 'In progress'}</span></div>
+          <div class="bar"><span style="width:${pct}%"></span></div>
+          <p class="small">${st.doneCount} of ${st.total} lessons done${st.next ? ` · Next: <strong>${esc(st.next.title)}</strong>` : ''}</p>
+          <div class="row">
+            ${finished ? `<a class="btn btn-primary" href="/learn/portal/certificate/?c=${en.course}">View certificate</a>` : st.next ? `<a class="btn btn-primary" href="/learn/portal/lesson/?id=${st.next.id}">${st.doneCount ? 'Continue' : 'Start lesson 1'}</a>` : st.total ? `<a class="btn btn-primary" href="/learn/portal/course/?c=${en.course}">Get your certificate</a>` : '<span class="small">Lessons will appear here soon.</span>'}
+            <a class="btn btn-outline" href="/learn/portal/course/?c=${en.course}">All lessons</a>
+          </div>`;
+      }
+      box.append(card);
+    }
+    // apply for others
+    const taken = new Set(list.map((e) => e.course));
+    const left = Object.entries(COURSES).filter(([k]) => !taken.has(k));
+    const sel = $<HTMLSelectElement>('[data-apply-course]');
+    sel.replaceChildren(...left.map(([k, v]) => new Option(v.title, k)));
+    $('[data-apply]').hidden = !left.length;
+    $('[data-apply-btn]').onclick = async () => {
+      try { await apply(user.id, sel.value, me); $('[data-apply-msg]').textContent = 'Applied! You’ll see it under My classes.'; dashboard(user); }
+      catch { $('[data-apply-msg]').textContent = 'Could not apply. Please try again.'; }
+    };
+    // announcements
+    const { data: anns } = await sb().from('lms_announcements').select('*').order('created_at', { ascending: false }).limit(8);
+    if (anns?.length) {
+      $('[data-ann]').innerHTML = anns.map((a) => `<article class="a"><p class="a-meta">${esc(courseTitle(a.course))} · ${fmtDate(a.created_at)}</p><h3>${esc(a.title)}</h3>${a.body ? `<p>${esc(a.body).replace(/\n/g, '<br>')}</p>` : ''}</article>`).join('');
+    }
+    show('dash');
+  }
+
+  async function start() {
+    const client = supabase();
+    if (!chatConfigured || !client) { show('auth'); msg('Preview: the portal switches on once the database is set up.'); return; }
+    const { data } = await client.auth.getSession();
+    if (param('reset') && data.session) { show('auth'); setTab('reset'); return; }
+    if (!data.session) { show('auth'); return; }
+    const next = param('next');
+    if (next && next.startsWith('/learn/portal/')) { location.href = next; return; }
+    dashboard(data.session.user);
+  }
+  supabase()?.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { show('auth'); setTab('reset'); } });
+  start();
+</script>
+
+<style>
+  .auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: var(--space-2xl); align-items: start; }
+  @media (max-width: 900px) { .auth { grid-template-columns: 1fr; } }
+  .auth-copy { display: grid; gap: var(--space-m); }
+  .perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; font-weight: 600; }
+  .tabs { display: flex; padding: 4px; border-radius: 999px; background: var(--cream); }
+  .tabs button { flex: 1; min-height: 42px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 800; color: var(--muted); cursor: pointer; }
+  .tabs button[aria-selected='true'] { background: var(--purple); color: #fff; }
+  form { display: grid; gap: var(--space-m); }
+  form .btn { justify-self: start; }
+  .linkish { justify-self: start; border: 0; background: none; padding: 0; color: var(--purple); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .small { font-size: var(--step--1); color: var(--muted); }
+  .dash-head { margin-bottom: var(--space-l); }
+  .dash-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+  @media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } }
+  .col { display: grid; gap: var(--space-m); }
+  .h2 { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  .classes { display: grid; gap: var(--space-m); }
+  :global(.klass .k-top) { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; }
+  :global(.klass h3) { font-size: var(--step-2); }
+  :global(.portal .row) { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+  .apply .row select { flex: 1; min-width: 12rem; }
+  .ann { display: grid; gap: var(--space-s); }
+  :global(.ann .a) { padding: var(--space-m); border-radius: var(--radius); background: #fff; border-left: 4px solid var(--orange); }
+  :global(.ann .a-meta) { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  :global(.ann h3) { font-size: var(--step-1); margin-top: 0.2rem; }
+  :global(.ann p) { color: #3c3a46; margin-top: 0.3rem; }
+</style>

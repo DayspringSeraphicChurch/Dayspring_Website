@@ -15,6 +15,9 @@ const tools = [
     { title: 'Audio library', text: 'Hide or show audio messages (the #number buttons).', href: '/sermons/audio/', icon: '🎧', stat: 'audio' },
     { title: 'From the Pastor’s Desk', text: 'Write, tidy and publish letters.', href: '/pastors-desk/admin/', icon: '✍️', stat: 'letters' },
   ] },
+  { group: 'Learning', items: [
+    { title: 'E-learning', text: 'Approve students, manage lessons, PDFs and quizzes, review assignments, post class announcements.', href: '/admin/learning/', icon: '🎓', stat: 'lms' },
+  ] },
   { group: 'People', items: [
     { title: 'Testimonies', text: 'Review, edit, choose how names show, publish or delete.', href: '/testimonies/admin/', icon: '✨', stat: 'testimonies' },
     ...(sheet ? [{ title: 'Prayer, salvation & visit forms', text: 'Every form response, in the Google Sheet.', href: sheet, icon: '📋', stat: '', external: true }] : []),
@@ -96,6 +99,9 @@ const tools = [
     const { data: ex } = await sb.from('prayer_excerpts').select('day').order('day', { ascending: false }).limit(1);
     stat('excerpt', ex?.[0] ? `Latest: ${new Date(ex[0].day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : 'None yet');
     stat('chat', 'Open during services');
+    const { count: apps } = await sb.from('lms_enrollments').select('*', { count: 'exact', head: true }).eq('status', 'pending');
+    const { count: subs } = await sb.from('lms_submissions').select('*', { count: 'exact', head: true }).is('reviewed_at', null);
+    stat('lms', [apps ? `${apps} to approve` : '', subs ? `${subs} assignment${subs > 1 ? 's' : ''} to review` : ''].filter(Boolean).join(' · ') || 'All up to date', !!(apps || subs));
   }
 
   async function start() {

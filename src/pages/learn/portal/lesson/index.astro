@@ -1,0 +1,202 @@
+---
+// One lesson: the notes (PDF), the quiz (pass to unlock the next lesson) and the assignment.
+import Portal from '../../../../layouts/Portal.astro';
+---
+
+<Portal title="Lesson">
+  <section class="container pwrap">
+    <p class="loading" data-loading>Loading…</p>
+    <div class="pcard" data-blocked hidden></div>
+
+    <article data-page hidden>
+      <a class="back" data-back href="/learn/portal/">← All lessons</a>
+      <header class="l-head">
+        <p class="eyebrow" data-kicker></p>
+        <h1 data-title></h1>
+        <p class="lead" data-summary></p>
+        <p class="done-pill" data-done hidden>✓ You’ve completed this lesson</p>
+      </header>
+
+      <section class="block">
+        <h2><span>1</span> Read the lesson notes</h2>
+        <div data-pdf>
+          <div class="viewer" data-viewer hidden><iframe title="Lesson notes" data-frame></iframe></div>
+          <div class="row">
+            <a class="btn btn-primary" data-open target="_blank" rel="noopener" hidden>Open the notes (PDF)</a>
+            <a class="btn btn-outline" data-dl hidden>Download</a>
+          </div>
+          <p class="small" data-nopdf hidden>The notes for this lesson will be added soon. You can still take the quiz if you were in class.</p>
+        </div>
+      </section>
+
+      <section class="block" data-quiz-block hidden>
+        <h2><span>2</span> Quiz <small data-pass></small></h2>
+        <form data-quiz></form>
+        <div class="result" data-result hidden></div>
+      </section>
+
+      <section class="block" data-complete-block hidden>
+        <h2><span>2</span> Finish the lesson</h2>
+        <p class="small">When you’ve read the notes, mark the lesson as done to open the next one.</p>
+        <button type="button" class="btn btn-primary" data-complete>Mark as done</button>
+        <p class="err" data-complete-err></p>
+      </section>
+
+      <section class="block" data-assign-block hidden>
+        <h2><span data-assign-n>3</span> Assignment</h2>
+        <p class="prompt" data-assign></p>
+        <div class="subs" data-subs></div>
+        <form data-assign-form>
+          <label>Your answer<textarea name="body" rows="5" maxlength="8000" placeholder="Write your answer here…"></textarea></label>
+          <label>Attach a file <small>(optional · photo, PDF or document, up to 20 MB)</small><input type="file" name="file" accept="image/*,.pdf,.doc,.docx,.txt" /></label>
+          <button class="btn btn-primary" type="submit">Submit assignment</button>
+          <p class="msg" data-assign-msg></p>
+        </form>
+      </section>
+
+      <nav class="l-nav">
+        <a class="btn btn-outline" data-prev hidden>← Previous lesson</a>
+        <a class="btn btn-primary" data-next hidden>Next lesson →</a>
+      </nav>
+    </article>
+  </section>
+</Portal>
+
+<script>
+  import { $, sb, esc, param, fmtDate, courseTitle, requireUser, courseState } from '../../../../scripts/lms';
+
+  const id = Number(param('id'));
+  const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  (async () => {
+    const user = await requireUser();
+    const { data: lesson } = await sb().from('lms_lessons').select('*').eq('id', id).maybeSingle();
+    $('[data-loading]').hidden = true;
+    const block = (html: string) => { const b = $('[data-blocked]'); b.hidden = false; b.innerHTML = html; };
+    if (!lesson) return block('This lesson isn’t available. <a href="/learn/portal/">Back to my classes</a>.');
+    const st = await courseState(lesson.course, user.id);
+    const idx = st.lessons.findIndex((l) => l.id === id);
+    const me = st.lessons[idx];
+    if (!me || me.state === 'locked') return block(`Finish the lessons before this one first. <a href="/learn/portal/course/?c=${lesson.course}">See all lessons</a>.`);
+
+    $('[data-page]').hidden = false;
+    document.title = `${lesson.title} | Student portal`;
+    $<HTMLAnchorElement>('[data-back]').href = `/learn/portal/course/?c=${lesson.course}`;
+    $('[data-kicker]').textContent = `${courseTitle(lesson.course)} · Lesson ${idx + 1} of ${st.total}`;
+    $('[data-title]').textContent = lesson.title;
+    $('[data-summary]').textContent = lesson.summary ?? '';
+    const markDone = () => { $('[data-done]').hidden = false; const n = st.lessons[idx + 1]; if (n) { const a = $<HTMLAnchorElement>('[data-next]'); a.href = `/learn/portal/lesson/?id=${n.id}`; a.hidden = false; } };
+    if (me.state === 'done') markDone();
+    if (idx > 0) { const a = $<HTMLAnchorElement>('[data-prev]'); a.href = `/learn/portal/lesson/?id=${st.lessons[idx - 1].id}`; a.hidden = false; }
+
+    // 1. notes
+    if (lesson.pdf_path) {
+      const { data: signed } = await sb().storage.from('lms-files').createSignedUrl(lesson.pdf_path, 60 * 60 * 3);
+      const { data: dl } = await sb().storage.from('lms-files').createSignedUrl(lesson.pdf_path, 60 * 60 * 3, { download: `${lesson.title}.pdf` });
+      if (signed?.signedUrl) {
+        $<HTMLAnchorElement>('[data-open]').href = signed.signedUrl; $('[data-open]').hidden = false;
+        if (dl?.signedUrl) { $<HTMLAnchorElement>('[data-dl]').href = dl.signedUrl; $('[data-dl]').hidden = false; }
+        if (matchMedia('(min-width: 900px)').matches) { $<HTMLIFrameElement>('[data-frame]').src = signed.signedUrl + '#view=FitH'; $('[data-viewer]').hidden = false; }
+      } else $('[data-nopdf]').hidden = false;
+    } else $('[data-nopdf]').hidden = false;
+
+    // 2. quiz, or mark as done
+    const { data: questions } = await sb().rpc('lms_quiz_questions', { p_lesson: id });
+    const qs = (questions ?? []) as { q: string; options: string[] }[];
+    if (qs.length) {
+      $('[data-quiz-block]').hidden = false;
+      $('[data-pass]').textContent = `· ${qs.length} questions · pass mark ${lesson.pass_mark}%`;
+      const form = $<HTMLFormElement>('[data-quiz]');
+      form.innerHTML = qs.map((q, i) => `<fieldset class="q" data-q="${i}"><legend><span>${i + 1}.</span> ${esc(q.q)}</legend>${shuffle(q.options.map((o, k) => ({ o, k }))).map(({ o, k }) => `<label class="opt"><input type="radio" name="q${i}" value="${k}" required /> <span>${esc(o)}</span></label>`).join('')}</fieldset>`).join('') + '<button class="btn btn-primary" type="submit">Submit answers</button>';
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const answers = qs.map((_, i) => Number((form.querySelector<HTMLInputElement>(`input[name=q${i}]:checked`))?.value ?? -1));
+        const { data, error } = await sb().rpc('lms_submit_quiz', { p_lesson: id, p_answers: answers });
+        const res = $('[data-result]');
+        res.hidden = false;
+        if (error) { res.className = 'result bad'; res.textContent = error.message; return; }
+        form.querySelectorAll('.q').forEach((el) => el.classList.toggle('wrong', (data.wrong as number[]).includes(Number((el as HTMLElement).dataset.q) + 1)));
+        if (data.passed) {
+          res.className = 'result good';
+          res.innerHTML = `<strong>Well done — ${data.score}%!</strong> You passed this lesson.${st.lessons[idx + 1] ? ' The next lesson is now open.' : ' That was the last lesson — go to your class page to get your certificate.'}`;
+          markDone();
+        } else {
+          res.className = 'result bad';
+          res.innerHTML = `<strong>${data.score}% — not quite.</strong> You need ${data.pass_mark}%. Questions ${(data.wrong as number[]).join(', ')} need another look. Read the notes again and try once more.`;
+        }
+        res.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    } else if (me.state !== 'done') {
+      $('[data-complete-block]').hidden = false;
+      $('[data-complete]').addEventListener('click', async () => {
+        const { error } = await sb().rpc('lms_complete', { p_lesson: id });
+        if (error) { $('[data-complete-err]').textContent = error.message; return; }
+        $('[data-complete-block]').hidden = true;
+        markDone();
+      });
+    }
+
+    // 3. assignment
+    if (lesson.assignment) {
+      $('[data-assign-block]').hidden = false;
+      $('[data-assign-n]').textContent = qs.length || me.state !== 'done' ? '3' : '2';
+      $('[data-assign]').textContent = lesson.assignment;
+      const loadSubs = async () => {
+        const { data: subs } = await sb().from('lms_submissions').select('*').eq('lesson_id', id).order('created_at', { ascending: false });
+        $('[data-subs]').innerHTML = (subs ?? []).map((s) => `<div class="sub"><p class="s-meta">You submitted on ${fmtDate(s.created_at)}${s.file_path ? ' · with a file' : ''}</p>${s.body ? `<p>${esc(s.body).replace(/\n/g, '<br>')}</p>` : ''}${s.feedback ? `<div class="fb"><strong>Teacher’s feedback</strong><p>${esc(s.feedback).replace(/\n/g, '<br>')}</p></div>` : '<p class="s-meta">Waiting for the teacher’s feedback.</p>'}</div>`).join('');
+      };
+      loadSubs();
+      $<HTMLFormElement>('[data-assign-form]').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget as HTMLFormElement;
+        const body = (form.elements.namedItem('body') as HTMLTextAreaElement).value.trim();
+        const file = (form.elements.namedItem('file') as HTMLInputElement).files?.[0];
+        const m = $('[data-assign-msg]');
+        if (!body && !file) { m.textContent = 'Write an answer or attach a file first.'; return; }
+        if (file && file.size > 20 * 1024 * 1024) { m.textContent = 'That file is over 20 MB.'; return; }
+        m.textContent = 'Sending…';
+        let file_path: string | null = null;
+        if (file) {
+          file_path = `${user.id}/${id}-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
+          const up = await sb().storage.from('lms-submissions').upload(file_path, file);
+          if (up.error) { m.textContent = 'Could not upload the file. Please try again.'; return; }
+        }
+        const { error } = await sb().from('lms_submissions').insert({ lesson_id: id, body: body || null, file_path });
+        if (error) { m.textContent = 'Could not submit. Please try again.'; return; }
+        form.reset();
+        m.textContent = 'Submitted! Your teacher will review it.';
+        loadSubs();
+      });
+    }
+  })();
+</script>
+
+<style>
+  .back { display: inline-block; margin-bottom: var(--space-m); color: var(--purple); font-weight: 700; }
+  .l-head { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); max-width: 60rem; }
+  .done-pill { justify-self: start; padding: 0.35rem 0.9rem; border-radius: 999px; background: #e7f6ec; color: #13693a; font-weight: 800; }
+  .block { display: grid; gap: var(--space-m); padding: var(--space-l); margin-bottom: var(--space-m); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
+  .block h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: var(--step-2); }
+  .block h2 > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--orange); color: var(--ink); font-family: var(--font-sans); font-weight: 800; font-size: 1rem; }
+  .block h2 small { font-family: var(--font-sans); font-size: var(--step--1); color: var(--muted); font-weight: 600; }
+  .viewer { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line-dark); }
+  .viewer iframe { display: block; width: 100%; height: 78vh; border: 0; background: #f4f1ec; }
+  :global(.portal .q) { border: 0; margin: 0 0 var(--space-m); padding: var(--space-m); border-radius: var(--radius); background: var(--cream); }
+  :global(.portal .q.wrong) { background: #fde8e8; }
+  :global(.portal .q legend) { font-weight: 700; margin-bottom: 0.5rem; float: left; width: 100%; }
+  :global(.portal .q legend span) { color: var(--orange); }
+  :global(.portal .opt) { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.4rem; font-weight: 500; font-size: var(--step-0); cursor: pointer; border-radius: 8px; }
+  :global(.portal .opt:hover) { background: rgba(255, 255, 255, 0.7); }
+  :global(.portal .opt input) { width: 20px; height: 20px; margin-top: 0.15rem; accent-color: var(--orange); flex: none; }
+  .result { padding: var(--space-m); border-radius: var(--radius); }
+  .result.good { background: #e7f6ec; color: #13693a; }
+  .result.bad { background: #fde8e8; color: #7a1d12; }
+  .prompt { font-family: var(--font-serif); font-size: var(--step-1); }
+  .subs { display: grid; gap: var(--space-s); }
+  :global(.portal .sub) { padding: var(--space-m); border-radius: var(--radius); background: var(--cream); display: grid; gap: 0.4rem; }
+  :global(.portal .s-meta) { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  :global(.portal .fb) { padding: var(--space-s) var(--space-m); border-left: 4px solid var(--purple); background: #fff; border-radius: 8px; }
+  [data-assign-form] { display: grid; gap: var(--space-m); }
+  [data-assign-form] .btn { justify-self: start; }
+  .l-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-s); margin-top: var(--space-l); }
+</style>

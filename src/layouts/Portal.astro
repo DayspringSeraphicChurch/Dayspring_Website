@@ -1,0 +1,76 @@
+---
+// Layout for the student e-learning portal: site header/footer + a slim portal bar.
+import Base from './Base.astro';
+interface Props { title: string }
+const { title } = Astro.props;
+---
+
+<Base title={`${title} | Student portal`} description="Dayspring Seraphic Church student portal — Foundational Class, Discipleship Class and School of Ministry.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <div class="portal">
+    <div class="pbar">
+      <div class="container pbar-in">
+        <a class="pb-home" href="/learn/portal/"><span aria-hidden="true">🎓</span> Student portal</a>
+        <div class="pb-user" data-pb-user hidden>
+          <span data-pb-name></span>
+          <a href="/admin/learning/" data-pb-admin hidden>Teacher tools</a>
+          <button type="button" data-pb-out>Sign out</button>
+        </div>
+      </div>
+    </div>
+    <slot />
+  </div>
+</Base>
+
+<script>
+  import { supabase } from '../scripts/chat';
+  (async () => {
+    const client = supabase();
+    if (!client) return;
+    const { data } = await client.auth.getSession();
+    if (!data.session) return;
+    const box = document.querySelector<HTMLElement>('[data-pb-user]')!;
+    box.hidden = false;
+    const { data: me } = await client.from('lms_students').select('full_name').eq('user_id', data.session.user.id).maybeSingle();
+    document.querySelector('[data-pb-name]')!.textContent = me?.full_name ?? data.session.user.email ?? '';
+    if ((await client.rpc('is_chat_admin')).data) document.querySelector<HTMLElement>('[data-pb-admin]')!.hidden = false;
+    document.querySelector('[data-pb-out]')!.addEventListener('click', async () => { await client.auth.signOut(); location.href = '/learn/portal/'; });
+  })();
+</script>
+
+<style is:global>
+  .portal { background: var(--cream); min-height: 75vh; padding-bottom: var(--space-3xl, 5rem); }
+  .portal .pbar { background: var(--purple-deep); color: #fff; }
+  .portal .pbar-in { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; align-items: center; min-height: 52px; }
+  .portal .pb-home { color: #fff; font-weight: 800; text-decoration: none; }
+  .portal .pb-user { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; font-size: var(--step--1); }
+  .portal .pb-user[hidden] { display: none; }
+  .portal .pb-user a { color: var(--gold); font-weight: 700; }
+  .portal .pb-user button { min-height: 34px; padding: 0 0.85rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.4); background: none; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .portal .pwrap { padding-top: var(--space-xl); }
+  .portal h1 { font-size: var(--step-4); line-height: 1.1; }
+  .portal .lead { color: var(--muted); font-size: var(--step-1); }
+  .portal .pcard { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); align-content: start; }
+  .portal .pcard[hidden], .portal [hidden] { display: none !important; }
+  .portal label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  .portal label small { font-weight: 400; color: var(--muted); }
+  .portal input:not([type=radio]):not([type=checkbox]):not([type=file]), .portal select, .portal textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  .portal textarea { line-height: 1.6; resize: vertical; }
+  .portal input:focus, .portal select:focus, .portal textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
+  .portal .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .portal .msg { font-weight: 600; color: var(--purple); }
+  .portal .msg:empty { display: none; }
+  .portal .err { color: #b42318; font-weight: 600; }
+  .portal .err:empty { display: none; }
+  .portal .btn-ghost.dark, .portal .btn-outline { color: var(--ink); border-color: var(--line-dark); background: #fff; }
+  .portal .eyebrow { color: var(--orange); }
+  .portal .bar { height: 10px; border-radius: 999px; background: #eee6da; overflow: hidden; }
+  .portal .bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--orange), var(--gold)); transition: width 0.6s var(--ease); }
+  .portal .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+  .portal .pill.wait { background: #fff4e5; color: #7a3d00; }
+  .portal .pill.ok { background: #e7f6ec; color: #13693a; }
+  .portal .pill.done { background: #ede9fe; color: var(--purple); }
+  .portal .pill.no { background: #fde8e8; color: #b42318; }
+  .portal .small { font-size: var(--step--1); color: var(--muted); }
+  .portal .loading { color: var(--muted); padding: var(--space-xl) 0; }
+</style>

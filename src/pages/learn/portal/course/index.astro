@@ -1,0 +1,92 @@
+---
+// One class: every lesson with its state (done / open / locked), progress, and the certificate at the end.
+import Portal from '../../../../layouts/Portal.astro';
+---
+
+<Portal title="My class">
+  <section class="container pwrap">
+    <p class="loading" data-loading>Loading…</p>
+    <div data-page hidden>
+      <a class="back" href="/learn/portal/">← My classes</a>
+      <header class="c-head">
+        <div>
+          <p class="eyebrow" data-status></p>
+          <h1 data-title></h1>
+          <p class="lead" data-sub></p>
+        </div>
+        <div class="ring" data-ring><span data-pct>0%</span></div>
+      </header>
+      <div class="pcard finish" data-finish hidden>
+        <p><strong>🎉 You’ve completed every lesson!</strong> Claim your certificate.</p>
+        <button type="button" class="btn btn-primary" data-finish-btn>Get my certificate</button>
+        <p class="err" data-finish-err></p>
+      </div>
+      <ol class="lessons" data-lessons></ol>
+      <p class="pcard" data-none hidden>Lessons for this class will appear here soon.</p>
+    </div>
+    <div class="pcard" data-blocked hidden></div>
+  </section>
+</Portal>
+
+<script>
+  import { $, sb, esc, param, courseTitle, requireUser, courseState, type Enrollment } from '../../../../scripts/lms';
+
+  (async () => {
+    const user = await requireUser();
+    const course = param('c') ?? '';
+    const { data: en } = await sb().from('lms_enrollments').select('*').eq('user_id', user.id).eq('course', course).maybeSingle();
+    $('[data-loading]').hidden = true;
+    const e = en as Enrollment | null;
+    if (!e || e.status === 'pending' || e.status === 'rejected') {
+      const b = $('[data-blocked]');
+      b.hidden = false;
+      b.innerHTML = !e ? `You haven’t joined ${esc(courseTitle(course))} yet. <a href="/learn/portal/">Apply from your dashboard</a>.` : e.status === 'pending' ? 'Your place in this class is waiting for approval. You’ll see the lessons here once approved.' : 'Please contact the church office about this class.';
+      return;
+    }
+    const st = await courseState(course, user.id);
+    $('[data-page]').hidden = false;
+    $('[data-title]').textContent = courseTitle(course);
+    $('[data-status]').textContent = e.status === 'completed' ? 'Completed' : 'In progress';
+    $('[data-sub]').textContent = `${st.doneCount} of ${st.total} lessons done`;
+    const pct = st.total ? Math.round((st.doneCount / st.total) * 100) : 0;
+    $('[data-pct]').textContent = `${pct}%`;
+    $('[data-ring]').style.setProperty('--p', `${pct}%`);
+    $('[data-none]').hidden = st.total > 0;
+    $('[data-lessons]').innerHTML = st.lessons.map((l, i) => {
+      const icon = l.state === 'done' ? '✓' : l.state === 'open' ? '▶' : '🔒';
+      const meta = l.state === 'done' ? `Done${l.done?.score != null ? ` · quiz ${l.done.score}%` : ''}` : l.state === 'open' ? 'Up next' : 'Unlocks after the lesson before';
+      const inner = `<span class="ic">${icon}</span><span class="tx"><span class="n">Lesson ${i + 1}</span><strong>${esc(l.title)}</strong><span class="m">${meta}</span></span>`;
+      return `<li class="ls ${l.state}">${l.state === 'locked' ? `<div class="ls-in">${inner}</div>` : `<a class="ls-in" href="/learn/portal/lesson/?id=${l.id}">${inner}</a>`}</li>`;
+    }).join('');
+    if (e.status === 'completed') {
+      const f = $('[data-finish]'); f.hidden = false;
+      f.innerHTML = `<p><strong>🎓 Class completed.</strong></p><a class="btn btn-primary" href="/learn/portal/certificate/?c=${course}">View my certificate</a>`;
+    } else if (st.total && st.doneCount === st.total) {
+      $('[data-finish]').hidden = false;
+      $('[data-finish-btn]').addEventListener('click', async () => {
+        const { error } = await sb().rpc('lms_finish', { p_course: course });
+        if (error) { $('[data-finish-err]').textContent = error.message; return; }
+        location.href = `/learn/portal/certificate/?c=${course}`;
+      });
+    }
+  })();
+</script>
+
+<style>
+  .back { display: inline-block; margin-bottom: var(--space-m); color: var(--purple); font-weight: 700; }
+  .c-head { display: flex; flex-wrap: wrap; gap: var(--space-l); justify-content: space-between; align-items: center; margin-bottom: var(--space-l); }
+  .ring { --p: 0%; display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(closest-side, var(--cream) 78%, transparent 80%), conic-gradient(var(--orange) var(--p), #eee6da 0); font-weight: 900; font-size: var(--step-1); color: var(--purple); }
+  .finish { margin-bottom: var(--space-l); border: 2px solid var(--orange); }
+  .lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
+  :global(.ls-in) { display: grid; grid-template-columns: 48px 1fr; gap: var(--space-m); align-items: center; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: #fff; color: var(--ink); text-decoration: none; border: 1px solid transparent; }
+  :global(a.ls-in:hover) { border-color: var(--orange); }
+  :global(.ls .ic) { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cream); font-weight: 900; }
+  :global(.ls.done .ic) { background: #e7f6ec; color: #13693a; }
+  :global(.ls.open .ic) { background: var(--orange); color: var(--ink); }
+  :global(.ls.locked) { opacity: 0.55; }
+  :global(.ls .tx) { display: grid; gap: 0.1rem; }
+  :global(.ls .n) { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); }
+  :global(.ls strong) { font-size: var(--step-1); font-weight: 700; }
+  :global(.ls .m) { font-size: var(--step--1); color: var(--muted); }
+  :global(.ls.open .ls-in) { border: 2px solid var(--orange); }
+</style>
