@@ -40,8 +40,8 @@ export const site = {
   telegramLive: 'https://t.me/dayspringSC?videochat',
 };
 
-/** Daily audio-only prayer stream (Africa/Lagos). */
-export const dailyPrayer = { name: 'Travailing Prayer', tagline: 'A Daily Contact', start: '06:00', end: '06:30' };
+/** Weekday audio-only prayer stream (Africa/Lagos). days: 1 = Monday … 5 = Friday. */
+export const dailyPrayer = { name: 'Travailing Prayer', tagline: 'A Daily Contact', start: '06:00', end: '06:30', days: [1, 2, 3, 4, 5], when: 'Monday – Friday' };
 
 /** day: 0 = Sunday … 6 = Saturday. Times are Africa/Lagos (WAT). */
 export const services = [

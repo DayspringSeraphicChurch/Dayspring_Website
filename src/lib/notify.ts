@@ -79,12 +79,13 @@ export function lagosClock() {
   const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
   const g = (t: string) => p.find((x) => x.type === t)?.value ?? '00';
   const minutes = Number(g('hour')) * 60 + Number(g('minute'));
-  return { date: `${g('year')}-${g('month')}-${g('day')}`, hour: g('hour'), minutes };
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short' }).format(new Date()));
+  return { date: `${g('year')}-${g('month')}-${g('day')}`, hour: g('hour'), minutes, day };
 }
 
 export function audioMessage() {
-  const { minutes } = lagosClock();
-  const prayer = minutes >= 5 * 60 + 45 && minutes <= 6 * 60 + 40;
+  const { minutes, day } = lagosClock();
+  const prayer = day >= 1 && day <= 5 && minutes >= 5 * 60 + 45 && minutes <= 6 * 60 + 40; // Mon–Fri
   return prayer
     ? { title: '🎙️ Travailing Prayer is live', body: 'A Daily Contact — join the prayer on the website now.' }
     : { title: '🎙️ We’re live on audio', body: 'Listen live on the Dayspring website.' };

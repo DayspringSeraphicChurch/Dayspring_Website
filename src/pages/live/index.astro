@@ -54,7 +54,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
                 <p class="al-note">Seraphmedia is free and needs no account. If the player doesn’t start, use “Open in Seraphmedia”.</p>
               </div>
               <div class="prayer-card">
-                <p class="pc-day">Every day · {formatTime(dailyPrayer.start)} – {formatTime(dailyPrayer.end)}</p>
+                <p class="pc-day">{dailyPrayer.when} · {formatTime(dailyPrayer.start)} – {formatTime(dailyPrayer.end)}</p>
                 <h3>{dailyPrayer.name}</h3>
                 <p class="pc-tag">{dailyPrayer.tagline}</p>
                 <p class="pc-cd" data-prayer-cd aria-live="off"></p>
@@ -96,7 +96,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
       <h2 class="section-title">When we’re live</h2>
       <ul class="t-grid">
         <li class="daily">
-          <span class="d">Every day · Audio</span>
+          <span class="d">{dailyPrayer.when} · Audio</span>
           <strong>{dailyPrayer.name}</strong>
           <span>{formatTime(dailyPrayer.start)} – {formatTime(dailyPrayer.end)}</span>
           <small>{dailyPrayer.tagline}</small>
@@ -205,18 +205,25 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
     const cta = document.querySelector<HTMLElement>('[data-audio-cta]');
     if (cta) cta.hidden = !a.live || document.documentElement.classList.contains('is-live');
   }
+  const PRAYER_DAYS = [1, 2, 3, 4, 5]; // Monday – Friday
   function prayerTick() {
-    const now = lagosNow().minutes;
+    const { day, minutes: now } = lagosNow();
     const el = $('[data-prayer-cd]');
-    if (now >= PRAYER.start && now < PRAYER.end) {
+    if (PRAYER_DAYS.includes(day) && now >= PRAYER.start && now < PRAYER.end) {
       el.innerHTML = '<span class="live-dot"></span> Praying now — join in';
       el.classList.add('now');
       return;
     }
     el.classList.remove('now');
-    const diff = (PRAYER.start - now + 1440) % 1440;
+    // next Monday–Friday at 6:00
+    let diff = 0, k = 0;
+    for (; k <= 7; k++) {
+      const t = k * 1440 + PRAYER.start - now;
+      if (PRAYER_DAYS.includes((day + k) % 7) && t > 0) { diff = t; break; }
+    }
     const h = Math.floor(diff / 60), m = diff % 60;
-    el.textContent = `Starts in ${h ? `${h}h ` : ''}${m}m`;
+    const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    el.textContent = diff >= 18 * 60 && k >= 1 ? `Next: ${k === 1 ? 'tomorrow' : names[(day + k) % 7]}, 6:00 AM` : `Starts in ${h ? `${h}h ` : ''}${m}m`;
   }
   prayerTick();
   setInterval(prayerTick, 30_000);
