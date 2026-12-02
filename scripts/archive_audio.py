@@ -121,6 +121,14 @@ async def main():
                     if bad:
                         raise RuntimeError(f'archive.org upload failed: {bad[0].status_code} {bad[0].text[:200]}')
                     url = f'https://archive.org/download/{ident}/{urllib.parse.quote(name)}'
+                    # New archive.org items take a few minutes to start serving; wait so the site never links to a 404.
+                    for _ in range(20):
+                        try:
+                            if requests.head(url, allow_redirects=True, timeout=30).status_code == 200:
+                                break
+                        except requests.RequestException:
+                            pass
+                        time.sleep(15)
                     save_url(row['id'], url)
                     print(f'  done → {url}')
                 except Exception as e:  # noqa: BLE001 — keep going with the others
