@@ -234,7 +234,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
     let start = 0, total = Infinity, mime = 'audio/ogg';
     while (start < total) {
       const r = await fetch(`/api/audio/${id}`, { headers: { Range: `bytes=${start}-` } });
-      if (!r.ok) throw new Error('This audio could not be loaded (files over 20 MB stay on Telegram: download it and use “Audio file”).');
+      if (!r.ok) throw new Error('This audio could not be loaded yet. Long sermons become available here once they are copied to our archive (within about an hour of posting).');
       mime = r.headers.get('content-type') ?? mime;
       const m = r.headers.get('content-range')?.match(/(\d+)-(\d+)\/(\d+)/);
       const b = await r.blob();
@@ -242,6 +242,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
       if (!m) break;
       start = Number(m[2]) + 1;
       total = Number(m[3]);
+      if (total > 70 * 1024 * 1024) throw new Error('This recording is over 70 MB, which is more than the free AI limit. Use the YouTube option with start and end times instead, or an exported smaller file.');
     }
     return { blob: new Blob(parts, { type: mime }), mime };
   }
