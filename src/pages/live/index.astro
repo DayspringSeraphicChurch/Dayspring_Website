@@ -71,7 +71,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
               <div class="offline" data-offline>
                 <Image src={poster} alt="" class="off-bg" widths={[480, 960, 1440]} sizes="(max-width: 1000px) 100vw, 70vw" loading="eager" quality={60} />
                 <div class="off-card">
-                  <p class="pill"><span class="dot"></span><span data-state>Checking…</span></p>
+                  <p class="pill"><span class="dot"></span><span data-vstate>Checking…</span></p>
                   <p class="next" data-next></p>
                   <p class="cd" data-countdown aria-live="off"></p>
                   <div class="btn-row center">
@@ -169,7 +169,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
 
   function showOffline() {
     const [n] = upcoming();
-    $('[data-state]').textContent = 'Offline';
+    $('[data-vstate]').textContent = 'Offline';
     $('[data-next]').textContent = `Next: ${n.s.name} · ${n.s.dayName} ${fmt(n.s.start)}${n.s.note ? ' — ' + n.s.note.replace(/^Pre-service prayer from /, 'prayer from ') : ''}`;
     const tick = () => {
       const [u] = upcoming();
@@ -262,8 +262,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .blk-head { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: baseline; margin-bottom: var(--space-m); }
   .blk-head h2 { font-size: var(--step-2); }
   .tag { font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); font-weight: 600; }
-  .audio-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-l); align-items: start; }
-  @media (max-width: 760px) { .audio-grid { grid-template-columns: 1fr; } }
+  .audio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--space-l); align-items: start; }
   :global(.live-dot) { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; margin-right: 0.3rem; animation: pulse 1.4s infinite; vertical-align: 1px; }
   @keyframes pulse { 50% { opacity: 0.35; } }
   .actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
@@ -291,7 +290,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .al-note, .al-small { font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); }
   .prayer-card { display: grid; gap: 0.3rem; padding: var(--space-l); border-radius: var(--radius-lg); background: linear-gradient(150deg, var(--orange), #ff9a3c); color: var(--ink); }
   .pc-day { font-size: var(--step--1); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-  .prayer-card h3 { font-size: var(--step-3); line-height: 1.1; }
+  .prayer-card h3 { font-size: var(--step-2); line-height: 1.15; }
   .pc-tag { font-family: var(--font-serif); font-style: italic; font-size: var(--step-1); }
   .pc-cd { margin-top: var(--space-xs); font-weight: 800; font-variant-numeric: tabular-nums; }
   .pc-cd.now { display: inline-flex; align-items: center; gap: 0.3rem; }
