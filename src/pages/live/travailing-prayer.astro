@@ -8,7 +8,7 @@ import { dailyPrayer, formatTime } from '../../data/site';
 ---
 
 <Base title="Travailing Prayer — A Daily Contact" description="Excerpts from Travailing Prayer, Dayspring Seraphic Church’s live audio prayer, Monday to Friday at 6:00 AM.">
-  <PageHeader title="Travailing Prayer" intro={`${dailyPrayer.tagline} — ${dailyPrayer.when}, ${formatTime(dailyPrayer.start)} on live audio. Words from each morning’s prayer.`} image={prayer} dim crumbs={[{ label: 'Live', href: '/live/' }, { label: 'Travailing Prayer' }]} />
+  <PageHeader title="Travailing Prayer" intro={`${dailyPrayer.tagline} — ${dailyPrayer.when}, ${formatTime(dailyPrayer.start)} on live audio. Words from each morning’s prayer.`} crumbs={[{ label: 'Live', href: '/live/' }, { label: 'Travailing Prayer' }]} />
 
   <section class="section tp">
     <div class="container tp-wrap">
@@ -37,7 +37,7 @@ import { dailyPrayer, formatTime } from '../../data/site';
     const li = document.createElement('li');
     li.className = 'ex' + (e.hidden ? ' is-hidden' : '');
     li.id = `d-${e.day}`;
-    li.innerHTML = `<p class="ex-day"></p>${e.photo_file_id ? `<img class="ex-img" loading="lazy" alt="" src="/api/tg-photo/${e.id}">` : ''}<div class="ex-body"></div>`;
+    li.innerHTML = `<p class="ex-day"></p>${e.photo_file_id ? `<img class="ex-img" loading="lazy" alt="Travailing Prayer excerpt" src="/api/tg-photo/${e.id}">` : ''}<div class="ex-body"></div>`;
     li.querySelector('.ex-day')!.textContent = dayLabel(e.day);
     li.querySelector('.ex-body')!.innerHTML = excerptHtml(e.body);
     if (admin) {

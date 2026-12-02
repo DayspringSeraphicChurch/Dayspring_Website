@@ -80,7 +80,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
             <a class="last-ex" data-last-ex hidden href="/live/travailing-prayer/">
               <span class="le-day" data-le-day></span>
               <span class="le-text" data-le-text></span>
-              <span class="le-more">Read the full excerpt →</span>
+              <span class="le-more">See all prayer excerpts →</span>
             </a>
             <div class="points" data-points hidden>
               <p class="pt-head"><span data-pt-when>Today’s prayer points</span><span class="pt-theme" data-pt-theme></span></p>
@@ -96,7 +96,6 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
             </div>
             <div class="screen" id="screen" data-channel={site.youtubeChannelId} data-latest={latest?.id} data-services={JSON.stringify(svc)}>
               <div class="offline" data-offline>
-                <Image src={poster} alt="" class="off-bg" widths={[480, 960, 1440]} sizes="(max-width: 1000px) 100vw, 70vw" loading="eager" quality={60} />
                 <div class="off-card">
                   <p class="pill"><span class="dot"></span><span data-vstate>Checking…</span></p>
                   <p class="next" data-next></p>
@@ -297,14 +296,19 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   (async () => {
     const sb = supabase();
     if (!sb) return;
-    const { data } = await sb.from('prayer_excerpts').select('day,body').order('day', { ascending: false }).order('posted_at', { ascending: false }).limit(1);
-    const r = data?.[0] as { day: string; body: string } | undefined;
+    const { data } = await sb.from('prayer_excerpts').select('id,day,body,photo_file_id').order('day', { ascending: false }).order('posted_at', { ascending: false }).limit(1);
+    const r = data?.[0] as { id: number; day: string; body: string; photo_file_id: string | null } | undefined;
     if (!r) return;
     const box = document.querySelector<HTMLAnchorElement>('[data-last-ex]')!;
     const day = new Date(r.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
     $('[data-le-day]').textContent = `From Travailing Prayer · ${day}`;
     const text = r.body.replace(/\s+/g, ' ').trim();
     $('[data-le-text]').textContent = text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text;
+    if (r.photo_file_id) {
+      const img = Object.assign(document.createElement('img'), { src: `/api/tg-photo/${r.id}`, alt: `Travailing Prayer, ${day}`, loading: 'lazy', className: 'le-img' });
+      $('[data-le-text]').before(img);
+    }
+    if (!text) $('[data-le-text]').remove();
     box.href = `/live/travailing-prayer/#d-${r.day}`;
     box.hidden = false;
   })();
@@ -332,7 +336,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .screen :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .offline { position: absolute; inset: 0; }
   .off-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .offline::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 18, 24, 0.55), rgba(28, 26, 44, 0.85)); }
+  .offline { background: radial-gradient(700px 360px at 20% 10%, rgba(255, 102, 0, 0.35), transparent 60%), radial-gradient(600px 400px at 90% 100%, rgba(255, 201, 60, 0.15), transparent 60%), linear-gradient(160deg, var(--purple), var(--purple-ink)); }
   .off-card { z-index: 1; }
   .off-card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-xs); padding: var(--space-m); text-align: center; }
   .pill { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.8rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: var(--step--1); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
@@ -394,6 +398,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .last-ex:hover { background: rgba(255, 255, 255, 0.11); }
   .le-day { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); }
   .le-text { font-family: var(--font-serif); font-size: var(--step-0); line-height: 1.6; color: rgba(255, 255, 255, 0.9); }
+  .le-img { width: 100%; max-width: 420px; border-radius: 10px; margin-block: 0.3rem; }
   .le-more { font-weight: 700; font-size: var(--step--1); color: var(--gold); }
   .points { margin-top: var(--space-l); padding: var(--space-m) var(--space-l); border-radius: var(--radius); background: rgba(255, 255, 255, 0.07); border-left: 4px solid var(--gold); }
   .points[hidden] { display: none; }

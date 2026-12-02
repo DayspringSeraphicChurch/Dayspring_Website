@@ -7,8 +7,9 @@
 //   /title 12 New    → rename audio #12
 //   /hide 12, /show 12
 //
-// Travailing Prayer excerpts: any text (or photo caption) in the group that mentions "Travailing"
-// (or carries #PrayerExcerpt) is saved and shown on /live/travailing-prayer/. Edits are picked up too.
+// Travailing Prayer excerpts: the picture posted in the group on weekdays between 7:10 and 8:00 AM
+// (no caption needed), or any text that mentions "Travailing" / #PrayerExcerpt, is saved and shown on
+// /live/travailing-prayer/. Pictures forwarded to the bot by the media team count too. Edits are picked up.
 import type { APIRoute } from 'astro';
 import { db, json, sameSecret, telegram } from '../../lib/server';
 import { env } from '../../lib/env';
@@ -92,7 +93,19 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Travailing Prayer excerpt (text post, or a picture with a caption) → website.
   const words: string = (m.text ?? m.caption ?? '').trim();
-  if (!audioOf(m) && (fromSource || fromAdmin) && words.length >= 60 && /travail|#prayerexcerpt/i.test(words)) {
+  const isExcerpt = (() => {
+    if (audioOf(m) || !(fromSource || fromAdmin)) return false;
+    if (words.length >= 60 && /travail|#prayerexcerpt/i.test(words)) return true;
+    if (!m.photo?.length) return false;
+    if (fromAdmin) return true; // a picture forwarded to the bot by the media team
+    // The excerpt graphic is posted without a caption, Monday–Friday between about 7:25 and 7:40 AM.
+    const t = new Date(((m.forward_origin?.date ?? m.date) as number) * 1000);
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t);
+    const g = (k: string) => p.find((x) => x.type === k)?.value ?? '';
+    const mins = Number(g('hour')) * 60 + Number(g('minute'));
+    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(g('weekday')) && mins >= 7 * 60 + 10 && mins <= 8 * 60 && (!words || /travail|prayer|amen/i.test(words));
+  })();
+  if (isExcerpt) {
     const at = ((m.forward_origin?.date ?? m.date) as number) * 1000;
     const day = new Date(at).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
     const photo = m.photo?.length ? m.photo[m.photo.length - 1].file_id : null;
