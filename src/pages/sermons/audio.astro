@@ -1,121 +1,442 @@
 ---
-// Listen: audio messages from our Telegram group, played right here.
+// Listen: the audio library. Audio comes from our Telegram group via the bot; long
+// sermons are copied to Internet Archive (scripts/archive_audio.py) so they can play
+// and download here. Tabs, search, speaker filter, sorting, series, a queue player,
+// downloads and sharing all run in the browser.
 import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import prayer from '../../assets/photos/prayer.jpg';
 import { site } from '../../data/site';
+
+const ICON = {
+  play: 'M8 5v14l11-7z',
+  queue: 'M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-2v-3h2v3h3v2h-3v3h-2v-3h-3v-2z',
+  dl: 'M11 4h2v8.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM5 18h14v2H5z',
+  share: 'M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z',
+};
 ---
 
-<Base title="Listen" description="Listen to sermons, teachings and prayers from Dayspring Seraphic Church — straight from our Telegram group.">
-  <PageHeader title="Listen" intro="Messages, teachings and prayers from our Telegram group — play them right here." image={prayer} crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Listen' }]} />
+<Base title="Listen" description="Sermons, teachings and prayers from Dayspring Seraphic Church, Akure — stream or download, search by speaker or series.">
+  <PageHeader title="Listen" intro="Sermons, teachings and prayers — stream or download, search by speaker or series." image={prayer} dim crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Listen' }]} />
 
-  <section class="section listen">
-    <div class="container narrow">
-      <div class="bar">
+  <section class="lib" data-lib>
+    <div class="container">
+      <div class="lib-top">
+        <div>
+          <p class="eyebrow">Listen</p>
+          <h2>Audio library</h2>
+          <p class="sub">Messages and prayers to stream or download.</p>
+        </div>
         <label class="search">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.7 10.7l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="currentColor" /></svg>
           <span class="sr-only">Search audio</span>
-          <input type="search" id="aq" placeholder="Search messages" autocomplete="off" />
+          <input type="search" data-q placeholder="Search titles, speakers, series" autocomplete="off" />
         </label>
-        <a class="btn btn-ghost dark" href={site.socials.telegram} target="_blank" rel="noopener">Open Telegram</a>
       </div>
+    </div>
+
+    <div class="tabs-bar">
+      <div class="container tabs-row">
+        <div class="tabs" role="tablist" aria-label="Type">
+          <button type="button" role="tab" aria-selected="true" data-tab="all">All <span data-count="all">0</span></button>
+          <button type="button" role="tab" aria-selected="false" data-tab="Message">Messages <span data-count="Message">0</span></button>
+          <button type="button" role="tab" aria-selected="false" data-tab="Prayer">Prayer <span data-count="Prayer">0</span></button>
+          <button type="button" role="tab" aria-selected="false" data-tab="series">Series <span data-count="series">0</span></button>
+        </div>
+        <div class="controls">
+          <label class="sel"><span class="sr-only">Speaker</span>
+            <select data-speaker><option value="">All speakers</option></select>
+          </label>
+          <div class="seg" role="group" aria-label="Sort">
+            <button type="button" aria-pressed="true" data-sort="new">Newest</button>
+            <button type="button" aria-pressed="false" data-sort="old">Oldest</button>
+            <button type="button" aria-pressed="false" data-sort="az">A–Z</button>
+            <button type="button" aria-pressed="false" data-sort="long">Longest</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container body">
       <p class="note" data-note hidden></p>
-      <ol class="tracks" data-tracks aria-live="polite"></ol>
-      <button type="button" class="btn btn-ghost dark more" data-more hidden>Load more</button>
-      <p class="empty" data-empty hidden>No audio messages yet.</p>
+      <div class="chips" data-chips hidden></div>
+      <div class="series-grid" data-series hidden></div>
+
+      <div class="table" data-table>
+        <div class="thead" aria-hidden="true">
+          <span>#</span><span>Title</span><span>Speaker</span><span>Type</span><span>Length</span><span></span>
+        </div>
+        <ol class="rows" data-rows aria-live="polite"></ol>
+        <p class="found" data-found></p>
+        <button type="button" class="btn more" data-more hidden>Show more</button>
+        <p class="empty" data-empty hidden>No audio matches your search.</p>
+      </div>
+      <p class="tg">Older messages are also on our <a href={site.socials.telegram} target="_blank" rel="noopener">Telegram channel</a>.</p>
     </div>
   </section>
 
-  <div class="player-bar" data-bar hidden>
-    <div class="container pb">
-      <button type="button" class="pp" data-pp aria-label="Play"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path data-icon d="M8 5v14l11-7z" fill="currentColor" /></svg></button>
-      <div class="pb-main">
-        <p class="pb-title" data-ptitle></p>
+  <!-- Player -->
+  <div class="player" data-player hidden>
+    <div class="pl">
+      <div class="pl-now">
+        <span class="art" aria-hidden="true"><img src="/icon-192.png" alt="" width="44" height="44" /></span>
+        <div class="pl-text">
+          <p class="pl-title" data-ptitle></p>
+          <p class="pl-sub" data-psub></p>
+        </div>
+      </div>
+      <div class="pl-mid">
+        <div class="pl-btns">
+          <button type="button" class="ib" data-skip="-15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
+          <button type="button" class="ib" data-prev aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" /></svg></button>
+          <button type="button" class="pp" data-pp aria-label="Play"><svg viewBox="0 0 24 24"><path data-icon d={ICON.play} /></svg></button>
+          <button type="button" class="ib" data-next aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" /></svg></button>
+          <button type="button" class="ib" data-skip="15" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
+        </div>
         <div class="seek">
           <span data-cur>0:00</span>
           <input type="range" min="0" max="100" step="1" value="0" data-seek aria-label="Seek" />
           <span data-dur>0:00</span>
         </div>
       </div>
-      <div class="pb-side">
-        <button type="button" class="sk" data-skip="-15" aria-label="Back 15 seconds">−15</button>
-        <button type="button" class="sk" data-skip="30" aria-label="Forward 30 seconds">+30</button>
-        <button type="button" class="sk spd" data-speed aria-label="Playback speed">1×</button>
+      <div class="pl-side">
+        <button type="button" class="pill" data-qbtn aria-expanded="false" aria-label="Show queue"><svg viewBox="0 0 24 24"><path d={ICON.queue} /></svg><span data-qpos>1/1</span></button>
+        <button type="button" class="pill spd" data-speed aria-label="Playback speed">1×</button>
+        <button type="button" class="ib" data-pshare aria-label="Share"><svg viewBox="0 0 24 24"><path d={ICON.share} /></svg></button>
+        <button type="button" class="ib" data-pdl aria-label="Download"><svg viewBox="0 0 24 24"><path d={ICON.dl} /></svg></button>
+        <button type="button" class="ib" data-close aria-label="Close player"><svg viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" /></svg></button>
       </div>
+    </div>
+    <div class="queue" data-queue hidden>
+      <div class="q-head"><p data-qtitle>Up next</p><button type="button" class="ib" data-qclose aria-label="Close queue"><svg viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" /></svg></button></div>
+      <ol class="q-list" data-qlist></ol>
     </div>
     <audio data-audio preload="none"></audio>
   </div>
+  <p class="toast" data-toast role="status" aria-live="polite" hidden></p>
 </Base>
 
 <script>
-  import { supabase, chatConfigured } from '../../scripts/chat';
+  import { supabase } from '../../scripts/chat';
 
-  type Track = { id: number; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null };
+  type Row = { id: number; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean };
+  type Track = Row & { name: string; kind: 'Message' | 'Prayer'; series: string | null; speaker: string; spKey: string; q: string };
+
+  const ICON = {
+    play: 'M8 5v14l11-7z',
+    queue: 'M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-2v-3h2v3h3v2h-3v3h-2v-3h-3v-2z',
+    dl: 'M11 4h2v8.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM5 18h14v2H5z',
+  };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
-  const list = $('[data-tracks]');
-  const audio = $<HTMLAudioElement>('[data-audio]');
-  const bar = $('[data-bar]');
-  const seek = $<HTMLInputElement>('[data-seek]');
-  const PAGE = 30;
+  const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
   const BIG = 20 * 1024 * 1024;
-  let tracks: Track[] = [];
-  let current: Track | null = null;
-  let offset = 0;
+  const STEP = 60;
 
+  const audio = $<HTMLAudioElement>('[data-audio]');
+  const seek = $<HTMLInputElement>('[data-seek]');
+  let all: Track[] = [];
+  let view: Track[] = [];
+  let shown = STEP;
+  let queue: Track[] = [];
+  let current: Track | null = null;
+  let isAdmin = false;
+  const state = { tab: 'all', sort: 'new', speaker: '', series: '', q: '' };
+
+  // ---- helpers ---------------------------------------------------------------
   const clock = (s: number) => {
     s = Math.max(0, Math.floor(s || 0));
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     return (h ? `${h}:${String(m).padStart(2, '0')}` : `${m}`) + ':' + String(sec).padStart(2, '0');
   };
-  const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
+  const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
+  const svg = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const toast = (msg: string) => {
+    const t = $('[data-toast]');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout((t as any)._h);
+    (t as any)._h = setTimeout(() => (t.hidden = true), 3200);
+  };
+  const playable = (t: Track) => !!t.audio_url || (t.size ?? 0) <= BIG;
+  const src = (t: Track) => t.audio_url || `/api/audio/${t.id}`;
+  const cleanName = (s: string) => s.replace(/_+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  const titleCase = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()) : s);
 
-  function row(t: Track) {
+  const MONTH = '\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
+  function seriesOf(name: string) {
+    const s = name
+      .replace(new RegExp(`[\\s,|:–-]*${MONTH}\\s*\\d{1,2}(st|nd|rd|th)?\\b.*$`, 'i'), '')
+      .replace(/[\s,|:–-]*\(?\b(part|pt|session|plenary session|day|vol|volume|episode|ep)\.?\s*[-#]?\s*\d+\)?.*$/i, '')
+      .replace(/[\s,|:–-]+\d{1,3}$/, '')
+      .replace(/[\s,|:–-]+$/, '')
+      .trim();
+    return titleCase(s || name);
+  }
+  const spKey = (p: string) =>
+    p.toLowerCase().replace(/\b(pst|pastor|prophet|proph|min|minister|mrs|mr|rev|reverend|apostle|apst|dr|evang|evangelist|bro|sis)\b\.?/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+  function enrich(r: Row): Track {
+    const name = cleanName(r.title);
+    const kind = /prayer|intercession|vigil|praying/i.test(name) ? 'Prayer' : 'Message';
+    const speaker = (r.performer ?? '').trim();
+    return { ...r, name, kind, series: seriesOf(name), speaker, spKey: spKey(speaker), q: `${name} ${speaker} ${r.caption ?? ''}`.toLowerCase() };
+  }
+
+  // Series only count when two or more messages share them.
+  function finaliseSeries() {
+    const counts = new Map<string, number>();
+    all.forEach((t) => t.series && counts.set(t.series.toLowerCase(), (counts.get(t.series.toLowerCase()) ?? 0) + 1));
+    const label = new Map<string, string>();
+    all.forEach((t) => {
+      if (!t.series) return;
+      const k = t.series.toLowerCase();
+      if ((counts.get(k) ?? 0) < 2) t.series = null;
+      else t.series = label.get(k) ?? (label.set(k, t.series), t.series);
+      t.q += ` ${t.series ?? ''}`.toLowerCase();
+    });
+  }
+
+  // One label per speaker, however it was typed ("Pst. Sam Makanju", "Pst Sam. Makanju" …)
+  function speakerOptions() {
+    const by = new Map<string, Map<string, number>>();
+    all.forEach((t) => {
+      if (!t.spKey) return;
+      const m = by.get(t.spKey) ?? new Map();
+      m.set(t.speaker, (m.get(t.speaker) ?? 0) + 1);
+      by.set(t.spKey, m);
+    });
+    const label = new Map<string, string>();
+    by.forEach((m, k) => label.set(k, [...m.entries()].sort((a, b) => b[1] - a[1])[0][0]));
+    all.forEach((t) => { if (t.spKey) t.speaker = label.get(t.spKey)!; });
+    const sel = $<HTMLSelectElement>('[data-speaker]');
+    [...label.entries()]
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .forEach(([k, l]) => {
+        const n = all.filter((t) => t.spKey === k).length;
+        sel.append(new Option(`${l} (${n})`, k));
+      });
+  }
+
+  // ---- filtering & rendering ---------------------------------------------------
+  function apply() {
+    const q = state.q;
+    view = all.filter(
+      (t) =>
+        (isAdmin || !t.hidden) &&
+        (state.tab === 'all' || state.tab === 'series' || t.kind === state.tab) &&
+        (!state.speaker || t.spKey === state.speaker) &&
+        (!state.series || (t.series ?? '').toLowerCase() === state.series.toLowerCase()) &&
+        (!q || q.split(/\s+/).every((w) => t.q.includes(w))),
+    );
+    const by: Record<string, (a: Track, b: Track) => number> = {
+      new: (a, b) => b.posted_at.localeCompare(a.posted_at) || b.id - a.id,
+      old: (a, b) => a.posted_at.localeCompare(b.posted_at) || a.id - b.id,
+      az: (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }),
+      long: (a, b) => (b.duration ?? 0) - (a.duration ?? 0),
+    };
+    view.sort(by[state.sort]);
+    shown = STEP;
+    const showSeries = state.tab === 'series' && !state.series;
+    $('[data-series]').hidden = !showSeries;
+    $('[data-table]').hidden = showSeries;
+    if (showSeries) renderSeries();
+    else renderRows();
+    renderChips();
+  }
+
+  function renderRows() {
+    const ol = $('[data-rows]');
+    ol.replaceChildren(...view.slice(0, shown).map((t, i) => row(t, i + 1)));
+    $('[data-more]').hidden = view.length <= shown;
+    $('[data-empty]').hidden = view.length > 0;
+    $('[data-found]').textContent = view.length ? `${view.length} ${view.length === 1 ? 'message' : 'messages'}` : '';
+  }
+
+  function row(t: Track, n: number) {
     const li = document.createElement('li');
-    li.className = 'track';
+    li.className = 'r' + (current?.id === t.id ? ' now' : '') + (t.hidden ? ' is-hidden' : '');
     li.dataset.id = String(t.id);
-    li.dataset.q = `${t.title} ${t.performer ?? ''} ${t.caption ?? ''}`.toLowerCase();
-    const playable = (t.size ?? 0) <= BIG || !!t.audio_url;
-    const b = document.createElement(playable ? 'button' : 'a') as HTMLButtonElement & HTMLAnchorElement;
-    b.className = 'tp';
-    if (playable) { b.type = 'button'; b.setAttribute('aria-label', `Play ${t.title}`); b.addEventListener('click', () => play(t)); }
-    else { b.href = t.link ?? '#'; b.target = '_blank'; b.rel = 'noopener'; b.setAttribute('aria-label', `Listen to ${t.title} on Telegram`); }
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
-    const info = document.createElement('div');
-    const h = document.createElement('p'); h.className = 'tt'; h.textContent = t.title;
-    const meta = document.createElement('p'); meta.className = 'tm';
-    meta.textContent = [day(t.posted_at), t.duration ? clock(t.duration) : '', t.performer ?? '', playable ? '' : (t.link ? 'plays on Telegram' : 'coming soon')].filter(Boolean).join(' · ');
-    info.append(h, meta);
-    if (t.caption && t.caption.trim() !== t.title) { const c = document.createElement('p'); c.className = 'tc'; c.textContent = t.caption; info.append(c); }
-    li.append(b, info);
+    const ok = playable(t);
+    li.innerHTML = `
+      <button type="button" class="r-play" aria-label="${ok ? 'Play' : 'Open on Telegram:'} ${t.name.replace(/"/g, '&quot;')}">
+        <span class="r-n">${n}</span>${svg(ICON.play)}
+      </button>
+      <div class="r-title"><p class="t"></p><p class="m"></p></div>
+      <p class="r-sp"></p>
+      <p class="r-kind"><span>${t.kind}</span></p>
+      <p class="r-len">${t.duration ? clock(t.duration) : '—'}</p>
+      <div class="r-act">
+        <button type="button" class="ib" data-a="next" aria-label="Play next" title="Play next">${svg(ICON.queue)}</button>
+        <button type="button" class="ib" data-a="dl" aria-label="Download" title="Download">${svg(ICON.dl)}</button>
+      </div>`;
+    li.querySelector('.t')!.textContent = t.name;
+    const meta = [day(t.posted_at), t.series && state.series ? '' : t.series ? `Series: ${t.series}` : ''].filter(Boolean);
+    if (!ok) meta.push(t.link ? 'plays on Telegram' : 'coming soon');
+    li.querySelector('.m')!.textContent = meta.join(' · ');
+    const mob = document.createElement('span');
+    mob.className = 'm-mob';
+    mob.textContent = [t.speaker, t.duration ? clock(t.duration) : ''].filter(Boolean).join(' · ');
+    li.querySelector('.r-title')!.append(mob);
+    li.querySelector('.r-sp')!.textContent = t.speaker || '—';
+
+    if (isAdmin) {
+      const adm = document.createElement('button');
+      adm.type = 'button';
+      adm.className = 'adm';
+      adm.textContent = t.hidden ? `#${t.id} · Show` : `#${t.id} · Hide`;
+      adm.title = t.hidden ? 'Show this on the website again' : 'Hide this from the website';
+      adm.addEventListener('click', () => setHidden(t, !t.hidden));
+      li.querySelector('.r-act')!.prepend(adm);
+    }
+
+    li.querySelector('.r-play')!.addEventListener('click', () => (ok ? start(t, view) : t.link && window.open(t.link, '_blank', 'noopener')));
+    li.querySelector('.r-title')!.addEventListener('click', () => ok && start(t, view));
+    li.querySelector('[data-a="next"]')!.addEventListener('click', () => playNext(t));
+    li.querySelector('[data-a="dl"]')!.addEventListener('click', (e) => download(t, e.currentTarget as HTMLButtonElement));
     return li;
   }
 
-  function play(t: Track) {
-    if (current?.id === t.id) return toggle();
-    current = t;
-    audio.src = t.audio_url || `/api/audio/${t.id}`;
-    $('[data-ptitle]').textContent = t.title;
-    bar.hidden = false;
-    document.body.classList.add('has-player');
-    document.querySelectorAll('.track').forEach((el) => el.classList.toggle('now', (el as HTMLElement).dataset.id === String(t.id)));
-    audio.play().catch(() => {});
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.performer ?? 'Dayspring Seraphic Church', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
-      navigator.mediaSession.setActionHandler('seekbackward', () => (audio.currentTime -= 15));
-      navigator.mediaSession.setActionHandler('seekforward', () => (audio.currentTime += 30));
+  function renderSeries() {
+    const map = new Map<string, Track[]>();
+    all.filter((t) => t.series && (isAdmin || !t.hidden)).forEach((t) => {
+      const k = t.series!;
+      map.set(k, [...(map.get(k) ?? []), t]);
+    });
+    const grid = $('[data-series]');
+    const items = [...map.entries()].sort((a, b) => b[1].map((t) => t.posted_at).sort().at(-1)!.localeCompare(a[1].map((t) => t.posted_at).sort().at(-1)!));
+    grid.replaceChildren(
+      ...items.map(([name, list]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'card-s';
+        const total = list.reduce((s, t) => s + (t.duration ?? 0), 0);
+        const sp = [...new Set(list.map((t) => t.speaker).filter(Boolean))].slice(0, 2).join(', ');
+        b.innerHTML = '<span class="cs-n"></span><span class="cs-t"></span><span class="cs-m"></span>';
+        b.querySelector('.cs-n')!.textContent = `${list.length} messages`;
+        b.querySelector('.cs-t')!.textContent = name;
+        b.querySelector('.cs-m')!.textContent = [sp, total ? `${Math.round(total / 3600)} hrs` : ''].filter(Boolean).join(' · ');
+        b.addEventListener('click', () => { state.series = name; state.sort = 'old'; syncSort(); apply(); });
+        return b;
+      }),
+    );
+    if (!items.length) grid.innerHTML = '<p class="empty">No series yet.</p>';
+  }
+
+  function renderChips() {
+    const c = $('[data-chips]');
+    const chips: [string, () => void][] = [];
+    if (state.series) chips.push([`Series: ${state.series}`, () => { state.series = ''; state.sort = 'new'; syncSort(); apply(); }]);
+    if (state.speaker) chips.push([`Speaker: ${$<HTMLSelectElement>('[data-speaker]').selectedOptions[0].text.replace(/ \(\d+\)$/, '')}`, () => { state.speaker = ''; $<HTMLSelectElement>('[data-speaker]').value = ''; apply(); }]);
+    c.hidden = !chips.length;
+    c.replaceChildren(
+      ...chips.map(([label, clear]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.textContent = label + ' ✕';
+        b.setAttribute('aria-label', `Clear ${label}`);
+        b.addEventListener('click', clear);
+        return b;
+      }),
+    );
+    if (state.series && view.length) {
+      const p = document.createElement('button');
+      p.type = 'button';
+      p.className = 'chip play-all';
+      p.textContent = '▶ Play series';
+      p.addEventListener('click', () => { const first = view.find(playable); if (first) start(first, view); });
+      c.append(p);
     }
   }
-  const toggle = () => (audio.paused ? audio.play() : audio.pause());
+
+  function counts() {
+    const vis = all.filter((t) => isAdmin || !t.hidden);
+    $('[data-count="all"]').textContent = String(vis.length);
+    $('[data-count="Message"]').textContent = String(vis.filter((t) => t.kind === 'Message').length);
+    $('[data-count="Prayer"]').textContent = String(vis.filter((t) => t.kind === 'Prayer').length);
+    $('[data-count="series"]').textContent = String(new Set(vis.map((t) => t.series).filter(Boolean)).size);
+  }
+
+  const syncSort = () => $$('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === state.sort)));
+
+  // ---- player ----------------------------------------------------------------
+  function start(t: Track, list: Track[]) {
+    queue = list.filter(playable);
+    load(t, true);
+  }
+  function load(t: Track, autoplay: boolean) {
+    if (current?.id === t.id && audio.src) { if (autoplay) toggle(); return; }
+    current = t;
+    audio.src = src(t);
+    $('[data-ptitle]').textContent = t.name;
+    $('[data-psub]').textContent = [t.speaker, day(t.posted_at)].filter(Boolean).join(' · ');
+    $('[data-player]').hidden = false;
+    document.body.classList.add('has-player');
+    $$('.r').forEach((el) => el.classList.toggle('now', el.dataset.id === String(t.id)));
+    updateQueue();
+    if (autoplay) audio.play().catch(() => {});
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.name, artist: t.speaker || 'Dayspring Seraphic Church', album: t.series ?? 'Dayspring Seraphic Church', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+      navigator.mediaSession.setActionHandler('seekbackward', () => (audio.currentTime -= 15));
+      navigator.mediaSession.setActionHandler('seekforward', () => (audio.currentTime += 15));
+      navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+    }
+    const u = new URL(location.href);
+    u.searchParams.set('a', String(t.id));
+    history.replaceState(null, '', u);
+  }
+  function step(d: number) {
+    if (!current) return;
+    const i = queue.findIndex((t) => t.id === current!.id);
+    const n = queue[i + d];
+    if (n) load(n, true);
+    else if (d > 0) toast('That was the last message in this list.');
+  }
+  function playNext(t: Track) {
+    if (!playable(t)) return toast('This one plays on Telegram for now.');
+    if (!current) return start(t, [t, ...view.filter((x) => x.id !== t.id)]);
+    queue = queue.filter((x) => x.id !== t.id);
+    queue.splice(queue.findIndex((x) => x.id === current!.id) + 1, 0, t);
+    updateQueue();
+    toast(`“${t.name}” will play next.`);
+  }
+  function updateQueue() {
+    const i = current ? queue.findIndex((t) => t.id === current!.id) : -1;
+    $('[data-qpos]').textContent = `${i + 1}/${queue.length}`;
+    $('[data-qtitle]').textContent = `Up next · ${i + 1} of ${queue.length}`;
+    const ol = $('[data-qlist]');
+    const from = Math.max(0, i - 2);
+    ol.replaceChildren(
+      ...queue.slice(from, from + 60).map((t, k) => {
+        const li = document.createElement('li');
+        li.className = 'q' + (t.id === current?.id ? ' now' : '');
+        li.innerHTML = '<span class="qn"></span><span class="qt"><b></b><small></small></span><span class="ql"></span>';
+        li.querySelector('.qn')!.textContent = String(from + k + 1);
+        li.querySelector('b')!.textContent = t.name;
+        li.querySelector('small')!.textContent = t.speaker;
+        li.querySelector('.ql')!.textContent = t.duration ? clock(t.duration) : '';
+        li.tabIndex = 0;
+        li.addEventListener('click', () => load(t, true));
+        li.addEventListener('keydown', (e) => e.key === 'Enter' && load(t, true));
+        return li;
+      }),
+    );
+  }
+  const toggle = () => (audio.paused ? audio.play().catch(() => {}) : audio.pause());
   const icon = () => {
-    $('[data-icon]').setAttribute('d', audio.paused ? 'M8 5v14l11-7z' : 'M7 5h4v14H7zM13 5h4v14h-4z');
+    $('[data-icon]').setAttribute('d', audio.paused ? ICON.play : 'M7 5h4v14H7zM13 5h4v14h-4z');
     $('[data-pp]').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
   };
   audio.addEventListener('play', icon);
   audio.addEventListener('pause', icon);
+  audio.addEventListener('ended', () => step(1));
+  audio.addEventListener('error', () => current && toast('This message could not be played right now. Please try again shortly.'));
   audio.addEventListener('loadedmetadata', () => { $('[data-dur]').textContent = clock(audio.duration); seek.max = String(Math.floor(audio.duration) || 100); });
   audio.addEventListener('timeupdate', () => {
     $('[data-cur]').textContent = clock(audio.currentTime);
     if (document.activeElement !== seek) seek.value = String(Math.floor(audio.currentTime));
+    seek.style.setProperty('--p', `${(audio.currentTime / (audio.duration || 1)) * 100}%`);
     if (current) try { localStorage.setItem('ds-audio-' + current.id, String(Math.floor(audio.currentTime))); } catch {}
   });
   audio.addEventListener('loadeddata', () => {
@@ -123,78 +444,309 @@ import { site } from '../../data/site';
   });
   seek.addEventListener('input', () => (audio.currentTime = Number(seek.value)));
   $('[data-pp]').addEventListener('click', toggle);
-  document.querySelectorAll<HTMLButtonElement>('[data-skip]').forEach((b) => b.addEventListener('click', () => (audio.currentTime += Number(b.dataset.skip))));
-  const speeds = [1, 1.25, 1.5, 0.75];
+  $('[data-prev]').addEventListener('click', () => (audio.currentTime > 5 ? (audio.currentTime = 0) : step(-1)));
+  $('[data-next]').addEventListener('click', () => step(1));
+  $$<HTMLButtonElement>('[data-skip]').forEach((b) => b.addEventListener('click', () => (audio.currentTime += Number(b.dataset.skip))));
+  const speeds = [1, 1.25, 1.5, 2, 0.75];
   $('[data-speed]').addEventListener('click', (e) => {
     audio.playbackRate = speeds[(speeds.indexOf(audio.playbackRate) + 1) % speeds.length];
     (e.currentTarget as HTMLElement).textContent = `${audio.playbackRate}×`;
   });
-
-  $<HTMLInputElement>('#aq').addEventListener('input', (e) => {
-    const q = (e.target as HTMLInputElement).value.trim().toLowerCase();
-    document.querySelectorAll<HTMLElement>('.track').forEach((el) => (el.hidden = !!q && !el.dataset.q!.includes(q)));
+  const qPanel = $('[data-queue]');
+  const qShow = (v: boolean) => { qPanel.hidden = !v; $('[data-qbtn]').setAttribute('aria-expanded', String(v)); };
+  $('[data-qbtn]').addEventListener('click', () => qShow(qPanel.hidden));
+  $('[data-qclose]').addEventListener('click', () => qShow(false));
+  $('[data-close]').addEventListener('click', () => {
+    audio.pause();
+    $('[data-player]').hidden = true;
+    document.body.classList.remove('has-player');
+    qShow(false);
   });
+  $('[data-pdl]').addEventListener('click', (e) => current && download(current, e.currentTarget as HTMLButtonElement));
+  $('[data-pshare]').addEventListener('click', () => current && share(current));
 
-  async function load() {
+  // ---- download & share ------------------------------------------------------
+  async function download(t: Track, btn: HTMLButtonElement) {
+    if (!playable(t)) { if (t.link) window.open(t.link, '_blank', 'noopener'); else toast('This one isn’t ready to download yet.'); return; }
+    if (btn.dataset.busy) return;
+    btn.dataset.busy = '1';
+    const label = btn.getAttribute('aria-label');
+    const ext = (t.audio_url?.match(/\.(mp3|m4a|ogg|aac|wav|flac|amr)(?:$|\?)/i)?.[1] ?? 'mp3').toLowerCase();
+    const file = `${t.name.replace(/[\\/:*?"<>|]+/g, '').slice(0, 90)}.${ext}`;
+    const show = (p: number) => { btn.classList.add('busy'); btn.style.setProperty('--p', `${p}%`); btn.setAttribute('aria-label', `Downloading ${p}%`); btn.title = `Downloading ${p}%`; };
+    toast(`Downloading “${t.name}”…`);
+    try {
+      const parts: BlobPart[] = [];
+      if (t.audio_url) {
+        const res = await fetch(t.audio_url);
+        if (!res.ok || !res.body) throw new Error(String(res.status));
+        const total = Number(res.headers.get('content-length')) || t.size || 0;
+        const reader = res.body.getReader();
+        let got = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          parts.push(value);
+          got += value.length;
+          if (total) show(Math.min(99, Math.round((got / total) * 100)));
+        }
+      } else {
+        // Small files come through our own server in pieces.
+        let start = 0, total = t.size ?? 0;
+        do {
+          const res = await fetch(`/api/audio/${t.id}`, { headers: { Range: `bytes=${start}-` } });
+          if (!res.ok) throw new Error(String(res.status));
+          const m = res.headers.get('content-range')?.match(/\/(\d+)$/);
+          if (m) total = Number(m[1]);
+          const buf = await res.arrayBuffer();
+          parts.push(buf);
+          start += buf.byteLength;
+          if (total) show(Math.min(99, Math.round((start / total) * 100)));
+          if (!buf.byteLength) break;
+        } while (total && start < total);
+      }
+      const url = URL.createObjectURL(new Blob(parts, { type: 'audio/mpeg' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: file });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      toast('Download complete.');
+    } catch {
+      if (t.audio_url) window.open(t.audio_url, '_blank', 'noopener');
+      else toast('Download failed. Please try again.');
+    } finally {
+      delete btn.dataset.busy;
+      btn.classList.remove('busy');
+      btn.setAttribute('aria-label', label ?? 'Download');
+      btn.title = 'Download';
+    }
+  }
+  async function share(t: Track) {
+    const url = `${location.origin}/sermons/audio/?a=${t.id}`;
+    const data = { title: t.name, text: `${t.name}${t.speaker ? ' — ' + t.speaker : ''} · Dayspring Seraphic Church`, url };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(url); toast('Link copied.'); }
+    } catch {}
+  }
+
+  // ---- media team: hide / show -----------------------------------------------
+  async function setHidden(t: Track, hidden: boolean) {
     const sb = supabase();
+    if (!sb) return;
+    const { error } = await sb.from('audio_messages').update({ hidden }).eq('id', t.id);
+    if (error) return toast('Could not change it. Are you still signed in?');
+    t.hidden = hidden;
+    toast(hidden ? `#${t.id} is now hidden from the website.` : `#${t.id} is back on the website.`);
+    counts();
+    apply();
+  }
+
+  // ---- controls --------------------------------------------------------------
+  $$<HTMLButtonElement>('[data-tab]').forEach((b) =>
+    b.addEventListener('click', () => {
+      state.tab = b.dataset.tab!;
+      if (state.tab !== 'series') state.series = '';
+      $$('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      apply();
+    }),
+  );
+  $$<HTMLButtonElement>('[data-sort]').forEach((b) => b.addEventListener('click', () => { state.sort = b.dataset.sort!; syncSort(); apply(); }));
+  $<HTMLSelectElement>('[data-speaker]').addEventListener('change', (e) => { state.speaker = (e.target as HTMLSelectElement).value; apply(); });
+  let qt = 0;
+  $<HTMLInputElement>('[data-q]').addEventListener('input', (e) => {
+    clearTimeout(qt);
+    qt = window.setTimeout(() => { state.q = (e.target as HTMLInputElement).value.trim().toLowerCase(); apply(); }, 150);
+  });
+  $('[data-more]').addEventListener('click', () => { shown += STEP; renderRows(); });
+
+  // ---- load ------------------------------------------------------------------
+  async function init() {
+    const sb = supabase();
+    let rows: Row[] = [];
     if (!sb) {
       const note = $('[data-note]');
       note.hidden = false;
-      note.textContent = 'Preview: these are sample entries. Once the Telegram bot is connected, every audio posted in the group appears here automatically.';
+      note.textContent = 'Preview: sample entries. Once the Telegram bot is connected, audio from the group appears here.';
       const now = Date.now();
-      tracks = [
-        { id: 1, title: 'Christ Formation in Us (Part 3)', performer: 'Pastor Sam Makanju', caption: 'Victory Service', duration: 3120, size: 15e6, posted_at: new Date(now - 15 * 864e5).toISOString(), link: null },
-        { id: 2, title: 'Morning Prayer — Day 3', performer: null, caption: '7 Hours, 7 Days', duration: 1260, size: 6e6, posted_at: new Date(now - 30 * 864e5).toISOString(), link: null },
-        { id: 3, title: 'How to Be Led by God', performer: 'Pastor Sam Makanju', caption: 'Life Class', duration: 1540, size: 7e6, posted_at: new Date(now - 15 * 864e5).toISOString(), link: null },
+      rows = [
+        { id: 1, title: 'Christ Formation In Us_Pt_03', performer: 'Pst. Sam Makanju', caption: null, duration: 2925, size: 15e6, posted_at: new Date(now - 15 * 864e5).toISOString(), link: null },
+        { id: 2, title: 'Christ Formation In Us_Pt_02', performer: 'Pst Sam Makanju', caption: null, duration: 1562, size: 9e6, posted_at: new Date(now - 16 * 864e5).toISOString(), link: null },
+        { id: 3, title: 'PRAYER HOUR - DEC 1ST', performer: 'Dayspring Seraphic Church', caption: null, duration: 6396, size: 15e6, posted_at: new Date(now - 864e5).toISOString(), link: null },
       ];
-      tracks.forEach((t) => list.append(row(t)));
-      return;
+    } else {
+      const { data: s } = await sb.auth.getSession();
+      if (s.session) {
+        const { data } = await sb.rpc('is_chat_admin');
+        isAdmin = !!data;
+      }
+      for (let from = 0; ; from += 1000) {
+        const { data } = await sb.from('audio_messages').select('id,title,performer,caption,duration,size,posted_at,link,audio_url,hidden').order('posted_at', { ascending: false }).range(from, from + 999);
+        rows.push(...((data ?? []) as Row[]));
+        if (!data || data.length < 1000) break;
+      }
+      if (isAdmin) {
+        const note = $('[data-note]');
+        note.hidden = false;
+        note.textContent = 'You’re signed in as media team: use the #number buttons to hide or show messages. Visitors don’t see these.';
+      }
     }
-    const { data } = await sb.from('audio_messages').select('id,title,performer,caption,duration,size,posted_at,link,audio_url').order('posted_at', { ascending: false }).range(offset, offset + PAGE - 1);
-    const page = (data ?? []) as Track[];
-    page.forEach((t) => list.append(row(t)));
-    tracks.push(...page);
-    offset += page.length;
-    $('[data-more]').hidden = page.length < PAGE;
-    $('[data-empty]').hidden = tracks.length > 0;
+    all = rows.map(enrich);
+    finaliseSeries();
+    speakerOptions();
+    counts();
+    apply();
+
+    const id = Number(new URLSearchParams(location.search).get('a'));
+    const t = id && all.find((x) => x.id === id);
+    if (t && playable(t)) {
+      queue = view.filter(playable);
+      load(t, false);
+      document.querySelector(`.r[data-id="${id}"]`)?.scrollIntoView({ block: 'center' });
+    }
   }
-  $('[data-more]').addEventListener('click', load);
-  void chatConfigured;
-  load();
+  init();
 </script>
 
 <style>
-  .narrow { max-width: 52rem; }
-  .bar { display: flex; flex-wrap: wrap; gap: var(--space-s); justify-content: space-between; margin-bottom: var(--space-l); }
-  .search { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 18rem; min-height: 48px; padding-inline: 1rem; border: 1.5px solid var(--line-dark); border-radius: 999px; color: var(--muted); }
-  .search:focus-within { border-color: var(--ink); }
-  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; background: none; color: var(--ink); }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .btn-ghost.dark { color: var(--ink); }
-  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
-  .tracks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
-  :global(.track) { display: grid; grid-template-columns: 52px 1fr; gap: var(--space-m); align-items: center; padding: var(--space-s) var(--space-m); border-radius: var(--radius); background: var(--cream); }
-  :global(.track[hidden]) { display: none; }
-  :global(.track.now) { background: #fff1e6; box-shadow: inset 4px 0 0 var(--orange); }
-  :global(.track .tp) { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; text-decoration: none; }
-  :global(.track .tp:hover) { background: var(--orange); color: var(--ink); }
-  :global(.track .tt) { font-weight: 700; line-height: 1.3; }
-  :global(.track .tm) { font-size: var(--step--1); color: var(--muted); }
-  :global(.track .tc) { font-size: var(--step--1); color: #3c3a46; margin-top: 0.2rem; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .more { margin: var(--space-l) auto 0; display: flex; }
-  .more[hidden] { display: none; }
-  .empty { text-align: center; color: var(--muted); padding: var(--space-xl); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lib { --bg: var(--purple-ink); --bg2: #232036; --tx: #f3f1f8; --mu: rgba(243, 241, 248, 0.62); --ln: rgba(255, 255, 255, 0.09);
+    background: radial-gradient(1200px 400px at 20% -10%, rgba(255, 102, 0, 0.12), transparent 60%), var(--bg); color: var(--tx); padding-bottom: var(--space-xl); }
+  .lib-top { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; padding-block: var(--space-xl) var(--space-l); }
+  .lib h2 { font-family: var(--font-serif); font-size: var(--step-4); line-height: 1.05; }
+  .lib .eyebrow { color: var(--orange); }
+  .sub { color: var(--mu); margin-top: 0.4rem; }
+  .search { display: flex; align-items: center; gap: 0.55rem; flex: 0 1 26rem; min-height: 50px; padding-inline: 1.1rem; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; color: var(--mu); background: rgba(255, 255, 255, 0.03); }
+  .search:focus-within { border-color: var(--orange); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 16px; background: none; color: var(--tx); }
+  .search input::placeholder { color: var(--mu); }
 
-  .player-bar { position: fixed; inset: auto 0 0 0; z-index: 60; background: var(--ink); color: #fff; box-shadow: 0 -10px 30px -10px rgba(0, 0, 0, 0.5); padding-bottom: env(safe-area-inset-bottom); }
-  .player-bar[hidden] { display: none; }
-  :global(body.has-player) { padding-bottom: 96px; }
-  .pb { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-m); align-items: center; padding-block: 0.75rem; }
-  .pp { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--orange); color: var(--ink); }
-  .pb-main { min-width: 0; }
-  .pb-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .seek { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: center; font-size: 0.78rem; color: rgba(255, 255, 255, 0.7); font-variant-numeric: tabular-nums; }
-  .seek input { width: 100%; accent-color: var(--orange); }
-  .pb-side { display: flex; gap: 0.3rem; }
-  .sk { min-width: 44px; height: 40px; padding: 0 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: none; color: #fff; font-weight: 700; font-size: 0.8rem; }
-  @media (max-width: 560px) { .pb { grid-template-columns: auto 1fr; } .pb-side { grid-column: 1 / -1; justify-content: center; } :global(body.has-player) { padding-bottom: 140px; } }
+  .tabs-bar { border-block: 1px solid var(--ln); background: rgba(0, 0, 0, 0.18); position: sticky; top: var(--header-h); z-index: 5; backdrop-filter: blur(8px); }
+  .tabs-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; }
+  .tabs { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { position: relative; min-height: 54px; padding: 0 0.9rem; border: 0; background: none; color: var(--mu); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .tabs button span { font-weight: 500; font-size: 0.8em; margin-left: 0.25rem; opacity: 0.8; }
+  .tabs button[aria-selected='true'] { color: var(--tx); }
+  .tabs button[aria-selected='true']::after { content: ''; position: absolute; left: 0.9rem; right: 0.9rem; bottom: 0; height: 3px; border-radius: 3px; background: var(--orange); }
+  .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding-block: 0.5rem; }
+  .sel select { min-height: 40px; max-width: 15rem; padding: 0 2rem 0 0.9rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.04) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ccc'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 18px; color: var(--tx); font: inherit; font-size: 0.9rem; appearance: none; }
+  .sel option { color: #111; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+  .seg button { min-height: 34px; padding: 0 0.85rem; border: 0; border-radius: 999px; background: none; color: var(--mu); font: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+  .seg button[aria-pressed='true'] { background: var(--orange); color: var(--ink); }
+
+  .body { padding-top: var(--space-l); }
+  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: rgba(255, 201, 60, 0.12); color: var(--gold); font-size: var(--step--1); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: var(--space-m); }
+  :global(.lib .chip) { min-height: 36px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: var(--tx); font: inherit; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+  :global(.lib .chip.play-all) { background: var(--orange); border-color: var(--orange); color: var(--ink); }
+
+  .table { border: 1px solid var(--ln); border-radius: var(--radius-lg); overflow: hidden; background: rgba(255, 255, 255, 0.015); }
+  .thead, :global(.lib .r) { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 13rem) 6.5rem 5rem auto; gap: 1rem; align-items: center; padding: 0 1.1rem; }
+  .thead { min-height: 46px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mu); border-bottom: 1px solid var(--ln); }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  :global(.lib .r) { min-height: 68px; border-bottom: 1px solid var(--ln); transition: background 0.15s; }
+  :global(.lib .r:hover) { background: rgba(255, 255, 255, 0.04); }
+  :global(.lib .r.now) { background: linear-gradient(90deg, rgba(255, 102, 0, 0.2), rgba(255, 102, 0, 0.06)); }
+  :global(.lib .r.now .t) { color: var(--orange); }
+  :global(.lib .r.is-hidden) { opacity: 0.45; }
+  :global(.lib .r-play) { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, 0.06); color: var(--tx); cursor: pointer; }
+  :global(.lib .r-play svg) { width: 20px; height: 20px; fill: currentColor; opacity: 0; position: absolute; }
+  :global(.lib .r-n) { font-size: 0.85rem; color: var(--mu); font-variant-numeric: tabular-nums; }
+  :global(.lib .r:hover .r-play svg), :global(.lib .r.now .r-play svg), :global(.lib .r-play:focus-visible svg) { opacity: 1; }
+  :global(.lib .r:hover .r-n), :global(.lib .r.now .r-n), :global(.lib .r-play:focus-visible .r-n) { opacity: 0; }
+  :global(.lib .r.now .r-play) { background: var(--orange); color: var(--ink); }
+  :global(.lib .r-title) { min-width: 0; cursor: pointer; padding-block: 0.6rem; }
+  :global(.lib .r-title .t) { font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  :global(.lib .r-title .m) { font-size: 0.8rem; color: var(--mu); margin-top: 0.15rem; }
+  :global(.lib .m-mob) { display: none; }
+  :global(.lib .r-sp) { font-size: 0.92rem; color: rgba(243, 241, 248, 0.85); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.lib .r-kind span) { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #8fb8ff; }
+  :global(.lib .r-len) { font-size: 0.9rem; color: var(--mu); font-variant-numeric: tabular-nums; }
+  :global(.lib .r-act) { display: flex; gap: 0.15rem; align-items: center; justify-content: end; }
+  :global(.lib .adm) { min-height: 32px; padding: 0 0.6rem; margin-right: 0.3rem; border-radius: 999px; border: 1px dashed rgba(255, 201, 60, 0.6); background: none; color: var(--gold); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  :global(.lib .ib), :global(.player .ib) { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: inherit; cursor: pointer; opacity: 0.8; }
+  :global(.lib .ib:hover), :global(.player .ib:hover) { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+  :global(.lib .ib svg), :global(.player .ib svg) { width: 21px; height: 21px; fill: currentColor; }
+  :global(.ib.busy) { opacity: 1; background: conic-gradient(var(--orange) var(--p, 0%), rgba(255, 255, 255, 0.1) 0) !important; }
+  :global(.ib.busy svg) { background: var(--purple-ink); border-radius: 50%; padding: 3px; width: 28px !important; height: 28px !important; }
+  .found { padding: 0.9rem 1.1rem; font-size: 0.85rem; color: var(--mu); }
+  .more { display: flex; margin: 0 auto var(--space-m); background: rgba(255, 255, 255, 0.08); color: var(--tx); }
+  .more[hidden], .empty[hidden], .table[hidden], .series-grid[hidden], .chips[hidden], .note[hidden] { display: none; }
+  .empty { text-align: center; color: var(--mu); padding: var(--space-xl); }
+  .tg { margin-top: var(--space-l); font-size: 0.9rem; color: var(--mu); text-align: center; }
+  .tg a { color: var(--orange); font-weight: 700; }
+
+  .series-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--space-m); }
+  :global(.lib .card-s) { display: grid; gap: 0.35rem; text-align: left; padding: var(--space-l); min-height: 10rem; align-content: end; border-radius: var(--radius-lg); border: 1px solid var(--ln); background: linear-gradient(160deg, rgba(255, 102, 0, 0.22), rgba(66, 62, 97, 0.35) 55%, rgba(255, 255, 255, 0.02)); color: var(--tx); font: inherit; cursor: pointer; transition: transform 0.2s var(--ease), border-color 0.2s; }
+  :global(.lib .card-s:hover) { transform: translateY(-3px); border-color: var(--orange); }
+  :global(.lib .cs-n) { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+  :global(.lib .cs-t) { font-family: var(--font-serif); font-size: var(--step-1); line-height: 1.2; }
+  :global(.lib .cs-m) { font-size: 0.85rem; color: var(--mu); }
+
+  @media (max-width: 900px) {
+    .thead { display: none; }
+    :global(.lib .r) { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0.8rem; padding: 0 0.8rem; }
+    :global(.lib .r-sp), :global(.lib .r-kind), :global(.lib .r-len) { display: none; }
+    :global(.lib .m-mob) { display: block; font-size: 0.8rem; color: rgba(243, 241, 248, 0.8); margin-top: 0.1rem; }
+    :global(.lib .r-act [data-a='next']) { display: none; }
+    :global(.lib .adm) { margin: 0; }
+    .controls { width: 100%; }
+    .sel { flex: 1; }
+    .sel select { width: 100%; max-width: none; }
+    .tabs-bar { position: static; }
+  }
+
+  /* Player */
+  .player { position: fixed; inset: auto 0 0 0; z-index: 60; background: #0f0d18; color: #fff; border-top: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 -14px 40px -14px rgba(0, 0, 0, 0.7); padding-bottom: env(safe-area-inset-bottom); }
+  .player[hidden] { display: none; }
+  :global(body.has-player) { padding-bottom: 100px; }
+  .pl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-m); align-items: center; padding: 0.7rem var(--gutter); }
+  .pl-now { display: flex; gap: 0.75rem; align-items: center; min-width: 0; }
+  .art img { width: 46px; height: 46px; border-radius: 10px; background: #fff; }
+  .pl-text { min-width: 0; }
+  .pl-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-sub { font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-mid { display: grid; gap: 0.25rem; justify-items: center; }
+  .pl-btns { display: flex; align-items: center; gap: 0.35rem; }
+  .ib text { fill: currentColor; }
+  .pp { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--orange); color: var(--ink); cursor: pointer; }
+  .pp svg { width: 26px; height: 26px; fill: currentColor; }
+  .seek { width: 100%; display: grid; grid-template-columns: 3.4rem 1fr 3.4rem; gap: 0.6rem; align-items: center; font-size: 0.75rem; color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
+  .seek span:first-child { text-align: right; }
+  .seek input { width: 100%; height: 4px; appearance: none; border-radius: 4px; background: linear-gradient(var(--orange), var(--orange)) 0 / var(--p, 0%) 100% no-repeat, rgba(255, 255, 255, 0.18); cursor: pointer; }
+  .seek input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .seek input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+  .pl-side { display: flex; gap: 0.3rem; align-items: center; justify-content: end; }
+  .pill { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.75rem; border-radius: 999px; border: 1px solid rgba(255, 102, 0, 0.6); background: rgba(255, 102, 0, 0.08); color: var(--orange); font: inherit; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+  .pill svg { width: 18px; height: 18px; fill: currentColor; }
+  .spd { border-color: rgba(255, 255, 255, 0.2); background: none; color: #fff; min-width: 3rem; justify-content: center; }
+  .queue { position: absolute; right: var(--gutter); bottom: calc(100% + 10px); width: min(380px, calc(100vw - 2rem)); max-height: min(60vh, 520px); display: grid; grid-template-rows: auto 1fr; border-radius: var(--radius-lg); background: #171424; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); overflow: hidden; }
+  .queue[hidden] { display: none; }
+  .q-head { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.6rem 0.6rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-weight: 700; font-size: 0.9rem; }
+  .q-list { list-style: none; margin: 0; padding: 0.3rem; overflow-y: auto; }
+  :global(.player .q) { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0.6rem; align-items: center; padding: 0.55rem 0.6rem; border-radius: 10px; cursor: pointer; }
+  :global(.player .q:hover) { background: rgba(255, 255, 255, 0.05); }
+  :global(.player .q.now) { background: rgba(255, 102, 0, 0.16); }
+  :global(.player .q.now b) { color: var(--orange); }
+  :global(.player .qn), :global(.player .ql) { font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); font-variant-numeric: tabular-nums; }
+  :global(.player .qt) { min-width: 0; display: grid; }
+  :global(.player .qt b), :global(.player .qt small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :global(.player .qt b) { font-size: 0.88rem; }
+  :global(.player .qt small) { font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); }
+  @media (max-width: 900px) {
+    .pl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'now side' 'mid mid'; row-gap: 0.4rem; padding-block: 0.6rem; }
+    .pl-now { grid-area: now; }
+    .pl-side { grid-area: side; }
+    .pl-mid { grid-area: mid; }
+    .pl-side [data-pshare] { display: none; }
+    :global(body.has-player) { padding-bottom: 170px; }
+  }
+  @media (max-width: 480px) {
+    .art { display: none; }
+    .pl-side [data-pdl] { display: none; }
+  }
+  .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 70; max-width: calc(100vw - 2rem); padding: 0.7rem 1.1rem; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 600; font-size: 0.9rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+  .toast[hidden] { display: none; }
 </style>

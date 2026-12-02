@@ -1,4 +1,5 @@
-"""Copy big Telegram sermons (over 20 MB) to the church's Internet Archive account.
+"""Copy Telegram audio to the church's Internet Archive account (all of it, so every message can
+play and download from one place; it matters most for sermons over 20 MB).
 
 Telegram's Bot API only lets bots fetch files up to 20 MB, so the website can't play
 longer sermons straight from Telegram. This script runs on GitHub Actions
@@ -27,7 +28,7 @@ from internetarchive import upload
 from pyrogram import Client
 
 BIG = 20 * 1024 * 1024          # same limit the website uses
-MAX_PER_RUN = int(os.environ.get('MAX_PER_RUN', '6'))
+MAX_PER_RUN = int(os.environ.get('MAX_PER_RUN', '15'))
 TIME_BUDGET = 45 * 60            # stop starting new files after 45 minutes
 
 SB_URL = os.environ['SUPABASE_URL'].rstrip('/')
@@ -45,7 +46,7 @@ def pending():
     r = requests.get(
         f'{SB_URL}/rest/v1/audio_messages',
         params={'select': 'id,file_id,file_unique,title,performer,caption,posted_at,mime,size,tg_chat,tg_msg',
-                'size': f'gt.{BIG}', 'audio_url': 'is.null', 'hidden': 'is.false',
+                'audio_url': 'is.null', 'hidden': 'is.false',
                 'order': 'posted_at.desc', 'limit': str(MAX_PER_RUN)},
         headers=SB_HEADERS, timeout=30)
     r.raise_for_status()
