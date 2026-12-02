@@ -68,6 +68,24 @@ import Base from '../../layouts/Base.astro';
       ta.value = t.edited_body ?? t.body;
       ta.readOnly = t.visibility === 'private';
       const acts = li.querySelector('.acts')!;
+      if (t.visibility === 'public') {
+        const pick = document.createElement('label');
+        pick.className = 'namepick';
+        pick.innerHTML = 'Show name as <select><option value="full">Full name</option><option value="first">First name only</option><option value="anonymous">Hide name (“A grateful member”)</option></select>';
+        const sel = pick.querySelector('select')!;
+        sel.value = t.display_name;
+        sel.addEventListener('change', async () => {
+          sel.disabled = true;
+          const { error } = await supabase()!.from('testimonies').update({ display_name: sel.value }).eq('id', t.id);
+          sel.disabled = false;
+          if (error) { msg('Could not save. Are you signed in as media team?'); sel.value = t.display_name; return; }
+          t.display_name = sel.value;
+          changed = true;
+          msg('Saved. Press “Update the website” when you are done.');
+          render();
+        });
+        acts.before(pick);
+      }
       const btn = (label: string, fn: () => Promise<void>, cls = 'btn btn-ghost dark sm') => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = cls; b.textContent = label;
@@ -172,4 +190,6 @@ import Base from '../../layouts/Base.astro';
   :global(.item .acts) { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   :global(.empty) { color: var(--muted); padding: var(--space-l); text-align: center; }
   :global(.danger) { color: #b42318 !important; border-color: rgba(180, 35, 24, 0.4) !important; }
+  :global(.namepick) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: var(--step--1); font-weight: 600; }
+  :global(.namepick select) { min-height: 38px; padding: 0 0.6rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; background: #fff; }
 </style>
