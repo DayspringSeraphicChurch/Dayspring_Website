@@ -30,8 +30,25 @@ import { courses } from '../../data/learn';
 
         <!-- Applications -->
         <section data-p="apps">
+          <div class="fa-head">
+            <h2 class="sub">From the Google Form <b class="cnt" data-n-fapps></b></h2>
+            <select data-fa-show aria-label="Show">
+              <option value="open">Waiting for a decision</option>
+              <option value="approved">Approved</option>
+              <option value="waitlisted">Waitlisted</option>
+              <option value="rejected">Declined</option>
+              <option value="all">All</option>
+            </select>
+          </div>
+          <div class="list" data-fapps><p class="small">Loading…</p></div>
+          <h2 class="sub">Applied in the student portal</h2>
           <div class="list" data-apps></div>
         </section>
+        <dialog class="fa-share" data-fa-share>
+          <h3>Approved ✓ — send them their sign-in</h3>
+          <pre data-fa-text></pre>
+          <div class="row"><a class="btn btn-primary sm" data-fa-wa target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" class="btn btn-outline sm" data-fa-copy>Copy</button><button type="button" class="btn btn-outline sm" data-fa-close>Close</button></div>
+        </dialog>
 
         <!-- Students -->
         <section data-p="students" hidden>
@@ -116,8 +133,63 @@ import { courses } from '../../data/learn';
   }
   const nameOf = (id: string) => students.get(id)?.full_name ?? 'Unknown';
 
+  // ── Applications from the Google Form (synced into lms_applications)
+  type FormApp = { id: number; full_name: string; phone: string; email: string; area: string; gender: string; answers: Record<string, string>; status: string; admission_no: string; reviewed_by: string; reviewed_at: string | null; applied_at: string; user_id: string | null; note: string; course: string };
+  const FA_STATUS: Record<string, string> = { pending: 'New', review: 'Under review', approved: 'Approved', waitlisted: 'Waitlisted', rejected: 'Declined' };
+  const intl = (p: string) => { const d = p.split(' / ')[0].replace(/\D/g, ''); return d.startsWith('0') ? '234' + d.slice(1) : d; };
+  async function formApps() {
+    const box = $('[data-fapps]');
+    const { data, error } = await sb().from('lms_applications').select('*').order('applied_at', { ascending: false });
+    if (error) { box.innerHTML = '<p class="small">Google Form applications appear here once the sheet sync is set up.</p>'; return; }
+    const all = (data ?? []) as FormApp[];
+    const open = all.filter((a) => ['pending', 'review'].includes(a.status));
+    $('[data-n-fapps]').textContent = open.length ? String(open.length) : '';
+    const show = $<HTMLSelectElement>('[data-fa-show]').value;
+    const list = show === 'open' ? open : show === 'all' ? all : all.filter((a) => a.status === show);
+    box.innerHTML = list.length ? '' : '<p class="small">Nothing here.</p>';
+    for (const a of list) {
+      const el = document.createElement('details');
+      el.className = `card fa st-${a.status}`;
+      el.innerHTML = `<summary><span><strong>${esc(a.full_name)}</strong> <span class="pill">${FA_STATUS[a.status]}</span>${a.admission_no ? ` <span class="pill adm">${esc(a.admission_no)}</span>` : ''}</span>
+          <span class="small">${esc(a.phone)}${a.email ? ' · ' + esc(a.email) : ' · <em>no email</em>'} · applied ${fmtDate(a.applied_at)}</span></summary>
+        <dl class="fa-ans">${a.area ? `<div><dt>Area</dt><dd>${esc(a.area)}</dd></div>` : ''}${a.gender ? `<div><dt>Gender</dt><dd>${esc(a.gender)}</dd></div>` : ''}${Object.entries(a.answers).map(([q, v]) => `<div><dt>${esc(q)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        ${a.reviewed_by ? `<p class="small">Decided by ${esc(a.reviewed_by)}${a.reviewed_at ? ' on ' + fmtDate(a.reviewed_at) : ''}.${a.user_id ? ' Has a student portal login.' : ''}</p>` : ''}
+        <div class="row">
+          ${a.status !== 'approved' ? `<input type="email" class="fa-email" placeholder="Email for their login" value="${esc(a.email)}" /><button class="btn btn-primary sm" data-fa="approve">Approve &amp; create login</button>` : ''}
+          ${a.status !== 'review' && a.status !== 'approved' ? '<button class="btn btn-outline sm" data-fa="review">Under review</button>' : ''}
+          ${a.status !== 'waitlisted' && a.status !== 'approved' ? '<button class="btn btn-outline sm" data-fa="waitlisted">Waitlist</button>' : ''}
+          ${a.status !== 'rejected' && a.status !== 'approved' ? '<button class="btn btn-outline sm" data-fa="rejected">Decline</button>' : ''}
+          ${a.phone ? `<a class="btn btn-outline sm" target="_blank" rel="noopener" href="https://wa.me/${intl(a.phone)}">WhatsApp</a>` : ''}
+        </div>`;
+      el.querySelectorAll<HTMLButtonElement>('[data-fa]').forEach((b) => b.addEventListener('click', async () => {
+        const act = b.dataset.fa!;
+        if (act === 'approve') {
+          const email = el.querySelector<HTMLInputElement>('.fa-email')!.value.trim();
+          b.disabled = true; b.textContent = 'Approving…';
+          const { data: s } = await sb().auth.getSession();
+          const r = await fetch('/api/admin/applicant', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.session?.access_token}` }, body: JSON.stringify({ id: a.id, email }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) { b.disabled = false; b.textContent = 'Approve & create login'; return msg(j.error || 'Could not approve.'); }
+          const text = `Hello ${a.full_name.split(' ')[0]}, congratulations! 🎉\n\nYour application for the ${courseTitle(a.course)} at Dayspring Seraphic Church has been approved. Your admission number is ${j.admission}.\n\nYour lessons are in the student portal: ${location.origin}/learn/portal/\nEmail: ${j.email}\nPassword: ${j.newAccount ? j.password : '(the password you already use on the website)'}\n\nStart with Lesson 1 — each lesson opens after the one before. God bless you.`;
+          $('[data-fa-text]').textContent = text;
+          $<HTMLAnchorElement>('[data-fa-wa]').href = `https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(text)}`;
+          $<HTMLDialogElement>('[data-fa-share]').showModal();
+        } else {
+          const { data: me } = await sb().rpc('my_access');
+          await sb().from('lms_applications').update({ status: act, reviewed_by: (me as any)?.name || (me as any)?.email || '', reviewed_at: new Date().toISOString() }).eq('id', a.id);
+        }
+        formApps();
+      }));
+      box.append(el);
+    }
+  }
+  $('[data-fa-show]').addEventListener('change', formApps);
+  $('[data-fa-copy]').addEventListener('click', async () => { await navigator.clipboard.writeText($('[data-fa-text]').textContent!); $('[data-fa-copy]').textContent = 'Copied ✓'; });
+  $('[data-fa-close]').addEventListener('click', () => $<HTMLDialogElement>('[data-fa-share]').close());
+
   // ── Applications
   async function apps() {
+    formApps();
     await loadStudents();
     const { data } = await sb().from('lms_enrollments').select('*').eq('status', 'pending').order('created_at');
     const list = (data ?? []) as Enrollment[];
@@ -384,4 +456,23 @@ import { courses } from '../../data/learn';
   .lms-adm .mini span { display: block; height: 100%; background: var(--orange); }
   .lms-adm .ans { padding: var(--space-s) var(--space-m); border-radius: 10px; background: var(--cream); }
   .lms-adm .linkish { border: 0; background: none; padding: 0; color: var(--purple); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .lms-adm .fa-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-bottom: var(--space-s); }
+  .lms-adm .sub { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); margin-block: var(--space-m) var(--space-s); }
+  .lms-adm .cnt { margin-left: 0.3rem; padding: 0 0.45rem; border-radius: 999px; background: var(--orange); color: var(--ink); font-size: 0.75rem; }
+  .lms-adm .cnt:empty { display: none; }
+  .lms-adm details.fa { gap: var(--space-s); padding: var(--space-m) var(--space-l); margin-bottom: var(--space-s); }
+  .lms-adm details.fa summary { display: grid; gap: 0.2rem; cursor: pointer; list-style: none; }
+  .lms-adm details.fa summary::-webkit-details-marker { display: none; }
+  .lms-adm details.fa.st-approved { border-left: 5px solid #1f9d8b; }
+  .lms-adm details.fa.st-pending, .lms-adm details.fa.st-review { border-left: 5px solid var(--orange); }
+  .lms-adm .pill { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--cream); font-size: 0.72rem; font-weight: 800; }
+  .lms-adm .pill.adm { background: var(--purple); color: #fff; }
+  .lms-adm .fa-ans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.6rem 1.2rem; margin: 0; }
+  .lms-adm .fa-ans dt { font-size: 0.72rem; font-weight: 800; color: var(--muted); }
+  .lms-adm .fa-ans dd { margin: 0; white-space: pre-wrap; }
+  .lms-adm .fa-email { min-height: 40px; padding: 0.4rem 0.7rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 15px; min-width: 15rem; }
+  .fa-share { width: min(34rem, 94vw); border: 0; border-radius: 18px; padding: var(--space-l); display: none; gap: var(--space-m); }
+  .fa-share[open] { display: grid; }
+  .fa-share::backdrop { background: rgba(20, 18, 24, 0.55); }
+  .fa-share pre { white-space: pre-wrap; background: var(--cream); border-radius: 12px; padding: var(--space-m); font: inherit; font-size: var(--step--1); }
 </style>

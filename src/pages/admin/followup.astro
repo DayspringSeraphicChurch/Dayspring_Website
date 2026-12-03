@@ -29,6 +29,7 @@ const statuses = [
       <label>Branch<select data-pbranch><option value="">Both branches</option>{branchOptions.map((b) => <option value={b.id}>{b.name}</option>)}</select></label>
       <button type="button" class="btn btn-ghost dark btn-sm" data-csv>⬇ Download (Excel)</button>
     </div>
+    <p class="old-new" data-old-new hidden><span data-old-new-text></span> <button type="button" class="mini" data-old-new-btn>Mark them as already contacted</button></p>
     <ul class="people" data-people></ul>
   </section>
 
@@ -45,7 +46,7 @@ const statuses = [
         <label>Date of first visit<input name="first_visit" type="date" required /></label>
         <label>Branch<select name="branch" required data-branch-select></select></label>
         <label>Service<select name="service">{serviceOptions.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
-        <label>They are…<select name="kind"><option value="first_timer">A first timer</option><option value="new_convert">A new convert (gave their life to Christ)</option><option value="returning">Returning after a long time</option><option value="other">Other</option></select></label>
+        <label>They are…<select name="kind"><option value="first_timer">A first timer</option><option value="new_convert">A new convert (gave their life to Christ)</option><option value="returning">Returning after a long time</option><option value="outreach">Met at outreach / evangelism</option><option value="other">Other</option></select></label>
       </div>
       <div class="row-form">
         <label>Gender<select name="gender"><option value="">—</option><option>Male</option><option>Female</option></select></label>
@@ -84,6 +85,10 @@ const statuses = [
       <div class="panel"><h2>Who invited them</h2><ol class="top" data-top-inv></ol></div>
       <div class="panel"><h2>Where they live</h2><ol class="top" data-top-area></ol></div>
     </div>
+    <div class="charts">
+      <div class="panel"><h2>Where they are in their faith <span class="muted small" data-plabel></span></h2><div class="chart-box"><canvas id="f-faith"></canvas></div></div>
+      <div class="panel"><h2>Would like to become a member <span class="muted small" data-plabel></span></h2><div class="chart-box"><canvas id="f-member"></canvas></div></div>
+    </div>
   </section>
 
   <datalist id="callers"></datalist>
@@ -95,11 +100,13 @@ const statuses = [
   import { branchOptions, branchName, serviceName } from '../../data/admin';
   import { period, today, addDays, monthOf, lastMonths, monthLabel, dayLabel, shortDay, num, change, draw, downloadCsv, esc, PALETTE } from '../../scripts/stats';
 
-  type Person = { id: number; created_at: string; first_visit: string; branch: string; service: string; name: string; phone: string; email: string; area: string; gender: string; age_group: string; invited_by: string; kind: string; wants: string[]; note: string; status: string; assigned_to: string; next_contact: string | null; entered_name: string };
+  type Person = { id: number; created_at: string; first_visit: string; branch: string; service: string; name: string; phone: string; email: string; area: string; gender: string; age_group: string; invited_by: string; kind: string; wants: string[]; note: string; status: string; assigned_to: string; next_contact: string | null; entered_name: string;
+    source?: string; residency?: string; occupation?: string; saved_when?: string; faith_stage?: string; heard_via?: string; membership?: string; stood_out?: string; prayer?: string };
   type Note = { id: number; person_id: number; at: string; kind: string; body: string; by_name: string };
   const STATUS: Record<string, string> = { new: 'New', contacted: 'Contacted', visited: 'Visited', returned: 'Came back', member: 'Member', unreachable: 'Can’t reach', not_interested: 'Not interested' };
   const OPEN = ['new', 'contacted', 'visited', 'returned'];
-  const KIND: Record<string, string> = { first_timer: 'First timer', new_convert: 'New convert', returning: 'Returning', other: 'Other' };
+  const KIND: Record<string, string> = { first_timer: 'First timer', new_convert: 'New convert', returning: 'Returning', outreach: 'Outreach contact', other: 'Other' };
+  const SOURCE: Record<string, string> = { form: 'Google Form', sheet: 'From the sheet', evangelism: 'Evangelism list', admin: '' };
   const WANTS: Record<string, string> = { membership: 'Membership', foundational: 'Foundational Class', prayer: 'Prayer', counselling: 'Counselling', visit: 'Home visit', unit: 'Join a unit' };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
@@ -123,6 +130,9 @@ const statuses = [
     if (a.error) { $('[data-people]').innerHTML = '<li class="note-err">Couldn’t load. Has the roles setup (SQL) been run?</li>'; return; }
     people = a.data as Person[]; notes = (b.data ?? []) as Note[];
     document.getElementById('callers')!.innerHTML = [...new Set(people.map((p) => p.assigned_to).filter(Boolean))].map((n) => `<option value="${esc(n)}">`).join('');
+    const old = people.filter((p) => p.status === 'new' && p.first_visit < addDays(today(), -30));
+    $('[data-old-new]').hidden = old.length < 3;
+    $('[data-old-new-text]').textContent = `${old.length} people first seen over a month ago are still marked “New” (often from the old spreadsheet).`;
     const d = people.filter(due).length;
     $('[data-due-chip]').hidden = !d; $('[data-due-chip]').textContent = `${d} to call`;
     render();
@@ -138,7 +148,7 @@ const statuses = [
       if (show === 'due' && !due(p)) return false;
       if (show === 'new' && p.status !== 'new') return false;
       if (show.startsWith('s:') && p.status !== show.slice(2)) return false;
-      if (q && ![p.name, p.phone, p.area, p.invited_by, p.assigned_to, p.email].join(' ').toLowerCase().includes(q)) return false;
+      if (q && ![p.name, p.phone, p.area, p.invited_by, p.assigned_to, p.email, p.occupation, p.prayer].join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
   }
@@ -150,7 +160,7 @@ const statuses = [
     const days = Math.round((Date.parse(today()) - Date.parse(p.first_visit)) / 864e5);
     return `<li class="pc ${due(p) ? 'due' : ''} st-${p.status}" data-id="${p.id}">
       <button type="button" class="pc-head" data-toggle="${p.id}" aria-expanded="${isOpen}">
-        <span class="pc-name">${esc(p.name)}</span>
+        <span class="pc-name">${esc(p.name)}${p.source && SOURCE[p.source] ? ` <span class="chip src">${SOURCE[p.source]}</span>` : ''}</span>
         <span class="chip st">${STATUS[p.status]}</span>
         <span class="pc-meta">${KIND[p.kind]} · ${shortDay(p.first_visit)} (${days === 0 ? 'today' : days + ' day' + (days === 1 ? '' : 's') + ' ago'}) · ${esc(branchName(p.branch))}${p.assigned_to ? ' · Caller: ' + esc(p.assigned_to) : ''}</span>
         <span class="pc-last">${last ? `Last: ${esc(last.kind)} ${shortDay(last.at.slice(0, 10))} — ${esc(last.body.slice(0, 80))}` : due(p) ? '<strong>Needs a first call</strong>' : ''}${p.next_contact ? ` · Next: ${shortDay(p.next_contact)}` : ''}</span>
@@ -163,7 +173,14 @@ const statuses = [
           <button type="button" class="mini danger" data-del="${p.id}">Delete</button>
         </div>
         <dl class="pc-info">
-          ${p.area ? `<div><dt>Area</dt><dd>${esc(p.area)}</dd></div>` : ''}
+          ${p.area ? `<div><dt>Area</dt><dd>${esc(p.area)}${p.residency ? ` · ${esc(p.residency)}` : ''}</dd></div>` : p.residency ? `<div><dt>Resident?</dt><dd>${esc(p.residency)}</dd></div>` : ''}
+          ${p.occupation ? `<div><dt>Occupation</dt><dd>${esc(p.occupation)}</dd></div>` : ''}
+          ${p.faith_stage ? `<div><dt>Faith journey</dt><dd>${esc(p.faith_stage)}</dd></div>` : ''}
+          ${p.saved_when ? `<div><dt>Gave life to Christ</dt><dd>${esc(p.saved_when)}</dd></div>` : ''}
+          ${p.heard_via ? `<div><dt>Heard about us</dt><dd>${esc(p.heard_via)}</dd></div>` : ''}
+          ${p.membership ? `<div><dt>Become a member?</dt><dd>${esc(p.membership)}</dd></div>` : ''}
+          ${p.stood_out ? `<div class="wide"><dt>What stood out</dt><dd>${esc(p.stood_out)}</dd></div>` : ''}
+          ${p.prayer ? `<div class="wide"><dt>Prayer request</dt><dd>${esc(p.prayer)}</dd></div>` : ''}
           ${p.invited_by ? `<div><dt>Invited by</dt><dd>${esc(p.invited_by)}</dd></div>` : ''}
           ${p.gender || p.age_group ? `<div><dt>About</dt><dd>${esc([p.gender, p.age_group].filter(Boolean).join(', '))}</dd></div>` : ''}
           ${p.wants.length ? `<div><dt>Would like</dt><dd>${p.wants.map((w) => WANTS[w] ?? w).join(', ')}</dd></div>` : ''}
@@ -192,6 +209,12 @@ const statuses = [
     if (tab === 'reports') reports();
   }
   ['[data-q]', '[data-show]', '[data-pbranch]'].forEach((s) => $(s).addEventListener('input', render));
+  $('[data-old-new-btn]').addEventListener('click', async () => {
+    const ids = people.filter((p) => p.status === 'new' && p.first_visit < addDays(today(), -30)).map((p) => p.id);
+    if (!confirm(`Mark ${ids.length} people as “Contacted”? You can still change any of them later.`)) return;
+    await supabase()!.from('followup_people').update({ status: 'contacted' }).in('id', ids);
+    await load();
+  });
 
   $('[data-people]').addEventListener('click', async (e) => {
     const t = e.target as HTMLElement;
@@ -280,6 +303,11 @@ const statuses = [
       { label: 'New people', data: months.map((m) => people.filter((x) => monthOf(x.first_visit) === m).length), backgroundColor: '#5b2a86', borderRadius: 4 },
       { label: 'Of those, came back', data: months.map((m) => people.filter((x) => monthOf(x.first_visit) === m && ['returned', 'member'].includes(x.status)).length), backgroundColor: '#ff6600', borderRadius: 4 },
     ] }, options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+    const countBy = (k: 'faith_stage' | 'membership') => { const m = new Map<string, number>(); cur.forEach((x) => { const v = (x[k] ?? '').trim().replace(/\.$/, ''); if (v) m.set(v, (m.get(v) ?? 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
+    const fj = countBy('faith_stage');
+    draw('f-faith', { type: 'bar', data: { labels: fj.map(([k]) => k.replace(/^I'?m |^I /, '').slice(0, 42)), datasets: [{ label: 'People', data: fj.map(([, v]) => v), backgroundColor: '#5b2a86', borderRadius: 4 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
+    const mb = countBy('membership');
+    draw('f-member', { type: 'doughnut', data: { labels: mb.map(([k]) => k), datasets: [{ data: mb.map(([, v]) => v), backgroundColor: mb.map((_, i) => PALETTE[i % PALETTE.length]) }] }, options: { interaction: { mode: 'nearest' }, plugins: { legend: { position: 'right' } } } });
     const top = (k: 'invited_by' | 'area') => { const m = new Map<string, number>(); cur.forEach((x) => { const v = x[k].trim(); if (v) m.set(v, (m.get(v) ?? 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 8); };
     $('[data-top-inv]').innerHTML = top('invited_by').map(([n, c]) => `<li><span>${esc(n)}</span><strong>${c}</strong></li>`).join('') || '<li class="muted">Not recorded yet</li>';
     $('[data-top-area]').innerHTML = top('area').map(([n, c]) => `<li><span>${esc(n)}</span><strong>${c}</strong></li>`).join('') || '<li class="muted">Not recorded yet</li>';
@@ -288,8 +316,8 @@ const statuses = [
   $('[data-csv]').addEventListener('click', () => {
     const xs = list();
     downloadCsv(`dayspring-follow-up-${today()}.csv`, [
-      ['First visit', 'Name', 'Phone', 'Email', 'Area', 'Branch', 'Service', 'Type', 'Gender', 'Age group', 'Invited by', 'Would like', 'Status', 'Caller', 'Next contact', 'Calls logged', 'Notes'],
-      ...xs.map((p) => [p.first_visit, p.name, p.phone, p.email, p.area, branchName(p.branch), serviceName(p.service), KIND[p.kind], p.gender, p.age_group, p.invited_by, p.wants.map((w) => WANTS[w] ?? w).join('; '), STATUS[p.status], p.assigned_to, p.next_contact ?? '', notes.filter((n) => n.person_id === p.id).length, p.note]),
+      ['First visit', 'Name', 'Phone', 'Email', 'Area', 'Branch', 'Service', 'Type', 'Gender', 'Age group', 'Invited by', 'Would like', 'Status', 'Caller', 'Next contact', 'Calls logged', 'Notes', 'Occupation', 'Faith journey', 'Gave life to Christ', 'Heard about us', 'Membership', 'What stood out', 'Prayer request', 'Source'],
+      ...xs.map((p) => [p.first_visit, p.name, p.phone, p.email, p.area, branchName(p.branch), serviceName(p.service), KIND[p.kind], p.gender, p.age_group, p.invited_by, p.wants.map((w) => WANTS[w] ?? w).join('; '), STATUS[p.status], p.assigned_to, p.next_contact ?? '', notes.filter((n) => n.person_id === p.id).length, p.note, p.occupation ?? '', p.faith_stage ?? '', p.saved_when ?? '', p.heard_via ?? '', p.membership ?? '', p.stood_out ?? '', p.prayer ?? '', SOURCE[p.source ?? ''] || 'Website']),
     ]);
   });
 
@@ -313,6 +341,7 @@ const statuses = [
 </script>
 
 <style is:global>
+  .adm-shell .old-new { margin-bottom: var(--space-s); padding: 0.6rem 1rem; border-radius: 12px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
   .adm-shell .people { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
   .adm-shell .pc { background: #fff; border-radius: var(--radius-lg); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); border-left: 5px solid #d9d4de; overflow: hidden; }
   .adm-shell .pc.due { border-left-color: var(--orange); }
@@ -320,6 +349,7 @@ const statuses = [
   .adm-shell .pc-head { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.8rem; padding: var(--space-s) var(--space-m); }
   .adm-shell .pc-head:focus-visible { outline: 2px solid var(--orange); }
   .adm-shell .pc-name { font-weight: 800; font-size: var(--step-1); }
+  .adm-shell .chip.src { vertical-align: middle; font-size: 0.68rem; background: #eef4ff; color: #2b5fb4; }
   .adm-shell .chip.st { align-self: center; }
   .adm-shell .pc-meta, .adm-shell .pc-last { grid-column: 1 / -1; font-size: var(--step--1); color: var(--muted); }
   .adm-shell .pc-body { padding: 0 var(--space-m) var(--space-m); display: grid; gap: var(--space-m); }

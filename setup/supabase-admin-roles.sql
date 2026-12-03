@@ -291,9 +291,9 @@ declare n text;
 begin
   select coalesce(nullif(name, ''), email) into n from public.admin_staff where user_id = auth.uid();
   if tg_table_name = 'followup_notes' then
-    new.by_user := auth.uid(); new.by_name := coalesce(n, '');
+    new.by_user := auth.uid(); new.by_name := coalesce(n, new.by_name, '');
   else
-    new.entered_by := auth.uid(); new.entered_name := coalesce(n, '');
+    new.entered_by := auth.uid(); new.entered_name := coalesce(n, new.entered_name, '');
   end if;
   return new;
 end $$;
