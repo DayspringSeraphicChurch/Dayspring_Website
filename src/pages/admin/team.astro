@@ -31,7 +31,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
               <label>Full name<input name="name" required maxlength="120" placeholder="e.g. Deaconess Funmi Ade" /></label>
               <label>Unit / department<input name="unit" maxlength="60" placeholder="e.g. Treasury" list="units" /></label>
             </div>
-            <label>Email address <span class="tm-hint">they sign in with this</span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
+            <label><span>Email address <span class="tm-hint">· they sign in with this</span></span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
             <datalist id="units">{['Church office', 'Pastorate', 'Media', 'Treasury', 'Protocol', 'Follow-up', 'Welfare', 'Education'].map((u) => <option value={u} />)}</datalist>
           </section>
 
