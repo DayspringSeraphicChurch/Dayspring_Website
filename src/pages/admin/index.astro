@@ -5,38 +5,46 @@ import Base from '../../layouts/Base.astro';
 const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
 
 const tools = [
+  { group: 'Church records', items: [
+    { title: 'Treasury', text: 'Record tithes, offerings and thanksgiving per service. Weekly and monthly reports.', href: '/admin/treasury/', icon: '💰', stat: 'treasury', section: 'treasury' },
+    { title: 'Attendance', text: 'Protocol: record how many came to each service. Growth reports.', href: '/admin/attendance/', icon: '👥', stat: 'attendance', section: 'attendance' },
+    { title: 'Follow-up', text: 'First timers and new converts — who to call, who came back.', href: '/admin/followup/', icon: '🤝', stat: 'followup', section: 'followup' },
+  ] },
   { group: 'Live', items: [
-    { title: 'Live chat & alerts', text: 'Moderate the chat, see who’s online, send “We’re live” to everyone.', href: '/live/admin/', icon: '💬', stat: 'chat' },
-    { title: 'Prayer points', text: 'Type the Travailing Prayer points for the week.', href: '/live/prayer-points/', icon: '🙏', stat: 'points' },
-    { title: 'Prayer excerpts', text: 'The daily excerpt from Telegram — hide any that shouldn’t show.', href: '/live/travailing-prayer/', icon: '📜', stat: 'excerpt' },
+    { title: 'Live chat & alerts', text: 'Moderate the chat, see who’s online, send “We’re live” to everyone.', href: '/live/admin/', icon: '💬', stat: 'chat', section: 'live' },
+    { title: 'Prayer points', text: 'Type the Travailing Prayer points for the week.', href: '/live/prayer-points/', icon: '🙏', stat: 'points', section: 'live' },
+    { title: 'Prayer excerpts', text: 'The daily excerpt from Telegram — hide any that shouldn’t show.', href: '/live/travailing-prayer/', icon: '📜', stat: 'excerpt', section: 'live' },
   ] },
   { group: 'Messages', items: [
-    { title: 'Sermon discussions', text: 'Transcribe a sermon and draft its discussion guide with AI.', href: '/sermon-discussions/admin/', icon: '📖', stat: 'guides' },
-    { title: 'Audio library', text: 'Hide or show audio messages (the #number buttons).', href: '/sermons/audio/', icon: '🎧', stat: 'audio' },
-    { title: 'From the Pastor’s Desk', text: 'Write, tidy and publish letters.', href: '/pastors-desk/admin/', icon: '✍️', stat: 'letters' },
+    { title: 'Sermon discussions', text: 'Transcribe a sermon and draft its discussion guide with AI.', href: '/sermon-discussions/admin/', icon: '📖', stat: 'guides', section: 'sermons' },
+    { title: 'Audio library', text: 'Hide or show audio messages (the #number buttons).', href: '/sermons/audio/', icon: '🎧', stat: 'audio', section: 'sermons' },
+    { title: 'From the Pastor’s Desk', text: 'Write, tidy and publish letters.', href: '/pastors-desk/admin/', icon: '✍️', stat: 'letters', section: 'pastors_desk' },
   ] },
   { group: 'Learning', items: [
-    { title: 'E-learning', text: 'Approve students, manage lessons, PDFs and quizzes, review assignments, post class announcements.', href: '/admin/learning/', icon: '🎓', stat: 'lms' },
+    { title: 'E-learning', text: 'Approve students, manage lessons, PDFs and quizzes, review assignments, post class announcements.', href: '/admin/learning/', icon: '🎓', stat: 'lms', section: 'learning' },
   ] },
   { group: 'People', items: [
-    { title: 'Testimonies', text: 'Review, edit, choose how names show, publish or delete.', href: '/testimonies/admin/', icon: '✨', stat: 'testimonies' },
-    ...(sheet ? [{ title: 'Prayer, salvation & visit forms', text: 'Every form response, in the Google Sheet.', href: sheet, icon: '📋', stat: '', external: true }] : []),
+    { title: 'Testimonies', text: 'Review, edit, choose how names show, publish or delete.', href: '/testimonies/admin/', icon: '✨', stat: 'testimonies', section: 'testimonies' },
+    ...(sheet ? [{ title: 'Prayer, salvation & visit forms', text: 'Every form response, in the Google Sheet.', href: sheet, icon: '📋', stat: '', external: true, section: 'followup' }] : []),
+  ] },
+  { group: 'Administration', items: [
+    { title: 'Team & access', text: 'Add people, give each one only the parts they need, reset passwords.', href: '/admin/team/', icon: '🔐', stat: 'team', section: 'owner' },
   ] },
 ];
 ---
 
-<Base title="Media team" description="Dayspring media team tools.">
+<Base title="Admin" description="Dayspring team tools.">
   <meta slot="head" name="robots" content="noindex, nofollow" />
   <section class="adm">
     <div class="container">
       <header class="top">
         <div>
-          <p class="eyebrow">Dayspring media team</p>
+          <p class="eyebrow">Dayspring Seraphic Church</p>
           <h1>Admin</h1>
           <p class="who" data-who></p>
         </div>
         <div class="top-btns" data-actions hidden>
-          <button type="button" class="btn btn-primary" data-rebuild>Update the website</button>
+          <button type="button" class="btn btn-primary" data-rebuild hidden>Update the website</button>
           <button type="button" class="btn btn-ghost dark" data-out>Sign out</button>
         </div>
       </header>
@@ -51,12 +59,13 @@ const tools = [
       </form>
 
       <div data-tools hidden>
+        <div class="glance" data-glance hidden></div>
         {tools.map((g) => (
-          <section class="group">
+          <section class="group" data-group>
             <h2>{g.group}</h2>
             <div class="grid">
               {g.items.map((t) => (
-                <a class="tool" href={t.href} target={(t as { external?: boolean }).external ? '_blank' : undefined} rel={(t as { external?: boolean }).external ? 'noopener' : undefined}>
+                <a class="tool" data-section={t.section} href={t.href} target={(t as { external?: boolean }).external ? '_blank' : undefined} rel={(t as { external?: boolean }).external ? 'noopener' : undefined}>
                   <span class="ic" aria-hidden="true">{t.icon}</span>
                   <span class="tt">{t.title}</span>
                   <span class="tx">{t.text}</span>
@@ -66,7 +75,7 @@ const tools = [
             </div>
           </section>
         ))}
-        <p class="hint">Changes to prayer points, excerpts, audio and the live chat show straight away. Testimonies, letters and discussion guides appear after <strong>Update the website</strong> (about 1–2 minutes).</p>
+        <p class="hint" data-section="live">Changes to prayer points, excerpts, audio and the live chat show straight away. Testimonies, letters and discussion guides appear after <strong>Update the website</strong> (about 1–2 minutes).</p>
       </div>
     </div>
   </section>
@@ -74,11 +83,15 @@ const tools = [
 
 <script>
   import { supabase, chatConfigured } from '../../scripts/chat';
+  import { myAccess, can, type Access } from '../../scripts/access';
+  import { naira, num, today as lagosToday, monthStart, addDays, weekOf } from '../../scripts/stats';
+  import type { SectionId } from '../../data/admin';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const stat = (k: string, text: string, warn = false) => { const el = document.querySelector<HTMLElement>(`[data-stat="${k}"]`); if (el) { el.textContent = text; el.classList.toggle('warn', warn); } };
   const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
 
   async function stats() {
+    if (!['live', 'sermons', 'pastors_desk', 'testimonies', 'learning'].some(has)) return;
     const sb = supabase()!;
     const c = async (table: string, f: (q: any) => any) => (await f(sb.from(table).select('*', { count: 'exact', head: true }))).count ?? 0;
     const [pending, drafts, guides, audio] = await Promise.all([
@@ -104,20 +117,60 @@ const tools = [
     stat('lms', [apps ? `${apps} to approve` : '', subs ? `${subs} assignment${subs > 1 ? 's' : ''} to review` : ''].filter(Boolean).join(' · ') || 'All up to date', !!(apps || subs));
   }
 
+  let me: Access | null = null;
+  const has = (sec: string) => sec === 'owner' ? !!me?.owner : can(me, sec as SectionId);
+
+  async function glance() {
+    const sb = supabase()!;
+    const tiles: string[] = [];
+    const t = lagosToday();
+    if (has('treasury')) {
+      const { data } = await sb.from('fin_entries').select('amount, day').gte('day', monthStart(t));
+      const m = (data ?? []).reduce((a, r) => a + Number(r.amount), 0);
+      const w = (data ?? []).filter((r) => r.day >= weekOf(t)).reduce((a, r) => a + Number(r.amount), 0);
+      tiles.push(`<a class="g" href="/admin/treasury/#reports"><span>Income this month</span><strong>${naira(m)}</strong><em>${naira(w)} this week</em></a>`);
+      stat('treasury', data?.length ? `${data.length} entries this month` : 'Nothing this month yet');
+    }
+    if (has('attendance')) {
+      const { data } = await sb.from('attendance').select('day, service, congregants, first_timers, children').eq('service', 'sunday').gte('day', addDays(t, -60)).order('day', { ascending: false });
+      const days = [...new Set((data ?? []).map((r) => r.day))];
+      const tot = (d: string) => (data ?? []).filter((r) => r.day === d).reduce((a, r) => a + r.congregants + r.first_timers + r.children, 0);
+      const ft = (d: string) => (data ?? []).filter((r) => r.day === d).reduce((a, r) => a + r.first_timers, 0);
+      tiles.push(`<a class="g" href="/admin/attendance/#reports"><span>Last Sunday</span><strong>${days[0] ? num(tot(days[0])) : '—'}</strong><em>${days[0] ? `${ft(days[0])} first timer(s)${days[1] ? ` · ${tot(days[0]) >= tot(days[1]) ? '▲' : '▼'} vs ${num(tot(days[1]))} the week before` : ''}` : 'Not recorded yet'}</em></a>`);
+      stat('attendance', days[0] ? `Last Sunday recorded` : 'Last Sunday not recorded', !days[0] || days[0] < addDays(t, -7));
+    }
+    if (has('followup')) {
+      const { data } = await sb.from('followup_people').select('status, next_contact').in('status', ['new', 'contacted', 'visited', 'returned']);
+      const due = (data ?? []).filter((p) => p.status === 'new' || (p.next_contact && p.next_contact <= t)).length;
+      tiles.push(`<a class="g" href="/admin/followup/"><span>To call</span><strong>${due}</strong><em>${(data ?? []).length} still being followed up</em></a>`);
+      stat('followup', due ? `${due} to call` : 'All caught up', due > 0);
+    }
+    if (tiles.length) { $('[data-glance]').innerHTML = tiles.join(''); $('[data-glance]').hidden = false; }
+    if (me?.owner) {
+      const { count } = await sb.from('admin_staff').select('*', { count: 'exact', head: true });
+      stat('team', `${count ?? 0} people`);
+    }
+  }
+
   async function start() {
     const sb = supabase()!;
     const { data } = await sb.auth.getSession();
-    const ok = data.session && (await sb.rpc('is_chat_admin')).data;
-    if (!ok) {
-      if (data.session) $('[data-login-msg]').textContent = 'This account is not on the media team.';
+    me = data.session ? await myAccess(true) : null;
+    if (!me) {
+      if (data.session) $('[data-login-msg]').textContent = 'This account is not on the church team.';
       $('[data-login]').hidden = false;
       return;
     }
     $('[data-login]').hidden = true;
+    document.querySelectorAll<HTMLElement>('[data-section]').forEach((a) => (a.hidden = !has(a.dataset.section!)));
+    document.querySelectorAll<HTMLElement>('[data-group]').forEach((g) => (g.hidden = !g.querySelector('.tool:not([hidden])')));
     $('[data-tools]').hidden = false;
     $('[data-actions]').hidden = false;
-    $('[data-who]').textContent = `Signed in as ${data.session!.user.email}`;
+    $('[data-rebuild]').hidden = !['live', 'sermons', 'pastors_desk', 'testimonies', 'learning'].some(has);
+    $('[data-who]').textContent = `Signed in as ${me.name || data.session!.user.email}${me.owner ? ' · Full access' : me.unit ? ' · ' + me.unit : ''}`;
+    if (!document.querySelector('.tool:not([hidden])')) $('[data-msg]').textContent = 'Your account has no sections yet. Ask the church office to give you access.';
     stats().catch(() => {});
+    glance().catch(() => {});
   }
 
   (async () => {
@@ -167,4 +220,12 @@ const tools = [
   .st:empty { display: none; }
   .st.warn { background: #fff1e6; color: #b4532a; }
   .hint { color: var(--muted); font-size: var(--step--1); max-width: 60ch; }
+  .group[hidden], .tool[hidden], [data-rebuild][hidden], .glance[hidden] { display: none; }
+  .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); margin-bottom: var(--space-xl); }
+  .g { display: grid; gap: 0.15rem; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: var(--purple); color: #fff; text-decoration: none; }
+  .g:nth-child(2) { background: #3a1a58; }
+  .g:nth-child(3) { background: var(--orange); }
+  .g span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
+  .g strong { font-size: var(--step-3); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .g em { font-style: normal; font-size: var(--step--1); opacity: 0.85; }
 </style>

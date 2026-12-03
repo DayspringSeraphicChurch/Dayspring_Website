@@ -1,0 +1,264 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { sections, presets, branchOptions } from '../../data/admin';
+---
+
+<Admin title="Team & access" section="owner" lead="Add the people who help run the website and church records, and choose exactly what each person can open. People with full access can see and change everything, including this page." wide>
+  <div class="team">
+    <div class="tm-head">
+      <h2>People with access <span class="chip" data-count></span></h2>
+      <button type="button" class="btn btn-primary btn-sm" data-new>+ Add a person</button>
+    </div>
+    <div class="tbl-wrap panel">
+      <table class="data">
+        <thead><tr><th>Name</th><th>Can open</th><th>Branch</th><th>Last signed in</th><th></th></tr></thead>
+        <tbody data-list><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+
+    <dialog class="tm-dlg" data-dlg>
+      <form class="tm-form" data-form method="dialog">
+        <h2 data-form-title>Add a person</h2>
+        <div class="two">
+          <label>Full name<input name="name" required maxlength="120" placeholder="e.g. Deaconess Funmi Ade" /></label>
+          <label>Unit / department<input name="unit" maxlength="60" placeholder="e.g. Treasury" list="units" /></label>
+          <datalist id="units">{['Church office', 'Media', 'Treasury', 'Protocol', 'Follow-up', 'Welfare', 'Education', 'Pastorate'].map((u) => <option value={u} />)}</datalist>
+        </div>
+        <label>Email (they sign in with this)<input name="email" type="email" required autocomplete="off" /></label>
+
+        <fieldset class="access">
+          <legend>What can they open?</legend>
+          <label class="radio"><input type="radio" name="role" value="staff" checked /> <span><strong>Only the parts I tick</strong> — recommended</span></label>
+          <label class="radio"><input type="radio" name="role" value="owner" /> <span><strong>Full access</strong> — everything, including adding and removing people</span></label>
+          <div class="pick" data-pick>
+            <p class="muted small">Quick pick: {presets.map((p) => <button type="button" class="preset" data-preset={p.sections.join(',')}>{p.name}</button>)}</p>
+            <div class="secs">
+              {sections.map((s) => (
+                <label class="sec"><input type="checkbox" name="sections" value={s.id} /><span><strong>{s.title}</strong><small>{s.text}</small></span></label>
+              ))}
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="access">
+          <legend>Which branch? <span class="muted small">(for Treasury, Attendance and Follow-up)</span></legend>
+          <div class="brs">
+            {branchOptions.map((b) => <label class="radio"><input type="checkbox" name="branches" value={b.id} /> {b.name}</label>)}
+          </div>
+          <p class="muted small">Tick none for both branches.</p>
+        </fieldset>
+
+        <div data-pw-wrap>
+          <label>Password <span class="muted small" data-pw-hint>(at least 8 characters — you’ll give this to them)</span>
+            <span class="pw"><input name="password" type="text" autocomplete="new-password" minlength="8" maxlength="72" /><button type="button" class="mini" data-gen>Make one</button></span>
+          </label>
+        </div>
+        <label class="radio" data-active-wrap hidden><input type="checkbox" name="active" checked /> Account is active (untick to pause their access)</label>
+
+        <p class="note-err" data-form-err></p>
+        <div class="acts">
+          <button type="button" class="btn btn-ghost dark btn-sm" data-cancel>Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm" data-save>Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="tm-dlg" data-share>
+      <div class="tm-form">
+        <h2>Done — send them their sign-in</h2>
+        <p class="muted">Send this privately (WhatsApp or text). They can change nothing outside what you ticked.</p>
+        <pre class="share-text" data-share-text></pre>
+        <div class="acts">
+          <button type="button" class="btn btn-ghost dark btn-sm" data-copy>Copy</button>
+          <a class="btn btn-primary btn-sm" data-wa target="_blank" rel="noopener">Send on WhatsApp</a>
+          <button type="button" class="btn btn-ghost dark btn-sm" data-close-share>Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <p class="muted small tm-foot">Removing someone takes away their admin access straight away. Their sign-in stays (they may also be a student), so you can add them back any time. At least one person must always keep full access.</p>
+  </div>
+</Admin>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { sections, branchOptions, branchName } from '../../data/admin';
+  import { esc } from '../../scripts/stats';
+  import type { Access } from '../../scripts/access';
+
+  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; last_seen: string | null; created_at: string };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const dlg = $<HTMLDialogElement>('[data-dlg]');
+  const form = $<HTMLFormElement>('[data-form]');
+  let me: Access;
+  let people: Staff[] = [];
+  let editing: Staff | null = null;
+
+  const call = async (body: Record<string, unknown>) => {
+    const { data } = await supabase()!.auth.getSession();
+    const r = await fetch('/api/admin/staff', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+    return j;
+  };
+  const secTitle = (id: string) => sections.find((s) => s.id === id)?.title ?? id;
+  const ago = (t: string | null) => {
+    if (!t) return 'Never';
+    const m = (Date.now() - new Date(t).getTime()) / 6e4;
+    if (m < 60) return 'Just now';
+    if (m < 1440) return `${Math.round(m / 60)} h ago`;
+    return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+
+  async function load() {
+    const { data, error } = await supabase()!.from('admin_staff').select('*').order('role').order('name');
+    if (error) { $('[data-list]').innerHTML = `<tr><td colspan="5" class="note-err">Couldn’t load the team. Has the roles setup (SQL) been run?</td></tr>`; return; }
+    people = data as Staff[];
+    $('[data-count]').textContent = String(people.length);
+    $('[data-list]').innerHTML = people.map((p) => `
+      <tr class="${p.active ? '' : 'paused'}">
+        <td><strong>${esc(p.name || '—')}</strong>${p.user_id === me_id ? ' <span class="chip">You</span>' : ''}<br><span class="muted">${esc(p.email)}</span>${p.unit ? `<br><span class="chip">${esc(p.unit)}</span>` : ''}</td>
+        <td class="wrap">${p.role === 'owner' ? '<span class="chip full">Full access</span>' : p.sections.map((s) => `<span class="chip">${esc(secTitle(s))}</span>`).join(' ') || '<span class="muted">Nothing yet</span>'}${p.active ? '' : ' <span class="chip off">Paused</span>'}</td>
+        <td>${p.role === 'owner' || !p.branches.length ? 'Both' : p.branches.map(branchName).join(', ')}</td>
+        <td>${ago(p.last_seen)}</td>
+        <td class="acts-cell"><button class="mini" data-edit="${p.user_id}">Edit</button><button class="mini" data-pw="${p.user_id}">New password</button><button class="mini danger" data-rm="${p.user_id}">Remove</button></td>
+      </tr>`).join('');
+  }
+  let me_id = '';
+
+  function open(p: Staff | null) {
+    editing = p;
+    form.reset();
+    $('[data-form-err]').textContent = '';
+    $('[data-form-title]').textContent = p ? `Edit ${p.name || p.email}` : 'Add a person';
+    const f = form.elements as any;
+    f.email.readOnly = !!p;
+    $('[data-pw-wrap]').hidden = !!p;
+    $('[data-active-wrap]').hidden = !p;
+    f.password.required = false;
+    $('[data-pw-hint]').textContent = '(at least 8 characters — you’ll give this to them. Leave empty if they already have a sign-in, e.g. the church email or a student.)';
+    if (p) {
+      f.name.value = p.name; f.unit.value = p.unit; f.email.value = p.email; f.active.checked = p.active;
+      form.querySelector<HTMLInputElement>(`input[name=role][value=${p.role}]`)!.checked = true;
+      form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = p.sections.includes(c.value)));
+      form.querySelectorAll<HTMLInputElement>('input[name=branches]').forEach((c) => (c.checked = p.branches.includes(c.value)));
+    }
+    syncRole();
+    dlg.showModal();
+  }
+  const syncRole = () => { $('[data-pick]').hidden = form.querySelector<HTMLInputElement>('input[name=role]:checked')!.value === 'owner'; };
+  form.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', syncRole));
+  form.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+    const want = b.dataset.preset!.split(',');
+    form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = want.includes(c.value)));
+  }));
+  const makePassword = () => {
+    const words = ['Grace', 'Light', 'Zion', 'Faith', 'Glory', 'Dayspring', 'Seraph', 'Hope', 'Mercy', 'Shalom'];
+    const a = crypto.getRandomValues(new Uint32Array(3));
+    return `${words[a[0] % words.length]}${words[a[1] % words.length]}${1000 + (a[2] % 9000)}`;
+  };
+  $('[data-gen]').addEventListener('click', () => { (form.elements as any).password.value = makePassword(); });
+  $('[data-cancel]').addEventListener('click', () => dlg.close());
+  $('[data-new]').addEventListener('click', () => open(null));
+
+  function share(name: string, email: string, password: string, what: string) {
+    const text = `Hello ${name.split(' ')[0]},\n\nYou now have access to the Dayspring website admin (${what}).\n\nSign in here: ${location.origin}/admin/\nEmail: ${email}\nPassword: ${password || '(your usual password)'}\n\nPlease keep these details private. God bless you.`;
+    $('[data-share-text]').textContent = text;
+    $<HTMLAnchorElement>('[data-wa]').href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    $<HTMLDialogElement>('[data-share]').showModal();
+  }
+  $('[data-copy]').addEventListener('click', async () => { await navigator.clipboard.writeText($('[data-share-text]').textContent!); $('[data-copy]').textContent = 'Copied ✓'; });
+  $('[data-close-share]').addEventListener('click', () => $<HTMLDialogElement>('[data-share]').close());
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const role = String(fd.get('role'));
+    const body = {
+      name: String(fd.get('name')).trim(), unit: String(fd.get('unit')).trim(), role,
+      sections: fd.getAll('sections').map(String), branches: fd.getAll('branches').map(String),
+    };
+    const btn = $<HTMLButtonElement>('[data-save]');
+    btn.disabled = true;
+    try {
+      if (editing) {
+        if (editing.user_id === me_id && role !== 'owner' && !confirm('You are removing your own full access. Continue?')) return;
+        await call({ action: 'update', user_id: editing.user_id, ...body, active: (form.elements as any).active.checked });
+        dlg.close();
+      } else {
+        const email = String(fd.get('email')).trim().toLowerCase();
+        const password = String(fd.get('password') ?? '');
+        const r = await call({ action: 'create', email, password, ...body });
+        dlg.close();
+        const what = role === 'owner' ? 'full access' : body.sections.map(secTitle).join(', ');
+        share(body.name, email, r.passwordChanged ? password : '', what);
+      }
+      await load();
+    } catch (err) {
+      $('[data-form-err]').textContent = (err as Error).message;
+    } finally { btn.disabled = false; }
+  });
+
+  $('[data-list]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const id = t.dataset.edit || t.dataset.pw || t.dataset.rm;
+    const p = people.find((x) => x.user_id === id);
+    if (!p) return;
+    try {
+      if (t.dataset.edit) open(p);
+      if (t.dataset.pw) {
+        const suggestion = makePassword();
+        const pw = prompt(`New password for ${p.name || p.email} (at least 8 characters):`, suggestion);
+        if (!pw) return;
+        await call({ action: 'password', user_id: p.user_id, password: pw });
+        share(p.name || p.email, p.email, pw, p.role === 'owner' ? 'full access' : p.sections.map(secTitle).join(', '));
+      }
+      if (t.dataset.rm) {
+        if (!confirm(`Remove admin access for ${p.name || p.email}? They will no longer be able to open any admin page.`)) return;
+        await call({ action: 'remove', user_id: p.user_id });
+        await load();
+      }
+    } catch (err) { alert((err as Error).message); }
+  });
+
+  document.addEventListener('ds-admin-ready', async (e) => {
+    me = (e as CustomEvent).detail;
+    me_id = (await supabase()!.auth.getUser()).data.user?.id ?? '';
+    load();
+  });
+  void branchOptions;
+</script>
+
+<style>
+  .tm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-bottom: var(--space-s); }
+  .tm-head h2 { font-size: var(--step-1); }
+  td.wrap { white-space: normal; max-width: 26rem; }
+  td.wrap .chip { margin: 0.1rem 0; }
+  .chip.full { background: var(--purple); color: #fff; }
+  .chip.off { background: #fde2e1; color: #b42318; }
+  tr.paused td { opacity: 0.6; }
+  .acts-cell { text-align: right; }
+  .tm-dlg { width: min(44rem, 94vw); max-height: 92vh; border: 0; border-radius: var(--radius-lg); padding: 0; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.5); }
+  .tm-dlg::backdrop { background: rgba(20, 18, 24, 0.55); }
+  .tm-form { display: grid; gap: var(--space-m); padding: var(--space-l); }
+  .tm-form h2 { font-size: var(--step-2); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-s); }
+  .access { border: 1.5px solid var(--line-dark); border-radius: 14px; padding: var(--space-s) var(--space-m) var(--space-m); display: grid; gap: 0.5rem; }
+  .access legend { font-weight: 800; padding-inline: 0.3rem; }
+  .adm-shell label.radio { display: flex; gap: 0.55rem; align-items: center; font-weight: 500; }
+  .adm-shell label.radio input, .sec input { width: auto; min-height: 0; accent-color: var(--orange); transform: scale(1.2); }
+  .secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.4rem; }
+  .adm-shell label.sec { display: flex; gap: 0.6rem; align-items: start; padding: 0.55rem 0.7rem; border-radius: 10px; background: var(--cream); font-weight: 500; cursor: pointer; }
+  .sec input { margin-top: 0.3rem; }
+  .sec span { display: grid; }
+  .sec small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
+  .preset { border: 1px solid var(--line-dark); background: #fff; border-radius: 999px; padding: 0.15rem 0.7rem; margin: 0.15rem 0.1rem; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+  .preset:hover { border-color: var(--orange); color: var(--orange); }
+  .brs { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+  .small { font-size: 0.8rem; font-weight: 500; }
+  .pw { display: flex; gap: 0.4rem; align-items: center; }
+  .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+  .btn-ghost.dark { color: var(--ink); }
+  .share-text { white-space: pre-wrap; background: var(--cream); border-radius: 12px; padding: var(--space-m); font: inherit; font-size: var(--step--1); }
+  .tm-foot { margin-top: var(--space-m); max-width: 70ch; }
+</style>

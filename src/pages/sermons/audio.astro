@@ -118,6 +118,7 @@ const ICON = {
 
 <script>
   import { supabase } from '../../scripts/chat';
+  import { myAccess, can } from '../../scripts/access';
 
   type Row = { id: number; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean };
   type Track = Row & { name: string; kind: 'Message' | 'Prayer'; series: string | null; speaker: string; spKey: string; q: string };
@@ -579,8 +580,7 @@ const ICON = {
     } else {
       const { data: s } = await sb.auth.getSession();
       if (s.session) {
-        const { data } = await sb.rpc('is_chat_admin');
-        isAdmin = !!data;
+        isAdmin = can(await myAccess(), 'sermons');
       }
       for (let from = 0; ; from += 1000) {
         const { data } = await sb.from('audio_messages').select('id,title,performer,caption,duration,size,posted_at,link,audio_url,hidden').order('posted_at', { ascending: false }).range(from, from + 999);

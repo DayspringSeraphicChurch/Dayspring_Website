@@ -1,0 +1,353 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { givingCategories, serviceOptions, branchOptions } from '../../data/admin';
+import { periodOptions } from '../../scripts/stats';
+---
+
+<Admin title="Treasury" section="treasury" eyebrow="Dayspring admin · Treasury" lead="Record what came in at each service, and see how giving is moving week on week and month on month." wide>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="record">Record</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="reports">Reports</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="entries">All entries</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="log" data-owner-only hidden>Change log</button>
+  </div>
+
+  <!-- RECORD -->
+  <section data-pane="record">
+    <form class="panel" data-rec>
+      <h2 data-rec-title>Record income</h2>
+      <div class="row-form">
+        <label>Date<input type="date" name="day" required /></label>
+        <label>Branch<select name="branch" required data-branch-select></select></label>
+        <label>Service<select name="service" required>{serviceOptions.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+        <label data-svcname hidden>Name of service / programme<input name="service_name" maxlength="80" placeholder="e.g. Camp Nehemiah, Harvest" /></label>
+      </div>
+      <div class="lines" data-lines></div>
+      <button type="button" class="mini" data-add-line>+ Add another line</button>
+      <div class="rec-foot">
+        <p class="rec-total">Total: <strong data-rec-total>₦0</strong></p>
+        <div>
+          <button type="button" class="btn btn-ghost dark btn-sm" data-cancel-edit hidden>Cancel edit</button>
+          <button type="submit" class="btn btn-primary btn-sm" data-rec-save>Save</button>
+        </div>
+      </div>
+      <p data-rec-msg></p>
+    </form>
+    <div class="panel">
+      <h2>Recently recorded</h2>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Branch</th><th>Service</th><th>For</th><th>Method</th><th class="num">Amount</th><th>By</th><th></th></tr></thead><tbody data-recent></tbody></table></div>
+      <p class="muted small">You can fix or remove an entry for 7 days after recording it. After that, ask someone with full access.</p>
+    </div>
+  </section>
+
+  <!-- FILTERS (reports + entries) -->
+  <div class="filters" data-filters hidden>
+    <label>Period<select data-period>{periodOptions.map(([id, l]) => <option value={id} selected={id === 'month'}>{l}</option>)}</select></label>
+    <label data-custom hidden>From<input type="date" data-from /></label>
+    <label data-custom hidden>To<input type="date" data-to /></label>
+    <label>Branch<select data-fbranch><option value="">Both branches</option>{branchOptions.map((b) => <option value={b.id}>{b.name}</option>)}</select></label>
+    <button type="button" class="btn btn-ghost dark btn-sm" data-csv>⬇ Download (Excel)</button>
+  </div>
+
+  <!-- REPORTS -->
+  <section data-pane="reports" hidden>
+    <div class="kpis" data-kpis></div>
+    <div class="charts">
+      <div class="panel"><h2>Week by week <span class="muted small">(last 12 weeks)</span></h2><div class="chart-box"><canvas id="c-weeks"></canvas></div></div>
+      <div class="panel"><h2>Month by month <span class="muted small">(this year vs last year)</span></h2><div class="chart-box"><canvas id="c-months"></canvas></div></div>
+      <div class="panel"><h2>What it was for <span class="muted small" data-plabel></span></h2><div class="chart-box"><canvas id="c-cats"></canvas></div></div>
+      <div class="panel"><h2>By service <span class="muted small" data-plabel></span></h2><div class="chart-box"><canvas id="c-svc"></canvas></div></div>
+      <div class="panel" data-branch-chart><h2>Branches compared <span class="muted small">(last 6 months)</span></h2><div class="chart-box"><canvas id="c-branch"></canvas></div></div>
+      <div class="panel"><h2>How it was given <span class="muted small" data-plabel></span></h2><div class="chart-box"><canvas id="c-method"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <h2>Summary by month <span class="muted small" data-plabel></span></h2>
+      <div class="tbl-wrap"><table class="data" data-summary></table></div>
+    </div>
+  </section>
+
+  <!-- ENTRIES -->
+  <section data-pane="entries" hidden>
+    <div class="panel">
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Branch</th><th>Service</th><th>For</th><th>Method</th><th class="num">Amount</th><th>Note</th><th>By</th><th></th></tr></thead><tbody data-entries></tbody><tfoot data-entries-foot></tfoot></table></div>
+    </div>
+  </section>
+
+  <!-- LOG -->
+  <section data-pane="log" hidden>
+    <div class="panel">
+      <h2>Every change to treasury records</h2>
+      <p class="muted small">Kept permanently, visible only to people with full access.</p>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th></tr></thead><tbody data-log></tbody></table></div>
+    </div>
+  </section>
+</Admin>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { myBranches, type Access } from '../../scripts/access';
+  import { givingCategories, serviceOptions, branchOptions, branchName, serviceName, categoryName } from '../../data/admin';
+  import { period, today, addDays, weekOf, monthOf, addMonths, lastWeeks, lastMonths, monthLabel, longMonth, shortDay, dayLabel, naira, sum, change, draw, downloadCsv, esc, PALETTE, BRANCH_COLOR, type Period } from '../../scripts/stats';
+
+  type Entry = { id: number; day: string; branch: string; service: string; service_name: string; category: string; amount: number; method: string; note: string; entered_name: string; created_at: string; entered_by: string };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
+  let me: Access;
+  let myId = '';
+  let all: Entry[] = [];      // everything loaded (about 2 years)
+  let editing: Entry | null = null;
+  let tab = 'record';
+
+  // ── Record form ──────────────────────────────────────────
+  const rec = $<HTMLFormElement>('[data-rec]');
+  const lineHtml = (cat = '', amt = '', method = 'cash', note = '') => `
+    <div class="line">
+      <label>For<select name="category">${givingCategories.map((c) => `<option value="${c.id}" ${c.id === cat ? 'selected' : ''}>${c.name}</option>`).join('')}</select></label>
+      <label>Amount (₦)<input name="amount" inputmode="decimal" placeholder="0" value="${amt}" required /></label>
+      <label>How<select name="method">${[['cash', 'Cash'], ['transfer', 'Bank transfer'], ['pos', 'POS / card'], ['other', 'Other']].map(([v, l]) => `<option value="${v}" ${v === method ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Note (optional)<input name="note" maxlength="500" value="${esc(note)}" /></label>
+      <button type="button" class="mini danger" data-rm-line aria-label="Remove line">✕</button>
+    </div>`;
+  const parseAmt = (v: string) => Number(String(v).replace(/[₦,\s]/g, ''));
+  const total = () => { $('[data-rec-total]').textContent = naira(sum($$<HTMLInputElement>('[data-lines] input[name=amount]').map((i) => parseAmt(i.value) || 0))); };
+  function resetForm() {
+    editing = null;
+    $('[data-rec-title]').textContent = 'Record income';
+    $('[data-cancel-edit]').hidden = true;
+    $('[data-add-line]').hidden = false;
+    $('[data-lines]').innerHTML = ['tithe', 'offering', 'thanksgiving'].map((c) => lineHtml(c)).join('');
+    const f = rec.elements as any;
+    // Default date: today, or last Sunday if today isn't a service day.
+    const t = today(); const dow = new Date(t + 'T12:00:00Z').getUTCDay();
+    f.day.value = [0, 2, 4].includes(dow) ? t : addDays(t, -dow);
+    f.service.value = { 0: 'sunday', 2: 'tuesday', 4: 'thursday' }[new Date(f.day.value + 'T12:00:00Z').getUTCDay()] ?? 'sunday';
+    syncSvc(); total();
+  }
+  const syncSvc = () => { const v = (rec.elements as any).service.value; $('[data-svcname]').hidden = !['special', 'other'].includes(v); };
+  (rec.elements as any).service.addEventListener('change', syncSvc);
+  (rec.elements as any).day.addEventListener('change', () => {
+    const f = rec.elements as any; const s = { 0: 'sunday', 2: 'tuesday', 4: 'thursday' }[new Date(f.day.value + 'T12:00:00Z').getUTCDay()];
+    if (s && !['special', 'other'].includes(f.service.value)) f.service.value = s;
+  });
+  $('[data-add-line]').addEventListener('click', () => { $('[data-lines]').insertAdjacentHTML('beforeend', lineHtml('other')); });
+  $('[data-lines]').addEventListener('input', total);
+  $('[data-lines]').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('[data-rm-line]'); if (b && $$('.line').length > 1) { b.closest('.line')!.remove(); total(); } });
+  $('[data-cancel-edit]').addEventListener('click', resetForm);
+
+  rec.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = rec.elements as any;
+    const head = { day: f.day.value, branch: f.branch.value, service: f.service.value, service_name: ['special', 'other'].includes(f.service.value) ? f.service_name.value.trim() : '' };
+    const lines = $$('.line').map((l) => ({
+      category: l.querySelector<HTMLSelectElement>('[name=category]')!.value,
+      amount: parseAmt(l.querySelector<HTMLInputElement>('[name=amount]')!.value),
+      method: l.querySelector<HTMLSelectElement>('[name=method]')!.value,
+      note: l.querySelector<HTMLInputElement>('[name=note]')!.value.trim(),
+    })).filter((l) => l.amount > 0);
+    const bad = $$<HTMLInputElement>('[data-lines] input[name=amount]').some((i) => i.value.trim() && !(parseAmt(i.value) >= 0));
+    const msg = $('[data-rec-msg]');
+    if (bad) { msg.className = 'note-err'; msg.textContent = 'Amounts should be numbers only, e.g. 25000.'; return; }
+    if (!lines.length) { msg.className = 'note-err'; msg.textContent = 'Enter at least one amount.'; return; }
+    if (head.day > today()) { msg.className = 'note-err'; msg.textContent = 'The date is in the future.'; return; }
+    const sb = supabase()!;
+    const btn = $<HTMLButtonElement>('[data-rec-save]'); btn.disabled = true;
+    const { error } = editing
+      ? await sb.from('fin_entries').update({ ...head, ...lines[0] }).eq('id', editing.id)
+      : await sb.from('fin_entries').insert(lines.map((l) => ({ ...head, ...l })));
+    btn.disabled = false;
+    if (error) { msg.className = 'note-err'; msg.textContent = /row-level/.test(error.message) ? 'Not allowed — this entry is locked (older than 7 days) or for a branch you don’t record for.' : 'Could not save: ' + error.message; return; }
+    msg.className = 'note-ok';
+    msg.textContent = editing ? 'Changes saved.' : `Saved ${lines.length} line${lines.length > 1 ? 's' : ''} · ${naira(sum(lines.map((l) => l.amount)))} for ${serviceName(head.service, head.service_name)}, ${dayLabel(head.day)}.`;
+    resetForm();
+    await loadAll();
+  });
+
+  // ── Data ─────────────────────────────────────────────────
+  async function loadAll() {
+    const sb = supabase()!;
+    const from = addMonths(today(), -24).slice(0, 4) + '-01-01';
+    const rows: Entry[] = [];
+    for (let i = 0; ; i += 1000) {
+      const { data, error } = await sb.from('fin_entries').select('*').gte('day', from).order('day', { ascending: false }).order('id', { ascending: false }).range(i, i + 999);
+      if (error) { $('[data-recent]').innerHTML = `<tr><td colspan="8" class="note-err">Couldn’t load. Has the roles setup (SQL) been run?</td></tr>`; return; }
+      rows.push(...(data as Entry[]).map((r) => ({ ...r, amount: Number(r.amount) })));
+      if (data.length < 1000) break;
+    }
+    all = rows;
+    renderRecent();
+    if (tab !== 'record') render();
+  }
+  const canFix = (e: Entry) => me.owner || Date.now() - new Date(e.created_at).getTime() < 7 * 864e5;
+  const rowHtml = (e: Entry, withNote = false) => `<tr>
+    <td>${dayLabel(e.day)}</td><td>${esc(branchName(e.branch))}</td><td>${esc(serviceName(e.service, e.service_name))}</td>
+    <td>${esc(categoryName(e.category))}</td><td>${esc({ cash: 'Cash', transfer: 'Transfer', pos: 'POS', other: 'Other' }[e.method] ?? e.method)}</td>
+    <td class="num">${naira(e.amount)}</td>${withNote ? `<td class="note-cell">${esc(e.note)}</td>` : ''}<td class="muted">${esc(e.entered_name)}</td>
+    <td>${canFix(e) ? `<button class="mini" data-edit="${e.id}">Edit</button><button class="mini danger" data-del="${e.id}">Delete</button>` : '<span class="muted small">Locked</span>'}</td></tr>`;
+  function renderRecent() {
+    const r = all.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 15);
+    $('[data-recent]').innerHTML = r.map((e) => rowHtml(e)).join('') || '<tr><td colspan="8" class="muted">Nothing recorded yet.</td></tr>';
+  }
+  document.addEventListener('click', async (ev) => {
+    const t = ev.target as HTMLElement;
+    const id = Number(t.dataset.edit || t.dataset.del);
+    const e = all.find((x) => x.id === id);
+    if (!e) return;
+    if (t.dataset.edit) {
+      editing = e;
+      const f = rec.elements as any;
+      f.day.value = e.day; f.branch.value = e.branch; f.service.value = e.service; f.service_name.value = e.service_name;
+      $('[data-lines]').innerHTML = lineHtml(e.category, String(e.amount), e.method, e.note);
+      $('[data-rec-title]').textContent = `Edit entry — ${categoryName(e.category)}, ${dayLabel(e.day)}`;
+      $('[data-cancel-edit]').hidden = false; $('[data-add-line]').hidden = true;
+      syncSvc(); total(); show('record'); rec.scrollIntoView({ behavior: 'smooth' });
+    }
+    if (t.dataset.del && confirm(`Delete ${naira(e.amount)} (${categoryName(e.category)}, ${dayLabel(e.day)})?`)) {
+      const { error } = await supabase()!.from('fin_entries').delete().eq('id', id);
+      if (error) alert('Could not delete — it may be locked.'); else await loadAll();
+    }
+  });
+
+  // ── Filters ──────────────────────────────────────────────
+  const getPeriod = (): Period => period($<HTMLSelectElement>('[data-period]').value, $<HTMLInputElement>('[data-from]').value, $<HTMLInputElement>('[data-to]').value);
+  const fb = () => $<HTMLSelectElement>('[data-fbranch]').value;
+  const inBranch = (e: Entry) => !fb() || e.branch === fb();
+  const between = (e: Entry, a: string, b: string) => e.day >= a && e.day <= b;
+  $('[data-period]').addEventListener('change', () => { $$('[data-custom]').forEach((l) => (l.hidden = $<HTMLSelectElement>('[data-period]').value !== 'custom')); render(); });
+  ['[data-from]', '[data-to]', '[data-fbranch]'].forEach((s) => $(s).addEventListener('change', render));
+
+  function render() {
+    const p = getPeriod();
+    $$('[data-plabel]').forEach((x) => (x.textContent = `(${p.label.toLowerCase()})`));
+    const rows = all.filter(inBranch);
+    const cur = rows.filter((e) => between(e, p.from, p.to));
+    const prev = rows.filter((e) => between(e, p.prevFrom, p.prevTo));
+    if (tab === 'reports') reports(p, rows, cur, prev);
+    if (tab === 'entries') entries(cur);
+    if (tab === 'log') log();
+  }
+
+  function kpi(label: string, value: string, d?: { text: string; cls: string }) {
+    return `<div class="kpi"><span class="k-l">${label}</span><span class="k-v">${value}</span>${d ? `<span class="k-d ${d.cls}">${d.text}</span>` : ''}</div>`;
+  }
+  function reports(p: Period, rows: Entry[], cur: Entry[], prev: Entry[]) {
+    const tot = (xs: Entry[]) => sum(xs.map((e) => e.amount));
+    const by = (xs: Entry[], k: keyof Entry) => xs.reduce<Record<string, number>>((m, e) => ((m[String(e[k])] = (m[String(e[k])] ?? 0) + e.amount), m), {});
+    const sundays = (xs: Entry[]) => new Set(xs.filter((e) => e.service === 'sunday').map((e) => e.day + e.branch)).size;
+    const sundayAvg = (xs: Entry[]) => { const n = sundays(xs); return n ? tot(xs.filter((e) => e.service === 'sunday')) / n : 0; };
+    const weeks = lastWeeks(12);
+    const wk = weeks.map((w) => tot(rows.filter((e) => weekOf(e.day) === w)));
+    const best = Math.max(...wk);
+    $('[data-kpis]').innerHTML = [
+      kpi('Total income', naira(tot(cur)), change(tot(cur), tot(prev), p.prevLabel)),
+      kpi('Tithes', naira(tot(cur.filter((e) => e.category === 'tithe'))), change(tot(cur.filter((e) => e.category === 'tithe')), tot(prev.filter((e) => e.category === 'tithe')), p.prevLabel)),
+      kpi('Offerings', naira(tot(cur.filter((e) => e.category === 'offering'))), change(tot(cur.filter((e) => e.category === 'offering')), tot(prev.filter((e) => e.category === 'offering')), p.prevLabel)),
+      kpi('Average per Sunday service', naira(sundayAvg(cur)), change(sundayAvg(cur), sundayAvg(prev), p.prevLabel)),
+      kpi('Best week (last 12)', best ? naira(best) : '—', best ? { text: `Week of ${shortDay(weeks[wk.indexOf(best)])}`, cls: '' } : undefined),
+      kpi('Entries recorded', String(cur.length), { text: `${new Set(cur.map((e) => e.day)).size} service day(s)`, cls: '' }),
+    ].join('');
+
+    // Weekly, stacked by category
+    const cats = givingCategories.map((c) => c.id).filter((c) => rows.some((e) => e.category === c && weeks.includes(weekOf(e.day))));
+    draw('c-weeks', {
+      type: 'bar',
+      data: { labels: weeks.map(shortDay), datasets: cats.map((c, i) => ({ label: categoryName(c), data: weeks.map((w) => tot(rows.filter((e) => e.category === c && weekOf(e.day) === w))), backgroundColor: PALETTE[i % PALETTE.length], borderRadius: 3 })) },
+      options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: (v: number) => naira(v, true) } } }, plugins: { tooltip: { callbacks: { label: (c: any) => `${c.dataset.label}: ${naira(c.raw)}`, footer: (items: any[]) => `Total: ${naira(sum(items.map((i) => i.raw)))}` } } } },
+    });
+    // Month on month, this year vs last year
+    const months = lastMonths(12);
+    draw('c-months', {
+      type: 'line',
+      data: {
+        labels: months.map(monthLabel),
+        datasets: [
+          { label: 'This year', data: months.map((m) => tot(rows.filter((e) => monthOf(e.day) === m))), borderColor: '#ff6600', backgroundColor: 'rgba(255,102,0,.12)', fill: true, tension: 0.3 },
+          { label: 'Same month last year', data: months.map((m) => tot(rows.filter((e) => monthOf(e.day) === monthOf(addMonths(m + '-01', -12))))), borderColor: '#5b2a86', borderDash: [5, 4], tension: 0.3 },
+        ],
+      },
+      options: { scales: { y: { ticks: { callback: (v: number) => naira(v, true) } }, x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: (c: any) => `${c.dataset.label}: ${naira(c.raw)}` } } } },
+    });
+    const doughnut = (id: string, m: Record<string, number>, name: (k: string) => string) => {
+      const keys = Object.keys(m).sort((a, b) => m[b] - m[a]);
+      draw(id, { type: 'doughnut', data: { labels: keys.map(name), datasets: [{ data: keys.map((k) => m[k]), backgroundColor: keys.map((_, i) => PALETTE[i % PALETTE.length]) }] },
+        options: { interaction: { mode: 'nearest' }, plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: (c: any) => `${c.label}: ${naira(c.raw)} (${((c.raw / (sum(keys.map((k) => m[k])) || 1)) * 100).toFixed(0)}%)` } } } } });
+    };
+    doughnut('c-cats', by(cur, 'category'), categoryName);
+    doughnut('c-method', by(cur, 'method'), (k) => ({ cash: 'Cash', transfer: 'Bank transfer', pos: 'POS / card', other: 'Other' })[k] ?? k);
+    const svc = by(cur.map((e) => ({ ...e, service: serviceName(e.service, e.service_name) })), 'service');
+    const sk = Object.keys(svc).sort((a, b) => svc[b] - svc[a]);
+    draw('c-svc', { type: 'bar', data: { labels: sk, datasets: [{ label: 'Income', data: sk.map((k) => svc[k]), backgroundColor: '#5b2a86', borderRadius: 4 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c: any) => naira(c.raw) } } }, scales: { x: { ticks: { callback: (v: number) => naira(v, true) } } } } });
+    // Branches
+    const showBranch = !fb() && myBranches(me, branchOptions).length > 1;
+    $('[data-branch-chart]').hidden = !showBranch;
+    if (showBranch) {
+      const m6 = lastMonths(6);
+      draw('c-branch', { type: 'bar', data: { labels: m6.map(monthLabel), datasets: branchOptions.map((b) => ({ label: b.name, data: m6.map((m) => tot(all.filter((e) => e.branch === b.id && monthOf(e.day) === m))), backgroundColor: BRANCH_COLOR[b.id], borderRadius: 4 })) },
+        options: { scales: { y: { ticks: { callback: (v: number) => naira(v, true) } }, x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: (c: any) => `${c.dataset.label}: ${naira(c.raw)}` } } } } });
+    }
+    // Summary table: month × category
+    const mm = [...new Set(cur.map((e) => monthOf(e.day)))].sort();
+    const cc = givingCategories.map((c) => c.id).filter((c) => cur.some((e) => e.category === c));
+    const cell = (m: string, c: string) => tot(cur.filter((e) => monthOf(e.day) === m && e.category === c));
+    $('[data-summary]').innerHTML = !mm.length ? '<tbody><tr><td class="muted">Nothing recorded in this period.</td></tr></tbody>' : `
+      <thead><tr><th>Month</th>${cc.map((c) => `<th class="num">${categoryName(c)}</th>`).join('')}<th class="num">Total</th></tr></thead>
+      <tbody>${mm.map((m) => `<tr><td>${longMonth(m)}</td>${cc.map((c) => `<td class="num">${naira(cell(m, c))}</td>`).join('')}<td class="num"><strong>${naira(tot(cur.filter((e) => monthOf(e.day) === m)))}</strong></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Total</td>${cc.map((c) => `<td class="num">${naira(tot(cur.filter((e) => e.category === c)))}</td>`).join('')}<td class="num">${naira(tot(cur))}</td></tr></tfoot>`;
+  }
+
+  function entries(cur: Entry[]) {
+    $('[data-entries]').innerHTML = cur.map((e) => rowHtml(e, true)).join('') || '<tr><td colspan="9" class="muted">Nothing recorded in this period.</td></tr>';
+    $('[data-entries-foot]').innerHTML = cur.length ? `<tr><td colspan="5">${cur.length} entries</td><td class="num">${naira(sum(cur.map((e) => e.amount)))}</td><td colspan="3"></td></tr>` : '';
+  }
+
+  async function log() {
+    const { data } = await supabase()!.from('fin_audit').select('*').order('at', { ascending: false }).limit(200);
+    const desc = (r: any) => { const x = r.after ?? r.before; return x ? `${naira(Number(x.amount))} · ${categoryName(x.category)} · ${shortDay(x.day)} · ${branchName(x.branch)}${r.action === 'update' && r.before ? ` (was ${naira(Number(r.before.amount))})` : ''}` : ''; };
+    $('[data-log]').innerHTML = (data ?? []).map((r: any) => `<tr><td>${new Date(r.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</td><td>${esc(r.by_email ?? '')}</td><td><span class="chip">${{ insert: 'Added', update: 'Changed', delete: 'Deleted' }[r.action as string] ?? r.action}</span></td><td>${esc(desc(r))}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No changes yet.</td></tr>';
+  }
+
+  $('[data-csv]').addEventListener('click', () => {
+    const p = getPeriod();
+    const cur = all.filter(inBranch).filter((e) => between(e, p.from, p.to)).sort((a, b) => a.day.localeCompare(b.day));
+    downloadCsv(`dayspring-treasury-${p.from}-to-${p.to}.csv`, [
+      ['Date', 'Branch', 'Service', 'For', 'Method', 'Amount (NGN)', 'Note', 'Recorded by'],
+      ...cur.map((e) => [e.day, branchName(e.branch), serviceName(e.service, e.service_name), categoryName(e.category), e.method, e.amount, e.note, e.entered_name]),
+      [], ['', '', '', '', 'Total', sum(cur.map((e) => e.amount))],
+    ]);
+  });
+
+  // ── Tabs ─────────────────────────────────────────────────
+  function show(t: string) {
+    tab = t;
+    $$('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    $$('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== t));
+    $('[data-filters]').hidden = !['reports', 'entries'].includes(t);
+    if (t !== 'record') render();
+  }
+  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab!)));
+
+  document.addEventListener('ds-admin-ready', async (e) => {
+    me = (e as CustomEvent).detail;
+    myId = (await supabase()!.auth.getUser()).data.user?.id ?? '';
+    const mine = myBranches(me, branchOptions);
+    $('[data-branch-select]').innerHTML = branchOptions.filter((b) => mine.includes(b.id)).map((b) => `<option value="${b.id}">${b.name}</option>`).join('');
+    if (mine.length < 2) { $<HTMLSelectElement>('[data-fbranch]').closest('label')!.hidden = true; }
+    $$('[data-owner-only]').forEach((x) => (x.hidden = !me.owner));
+    resetForm();
+    await loadAll();
+    if (location.hash === '#reports') show('reports');
+  });
+  void serviceOptions; void myId;
+</script>
+
+<style>
+  .lines { display: grid; gap: var(--space-s); margin-block: var(--space-m) var(--space-xs); }
+  .line { display: grid; grid-template-columns: minmax(9rem, 1.2fr) minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(10rem, 2fr) auto; gap: var(--space-s); align-items: end; padding: var(--space-s); border-radius: 12px; background: var(--cream); }
+  @media (max-width: 760px) { .line { grid-template-columns: 1fr 1fr; } .line label:nth-child(4) { grid-column: 1 / -1; } }
+  .rec-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-top: var(--space-m); }
+  .rec-total { font-size: var(--step-1); }
+  .btn-ghost.dark { color: var(--ink); }
+  .small { font-size: 0.8rem; }
+  .note-cell { white-space: normal; max-width: 16rem; color: var(--muted); }
+  .panel + .panel, form.panel + .panel { margin-top: var(--space-l); }
+</style>

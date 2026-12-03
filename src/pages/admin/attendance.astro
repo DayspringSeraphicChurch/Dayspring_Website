@@ -1,0 +1,285 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { serviceOptions, branchOptions } from '../../data/admin';
+import { periodOptions } from '../../scripts/stats';
+---
+
+<Admin title="Attendance" section="attendance" eyebrow="Dayspring admin · Protocol" lead="Record how many worshipped at each service, and watch how the church is growing week on week and month on month." wide>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="record">Record</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="reports">Reports</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="entries">All records</button>
+  </div>
+
+  <section data-pane="record">
+    <form class="panel" data-rec>
+      <h2 data-rec-title>Record a service</h2>
+      <div class="row-form">
+        <label>Date<input type="date" name="day" required /></label>
+        <label>Branch<select name="branch" required data-branch-select></select></label>
+        <label>Service<select name="service" required>{serviceOptions.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+        <label data-svcname hidden>Name of service / programme<input name="service_name" maxlength="80" placeholder="e.g. Camp Nehemiah, Night vigil" /></label>
+      </div>
+      <div class="counts">
+        <label>Congregants <small>regular worshippers (adults)</small><input name="congregants" type="number" min="0" inputmode="numeric" required /></label>
+        <label>First timers <small>here for the first time</small><input name="first_timers" type="number" min="0" inputmode="numeric" value="0" /></label>
+        <label>Children <small>optional</small><input name="children" type="number" min="0" inputmode="numeric" value="0" /></label>
+        <label>Online <small>optional — watching / listening</small><input name="online" type="number" min="0" inputmode="numeric" value="0" /></label>
+      </div>
+      <label>Note (optional)<input name="note" maxlength="500" placeholder="e.g. Heavy rain, Communion service" /></label>
+      <div class="rec-foot">
+        <p class="rec-total">In church: <strong data-total>0</strong> <span class="muted small" data-total-online></span></p>
+        <div>
+          <button type="button" class="btn btn-ghost dark btn-sm" data-cancel-edit hidden>Cancel edit</button>
+          <button type="submit" class="btn btn-primary btn-sm" data-save>Save</button>
+        </div>
+      </div>
+      <p data-msg></p>
+      <p class="muted small">Recording the same date, branch and service again updates that record. For each first timer’s name and phone, use <a href="/admin/followup/">Follow-up</a> (if you have access).</p>
+    </form>
+    <div class="panel">
+      <h2>Recently recorded</h2>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Branch</th><th>Service</th><th class="num">Congregants</th><th class="num">First timers</th><th class="num">Children</th><th class="num">Total</th><th class="num">Online</th><th>By</th><th></th></tr></thead><tbody data-recent></tbody></table></div>
+    </div>
+  </section>
+
+  <div class="filters" data-filters hidden>
+    <label>Period<select data-period>{periodOptions.map(([id, l]) => <option value={id} selected={id === 'month'}>{l}</option>)}</select></label>
+    <label data-custom hidden>From<input type="date" data-from /></label>
+    <label data-custom hidden>To<input type="date" data-to /></label>
+    <label>Branch<select data-fbranch><option value="">Both branches</option>{branchOptions.map((b) => <option value={b.id}>{b.name}</option>)}</select></label>
+    <button type="button" class="btn btn-ghost dark btn-sm" data-csv>⬇ Download (Excel)</button>
+  </div>
+
+  <section data-pane="reports" hidden>
+    <div class="kpis" data-kpis></div>
+    <div class="charts">
+      <div class="panel"><h2>Sunday attendance, week by week <span class="muted small">(last 12 weeks)</span></h2><div class="chart-box"><canvas id="a-weeks"></canvas></div></div>
+      <div class="panel"><h2>Average attendance by month <span class="muted small">(last 12 months)</span></h2><div class="chart-box"><canvas id="a-months"></canvas></div></div>
+      <div class="panel"><h2>First timers by month <span class="muted small">(last 12 months)</span></h2><div class="chart-box"><canvas id="a-ft"></canvas></div></div>
+      <div class="panel" data-branch-chart><h2>Branches compared <span class="muted small">(average Sunday, last 6 months)</span></h2><div class="chart-box"><canvas id="a-branch"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <h2>Each service <span class="muted small" data-plabel></span></h2>
+      <div class="tbl-wrap"><table class="data" data-svc-table></table></div>
+    </div>
+  </section>
+
+  <section data-pane="entries" hidden>
+    <div class="panel"><div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Branch</th><th>Service</th><th class="num">Congregants</th><th class="num">First timers</th><th class="num">Children</th><th class="num">Total</th><th class="num">Online</th><th>Note</th><th>By</th><th></th></tr></thead><tbody data-entries></tbody></table></div></div>
+  </section>
+</Admin>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { myBranches, type Access } from '../../scripts/access';
+  import { serviceOptions, branchOptions, branchName, serviceName } from '../../data/admin';
+  import { period, today, addDays, addMonths, weekOf, monthOf, lastWeeks, lastMonths, monthLabel, shortDay, dayLabel, num, sum, avg, change, draw, downloadCsv, esc, PALETTE, BRANCH_COLOR, type Period } from '../../scripts/stats';
+
+  type Row = { id: number; day: string; branch: string; service: string; service_name: string; congregants: number; first_timers: number; children: number; online: number; note: string; entered_name: string; created_at: string };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
+  let me: Access;
+  let all: Row[] = [];
+  let editing: Row | null = null;
+  let tab = 'record';
+  const total = (r: Row) => r.congregants + r.first_timers + r.children;
+
+  const rec = $<HTMLFormElement>('[data-rec]');
+  const f = rec.elements as any;
+  const svcForDay = (day: string) => ({ 0: 'sunday', 2: 'tuesday', 4: 'thursday' } as Record<number, string>)[new Date(day + 'T12:00:00Z').getUTCDay()];
+  const syncSvc = () => { $('[data-svcname]').hidden = !['special', 'other'].includes(f.service.value); };
+  const syncTotal = () => {
+    $('[data-total]').textContent = num((+f.congregants.value || 0) + (+f.first_timers.value || 0) + (+f.children.value || 0));
+    $('[data-total-online]').textContent = +f.online.value ? `+ ${num(+f.online.value)} online` : '';
+  };
+  function resetForm() {
+    editing = null; rec.reset();
+    $('[data-rec-title]').textContent = 'Record a service'; $('[data-cancel-edit]').hidden = true;
+    const t = today(); const dow = new Date(t + 'T12:00:00Z').getUTCDay();
+    f.day.value = [0, 2, 4].includes(dow) ? t : addDays(t, -dow);
+    f.service.value = svcForDay(f.day.value) ?? 'sunday';
+    if (f.branch.options.length) f.branch.selectedIndex = 0;
+    syncSvc(); syncTotal();
+  }
+  f.service.addEventListener('change', syncSvc);
+  f.day.addEventListener('change', () => { const s = svcForDay(f.day.value); if (s && !['special', 'other'].includes(f.service.value)) f.service.value = s; });
+  rec.addEventListener('input', syncTotal);
+  $('[data-cancel-edit]').addEventListener('click', resetForm);
+
+  rec.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('[data-msg]');
+    const row = {
+      day: f.day.value, branch: f.branch.value, service: f.service.value,
+      service_name: ['special', 'other'].includes(f.service.value) ? f.service_name.value.trim() : '',
+      congregants: Math.max(0, Math.round(+f.congregants.value || 0)), first_timers: Math.max(0, Math.round(+f.first_timers.value || 0)),
+      children: Math.max(0, Math.round(+f.children.value || 0)), online: Math.max(0, Math.round(+f.online.value || 0)), note: f.note.value.trim(),
+    };
+    if (row.day > today()) { msg.className = 'note-err'; msg.textContent = 'The date is in the future.'; return; }
+    const sb = supabase()!;
+    const { error } = editing
+      ? await sb.from('attendance').update(row).eq('id', editing.id)
+      : await sb.from('attendance').upsert(row, { onConflict: 'day,branch,service,service_name' });
+    if (error) { msg.className = 'note-err'; msg.textContent = /row-level/.test(error.message) ? 'Not allowed for this branch.' : 'Could not save: ' + error.message; return; }
+    msg.className = 'note-ok';
+    msg.textContent = `Saved: ${num(total(row as Row))} at ${serviceName(row.service, row.service_name)}, ${branchName(row.branch)}, ${dayLabel(row.day)}.`;
+    resetForm();
+    await loadAll();
+  });
+
+  async function loadAll() {
+    const from = addMonths(today(), -24).slice(0, 4) + '-01-01';
+    const rows: Row[] = [];
+    for (let i = 0; ; i += 1000) {
+      const { data, error } = await supabase()!.from('attendance').select('*').gte('day', from).order('day', { ascending: false }).range(i, i + 999);
+      if (error) { $('[data-recent]').innerHTML = `<tr><td colspan="10" class="note-err">Couldn’t load. Has the roles setup (SQL) been run?</td></tr>`; return; }
+      rows.push(...(data as Row[]));
+      if (data.length < 1000) break;
+    }
+    all = rows;
+    const recent = all.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 12);
+    $('[data-recent]').innerHTML = recent.map((r) => rowHtml(r)).join('') || '<tr><td colspan="10" class="muted">Nothing recorded yet.</td></tr>';
+    if (tab !== 'record') render();
+  }
+  const rowHtml = (r: Row, withNote = false) => `<tr><td>${dayLabel(r.day)}</td><td>${esc(branchName(r.branch))}</td><td>${esc(serviceName(r.service, r.service_name))}</td>
+    <td class="num">${num(r.congregants)}</td><td class="num">${num(r.first_timers)}</td><td class="num">${num(r.children)}</td><td class="num"><strong>${num(total(r))}</strong></td><td class="num">${r.online ? num(r.online) : '—'}</td>
+    ${withNote ? `<td class="note-cell">${esc(r.note)}</td>` : ''}<td class="muted">${esc(r.entered_name)}</td><td><button class="mini" data-edit="${r.id}">Edit</button><button class="mini danger" data-del="${r.id}">Delete</button></td></tr>`;
+  document.addEventListener('click', async (ev) => {
+    const t = ev.target as HTMLElement;
+    const r = all.find((x) => x.id === Number(t.dataset.edit || t.dataset.del));
+    if (!r) return;
+    if (t.dataset.edit) {
+      editing = r;
+      Object.entries(r).forEach(([k, v]) => { if (f[k] && 'value' in f[k]) f[k].value = v; });
+      $('[data-rec-title]').textContent = `Edit — ${serviceName(r.service, r.service_name)}, ${dayLabel(r.day)}`;
+      $('[data-cancel-edit]').hidden = false; syncSvc(); syncTotal(); show('record'); rec.scrollIntoView({ behavior: 'smooth' });
+    }
+    if (t.dataset.del && confirm(`Delete the record for ${serviceName(r.service, r.service_name)}, ${dayLabel(r.day)}?`)) {
+      const { error } = await supabase()!.from('attendance').delete().eq('id', r.id);
+      if (error) alert('Could not delete.'); else await loadAll();
+    }
+  });
+
+  const getPeriod = (): Period => period($<HTMLSelectElement>('[data-period]').value, $<HTMLInputElement>('[data-from]').value, $<HTMLInputElement>('[data-to]').value);
+  const fb = () => $<HTMLSelectElement>('[data-fbranch]').value;
+  $('[data-period]').addEventListener('change', () => { $$('[data-custom]').forEach((l) => (l.hidden = $<HTMLSelectElement>('[data-period]').value !== 'custom')); render(); });
+  ['[data-from]', '[data-to]', '[data-fbranch]'].forEach((s) => $(s).addEventListener('change', render));
+
+  function render() {
+    const p = getPeriod();
+    $$('[data-plabel]').forEach((x) => (x.textContent = `(${p.label.toLowerCase()})`));
+    const rows = all.filter((r) => !fb() || r.branch === fb());
+    const cur = rows.filter((r) => r.day >= p.from && r.day <= p.to);
+    const prev = rows.filter((r) => r.day >= p.prevFrom && r.day <= p.prevTo);
+    if (tab === 'reports') reports(p, rows, cur, prev);
+    if (tab === 'entries') $('[data-entries]').innerHTML = cur.map((r) => rowHtml(r, true)).join('') || '<tr><td colspan="11" class="muted">Nothing recorded in this period.</td></tr>';
+  }
+
+  const kpi = (label: string, value: string, d?: { text: string; cls: string }) => `<div class="kpi"><span class="k-l">${label}</span><span class="k-v">${value}</span>${d ? `<span class="k-d ${d.cls}">${d.text}</span>` : ''}</div>`;
+  /** Sunday attendance per Sunday (both branches added together when "Both" is chosen). */
+  const perDay = (xs: Row[], svc: string) => {
+    const m = new Map<string, number>();
+    xs.filter((r) => r.service === svc).forEach((r) => m.set(r.day, (m.get(r.day) ?? 0) + total(r)));
+    return [...m.values()];
+  };
+
+  function reports(p: Period, rows: Row[], cur: Row[], prev: Row[]) {
+    const sunAvg = (xs: Row[]) => avg(perDay(xs, 'sunday'));
+    const midAvg = (xs: Row[]) => avg([...perDay(xs, 'tuesday'), ...perDay(xs, 'thursday')]);
+    const ft = (xs: Row[]) => sum(xs.map((r) => r.first_timers));
+    const people = (xs: Row[]) => sum(xs.map(total));
+    const peak = cur.reduce<Row | null>((b, r) => (!b || total(r) > total(b) ? r : b), null);
+    const kids = people(cur) ? (sum(cur.map((r) => r.children)) / people(cur)) * 100 : 0;
+    $('[data-kpis]').innerHTML = [
+      kpi('Average Sunday attendance', num(sunAvg(cur)), change(sunAvg(cur), sunAvg(prev), p.prevLabel)),
+      kpi('Average midweek (Tue & Thu)', num(midAvg(cur)), change(midAvg(cur), midAvg(prev), p.prevLabel)),
+      kpi('First timers', num(ft(cur)), change(ft(cur), ft(prev), p.prevLabel)),
+      kpi('First timers per 100 worshippers', people(cur) ? ((ft(cur) / people(cur)) * 100).toFixed(1) : '—'),
+      kpi('Highest attendance', peak ? num(total(peak)) : '—', peak ? { text: `${serviceName(peak.service, peak.service_name)}, ${shortDay(peak.day)}${fb() ? '' : ' · ' + branchName(peak.branch)}`, cls: '' } : undefined),
+      kpi('Children', `${kids.toFixed(0)}%`, { text: 'of everyone in church', cls: '' }),
+      kpi('Average online', num(avg(cur.filter((r) => r.online).map((r) => r.online))), { text: 'when recorded', cls: '' }),
+      kpi('Services recorded', String(cur.length)),
+    ].join('');
+
+    const weeks = lastWeeks(12);
+    const sundayOf = (w: string) => addDays(w, 6);
+    const pick = (w: string, k: 'congregants' | 'first_timers' | 'children') => sum(rows.filter((r) => r.service === 'sunday' && r.day === sundayOf(w)).map((r) => r[k]));
+    draw('a-weeks', {
+      type: 'bar',
+      data: { labels: weeks.map((w) => shortDay(sundayOf(w))), datasets: [
+        { label: 'Congregants', data: weeks.map((w) => pick(w, 'congregants')), backgroundColor: '#5b2a86', borderRadius: 3 },
+        { label: 'First timers', data: weeks.map((w) => pick(w, 'first_timers')), backgroundColor: '#ff6600', borderRadius: 3 },
+        { label: 'Children', data: weeks.map((w) => pick(w, 'children')), backgroundColor: '#f5b700', borderRadius: 3 },
+      ] },
+      options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } }, plugins: { tooltip: { callbacks: { footer: (i: any[]) => `Total: ${num(sum(i.map((x) => x.raw)))}` } } } },
+    });
+    const months = lastMonths(12);
+    const svcs = ['sunday', 'tuesday', 'thursday'];
+    draw('a-months', {
+      type: 'line',
+      data: { labels: months.map(monthLabel), datasets: svcs.map((s, i) => ({ label: serviceName(s), data: months.map((m) => Math.round(avg(perDay(rows.filter((r) => monthOf(r.day) === m), s))) || null), borderColor: PALETTE[i], backgroundColor: PALETTE[i], tension: 0.3, spanGaps: true })) },
+      options: { scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } },
+    });
+    draw('a-ft', {
+      type: 'bar',
+      data: { labels: months.map(monthLabel), datasets: [{ label: 'First timers', data: months.map((m) => ft(rows.filter((r) => monthOf(r.day) === m))), backgroundColor: '#ff6600', borderRadius: 4 }] },
+      options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+    const showBranch = !fb() && myBranches(me, branchOptions).length > 1;
+    $('[data-branch-chart]').hidden = !showBranch;
+    if (showBranch) {
+      const m6 = lastMonths(6);
+      draw('a-branch', { type: 'bar', data: { labels: m6.map(monthLabel), datasets: branchOptions.map((b) => ({ label: b.name, data: m6.map((m) => Math.round(avg(perDay(all.filter((r) => r.branch === b.id && monthOf(r.day) === m), 'sunday')))), backgroundColor: BRANCH_COLOR[b.id], borderRadius: 4 })) },
+        options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } } });
+    }
+    // Per service table
+    const keys = [...new Set(cur.map((r) => serviceName(r.service, r.service_name)))];
+    $('[data-svc-table]').innerHTML = !keys.length ? '<tbody><tr><td class="muted">Nothing recorded in this period.</td></tr></tbody>' : `
+      <thead><tr><th>Service</th><th class="num">Times held</th><th class="num">Average</th><th class="num">Highest</th><th class="num">Lowest</th><th class="num">First timers</th></tr></thead>
+      <tbody>${keys.map((k) => { const xs = cur.filter((r) => serviceName(r.service, r.service_name) === k); const per = new Map<string, number>(); xs.forEach((r) => per.set(r.day, (per.get(r.day) ?? 0) + total(r))); const v = [...per.values()];
+        return `<tr><td>${esc(k)}</td><td class="num">${v.length}</td><td class="num"><strong>${num(avg(v))}</strong></td><td class="num">${num(Math.max(...v))}</td><td class="num">${num(Math.min(...v))}</td><td class="num">${num(ft(xs))}</td></tr>`; }).join('')}</tbody>`;
+  }
+
+  $('[data-csv]').addEventListener('click', () => {
+    const p = getPeriod();
+    const cur = all.filter((r) => (!fb() || r.branch === fb()) && r.day >= p.from && r.day <= p.to).sort((a, b) => a.day.localeCompare(b.day));
+    downloadCsv(`dayspring-attendance-${p.from}-to-${p.to}.csv`, [
+      ['Date', 'Branch', 'Service', 'Congregants', 'First timers', 'Children', 'Total in church', 'Online', 'Note', 'Recorded by'],
+      ...cur.map((r) => [r.day, branchName(r.branch), serviceName(r.service, r.service_name), r.congregants, r.first_timers, r.children, total(r), r.online, r.note, r.entered_name]),
+    ]);
+  });
+
+  function show(t: string) {
+    tab = t;
+    $$('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    $$('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== t));
+    $('[data-filters]').hidden = t === 'record';
+    if (t !== 'record') render();
+  }
+  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab!)));
+
+  document.addEventListener('ds-admin-ready', async (e) => {
+    me = (e as CustomEvent).detail;
+    const mine = myBranches(me, branchOptions);
+    $('[data-branch-select]').innerHTML = branchOptions.filter((b) => mine.includes(b.id)).map((b) => `<option value="${b.id}">${b.name}</option>`).join('');
+    if (mine.length < 2) $<HTMLSelectElement>('[data-fbranch]').closest('label')!.hidden = true;
+    resetForm();
+    await loadAll();
+    if (location.hash === '#reports') show('reports');
+  });
+  void serviceOptions; void weekOf;
+</script>
+
+<style>
+  .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-s); margin-block: var(--space-m); padding: var(--space-s); border-radius: 12px; background: var(--cream); }
+  .counts small { font-weight: 500; color: var(--muted); font-size: 0.75rem; }
+  .counts input { font-size: 1.3rem !important; font-weight: 800; }
+  .rec-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-top: var(--space-m); }
+  .rec-total { font-size: var(--step-1); }
+  .btn-ghost.dark { color: var(--ink); }
+  .small { font-size: 0.8rem; }
+  .note-cell { white-space: normal; max-width: 16rem; color: var(--muted); }
+  form.panel + .panel { margin-top: var(--space-l); }
+  form.panel { display: grid; gap: var(--space-s); }
+</style>

@@ -1,0 +1,345 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { serviceOptions, branchOptions } from '../../data/admin';
+import { periodOptions } from '../../scripts/stats';
+
+const statuses = [
+  ['new', 'New — not contacted yet'], ['contacted', 'Contacted'], ['visited', 'Visited'], ['returned', 'Came back to church'],
+  ['member', 'Now a member'], ['unreachable', 'Can’t reach'], ['not_interested', 'Not interested'],
+];
+---
+
+<Admin title="Follow-up" section="followup" eyebrow="Dayspring admin · Follow-up" lead="Every first timer and new convert in one list — who has been called, who came back, and who needs a call today." wide>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="people">People <span class="chip" data-due-chip hidden></span></button>
+    <button type="button" role="tab" aria-selected="false" data-tab="add">+ Add a person</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="reports">Reports</button>
+  </div>
+
+  <section data-pane="people">
+    <div class="filters">
+      <label>Search<input type="search" data-q placeholder="Name, phone, area, invited by…" /></label>
+      <label>Show<select data-show>
+        <option value="open">Still being followed up</option>
+        <option value="due">Due for a call today</option>
+        <option value="new">Not contacted yet</option>
+        <option value="all">Everyone</option>
+        {statuses.map(([v, l]) => <option value={`s:${v}`}>{l}</option>)}
+      </select></label>
+      <label>Branch<select data-pbranch><option value="">Both branches</option>{branchOptions.map((b) => <option value={b.id}>{b.name}</option>)}</select></label>
+      <button type="button" class="btn btn-ghost dark btn-sm" data-csv>⬇ Download (Excel)</button>
+    </div>
+    <ul class="people" data-people></ul>
+  </section>
+
+  <section data-pane="add" hidden>
+    <form class="panel add" data-add>
+      <h2 data-add-title>Add a first timer or new convert</h2>
+      <div class="row-form">
+        <label>Full name<input name="name" required maxlength="120" /></label>
+        <label>Phone (WhatsApp)<input name="phone" type="tel" maxlength="30" placeholder="0803 000 0000" /></label>
+        <label>Email (optional)<input name="email" type="email" maxlength="200" /></label>
+        <label>Area / where they live<input name="area" maxlength="120" placeholder="e.g. Oba-Ile" /></label>
+      </div>
+      <div class="row-form">
+        <label>Date of first visit<input name="first_visit" type="date" required /></label>
+        <label>Branch<select name="branch" required data-branch-select></select></label>
+        <label>Service<select name="service">{serviceOptions.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+        <label>They are…<select name="kind"><option value="first_timer">A first timer</option><option value="new_convert">A new convert (gave their life to Christ)</option><option value="returning">Returning after a long time</option><option value="other">Other</option></select></label>
+      </div>
+      <div class="row-form">
+        <label>Gender<select name="gender"><option value="">—</option><option>Male</option><option>Female</option></select></label>
+        <label>Age group<select name="age_group"><option value="">—</option><option>Teen (13–19)</option><option>Young adult (20–35)</option><option>Adult (36–55)</option><option>Elder (56+)</option></select></label>
+        <label>Invited by<input name="invited_by" maxlength="120" placeholder="Name of member, or 'Online'" /></label>
+        <label>Assign to (who will call)<input name="assigned_to" maxlength="120" list="callers" /></label>
+      </div>
+      <fieldset class="wants"><legend>They would like… <span class="muted small">(tick any)</span></legend>
+        {[['membership', 'To become a member'], ['foundational', 'Foundational Class'], ['prayer', 'Prayer'], ['counselling', 'Counselling'], ['visit', 'A home visit'], ['unit', 'To join a unit']].map(([v, l]) => <label class="radio"><input type="checkbox" name="wants" value={v} /> {l}</label>)}
+      </fieldset>
+      <label>Notes / prayer request<textarea name="note" maxlength="2000"></textarea></label>
+      <div class="row-form">
+        <label>Status<select name="status">{statuses.map(([v, l]) => <option value={v}>{l}</option>)}</select></label>
+        <label>Next call / visit<input name="next_contact" type="date" /></label>
+      </div>
+      <div class="acts">
+        <button type="button" class="btn btn-ghost dark btn-sm" data-cancel-edit hidden>Cancel edit</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </div>
+      <p data-add-msg></p>
+    </form>
+  </section>
+
+  <div class="filters" data-rfilters hidden>
+    <label>Period<select data-period>{periodOptions.map(([id, l]) => <option value={id} selected={id === 'quarter'}>{l}</option>)}</select></label>
+    <label data-custom hidden>From<input type="date" data-from /></label>
+    <label data-custom hidden>To<input type="date" data-to /></label>
+  </div>
+  <section data-pane="reports" hidden>
+    <div class="kpis" data-kpis></div>
+    <div class="charts">
+      <div class="panel"><h2>Where everyone is now <span class="muted small" data-plabel></span></h2><div class="chart-box"><canvas id="f-status"></canvas></div></div>
+      <div class="panel"><h2>New people and how many came back <span class="muted small">(last 12 months)</span></h2><div class="chart-box"><canvas id="f-months"></canvas></div></div>
+    </div>
+    <div class="charts">
+      <div class="panel"><h2>Who invited them</h2><ol class="top" data-top-inv></ol></div>
+      <div class="panel"><h2>Where they live</h2><ol class="top" data-top-area></ol></div>
+    </div>
+  </section>
+
+  <datalist id="callers"></datalist>
+</Admin>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { myBranches, type Access } from '../../scripts/access';
+  import { branchOptions, branchName, serviceName } from '../../data/admin';
+  import { period, today, addDays, monthOf, lastMonths, monthLabel, dayLabel, shortDay, num, change, draw, downloadCsv, esc, PALETTE } from '../../scripts/stats';
+
+  type Person = { id: number; created_at: string; first_visit: string; branch: string; service: string; name: string; phone: string; email: string; area: string; gender: string; age_group: string; invited_by: string; kind: string; wants: string[]; note: string; status: string; assigned_to: string; next_contact: string | null; entered_name: string };
+  type Note = { id: number; person_id: number; at: string; kind: string; body: string; by_name: string };
+  const STATUS: Record<string, string> = { new: 'New', contacted: 'Contacted', visited: 'Visited', returned: 'Came back', member: 'Member', unreachable: 'Can’t reach', not_interested: 'Not interested' };
+  const OPEN = ['new', 'contacted', 'visited', 'returned'];
+  const KIND: Record<string, string> = { first_timer: 'First timer', new_convert: 'New convert', returning: 'Returning', other: 'Other' };
+  const WANTS: Record<string, string> = { membership: 'Membership', foundational: 'Foundational Class', prayer: 'Prayer', counselling: 'Counselling', visit: 'Home visit', unit: 'Join a unit' };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
+  let me: Access;
+  let people: Person[] = [];
+  let notes: Note[] = [];
+  let editing: Person | null = null;
+  let tab = 'people';
+  const openIds = new Set<number>();
+
+  /** 0803… → 234803… for WhatsApp links. */
+  const intl = (p: string) => { const d = p.replace(/\D/g, ''); return d.startsWith('0') ? '234' + d.slice(1) : d; };
+  const due = (p: Person) => OPEN.includes(p.status) && (p.status === 'new' || (!!p.next_contact && p.next_contact <= today()));
+
+  async function load() {
+    const sb = supabase()!;
+    const [a, b] = await Promise.all([
+      sb.from('followup_people').select('*').order('first_visit', { ascending: false }).limit(2000),
+      sb.from('followup_notes').select('*').order('at', { ascending: false }).limit(5000),
+    ]);
+    if (a.error) { $('[data-people]').innerHTML = '<li class="note-err">Couldn’t load. Has the roles setup (SQL) been run?</li>'; return; }
+    people = a.data as Person[]; notes = (b.data ?? []) as Note[];
+    document.getElementById('callers')!.innerHTML = [...new Set(people.map((p) => p.assigned_to).filter(Boolean))].map((n) => `<option value="${esc(n)}">`).join('');
+    const d = people.filter(due).length;
+    $('[data-due-chip]').hidden = !d; $('[data-due-chip]').textContent = `${d} to call`;
+    render();
+  }
+
+  function list() {
+    const q = $<HTMLInputElement>('[data-q]').value.trim().toLowerCase();
+    const show = $<HTMLSelectElement>('[data-show]').value;
+    const br = $<HTMLSelectElement>('[data-pbranch]').value;
+    return people.filter((p) => {
+      if (br && p.branch !== br) return false;
+      if (show === 'open' && !OPEN.includes(p.status)) return false;
+      if (show === 'due' && !due(p)) return false;
+      if (show === 'new' && p.status !== 'new') return false;
+      if (show.startsWith('s:') && p.status !== show.slice(2)) return false;
+      if (q && ![p.name, p.phone, p.area, p.invited_by, p.assigned_to, p.email].join(' ').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function card(p: Person) {
+    const ns = notes.filter((n) => n.person_id === p.id);
+    const last = ns[0];
+    const isOpen = openIds.has(p.id);
+    const days = Math.round((Date.parse(today()) - Date.parse(p.first_visit)) / 864e5);
+    return `<li class="pc ${due(p) ? 'due' : ''} st-${p.status}" data-id="${p.id}">
+      <button type="button" class="pc-head" data-toggle="${p.id}" aria-expanded="${isOpen}">
+        <span class="pc-name">${esc(p.name)}</span>
+        <span class="chip st">${STATUS[p.status]}</span>
+        <span class="pc-meta">${KIND[p.kind]} · ${shortDay(p.first_visit)} (${days === 0 ? 'today' : days + ' day' + (days === 1 ? '' : 's') + ' ago'}) · ${esc(branchName(p.branch))}${p.assigned_to ? ' · Caller: ' + esc(p.assigned_to) : ''}</span>
+        <span class="pc-last">${last ? `Last: ${esc(last.kind)} ${shortDay(last.at.slice(0, 10))} — ${esc(last.body.slice(0, 80))}` : due(p) ? '<strong>Needs a first call</strong>' : ''}${p.next_contact ? ` · Next: ${shortDay(p.next_contact)}` : ''}</span>
+      </button>
+      ${isOpen ? `<div class="pc-body">
+        <div class="pc-actions">
+          ${p.phone ? `<a class="btn btn-primary btn-sm" href="tel:${esc(p.phone.replace(/\s/g, ''))}">📞 Call ${esc(p.phone)}</a>
+          <a class="btn btn-ghost dark btn-sm" target="_blank" rel="noopener" href="https://wa.me/${intl(p.phone)}?text=${encodeURIComponent(`Hello ${p.name.split(' ')[0]}, thank you for worshipping with us at Dayspring Seraphic Church. We were so glad to have you! `)}">💬 WhatsApp</a>` : '<span class="muted">No phone number</span>'}
+          <button type="button" class="mini" data-edit="${p.id}">Edit details</button>
+          <button type="button" class="mini danger" data-del="${p.id}">Delete</button>
+        </div>
+        <dl class="pc-info">
+          ${p.area ? `<div><dt>Area</dt><dd>${esc(p.area)}</dd></div>` : ''}
+          ${p.invited_by ? `<div><dt>Invited by</dt><dd>${esc(p.invited_by)}</dd></div>` : ''}
+          ${p.gender || p.age_group ? `<div><dt>About</dt><dd>${esc([p.gender, p.age_group].filter(Boolean).join(', '))}</dd></div>` : ''}
+          ${p.wants.length ? `<div><dt>Would like</dt><dd>${p.wants.map((w) => WANTS[w] ?? w).join(', ')}</dd></div>` : ''}
+          ${p.email ? `<div><dt>Email</dt><dd>${esc(p.email)}</dd></div>` : ''}
+          <div><dt>Service</dt><dd>${esc(serviceName(p.service))}</dd></div>
+          ${p.note ? `<div class="wide"><dt>Notes</dt><dd>${esc(p.note)}</dd></div>` : ''}
+        </dl>
+        <form class="log" data-log="${p.id}">
+          <select name="kind"><option value="call">📞 Called</option><option value="whatsapp">💬 WhatsApp</option><option value="sms">✉️ SMS</option><option value="visit">🏠 Visited</option><option value="note">📝 Note</option></select>
+          <input name="body" placeholder="What happened? e.g. Picked up, will come on Sunday" maxlength="2000" />
+          <select name="status" aria-label="Status">${Object.entries(STATUS).map(([v, l]) => `<option value="${v}" ${v === (p.status === 'new' ? 'contacted' : p.status) ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <input name="next" type="date" aria-label="Next call" value="${addDays(today(), 7)}" title="Next call / visit" />
+          <button class="btn btn-primary btn-sm">Save</button>
+        </form>
+        <ol class="timeline">${ns.map((n) => `<li><span class="muted">${new Date(n.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${esc(n.by_name)}</span><br><strong>${esc(n.kind)}</strong> ${esc(n.body)}</li>`).join('') || '<li class="muted">No calls logged yet.</li>'}
+          <li class="muted">${dayLabel(p.first_visit)} — first visit${p.entered_name ? ` (added by ${esc(p.entered_name)})` : ''}</li></ol>
+      </div>` : ''}
+    </li>`;
+  }
+
+  function render() {
+    if (tab === 'people') {
+      const xs = list().sort((a, b) => Number(due(b)) - Number(due(a)) || b.first_visit.localeCompare(a.first_visit));
+      $('[data-people]').innerHTML = xs.map(card).join('') || '<li class="muted empty">No one here. Use “+ Add a person” after each service.</li>';
+    }
+    if (tab === 'reports') reports();
+  }
+  ['[data-q]', '[data-show]', '[data-pbranch]'].forEach((s) => $(s).addEventListener('input', render));
+
+  $('[data-people]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const tog = t.closest<HTMLElement>('[data-toggle]');
+    if (tog) { const id = Number(tog.dataset.toggle); openIds.has(id) ? openIds.delete(id) : openIds.add(id); render(); return; }
+    const p = people.find((x) => x.id === Number(t.dataset.edit || t.dataset.del));
+    if (!p) return;
+    if (t.dataset.edit) { fillForm(p); show('add'); }
+    if (t.dataset.del && confirm(`Delete ${p.name} and all their notes?`)) { await supabase()!.from('followup_people').delete().eq('id', p.id); await load(); }
+  });
+  $('[data-people]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fm = e.target as HTMLFormElement;
+    const id = Number(fm.dataset.log);
+    const fd = new FormData(fm);
+    const sb = supabase()!;
+    const body = String(fd.get('body')).trim();
+    if (body || fd.get('kind') !== 'note') await sb.from('followup_notes').insert({ person_id: id, kind: String(fd.get('kind')), body });
+    await sb.from('followup_people').update({ status: String(fd.get('status')), next_contact: String(fd.get('next')) || null }).eq('id', id);
+    await load();
+  });
+
+  // Add / edit
+  const form = $<HTMLFormElement>('[data-add]');
+  const F = form.elements as any;
+  function resetForm() {
+    editing = null; form.reset();
+    $('[data-add-title]').textContent = 'Add a first timer or new convert'; $('[data-cancel-edit]').hidden = true;
+    const t = today(); const dow = new Date(t + 'T12:00:00Z').getUTCDay();
+    F.first_visit.value = [0, 2, 4].includes(dow) ? t : addDays(t, -dow);
+    F.next_contact.value = addDays(t, 1);
+  }
+  function fillForm(p: Person) {
+    resetForm(); editing = p;
+    $('[data-add-title]').textContent = `Edit ${p.name}`; $('[data-cancel-edit]').hidden = false;
+    ['name', 'phone', 'email', 'area', 'first_visit', 'branch', 'service', 'kind', 'gender', 'age_group', 'invited_by', 'assigned_to', 'note', 'status'].forEach((k) => (F[k].value = (p as any)[k] ?? ''));
+    F.next_contact.value = p.next_contact ?? '';
+    form.querySelectorAll<HTMLInputElement>('input[name=wants]').forEach((c) => (c.checked = p.wants.includes(c.value)));
+  }
+  $('[data-cancel-edit]').addEventListener('click', () => { resetForm(); show('people'); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const row: Record<string, unknown> = {};
+    ['name', 'phone', 'email', 'area', 'first_visit', 'branch', 'service', 'kind', 'gender', 'age_group', 'invited_by', 'assigned_to', 'note', 'status'].forEach((k) => (row[k] = String(fd.get(k) ?? '').trim()));
+    row.wants = fd.getAll('wants').map(String);
+    row.next_contact = String(fd.get('next_contact') || '') || null;
+    const sb = supabase()!;
+    const { error } = editing ? await sb.from('followup_people').update(row).eq('id', editing.id) : await sb.from('followup_people').insert(row);
+    const msg = $('[data-add-msg]');
+    if (error) { msg.className = 'note-err'; msg.textContent = 'Could not save: ' + error.message; return; }
+    msg.className = 'note-ok'; msg.textContent = `${row.name} saved.`;
+    const was = !!editing;
+    resetForm(); await load();
+    if (was) show('people');
+  });
+
+  // Reports
+  const getPeriod = () => period($<HTMLSelectElement>('[data-period]').value, $<HTMLInputElement>('[data-from]').value, $<HTMLInputElement>('[data-to]').value);
+  $('[data-period]').addEventListener('change', () => { $$('[data-custom]').forEach((l) => (l.hidden = $<HTMLSelectElement>('[data-period]').value !== 'custom')); render(); });
+  ['[data-from]', '[data-to]'].forEach((s) => $(s).addEventListener('change', render));
+  const kpi = (label: string, value: string, d?: { text: string; cls: string }) => `<div class="kpi"><span class="k-l">${label}</span><span class="k-v">${value}</span>${d ? `<span class="k-d ${d.cls}">${d.text}</span>` : ''}</div>`;
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
+  function reports() {
+    const p = getPeriod();
+    $$('[data-plabel]').forEach((x) => (x.textContent = `(people first seen ${p.label.toLowerCase()})`));
+    const cur = people.filter((x) => x.first_visit >= p.from && x.first_visit <= p.to);
+    const prev = people.filter((x) => x.first_visit >= p.prevFrom && x.first_visit <= p.prevTo);
+    const reached = cur.filter((x) => x.status !== 'new');
+    const quick = cur.filter((x) => { const n = notes.filter((m) => m.person_id === x.id).map((m) => m.at).sort()[0]; return n && (Date.parse(n) - Date.parse(x.first_visit + 'T00:00:00Z')) / 36e5 <= 72; });
+    const back = cur.filter((x) => ['returned', 'member'].includes(x.status));
+    $('[data-kpis]').innerHTML = [
+      kpi('New people', num(cur.length), change(cur.length, prev.length, p.prevLabel)),
+      kpi('New converts', num(cur.filter((x) => x.kind === 'new_convert').length)),
+      kpi('Contacted', pct(reached.length, cur.length), { text: `${reached.length} of ${cur.length}`, cls: '' }),
+      kpi('Contacted within 3 days', pct(quick.length, cur.length), { text: 'aim for 100%', cls: '' }),
+      kpi('Came back', pct(back.length, cur.length), { text: `${back.length} people`, cls: '' }),
+      kpi('Became members', num(cur.filter((x) => x.status === 'member').length)),
+      kpi('Waiting for a call now', num(people.filter(due).length), { text: 'across all time', cls: people.filter(due).length ? 'down' : 'up' }),
+    ].join('');
+    const keys = Object.keys(STATUS);
+    draw('f-status', { type: 'bar', data: { labels: keys.map((k) => STATUS[k]), datasets: [{ label: 'People', data: keys.map((k) => cur.filter((x) => x.status === k).length), backgroundColor: keys.map((_, i) => PALETTE[i % PALETTE.length]), borderRadius: 4 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
+    const months = lastMonths(12);
+    draw('f-months', { type: 'bar', data: { labels: months.map(monthLabel), datasets: [
+      { label: 'New people', data: months.map((m) => people.filter((x) => monthOf(x.first_visit) === m).length), backgroundColor: '#5b2a86', borderRadius: 4 },
+      { label: 'Of those, came back', data: months.map((m) => people.filter((x) => monthOf(x.first_visit) === m && ['returned', 'member'].includes(x.status)).length), backgroundColor: '#ff6600', borderRadius: 4 },
+    ] }, options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+    const top = (k: 'invited_by' | 'area') => { const m = new Map<string, number>(); cur.forEach((x) => { const v = x[k].trim(); if (v) m.set(v, (m.get(v) ?? 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 8); };
+    $('[data-top-inv]').innerHTML = top('invited_by').map(([n, c]) => `<li><span>${esc(n)}</span><strong>${c}</strong></li>`).join('') || '<li class="muted">Not recorded yet</li>';
+    $('[data-top-area]').innerHTML = top('area').map(([n, c]) => `<li><span>${esc(n)}</span><strong>${c}</strong></li>`).join('') || '<li class="muted">Not recorded yet</li>';
+  }
+
+  $('[data-csv]').addEventListener('click', () => {
+    const xs = list();
+    downloadCsv(`dayspring-follow-up-${today()}.csv`, [
+      ['First visit', 'Name', 'Phone', 'Email', 'Area', 'Branch', 'Service', 'Type', 'Gender', 'Age group', 'Invited by', 'Would like', 'Status', 'Caller', 'Next contact', 'Calls logged', 'Notes'],
+      ...xs.map((p) => [p.first_visit, p.name, p.phone, p.email, p.area, branchName(p.branch), serviceName(p.service), KIND[p.kind], p.gender, p.age_group, p.invited_by, p.wants.map((w) => WANTS[w] ?? w).join('; '), STATUS[p.status], p.assigned_to, p.next_contact ?? '', notes.filter((n) => n.person_id === p.id).length, p.note]),
+    ]);
+  });
+
+  function show(t: string) {
+    tab = t;
+    $$('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    $$('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== t));
+    $('[data-rfilters]').hidden = t !== 'reports';
+    render();
+  }
+  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.tab === 'add' && editing) resetForm(); show(b.dataset.tab!); }));
+
+  document.addEventListener('ds-admin-ready', async (e) => {
+    me = (e as CustomEvent).detail;
+    const mine = myBranches(me, branchOptions);
+    $('[data-branch-select]').innerHTML = branchOptions.filter((b) => mine.includes(b.id)).map((b) => `<option value="${b.id}">${b.name}</option>`).join('');
+    if (mine.length < 2) $<HTMLSelectElement>('[data-pbranch]').closest('label')!.hidden = true;
+    resetForm();
+    await load();
+  });
+</script>
+
+<style>
+  .people { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
+  .pc { background: #fff; border-radius: var(--radius-lg); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); border-left: 5px solid #d9d4de; overflow: hidden; }
+  .pc.due { border-left-color: var(--orange); }
+  .pc.st-member, .pc.st-returned { border-left-color: #1f9d8b; }
+  .pc-head { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.8rem; padding: var(--space-s) var(--space-m); }
+  .pc-head:focus-visible { outline: 2px solid var(--orange); }
+  .pc-name { font-weight: 800; font-size: var(--step-1); }
+  .chip.st { align-self: center; }
+  .pc-meta, .pc-last { grid-column: 1 / -1; font-size: var(--step--1); color: var(--muted); }
+  .pc-body { padding: 0 var(--space-m) var(--space-m); display: grid; gap: var(--space-m); }
+  .pc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .btn-ghost.dark { color: var(--ink); }
+  .pc-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.5rem 1rem; margin: 0; }
+  .pc-info .wide { grid-column: 1 / -1; }
+  .pc-info dt { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .pc-info dd { margin: 0; white-space: pre-wrap; }
+  .log { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 0.4rem; padding: var(--space-s); border-radius: 12px; background: var(--cream); }
+  @media (max-width: 760px) { .log { grid-template-columns: 1fr 1fr; } .log input[name=body] { grid-column: 1 / -1; order: -1; } }
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 2px solid var(--line-dark); display: grid; gap: 0.6rem; font-size: var(--step--1); }
+  .empty { padding: var(--space-l); text-align: center; }
+  .add { display: grid; gap: var(--space-m); }
+  .wants { border: 1.5px solid var(--line-dark); border-radius: 12px; padding: var(--space-s) var(--space-m); display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+  .wants legend { font-weight: 700; font-size: var(--step--1); padding-inline: 0.3rem; }
+  .adm-shell label.radio { display: flex; gap: 0.45rem; align-items: center; font-weight: 500; }
+  .adm-shell label.radio input { width: auto; min-height: 0; accent-color: var(--orange); transform: scale(1.15); }
+  .acts { display: flex; gap: 0.5rem; justify-content: flex-end; }
+  .top { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+  .top li span { display: inline-block; min-width: 70%; }
+  .small { font-size: 0.8rem; }
+</style>

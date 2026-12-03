@@ -61,6 +61,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
 
 <script>
   import { joinChat, supabase, chatConfigured, timeLabel, type Msg } from '../../scripts/chat';
+  import { canUse } from '../../scripts/access';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const rows = new Map<string, { m: Msg; li: HTMLLIElement }>();
   let chat: Awaited<ReturnType<typeof joinChat>> | null = null;
@@ -112,6 +113,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
   });
 
   async function start() {
+    if (chatConfigured && !(await canUse('live'))) return;
     $('[data-notify-box]').hidden = false;
     $('[data-login]').hidden = true;
     $('[data-board]').hidden = false;

@@ -1,3 +1,4 @@
+import { myAccess, can } from './access';
 // Shared helpers for the e-learning portal (students) and its admin.
 import { supabase } from './chat';
 
@@ -55,8 +56,7 @@ export async function apply(userId: string, course: string, me: Student | null) 
 }
 
 export async function isAdmin() {
-  const { data } = await sb().rpc('is_chat_admin');
-  return !!data;
+  return can(await myAccess(), 'learning');
 }
 
 /** Lessons of a course with the student's progress, and which one is open next. */

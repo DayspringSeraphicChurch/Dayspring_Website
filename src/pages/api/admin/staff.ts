@@ -1,0 +1,94 @@
+// Team & access: owners add people, set what they can open, reset passwords, remove access.
+// Runs on the server because creating a sign-in needs the private (service) key.
+import type { APIRoute } from 'astro';
+import { db, isAdmin, json } from '../../../lib/server';
+import { sections as allSections, branchOptions } from '../../../data/admin';
+
+export const prerender = false;
+
+const SECTION_IDS = new Set(allSections.map((s) => s.id));
+const BRANCH_IDS = new Set(branchOptions.map((b) => b.id));
+const clean = (v: unknown, max = 120) => String(v ?? '').trim().slice(0, max);
+const list = (v: unknown, ok: Set<string>) => (Array.isArray(v) ? [...new Set(v.map(String).filter((x) => ok.has(x)))] : []);
+const okPassword = (p: string) => p.length >= 8 && p.length <= 72;
+
+async function findUserByEmail(sb: NonNullable<ReturnType<typeof db>>, email: string) {
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) return null;
+    const hit = data.users.find((u) => u.email?.toLowerCase() === email);
+    if (hit) return hit;
+    if (data.users.length < 200) return null;
+  }
+  return null;
+}
+
+export const POST: APIRoute = async ({ request }) => {
+  if (!(await isAdmin(request))) return json({ error: 'Only people with full access can manage the team.' }, 401);
+  const sb = db();
+  if (!sb) return json({ error: 'The website is missing its Supabase service key.' }, 500);
+  let b: Record<string, unknown>;
+  try { b = await request.json(); } catch { return json({ error: 'Bad request' }, 400); }
+
+  const role = b.role === 'owner' ? 'owner' : 'staff';
+  const fields = {
+    name: clean(b.name),
+    unit: clean(b.unit, 60),
+    role,
+    sections: role === 'owner' ? [] : list(b.sections, SECTION_IDS),
+    branches: list(b.branches, BRANCH_IDS),
+  };
+
+  switch (b.action) {
+    case 'create': {
+      const email = clean(b.email, 200).toLowerCase();
+      const password = String(b.password ?? '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
+      if (!fields.name) return json({ error: 'Enter the person’s name.' }, 400);
+      if (role === 'staff' && !fields.sections.length) return json({ error: 'Tick at least one section they can open.' }, 400);
+
+      if (password && !okPassword(password)) return json({ error: 'The password must be 8–72 characters.' }, 400);
+      let userId: string | undefined;
+      let existed = false;
+      const found = await findUserByEmail(sb, email);
+      if (found) {
+        // Already has a sign-in (e.g. the church account, or a student): give them access and keep
+        // their current password, unless a new one was typed.
+        userId = found.id;
+        existed = true;
+        if (password) await sb.auth.admin.updateUserById(found.id, { password, email_confirm: true });
+      } else {
+        if (!password) return json({ error: 'Type a password for the new account (at least 8 characters).' }, 400);
+        const made = await sb.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name: fields.name } });
+        if (!made.data.user) return json({ error: made.error?.message ?? 'Could not create the account.' }, 400);
+        userId = made.data.user.id;
+      }
+      const { data: { user: me } } = await sb.auth.getUser(request.headers.get('authorization')!.replace(/^Bearer\s+/i, ''));
+      const { error } = await sb.from('admin_staff').upsert({ user_id: userId, email, ...fields, active: true, created_by: me?.id ?? null });
+      if (error) return json({ error: error.message }, 400);
+      return json({ ok: true, existed, passwordChanged: !existed || !!password });
+    }
+    case 'update': {
+      const id = clean(b.user_id, 64);
+      const { error } = await sb.from('admin_staff').update({ ...fields, active: b.active !== false }).eq('user_id', id);
+      if (error) return json({ error: /full access/.test(error.message) ? 'At least one person must keep full access.' : error.message }, 400);
+      return json({ ok: true });
+    }
+    case 'password': {
+      const id = clean(b.user_id, 64);
+      const password = String(b.password ?? '');
+      if (!okPassword(password)) return json({ error: 'The password must be 8–72 characters.' }, 400);
+      const { error } = await sb.auth.admin.updateUserById(id, { password });
+      if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
+    }
+    case 'remove': {
+      const id = clean(b.user_id, 64);
+      // Removes admin access only. The sign-in stays (they may also be a student).
+      const { error } = await sb.from('admin_staff').delete().eq('user_id', id);
+      if (error) return json({ error: /full access/.test(error.message) ? 'At least one person must keep full access.' : error.message }, 400);
+      return json({ ok: true });
+    }
+  }
+  return json({ error: 'Unknown action' }, 400);
+};

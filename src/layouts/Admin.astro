@@ -1,0 +1,132 @@
+---
+// Shared frame for the team dashboards: sign-in, access check, header.
+// Pages put their tool inside the slot and listen for the "ds-admin-ready" event (detail = access).
+import Base from './Base.astro';
+
+interface Props { title: string; eyebrow?: string; section?: string; lead?: string; wide?: boolean }
+const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = false } = Astro.props;
+---
+
+<Base title={title} description="Dayspring team tools.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="adm-shell">
+    <div class={`container ${wide ? 'wide' : ''}`}>
+      <header class="as-top">
+        <div>
+          <a class="as-back" href="/admin/">← Admin home</a>
+          <p class="eyebrow">{eyebrow}</p>
+          <h1>{title}</h1>
+          {lead && <p class="as-lead">{lead}</p>}
+        </div>
+        <div class="as-who" data-as-who hidden>
+          <span data-as-name></span>
+          <button type="button" class="as-out" data-as-out>Sign out</button>
+        </div>
+      </header>
+
+      <form class="as-login" data-as-login hidden>
+        <h2>Sign in</h2>
+        <label>Email<input type="email" name="email" required autocomplete="username" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <p class="as-err" data-as-err></p>
+      </form>
+      <p class="as-loading" data-as-loading>Loading…</p>
+
+      <div class="as-tool" data-as-tool data-section={section} hidden>
+        <slot />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase } from '../scripts/chat';
+  import { myAccess, can, showDenied } from '../scripts/access';
+  import type { SectionId } from '../data/admin';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const tool = $('[data-as-tool]');
+  const section = tool.dataset.section as SectionId | '' | 'owner';
+
+  async function go() {
+    const sb = supabase();
+    $('[data-as-loading]').hidden = true;
+    if (!sb) { $('[data-as-err]').textContent = 'The database isn’t connected.'; $('[data-as-login]').hidden = false; return; }
+    const a = await myAccess(true);
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { $('[data-as-login]').hidden = false; return; }
+    if (!a) { $('[data-as-login]').hidden = false; $('[data-as-err]').textContent = 'This account is not on the church team.'; return; }
+    const ok = !section || (section === 'owner' ? a.owner : can(a, section));
+    $('[data-as-who]').hidden = false;
+    $('[data-as-name]').textContent = a.name || a.email;
+    if (!ok) { section === 'owner' ? (document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<p class="ds-denied" style="margin:1.5rem auto;max-width:44rem;padding:1rem 1.25rem;border-radius:14px;background:#fff1e6;color:#7a3d00">Only people with full access can open this page. <a href="/admin/">← Admin home</a></p>')) : showDenied(section); return; }
+    $('[data-as-login]').hidden = true;
+    tool.hidden = false;
+    document.dispatchEvent(new CustomEvent('ds-admin-ready', { detail: a }));
+  }
+
+  $<HTMLFormElement>('[data-as-login]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget as HTMLFormElement);
+    const { error } = await supabase()!.auth.signInWithPassword({ email: String(fd.get('email')).trim(), password: String(fd.get('password')) });
+    if (error) { $('[data-as-err]').textContent = 'Sign-in failed. Check the email and password.'; return; }
+    go();
+  });
+  $('[data-as-out]').addEventListener('click', async () => { await supabase()?.auth.signOut(); location.reload(); });
+  go();
+</script>
+
+<style is:global>
+  .adm-shell { background: var(--cream); padding-block: var(--space-l) var(--space-3xl); min-height: 80vh; }
+  .adm-shell .container.wide { max-width: 80rem; }
+  .as-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); margin-bottom: var(--space-l); }
+  .as-back { display: inline-block; margin-bottom: 0.6rem; font-weight: 700; font-size: var(--step--1); color: var(--muted); text-decoration: none; }
+  .as-back:hover { color: var(--orange); }
+  .adm-shell h1 { font-size: var(--step-4); line-height: 1.05; }
+  .as-lead { color: var(--muted); max-width: 62ch; margin-top: 0.4rem; }
+  .as-who { display: flex; align-items: center; gap: 0.6rem; font-size: var(--step--1); font-weight: 600; color: var(--muted); }
+  .as-who[hidden], .as-login[hidden], .as-tool[hidden], .as-loading[hidden] { display: none; }
+  .as-out { border: 1.5px solid var(--line-dark); background: #fff; border-radius: 999px; padding: 0.35rem 0.9rem; font: inherit; font-weight: 700; cursor: pointer; }
+  .as-login { display: grid; gap: var(--space-m); max-width: 24rem; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
+  .as-err { color: #b42318; font-weight: 600; }
+  .as-loading { color: var(--muted); }
+
+  /* Shared bits for the dashboards */
+  .adm-shell label { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
+  .adm-shell input, .adm-shell select, .adm-shell textarea { width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  .adm-shell textarea { min-height: 5rem; resize: vertical; }
+  .adm-shell input:focus, .adm-shell select:focus, .adm-shell textarea:focus { outline: 2px solid var(--orange); outline-offset: 1px; border-color: transparent; }
+  .panel { padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); }
+  .panel h2 { font-size: var(--step-1); margin-bottom: var(--space-s); }
+  .panel + .panel { margin-top: var(--space-l); }
+  .row-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-s); align-items: end; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-l); }
+  .tabs button { border: 0; border-radius: 999px; padding: 0.5rem 1.1rem; font: inherit; font-weight: 700; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 2px 10px -6px rgba(20, 18, 24, 0.35); }
+  .tabs button[aria-selected='true'] { background: var(--purple); color: #fff; }
+  .filters { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: end; margin-bottom: var(--space-m); }
+  .filters label { min-width: 10rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: var(--space-m); margin-bottom: var(--space-l); }
+  .kpi { padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); display: grid; gap: 0.15rem; }
+  .kpi .k-l { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .kpi .k-v { font-size: var(--step-3); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kpi .k-d { font-size: var(--step--1); font-weight: 700; color: var(--muted); }
+  .kpi .k-d.up { color: #127a3d; }
+  .kpi .k-d.down { color: #b42318; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--space-l); margin-bottom: var(--space-l); }
+  .chart-box { position: relative; height: 18rem; }
+  .tbl-wrap { overflow-x: auto; }
+  table.data { width: 100%; border-collapse: collapse; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+  table.data th, table.data td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line, #eee); white-space: nowrap; }
+  table.data th { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  table.data td.num, table.data th.num { text-align: right; }
+  table.data tfoot td { font-weight: 800; border-top: 2px solid var(--ink); }
+  .mini { border: 0; background: none; color: var(--purple); font: inherit; font-weight: 700; cursor: pointer; padding: 0.2rem 0.4rem; }
+  .mini.danger { color: #b42318; }
+  .note-ok { color: #127a3d; font-weight: 700; }
+  .note-err { color: #b42318; font-weight: 700; }
+  .muted { color: var(--muted); }
+  .chip { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--cream); font-size: 0.75rem; font-weight: 700; }
+  .btn-sm { min-height: 40px; padding: 0.4rem 1rem; font-size: var(--step--1); }
+  [hidden] { display: none !important; }
+</style>

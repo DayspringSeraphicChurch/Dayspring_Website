@@ -142,6 +142,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
 
 <script>
   import { supabase, chatConfigured } from '../../scripts/chat';
+  import { canUse } from '../../scripts/access';
   import { draftGuide, transcribe, toBase64, cleanTranscript, toSeconds, type Draft } from '../../scripts/ai-guide';
 
   type S = { id: string; title: string; label: string; slug: string; speaker: string; summary: string };
@@ -442,7 +443,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
 
   // ---- start
   (async () => {
-    const start = () => { $('[data-login]').hidden = true; $('[data-tool]').hidden = false; loadSermon(); matchTelegram(); };
+    const start = async () => { if (chatConfigured && !(await canUse('sermons'))) return; $('[data-login]').hidden = true; $('[data-tool]').hidden = false; loadSermon(); matchTelegram(); };
     const sb = supabase();
     if (!chatConfigured || !sb) { $('[data-preview]').hidden = false; return start(); }
     const { data } = await sb.auth.getSession();

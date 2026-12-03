@@ -26,6 +26,7 @@ import { dailyPrayer, formatTime } from '../../data/site';
 
 <script>
   import { supabase } from '../../scripts/chat';
+  import { myAccess, can } from '../../scripts/access';
   import { excerptHtml, dayLabel, type Excerpt } from '../../scripts/excerpts';
 
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -70,7 +71,7 @@ import { dailyPrayer, formatTime } from '../../data/site';
     const sb = supabase();
     if (sb) {
       const { data: s } = await sb.auth.getSession();
-      if (s.session) admin = !!(await sb.rpc('is_chat_admin')).data;
+      if (s.session) admin = can(await myAccess(), 'live');
       if (admin) { const n = $('[data-note]'); n.hidden = false; n.textContent = 'Media team: you can hide any excerpt from the website with the button under it.'; }
     }
     load();

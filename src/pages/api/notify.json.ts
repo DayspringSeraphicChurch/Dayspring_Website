@@ -31,7 +31,7 @@ export const GET: APIRoute = async ({ url }) => {
 };
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!(await isAdmin(request))) return json({ error: 'Please sign in as media team.' }, 401);
+  if (!(await isAdmin(request, 'live'))) return json({ error: 'Please sign in with an account that can do this.' }, 401);
   const body = await request.json().catch(() => ({}));
   const [video, audio] = await Promise.all([youtubeLive(), seraphLive()]);
   const message = typeof body.message === 'string' && body.message.trim() ? body.message.trim().slice(0, 180) : '';

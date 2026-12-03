@@ -6,7 +6,7 @@ import { env } from '../../lib/env';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!(await isAdmin(request))) return json({ error: 'Please sign in as media team.' }, 401);
+  if (!(await isAdmin(request, ['live', 'sermons', 'pastors_desk', 'testimonies', 'learning']))) return json({ error: 'Please sign in with an account that can do this.' }, 401);
   const hook = env('VERCEL_DEPLOY_HOOK_URL');
   if (!hook) return json({ error: 'VERCEL_DEPLOY_HOOK_URL is not set.' }, 503);
   const r = await fetch(hook, { method: 'POST' });

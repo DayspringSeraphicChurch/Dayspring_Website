@@ -10,15 +10,28 @@ export function db() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
-/** True when the request carries the sign-in of someone on the media team. */
-export async function isAdmin(request: Request) {
+/** True when the request carries the sign-in of a team member with access to `section`
+ *  (no section → full access / owner only). `section` may be a list: any one is enough. */
+export async function isAdmin(request: Request, section?: string | string[]) {
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   const url = env('PUBLIC_SUPABASE_URL');
   const anon = env('PUBLIC_SUPABASE_ANON_KEY');
   if (!token || !url || !anon) return false;
   const sb = createClient(url, anon, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
-  const { data, error } = await sb.rpc('is_chat_admin');
-  return !error && data === true;
+  if (!section) {
+    const { data, error } = await sb.rpc('is_chat_admin');
+    return !error && data === true;
+  }
+  for (const sec of Array.isArray(section) ? section : [section]) {
+    const { data, error } = await sb.rpc('has_access', { p_section: sec });
+    if (error) {
+      // Roles not set up yet: the old single admin check still applies.
+      const old = await sb.rpc('is_chat_admin');
+      return !old.error && old.data === true;
+    }
+    if (data === true) return true;
+  }
+  return false;
 }
 
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>

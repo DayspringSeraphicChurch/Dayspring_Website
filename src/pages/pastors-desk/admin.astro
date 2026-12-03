@@ -81,6 +81,7 @@ import Base from '../../layouts/Base.astro';
 
 <script>
   import { supabase, chatConfigured } from '../../scripts/chat';
+  import { canUse } from '../../scripts/access';
   import { tidyLetter } from '../../scripts/ai-guide';
   import { renderProse, slugify, autoExcerpt } from '../../lib/prose';
 
@@ -195,7 +196,7 @@ import Base from '../../layouts/Base.astro';
   );
 
   (async () => {
-    const start = () => { $('[data-login]').hidden = true; $('[data-tool]').hidden = false; fill({}); loadRows(); };
+    const start = async () => { if (chatConfigured && !(await canUse('pastors_desk'))) return; $('[data-login]').hidden = true; $('[data-tool]').hidden = false; fill({}); loadRows(); };
     const sb = supabase();
     if (!chatConfigured || !sb) { $('[data-preview]').hidden = false; ($('[data-paste]') as HTMLDetailsElement).open = true; return start(); }
     const { data } = await sb.auth.getSession();

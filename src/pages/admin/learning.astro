@@ -98,6 +98,7 @@ import { courses } from '../../data/learn';
 
 <script>
   import { supabase } from '../../scripts/chat';
+  import { myAccess, can } from '../../scripts/access';
   import { $, sb, esc, fmtDate, courseTitle, type Lesson, type Enrollment, type Student } from '../../scripts/lms';
 
   const msg = (t: string) => { $('[data-msg]').textContent = t; if (t) setTimeout(() => ($('[data-msg]').textContent === t) && ($('[data-msg]').textContent = ''), 5000); };
@@ -319,7 +320,7 @@ import { courses } from '../../data/learn';
     const client = supabase();
     if (!client) { $('[data-gate]').textContent = 'Preview: this works once Supabase is set up.'; return; }
     const { data } = await client.auth.getSession();
-    if (!data.session || !(await client.rpc('is_chat_admin')).data) {
+    if (!data.session || !can(await myAccess(), 'learning')) {
       $('[data-gate]').innerHTML = 'Please <a href="/admin/">sign in on the admin page</a> first, then come back here.';
       return;
     }

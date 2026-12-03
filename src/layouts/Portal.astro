@@ -24,6 +24,7 @@ const { title } = Astro.props;
 
 <script>
   import { supabase } from '../scripts/chat';
+  import { myAccess, can } from '../scripts/access';
   (async () => {
     const client = supabase();
     if (!client) return;
@@ -33,7 +34,7 @@ const { title } = Astro.props;
     box.hidden = false;
     const { data: me } = await client.from('lms_students').select('full_name').eq('user_id', data.session.user.id).maybeSingle();
     document.querySelector('[data-pb-name]')!.textContent = me?.full_name ?? data.session.user.email ?? '';
-    if ((await client.rpc('is_chat_admin')).data) document.querySelector<HTMLElement>('[data-pb-admin]')!.hidden = false;
+    if (can(await myAccess(), 'learning')) document.querySelector<HTMLElement>('[data-pb-admin]')!.hidden = false;
     document.querySelector('[data-pb-out]')!.addEventListener('click', async () => { await client.auth.signOut(); location.href = '/learn/portal/'; });
   })();
 </script>

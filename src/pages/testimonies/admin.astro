@@ -42,6 +42,7 @@ import Base from '../../layouts/Base.astro';
 
 <script>
   import { supabase, chatConfigured } from '../../scripts/chat';
+  import { canUse } from '../../scripts/access';
   type T = { id: number; created_at: string; category: string; name: string; email: string | null; phone: string | null; country: string | null; body: string; edited_body: string | null; visibility: 'private' | 'public'; display_name: string; status: string; featured: boolean };
   const $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector<E>(s)!;
   let rows: T[] = [];
@@ -148,7 +149,7 @@ import Base from '../../layouts/Base.astro';
   (async () => {
     const sb = supabase();
     if (!chatConfigured || !sb) { $('[data-preview]').hidden = false; return; }
-    const start = () => { $('[data-login]').hidden = true; $('[data-tool]').hidden = false; load(); };
+    const start = async () => { if (chatConfigured && !(await canUse('testimonies'))) return; $('[data-login]').hidden = true; $('[data-tool]').hidden = false; load(); };
     const { data } = await sb.auth.getSession();
     if (data.session) return start();
     const form = $<HTMLFormElement>('[data-login]');
