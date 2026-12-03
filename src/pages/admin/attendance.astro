@@ -271,15 +271,15 @@ import { periodOptions } from '../../scripts/stats';
   void serviceOptions; void weekOf;
 </script>
 
-<style>
-  .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-s); margin-block: var(--space-m); padding: var(--space-s); border-radius: 12px; background: var(--cream); }
-  .counts small { font-weight: 500; color: var(--muted); font-size: 0.75rem; }
-  .counts input { font-size: 1.3rem !important; font-weight: 800; }
-  .rec-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-top: var(--space-m); }
-  .rec-total { font-size: var(--step-1); }
-  .btn-ghost.dark { color: var(--ink); }
-  .small { font-size: 0.8rem; }
-  .note-cell { white-space: normal; max-width: 16rem; color: var(--muted); }
-  form.panel + .panel { margin-top: var(--space-l); }
-  form.panel { display: grid; gap: var(--space-s); }
+<style is:global>
+  .adm-shell .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-s); margin-block: var(--space-m); padding: var(--space-s); border-radius: 12px; background: var(--cream); }
+  .adm-shell .counts small { font-weight: 500; color: var(--muted); font-size: 0.75rem; }
+  .adm-shell .counts input { font-size: 1.3rem !important; font-weight: 800; }
+  .adm-shell .rec-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-top: var(--space-m); }
+  .adm-shell .rec-total { font-size: var(--step-1); }
+  .adm-shell .btn-ghost.dark { color: var(--ink); }
+  .adm-shell .small { font-size: 0.8rem; }
+  .adm-shell .note-cell { white-space: normal; max-width: 16rem; color: var(--muted); }
+  .adm-shell form.panel + .panel { margin-top: var(--space-l); }
+  .adm-shell form.panel { display: grid; gap: var(--space-s); }
 </style>

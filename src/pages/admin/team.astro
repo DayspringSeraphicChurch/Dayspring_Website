@@ -18,45 +18,66 @@ import { sections, presets, branchOptions } from '../../data/admin';
 
     <dialog class="tm-dlg" data-dlg>
       <form class="tm-form" data-form method="dialog">
-        <h2 data-form-title>Add a person</h2>
-        <div class="two">
-          <label>Full name<input name="name" required maxlength="120" placeholder="e.g. Deaconess Funmi Ade" /></label>
-          <label>Unit / department<input name="unit" maxlength="60" placeholder="e.g. Treasury" list="units" /></label>
-          <datalist id="units">{['Church office', 'Media', 'Treasury', 'Protocol', 'Follow-up', 'Welfare', 'Education', 'Pastorate'].map((u) => <option value={u} />)}</datalist>
+        <div class="tm-dlg-head">
+          <h2 data-form-title>Add a person</h2>
+          <button type="button" class="tm-x" data-cancel aria-label="Close">✕</button>
         </div>
-        <label>Email (they sign in with this)<input name="email" type="email" required autocomplete="off" /></label>
 
-        <fieldset class="access">
-          <legend>What can they open?</legend>
-          <label class="radio"><input type="radio" name="role" value="staff" checked /> <span><strong>Only the parts I tick</strong> — recommended</span></label>
-          <label class="radio"><input type="radio" name="role" value="owner" /> <span><strong>Full access</strong> — everything, including adding and removing people</span></label>
-          <div class="pick" data-pick>
-            <p class="muted small">Quick pick: {presets.map((p) => <button type="button" class="preset" data-preset={p.sections.join(',')}>{p.name}</button>)}</p>
-            <div class="secs">
-              {sections.map((s) => (
-                <label class="sec"><input type="checkbox" name="sections" value={s.id} /><span><strong>{s.title}</strong><small>{s.text}</small></span></label>
-              ))}
+        <div class="tm-body">
+          <section class="tm-step">
+            <h3><span>1</span> Who are they?</h3>
+            <div class="tm-grid2">
+              <label>Full name<input name="name" required maxlength="120" placeholder="e.g. Deaconess Funmi Ade" /></label>
+              <label>Unit / department<input name="unit" maxlength="60" placeholder="e.g. Treasury" list="units" /></label>
             </div>
-          </div>
-        </fieldset>
+            <label>Email address <span class="tm-hint">they sign in with this</span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
+            <datalist id="units">{['Church office', 'Pastorate', 'Media', 'Treasury', 'Protocol', 'Follow-up', 'Welfare', 'Education'].map((u) => <option value={u} />)}</datalist>
+          </section>
 
-        <fieldset class="access">
-          <legend>Which branch? <span class="muted small">(for Treasury, Attendance and Follow-up)</span></legend>
-          <div class="brs">
-            {branchOptions.map((b) => <label class="radio"><input type="checkbox" name="branches" value={b.id} /> {b.name}</label>)}
-          </div>
-          <p class="muted small">Tick none for both branches.</p>
-        </fieldset>
+          <section class="tm-step">
+            <h3><span>2</span> What can they open?</h3>
+            <div class="tm-seg" role="radiogroup">
+              <label class="tm-opt"><input type="radio" name="role" value="staff" checked /><span><strong>Selected parts</strong><small>Only what you tick below</small></span></label>
+              <label class="tm-opt"><input type="radio" name="role" value="owner" /><span><strong>Full access</strong><small>Everything, including this page</small></span></label>
+            </div>
+            <div class="tm-pick" data-pick>
+              <div class="tm-presets"><span class="tm-hint">Quick pick</span>{presets.map((p) => <button type="button" class="tm-preset" data-preset={p.sections.join(',')}>{p.name}</button>)}</div>
+              <div class="tm-secs">
+                {sections.map((s) => (
+                  <label class="tm-sec">
+                    <input type="checkbox" name="sections" value={s.id} />
+                    <span class="tm-sec-ic" aria-hidden="true">{icons[s.id as keyof typeof icons]}</span>
+                    <span class="tm-sec-tx"><strong>{s.title}</strong><small>{s.text}</small></span>
+                    <span class="tm-tick" aria-hidden="true">✓</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <p class="tm-full-note" data-full-note hidden>They will see and change everything, and can add or remove people. Give this only to pastors and the church office.</p>
+          </section>
 
-        <div data-pw-wrap>
-          <label>Password <span class="muted small" data-pw-hint>(at least 8 characters — you’ll give this to them)</span>
-            <span class="pw"><input name="password" type="text" autocomplete="new-password" minlength="8" maxlength="72" /><button type="button" class="mini" data-gen>Make one</button></span>
-          </label>
+          <section class="tm-step" data-branch-step>
+            <h3><span>3</span> Which branch? <span class="tm-hint">for Treasury, Attendance and Follow-up</span></h3>
+            <div class="tm-pills">
+              <label class="tm-pill"><input type="radio" name="branchmode" value="both" checked /><span>Both branches</span></label>
+              {branchOptions.map((b) => <label class="tm-pill"><input type="radio" name="branchmode" value={b.id} /><span>{b.name} only</span></label>)}
+            </div>
+          </section>
+
+          <section class="tm-step" data-pw-wrap>
+            <h3><span>4</span> Password</h3>
+            <div class="tm-pw">
+              <input name="password" type="text" autocomplete="new-password" minlength="8" maxlength="72" placeholder="At least 8 characters" />
+              <button type="button" class="btn btn-ghost dark btn-sm" data-gen>Make one</button>
+            </div>
+            <p class="tm-hint">You’ll send this to them after saving. If they already have a sign-in (e.g. the church email or a student), leave it empty and they keep their current password.</p>
+          </section>
+
+          <label class="tm-active" data-active-wrap hidden><input type="checkbox" name="active" checked /> <span><strong>Account is active</strong> <small>Untick to pause their access without removing them</small></span></label>
         </div>
-        <label class="radio" data-active-wrap hidden><input type="checkbox" name="active" checked /> Account is active (untick to pause their access)</label>
 
-        <p class="note-err" data-form-err></p>
-        <div class="acts">
+        <div class="tm-foot-bar">
+          <p class="note-err" data-form-err></p>
           <button type="button" class="btn btn-ghost dark btn-sm" data-cancel>Cancel</button>
           <button type="submit" class="btn btn-primary btn-sm" data-save>Save</button>
         </div>
@@ -136,17 +157,20 @@ import { sections, presets, branchOptions } from '../../data/admin';
     $('[data-pw-wrap]').hidden = !!p;
     $('[data-active-wrap]').hidden = !p;
     f.password.required = false;
-    $('[data-pw-hint]').textContent = '(at least 8 characters — you’ll give this to them. Leave empty if they already have a sign-in, e.g. the church email or a student.)';
     if (p) {
       f.name.value = p.name; f.unit.value = p.unit; f.email.value = p.email; f.active.checked = p.active;
       form.querySelector<HTMLInputElement>(`input[name=role][value=${p.role}]`)!.checked = true;
       form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = p.sections.includes(c.value)));
-      form.querySelectorAll<HTMLInputElement>('input[name=branches]').forEach((c) => (c.checked = p.branches.includes(c.value)));
+      const mode = p.branches.length === 1 ? p.branches[0] : 'both';
+      form.querySelector<HTMLInputElement>(`input[name=branchmode][value="${mode}"]`)!.checked = true;
     }
     syncRole();
     dlg.showModal();
   }
-  const syncRole = () => { $('[data-pick]').hidden = form.querySelector<HTMLInputElement>('input[name=role]:checked')!.value === 'owner'; };
+  const syncRole = () => {
+    const full = form.querySelector<HTMLInputElement>('input[name=role]:checked')!.value === 'owner';
+    $('[data-pick]').hidden = full; $('[data-full-note]').hidden = !full; $('[data-branch-step]').hidden = full;
+  };
   form.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', syncRole));
   form.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => {
     const want = b.dataset.preset!.split(',');
@@ -157,8 +181,9 @@ import { sections, presets, branchOptions } from '../../data/admin';
     const a = crypto.getRandomValues(new Uint32Array(3));
     return `${words[a[0] % words.length]}${words[a[1] % words.length]}${1000 + (a[2] % 9000)}`;
   };
+  (form.elements as any).email.addEventListener('input', (e: Event) => { const i = e.target as HTMLInputElement; if (/^mailto:/i.test(i.value)) i.value = i.value.replace(/^mailto:/i, ''); });
   $('[data-gen]').addEventListener('click', () => { (form.elements as any).password.value = makePassword(); });
-  $('[data-cancel]').addEventListener('click', () => dlg.close());
+  document.querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   $('[data-new]').addEventListener('click', () => open(null));
 
   function share(name: string, email: string, password: string, what: string) {
@@ -176,7 +201,7 @@ import { sections, presets, branchOptions } from '../../data/admin';
     const role = String(fd.get('role'));
     const body = {
       name: String(fd.get('name')).trim(), unit: String(fd.get('unit')).trim(), role,
-      sections: fd.getAll('sections').map(String), branches: fd.getAll('branches').map(String),
+      sections: fd.getAll('sections').map(String), branches: fd.get('branchmode') === 'both' ? [] : [String(fd.get('branchmode'))],
     };
     const btn = $<HTMLButtonElement>('[data-save]');
     btn.disabled = true;
@@ -186,7 +211,7 @@ import { sections, presets, branchOptions } from '../../data/admin';
         await call({ action: 'update', user_id: editing.user_id, ...body, active: (form.elements as any).active.checked });
         dlg.close();
       } else {
-        const email = String(fd.get('email')).trim().toLowerCase();
+        const email = String(fd.get('email')).trim().toLowerCase().replace(/^mailto:/, '');
         const password = String(fd.get('password') ?? '');
         const r = await call({ action: 'create', email, password, ...body });
         dlg.close();
@@ -229,36 +254,78 @@ import { sections, presets, branchOptions } from '../../data/admin';
   void branchOptions;
 </script>
 
-<style>
-  .tm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-bottom: var(--space-s); }
-  .tm-head h2 { font-size: var(--step-1); }
-  td.wrap { white-space: normal; max-width: 26rem; }
-  td.wrap .chip { margin: 0.1rem 0; }
-  .chip.full { background: var(--purple); color: #fff; }
-  .chip.off { background: #fde2e1; color: #b42318; }
-  tr.paused td { opacity: 0.6; }
-  .acts-cell { text-align: right; }
-  .tm-dlg { width: min(44rem, 94vw); max-height: 92vh; border: 0; border-radius: var(--radius-lg); padding: 0; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.5); }
-  .tm-dlg::backdrop { background: rgba(20, 18, 24, 0.55); }
-  .tm-form { display: grid; gap: var(--space-m); padding: var(--space-l); }
-  .tm-form h2 { font-size: var(--step-2); }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-s); }
-  .access { border: 1.5px solid var(--line-dark); border-radius: 14px; padding: var(--space-s) var(--space-m) var(--space-m); display: grid; gap: 0.5rem; }
-  .access legend { font-weight: 800; padding-inline: 0.3rem; }
-  .adm-shell label.radio { display: flex; gap: 0.55rem; align-items: center; font-weight: 500; }
-  .adm-shell label.radio input, .sec input { width: auto; min-height: 0; accent-color: var(--orange); transform: scale(1.2); }
-  .secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.4rem; }
-  .adm-shell label.sec { display: flex; gap: 0.6rem; align-items: start; padding: 0.55rem 0.7rem; border-radius: 10px; background: var(--cream); font-weight: 500; cursor: pointer; }
-  .sec input { margin-top: 0.3rem; }
-  .sec span { display: grid; }
-  .sec small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
-  .preset { border: 1px solid var(--line-dark); background: #fff; border-radius: 999px; padding: 0.15rem 0.7rem; margin: 0.15rem 0.1rem; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-  .preset:hover { border-color: var(--orange); color: var(--orange); }
-  .brs { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
-  .small { font-size: 0.8rem; font-weight: 500; }
-  .pw { display: flex; gap: 0.4rem; align-items: center; }
-  .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
-  .btn-ghost.dark { color: var(--ink); }
+<style is:global>
+  .team .tm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-bottom: var(--space-s); }
+  .team .tm-head h2 { font-size: var(--step-1); }
+  .team td.wrap { white-space: normal; max-width: 26rem; }
+  .team td.wrap .chip { margin: 0.1rem 0; }
+  .team .chip.full { background: var(--purple); color: #fff; }
+  .team .chip.off { background: #fde2e1; color: #b42318; }
+  .team tr.paused td { opacity: 0.6; }
+  .team .acts-cell { text-align: right; }
+  .team .btn-ghost.dark { color: var(--ink); }
+  .team .small { font-size: 0.8rem; font-weight: 500; }
+  .team .tm-foot { margin-top: var(--space-m); max-width: 70ch; }
+
+  /* Dialog */
+  .tm-dlg { width: min(46rem, 96vw); max-height: 94vh; border: 0; border-radius: 22px; padding: 0; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55); overflow: hidden; }
+  .tm-dlg[open] { display: flex; }
+  .tm-dlg::backdrop { background: rgba(20, 18, 24, 0.6); backdrop-filter: blur(2px); }
+  .tm-form { display: flex; flex-direction: column; width: 100%; max-height: 94vh; }
+  .tm-dlg-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-m) var(--space-l); border-bottom: 1px solid #eee; }
+  .tm-dlg-head h2 { font-size: var(--step-2); }
+  .tm-x { border: 0; background: var(--cream); width: 2.2rem; height: 2.2rem; border-radius: 50%; font-size: 1rem; cursor: pointer; }
+  .tm-body { overflow-y: auto; padding: var(--space-m) var(--space-l) var(--space-l); display: grid; gap: var(--space-l); }
+  .tm-step { display: grid; gap: var(--space-s); }
+  .tm-step h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem; font-family: var(--font-sans); font-size: var(--step-0); font-weight: 800; }
+  .tm-step h3 > span:first-child { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--purple); color: #fff; font-size: 0.8rem; }
+  .tm-hint { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+  .tm-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-s); }
+
+  .tm-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .adm-shell label.tm-opt { display: flex; gap: 0.7rem; align-items: center; padding: 0.8rem 1rem; border: 2px solid #e6e1ea; border-radius: 14px; cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
+  .tm-opt span { display: grid; gap: 0.1rem; }
+  .tm-opt small { color: var(--muted); font-size: 0.78rem; }
+  .tm-opt:has(input:checked) { border-color: var(--orange); background: #fff7f0; }
+
+  .tm-pick { display: grid; gap: var(--space-s); }
+  .tm-pick[hidden] { display: none; }
+  .tm-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+  .tm-presets .tm-hint { margin-right: 0.3rem; }
+  .tm-preset { border: 1.5px solid #e6e1ea; background: #fff; border-radius: 999px; padding: 0.3rem 0.85rem; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .tm-preset:hover { border-color: var(--orange); color: var(--orange); }
+  .tm-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem; }
+  .adm-shell label.tm-sec { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; padding: 0.75rem 2.4rem 0.75rem 0.85rem; border: 2px solid #ece8ef; border-radius: 14px; background: #fff; cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
+  .tm-sec input { position: absolute; opacity: 0; pointer-events: none; }
+  .tm-sec-ic { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 10px; background: var(--cream); font-size: 1.15rem; }
+  .tm-sec-tx { display: grid; gap: 0.1rem; }
+  .tm-sec-tx small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
+  .tm-tick { position: absolute; top: 0.7rem; right: 0.7rem; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 6px; border: 2px solid #d6d0db; color: transparent; font-size: 0.8rem; font-weight: 900; }
+  .tm-sec:has(input:checked) { border-color: var(--orange); background: #fff7f0; }
+  .tm-sec:has(input:checked) .tm-tick { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .tm-sec:has(input:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px; }
+  .tm-full-note { padding: 0.7rem 1rem; border-radius: 12px; background: #f3edf8; color: var(--purple); font-size: var(--step--1); font-weight: 600; }
+
+  .tm-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .adm-shell label.tm-pill { display: inline-flex; cursor: pointer; }
+  .tm-pill input { position: absolute; opacity: 0; pointer-events: none; }
+  .tm-pill span { padding: 0.5rem 1.1rem; border: 2px solid #e6e1ea; border-radius: 999px; font-weight: 700; font-size: var(--step--1); }
+  .tm-pill:has(input:checked) span { border-color: var(--purple); background: var(--purple); color: #fff; }
+  .tm-pill:has(input:focus-visible) span { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+  .tm-pw { display: flex; gap: 0.5rem; }
+  .tm-pw input { flex: 1; font-family: ui-monospace, monospace !important; letter-spacing: 0.03em; }
+  .adm-shell label.tm-active { display: flex; gap: 0.6rem; align-items: center; padding: 0.75rem 1rem; border-radius: 12px; background: var(--cream); font-weight: 500; }
+  .tm-active small { display: block; color: var(--muted); font-size: 0.78rem; }
+
+  .tm-foot-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: var(--space-s) var(--space-l); border-top: 1px solid #eee; background: #fcfbfd; }
+  .tm-foot-bar .note-err { margin-right: auto; }
+  .tm-foot-bar .note-err:empty { display: none; }
+  .tm-dlg .btn-ghost.dark { color: var(--ink); }
+
+  /* Share dialog */
+  .tm-dlg[data-share] .tm-form { padding: var(--space-l); gap: var(--space-m); }
   .share-text { white-space: pre-wrap; background: var(--cream); border-radius: 12px; padding: var(--space-m); font: inherit; font-size: var(--step--1); }
-  .tm-foot { margin-top: var(--space-m); max-width: 70ch; }
+  .tm-dlg .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+  @media (max-width: 560px) { .tm-seg { grid-template-columns: 1fr; } }
 </style>

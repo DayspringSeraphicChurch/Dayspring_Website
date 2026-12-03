@@ -41,7 +41,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   switch (b.action) {
     case 'create': {
-      const email = clean(b.email, 200).toLowerCase();
+      const email = clean(b.email, 200).toLowerCase().replace(/^mailto:/, '');
       const password = String(b.password ?? '');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
       if (!fields.name) return json({ error: 'Enter the person’s name.' }, 400);

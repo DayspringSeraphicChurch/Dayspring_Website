@@ -340,14 +340,14 @@ import { periodOptions } from '../../scripts/stats';
   void serviceOptions; void myId;
 </script>
 
-<style>
-  .lines { display: grid; gap: var(--space-s); margin-block: var(--space-m) var(--space-xs); }
-  .line { display: grid; grid-template-columns: minmax(9rem, 1.2fr) minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(10rem, 2fr) auto; gap: var(--space-s); align-items: end; padding: var(--space-s); border-radius: 12px; background: var(--cream); }
-  @media (max-width: 760px) { .line { grid-template-columns: 1fr 1fr; } .line label:nth-child(4) { grid-column: 1 / -1; } }
-  .rec-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-top: var(--space-m); }
-  .rec-total { font-size: var(--step-1); }
-  .btn-ghost.dark { color: var(--ink); }
-  .small { font-size: 0.8rem; }
-  .note-cell { white-space: normal; max-width: 16rem; color: var(--muted); }
-  .panel + .panel, form.panel + .panel { margin-top: var(--space-l); }
+<style is:global>
+  .adm-shell .lines { display: grid; gap: var(--space-s); margin-block: var(--space-m) var(--space-xs); }
+  .adm-shell .line { display: grid; grid-template-columns: minmax(9rem, 1.2fr) minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(10rem, 2fr) auto; gap: var(--space-s); align-items: end; padding: var(--space-s); border-radius: 12px; background: var(--cream); }
+  @media (max-width: 760px) { .adm-shell .line { grid-template-columns: 1fr 1fr; } .line label:nth-child(4) { grid-column: 1 / -1; } }
+  .adm-shell .rec-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-top: var(--space-m); }
+  .adm-shell .rec-total { font-size: var(--step-1); }
+  .adm-shell .btn-ghost.dark { color: var(--ink); }
+  .adm-shell .small { font-size: 0.8rem; }
+  .adm-shell .note-cell { white-space: normal; max-width: 16rem; color: var(--muted); }
+  .adm-shell .panel + .panel, .adm-shell form.panel + .panel { margin-top: var(--space-l); }
 </style>
