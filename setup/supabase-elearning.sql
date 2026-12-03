@@ -1,3 +1,4 @@
+-- Run AFTER supabase-admin-roles.sql (it needs has_access()).
 -- Dayspring e-learning portal (Foundational Class, Discipleship Class, School of Ministry).
 -- Run once in Supabase → SQL Editor. Safe to run again.
 -- Media-team accounts (chat_admins) are the teachers/admins.
@@ -95,7 +96,7 @@ create or replace function public.lms_quiz_questions(p_lesson bigint)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare qs jsonb;
 begin
-  if not (public.is_chat_admin() or lms_unlocked(p_lesson) or exists (select 1 from lms_progress where user_id = auth.uid() and lesson_id = p_lesson)) then
+  if not (public.has_access('learning') or lms_unlocked(p_lesson) or exists (select 1 from lms_progress where user_id = auth.uid() and lesson_id = p_lesson)) then
     return '[]'::jsonb;
   end if;
   select coalesce(jsonb_agg(jsonb_build_object('q', q.value->'q', 'options', q.value->'options') order by q.n), '[]'::jsonb) into qs
@@ -176,48 +177,48 @@ alter table public.lms_submissions   enable row level security;
 alter table public.lms_announcements enable row level security;
 
 drop policy if exists "own profile" on public.lms_students;
-create policy "own profile" on public.lms_students for all using (user_id = auth.uid() or public.is_chat_admin()) with check (user_id = auth.uid() or public.is_chat_admin());
+create policy "own profile" on public.lms_students for all using (user_id = auth.uid() or public.has_access('learning')) with check (user_id = auth.uid() or public.has_access('learning'));
 
 drop policy if exists "read own enrollments" on public.lms_enrollments;
-create policy "read own enrollments" on public.lms_enrollments for select using (user_id = auth.uid() or public.is_chat_admin());
+create policy "read own enrollments" on public.lms_enrollments for select using (user_id = auth.uid() or public.has_access('learning'));
 drop policy if exists "apply" on public.lms_enrollments;
 create policy "apply" on public.lms_enrollments for insert with check (user_id = auth.uid() and status = 'pending' and certificate_no is null);
 drop policy if exists "admin manages enrollments" on public.lms_enrollments;
-create policy "admin manages enrollments" on public.lms_enrollments for update using (public.is_chat_admin()) with check (public.is_chat_admin());
+create policy "admin manages enrollments" on public.lms_enrollments for update using (public.has_access('learning')) with check (public.has_access('learning'));
 drop policy if exists "admin removes enrollments" on public.lms_enrollments;
-create policy "admin removes enrollments" on public.lms_enrollments for delete using (public.is_chat_admin());
+create policy "admin removes enrollments" on public.lms_enrollments for delete using (public.has_access('learning'));
 
 drop policy if exists "students read lessons" on public.lms_lessons;
-create policy "students read lessons" on public.lms_lessons for select using (public.is_chat_admin() or (published and public.lms_enrolled(course)));
+create policy "students read lessons" on public.lms_lessons for select using (public.has_access('learning') or (published and public.lms_enrolled(course)));
 drop policy if exists "admin writes lessons" on public.lms_lessons;
-create policy "admin writes lessons" on public.lms_lessons for all using (public.is_chat_admin()) with check (public.is_chat_admin());
+create policy "admin writes lessons" on public.lms_lessons for all using (public.has_access('learning')) with check (public.has_access('learning'));
 
 drop policy if exists "admin only quiz" on public.lms_quiz;
-create policy "admin only quiz" on public.lms_quiz for all using (public.is_chat_admin()) with check (public.is_chat_admin());
+create policy "admin only quiz" on public.lms_quiz for all using (public.has_access('learning')) with check (public.has_access('learning'));
 
 drop policy if exists "read own progress" on public.lms_progress;
-create policy "read own progress" on public.lms_progress for select using (user_id = auth.uid() or public.is_chat_admin());
+create policy "read own progress" on public.lms_progress for select using (user_id = auth.uid() or public.has_access('learning'));
 drop policy if exists "admin manages progress" on public.lms_progress;
-create policy "admin manages progress" on public.lms_progress for all using (public.is_chat_admin()) with check (public.is_chat_admin());
+create policy "admin manages progress" on public.lms_progress for all using (public.has_access('learning')) with check (public.has_access('learning'));
 
 drop policy if exists "read own submissions" on public.lms_submissions;
-create policy "read own submissions" on public.lms_submissions for select using (user_id = auth.uid() or public.is_chat_admin());
+create policy "read own submissions" on public.lms_submissions for select using (user_id = auth.uid() or public.has_access('learning'));
 drop policy if exists "submit" on public.lms_submissions;
 create policy "submit" on public.lms_submissions for insert with check (
   user_id = auth.uid() and feedback is null and reviewed_at is null
   and exists (select 1 from public.lms_lessons l where l.id = lesson_id and public.lms_enrolled(l.course)));
 drop policy if exists "admin reviews" on public.lms_submissions;
-create policy "admin reviews" on public.lms_submissions for update using (public.is_chat_admin()) with check (public.is_chat_admin());
+create policy "admin reviews" on public.lms_submissions for update using (public.has_access('learning')) with check (public.has_access('learning'));
 drop policy if exists "admin deletes submissions" on public.lms_submissions;
-create policy "admin deletes submissions" on public.lms_submissions for delete using (public.is_chat_admin());
+create policy "admin deletes submissions" on public.lms_submissions for delete using (public.has_access('learning'));
 
 drop policy if exists "students read announcements" on public.lms_announcements;
 create policy "students read announcements" on public.lms_announcements for select using (
-  public.is_chat_admin()
+  public.has_access('learning')
   or (course is null and exists (select 1 from public.lms_enrollments e where e.user_id = auth.uid() and e.status in ('approved', 'completed')))
   or public.lms_enrolled(course));
 drop policy if exists "admin writes announcements" on public.lms_announcements;
-create policy "admin writes announcements" on public.lms_announcements for all using (public.is_chat_admin()) with check (public.is_chat_admin());
+create policy "admin writes announcements" on public.lms_announcements for all using (public.has_access('learning')) with check (public.has_access('learning'));
 
 grant select, insert, update, delete on public.lms_students, public.lms_enrollments, public.lms_lessons, public.lms_quiz,
   public.lms_progress, public.lms_submissions, public.lms_announcements to authenticated;
@@ -237,17 +238,17 @@ on conflict (id) do nothing;
 
 drop policy if exists "lms files: enrolled read" on storage.objects;
 create policy "lms files: enrolled read" on storage.objects for select to authenticated
-  using (bucket_id = 'lms-files' and (public.is_chat_admin() or public.lms_enrolled(split_part(name, '/', 1))));
+  using (bucket_id = 'lms-files' and (public.has_access('learning') or public.lms_enrolled(split_part(name, '/', 1))));
 drop policy if exists "lms files: admin write" on storage.objects;
-create policy "lms files: admin write" on storage.objects for insert to authenticated with check (bucket_id = 'lms-files' and public.is_chat_admin());
+create policy "lms files: admin write" on storage.objects for insert to authenticated with check (bucket_id = 'lms-files' and public.has_access('learning'));
 drop policy if exists "lms files: admin update" on storage.objects;
-create policy "lms files: admin update" on storage.objects for update to authenticated using (bucket_id = 'lms-files' and public.is_chat_admin());
+create policy "lms files: admin update" on storage.objects for update to authenticated using (bucket_id = 'lms-files' and public.has_access('learning'));
 drop policy if exists "lms files: admin delete" on storage.objects;
-create policy "lms files: admin delete" on storage.objects for delete to authenticated using (bucket_id = 'lms-files' and public.is_chat_admin());
+create policy "lms files: admin delete" on storage.objects for delete to authenticated using (bucket_id = 'lms-files' and public.has_access('learning'));
 
 drop policy if exists "lms submissions: own upload" on storage.objects;
 create policy "lms submissions: own upload" on storage.objects for insert to authenticated
   with check (bucket_id = 'lms-submissions' and split_part(name, '/', 1) = auth.uid()::text);
 drop policy if exists "lms submissions: own or admin read" on storage.objects;
 create policy "lms submissions: own or admin read" on storage.objects for select to authenticated
-  using (bucket_id = 'lms-submissions' and (split_part(name, '/', 1) = auth.uid()::text or public.is_chat_admin()));
+  using (bucket_id = 'lms-submissions' and (split_part(name, '/', 1) = auth.uid()::text or public.has_access('learning')));
