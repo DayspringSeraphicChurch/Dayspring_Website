@@ -7,7 +7,7 @@
 //   /title 12 New    → rename audio #12
 //   /hide 12, /show 12
 //
-// Travailing Prayer excerpts: a picture posted in the group Monday–Friday between 7:25 and 7:45 AM whose
+// Travailing Prayer excerpts: a picture posted in the group Monday–Friday between 6:25 and 6:45 AM whose
 // text (read by Gemini, GEMINI_API_KEY) says "Travailing Prayer" or any text that mentions "Travailing" / #PrayerExcerpt, is saved and shown on
 // /live/travailing-prayer/. Pictures forwarded to the bot by the media team count too. Edits are picked up.
 import type { APIRoute } from 'astro';
@@ -133,12 +133,12 @@ export const POST: APIRoute = async ({ request }) => {
     if (words.length >= 60 && /travail|#prayerexcerpt/i.test(words)) return true;
     if (!m.photo?.length) return false;
     if (fromAdmin) return true; // a picture forwarded to the bot by the media team
-    // The excerpt graphic is posted without a caption, Monday–Friday between about 7:25 and 7:40 AM.
+    // The excerpt graphic is posted without a caption, Monday–Friday between 6:25 and 6:45 AM.
     const t = new Date(((m.forward_origin?.date ?? m.date) as number) * 1000);
     const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t);
     const g = (k: string) => p.find((x) => x.type === k)?.value ?? '';
     const mins = Number(g('hour')) * 60 + Number(g('minute'));
-    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(g('weekday')) && mins >= 7 * 60 + 25 && mins <= 7 * 60 + 45;
+    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(g('weekday')) && mins >= 6 * 60 + 25 && mins <= 6 * 60 + 45;
   })();
   // Second check for pictures: read the text in the image. It must say "Travailing Prayer".
   let readText = '';
@@ -148,7 +148,7 @@ export const POST: APIRoute = async ({ request }) => {
       if (!seen.travailing && !fromAdmin) return json({ ok: true }); // some other picture: ignore
       readText = seen.text;
     } else if (!fromAdmin) {
-      // Couldn't read it (AI busy): the 7:25–7:45 posting time alone decides.
+      // Couldn't read it (AI busy): the 6:25–6:45 posting time alone decides.
     }
   }
   if (isExcerpt) {
