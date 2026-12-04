@@ -67,3 +67,11 @@ export const categoryName = (id: string) => givingCategories.find((c) => c.id ==
 /** E-learning: which access section looks after each class. */
 export const classSection: Record<string, SectionId> = { 'foundational-class': 'learn_fc', 'discipleship-class': 'learn_dc', 'school-of-ministry': 'learn_som' };
 export const LEARN_SECTIONS: SectionId[] = ['learn_fc', 'learn_dc', 'learn_som'];
+
+/** The church's units (Team & access suggestions; Finance uses the same names). */
+export const churchUnits = [
+  'Pastorate', 'Church office', 'Treasury / Finance',
+  'Sanitation', 'Decoration', 'Logistics', 'Technical', 'Media and Publicity', 'Creative Arts and Drama', 'Choir', 'Prayer',
+  'Evangelism and Bible Study', 'Follow-up and Discipleship', 'Secretariat / Admin', 'Diaspora', 'Welfare and Pastoral', 'Children',
+  'Elderly Care', 'Protocol', 'Oke-Aro Branch', 'Education / Classes',
+];

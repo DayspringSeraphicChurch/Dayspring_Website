@@ -1,6 +1,6 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { sections, presets, branchOptions } from '../../data/admin';
+import { sections, presets, branchOptions, churchUnits } from '../../data/admin';
 const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimonies: '✨', learn_fc: '🌱', learn_dc: '📘', learn_som: '🎓', treasury: '💰', finance: '🏦', approve: '✅', requests: '📝', attendance: '👥', followup: '🤝' };
 ---
 
@@ -29,11 +29,11 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
             <h3><span>1</span> Who are they?</h3>
             <div class="tm-grid2">
               <label>Full name<input name="name" required maxlength="120" placeholder="e.g. Deaconess Funmi Ade" /></label>
-              <label>Unit / department<input name="unit" maxlength="60" placeholder="e.g. Treasury" list="units" /></label>
+              <label>Unit / department<input name="unit" maxlength="60" placeholder="Choose or type a unit" list="units" /></label>
             </div>
             <label><span>Email address <span class="tm-hint">· they sign in with this</span></span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
             <label><span>Telegram ID <span class="tm-hint">· optional, for alerts (requests to approve, money paid…). They send /start to the church bot and it replies with their ID.</span></span><input name="telegram_id" inputmode="numeric" maxlength="20" placeholder="e.g. 682182619" /></label>
-            <datalist id="units">{['Church office', 'Pastorate', 'Media', 'Treasury', 'Protocol', 'Follow-up', 'Welfare', 'Education'].map((u) => <option value={u} />)}</datalist>
+            <datalist id="units">{churchUnits.map((u) => <option value={u} />)}</datalist>
           </section>
 
           <section class="tm-step">
