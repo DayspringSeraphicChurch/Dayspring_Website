@@ -29,11 +29,12 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
             <h3><span>1</span> Who are they?</h3>
             <div class="tm-grid2">
               <label>Full name<input name="name" required maxlength="120" placeholder="e.g. Deaconess Funmi Ade" /></label>
-              <label>Unit / department<input name="unit" maxlength="60" placeholder="Choose or type a unit" list="units" /></label>
+              <label>Unit / department<select name="unitpick" data-unitpick><option value="">— Choose —</option>{churchUnits.map((u) => <option value={u}>{u}</option>)}<option value="__other">Other (type it)</option></select></label>
+              <label data-unit-other hidden>Which unit?<input name="unit" maxlength="60" placeholder="Type the unit" /></label>
             </div>
             <label><span>Email address <span class="tm-hint">· they sign in with this</span></span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
             <label><span>Telegram ID <span class="tm-hint">· optional, for alerts (requests to approve, money paid…). They send /start to the church bot and it replies with their ID.</span></span><input name="telegram_id" inputmode="numeric" maxlength="20" placeholder="e.g. 682182619" /></label>
-            <datalist id="units">{churchUnits.map((u) => <option value={u} />)}</datalist>
+            
           </section>
 
           <section class="tm-step">
@@ -160,14 +161,24 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     $('[data-active-wrap]').hidden = !p;
     f.password.required = false;
     if (p) {
-      f.name.value = p.name; f.unit.value = p.unit; f.email.value = p.email; f.active.checked = p.active; f.telegram_id.value = p.telegram_id ?? '';
+      f.name.value = p.name; setUnit(p.unit); f.email.value = p.email; f.active.checked = p.active; f.telegram_id.value = p.telegram_id ?? '';
       form.querySelector<HTMLInputElement>(`input[name=role][value=${p.role}]`)!.checked = true;
       form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = p.sections.includes(c.value)));
       const mode = p.branches.length === 1 ? p.branches[0] : 'both';
       form.querySelector<HTMLInputElement>(`input[name=branchmode][value="${mode}"]`)!.checked = true;
     }
+    if (!p) setUnit('');
     syncRole();
     dlg.showModal();
+  }
+  const unitPick = form.querySelector<HTMLSelectElement>('[data-unitpick]')!;
+  const syncUnit = () => { const o = unitPick.value === '__other'; $('[data-unit-other]').hidden = !o; (form.elements as any).unit.required = o; };
+  unitPick.addEventListener('change', syncUnit);
+  function setUnit(u: string) {
+    const known = [...unitPick.options].some((o) => o.value === u && u);
+    unitPick.value = known ? u : u ? '__other' : '';
+    (form.elements as any).unit.value = known ? '' : u;
+    syncUnit();
   }
   const syncRole = () => {
     const full = form.querySelector<HTMLInputElement>('input[name=role]:checked')!.value === 'owner';
@@ -202,7 +213,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     const fd = new FormData(form);
     const role = String(fd.get('role'));
     const body = {
-      name: String(fd.get('name')).trim(), unit: String(fd.get('unit')).trim(), role, telegram_id: String(fd.get('telegram_id') ?? '').trim(),
+      name: String(fd.get('name')).trim(), unit: fd.get('unitpick') === '__other' ? String(fd.get('unit')).trim() : String(fd.get('unitpick') ?? ''), role, telegram_id: String(fd.get('telegram_id') ?? '').trim(),
       sections: fd.getAll('sections').map(String), branches: fd.get('branchmode') === 'both' ? [] : [String(fd.get('branchmode'))],
     };
     const btn = $<HTMLButtonElement>('[data-save]');

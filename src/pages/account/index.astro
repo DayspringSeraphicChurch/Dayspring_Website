@@ -1,0 +1,73 @@
+---
+// Anyone signed in (team member or student) can change their own password here.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="My password" description="Change your Dayspring password.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="acct-pg">
+    <div class="container narrow">
+      <p class="eyebrow">Dayspring account</p>
+      <h1>Change my password</h1>
+      <p class="lead" data-who>Checking your sign-in…</p>
+      <p class="must" data-must hidden>👋 Welcome! Please choose your own password now — the one you were given was only to get you in.</p>
+
+      <form class="card" data-form hidden>
+        <label>New password<input type="password" name="pw" minlength="8" maxlength="72" required autocomplete="new-password" /></label>
+        <label>Type it again<input type="password" name="pw2" minlength="8" maxlength="72" required autocomplete="new-password" /></label>
+        <label class="show"><input type="checkbox" data-show /> Show what I typed</label>
+        <p class="tips">At least 8 characters. Something you’ll remember but others can’t guess — e.g. three words and a number.</p>
+        <button class="btn btn-primary" type="submit">Save my new password</button>
+        <p data-msg role="status"></p>
+      </form>
+      <p class="back" data-back hidden></p>
+      <p data-signin hidden>Please <a href="/admin/">sign in on the admin page</a> or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const sb = supabase();
+  (async () => {
+    const { data } = (await sb?.auth.getSession()) ?? { data: { session: null } };
+    const u = data.session?.user;
+    if (!u) { $('[data-who]').hidden = true; $('[data-signin]').hidden = false; return; }
+    $('[data-who]').textContent = `Signed in as ${u.email}`;
+    $('[data-must]').hidden = !u.user_metadata?.must_change_password;
+    $('[data-form]').hidden = false;
+    const staff = (await sb!.rpc('my_access')).data;
+    $('[data-back]').innerHTML = staff ? '<a href="/admin/">← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';
+    $('[data-back]').hidden = false;
+  })();
+  $<HTMLInputElement>('[data-show]').addEventListener('change', (e) => {
+    document.querySelectorAll<HTMLInputElement>('input[type=password], input[data-pw]').forEach((i) => { i.type = (e.target as HTMLInputElement).checked ? 'text' : 'password'; i.dataset.pw = '1'; });
+  });
+  $<HTMLFormElement>('[data-form]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target as HTMLFormElement; const pw = (f.elements as any).pw.value, pw2 = (f.elements as any).pw2.value;
+    const m = $('[data-msg]');
+    if (pw !== pw2) { m.className = 'note-err'; m.textContent = 'The two passwords are not the same.'; return; }
+    if (pw.length < 8) { m.className = 'note-err'; m.textContent = 'Use at least 8 characters.'; return; }
+    const { error } = await sb!.auth.updateUser({ password: pw, data: { must_change_password: false } });
+    if (error) { m.className = 'note-err'; m.textContent = /same/i.test(error.message) ? 'That is your current password — choose a new one.' : 'Could not change it: ' + error.message; return; }
+    f.reset(); $('[data-must]').hidden = true;
+    m.className = 'note-ok'; m.textContent = '✓ Done. Use your new password next time you sign in.';
+  });
+</script>
+
+<style>
+  .acct-pg { background: var(--cream); padding-block: var(--space-2xl) var(--space-3xl); min-height: 70vh; }
+  .narrow { max-width: 30rem; }
+  h1 { font-size: var(--step-4); }
+  .lead { color: var(--muted); margin-block: 0.4rem var(--space-l); }
+  .must { padding: 0.9rem 1rem; border-radius: 12px; background: #fff4e5; color: #7a3d00; font-weight: 600; margin-bottom: var(--space-m); }
+  .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); }
+  label { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
+  input[type=password], input[type=text] { min-height: 48px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; }
+  label.show { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+  .tips { font-size: var(--step--1); color: var(--muted); }
+  .note-ok { color: #127a3d; font-weight: 700; } .note-err { color: #b42318; font-weight: 700; }
+  .back { margin-top: var(--space-m); font-weight: 700; }
+</style>

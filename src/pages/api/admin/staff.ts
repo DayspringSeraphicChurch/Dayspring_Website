@@ -57,10 +57,10 @@ export const POST: APIRoute = async ({ request }) => {
         // their current password, unless a new one was typed.
         userId = found.id;
         existed = true;
-        if (password) await sb.auth.admin.updateUserById(found.id, { password, email_confirm: true });
+        if (password) await sb.auth.admin.updateUserById(found.id, { password, email_confirm: true, user_metadata: { ...(found.user_metadata ?? {}), must_change_password: true } });
       } else {
         if (!password) return json({ error: 'Type a password for the new account (at least 8 characters).' }, 400);
-        const made = await sb.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name: fields.name } });
+        const made = await sb.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name: fields.name, must_change_password: true } });
         if (!made.data.user) return json({ error: made.error?.message ?? 'Could not create the account.' }, 400);
         userId = made.data.user.id;
       }
@@ -79,7 +79,8 @@ export const POST: APIRoute = async ({ request }) => {
       const id = clean(b.user_id, 64);
       const password = String(b.password ?? '');
       if (!okPassword(password)) return json({ error: 'The password must be 8–72 characters.' }, 400);
-      const { error } = await sb.auth.admin.updateUserById(id, { password });
+      const { data: cur } = await sb.auth.admin.getUserById(id);
+      const { error } = await sb.auth.admin.updateUserById(id, { password, user_metadata: { ...(cur?.user?.user_metadata ?? {}), must_change_password: true } });
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });
     }

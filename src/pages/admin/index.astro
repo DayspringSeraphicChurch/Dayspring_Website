@@ -44,6 +44,8 @@ const tools = [
           <p class="eyebrow">Dayspring Seraphic Church</p>
           <h1>Admin</h1>
           <p class="who" data-who></p>
+          <p class="who"><a href="/account/" data-pw-link hidden>Change my password</a></p>
+          <p class="pw-nudge" data-pw-nudge hidden>🔐 You are still using the password you were given. <a href="/account/">Choose your own password →</a></p>
         </div>
         <div class="top-btns" data-actions hidden>
           <button type="button" class="btn btn-primary" data-rebuild hidden>Update the website</button>
@@ -179,6 +181,8 @@ const tools = [
     document.querySelectorAll<HTMLElement>('[data-section]').forEach((a) => (a.hidden = !has(a.dataset.section!)));
     document.querySelectorAll<HTMLElement>('[data-group]').forEach((g) => (g.hidden = !g.querySelector('.tool:not([hidden])')));
     $('[data-tools]').hidden = false;
+    $('[data-pw-link]').hidden = false;
+    $('[data-pw-nudge]').hidden = !data.session!.user.user_metadata?.must_change_password;
     $('[data-actions]').hidden = false;
     $('[data-rebuild]').hidden = !['live', 'sermons', 'pastors_desk', 'testimonies', 'learning'].some(has);
     $('[data-who]').textContent = `Signed in as ${me.name || data.session!.user.email}${me.owner ? ' · Full access' : me.unit ? ' · ' + me.unit : ''}`;
@@ -234,6 +238,9 @@ const tools = [
   .st:empty { display: none; }
   .st.warn { background: #fff1e6; color: #b4532a; }
   .hint { color: var(--muted); font-size: var(--step--1); max-width: 60ch; }
+  .pw-nudge { margin-top: 0.6rem; padding: 0.7rem 1rem; border-radius: 12px; background: #fff4e5; color: #7a3d00; font-weight: 600; }
+  [data-pw-link] { font-weight: 700; color: var(--purple); }
+  .pw-nudge[hidden], [data-pw-link][hidden] { display: none; }
   .group[hidden], .tool[hidden], [data-rebuild][hidden], .glance[hidden] { display: none; }
   .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); margin-bottom: var(--space-xl); }
   .g { display: grid; gap: 0.15rem; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: var(--purple); color: #fff; text-decoration: none; }

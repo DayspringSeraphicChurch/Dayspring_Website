@@ -23,7 +23,7 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
 export const presets: { name: string; sections: SectionId[] }[] = [
   { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies'] },
   { name: 'Treasury', sections: ['treasury'] },
-  { name: 'Finance office', sections: ['finance', 'treasury'] },
+  { name: 'Finance office', sections: ['finance'] },
   { name: 'Pastor', sections: ['approve'] },
   { name: 'Department head', sections: ['requests'] },
   { name: 'Protocol', sections: ['attendance'] },
@@ -70,7 +70,7 @@ export const LEARN_SECTIONS: SectionId[] = ['learn_fc', 'learn_dc', 'learn_som']
 
 /** The church's units (Team & access suggestions; Finance uses the same names). */
 export const churchUnits = [
-  'Pastorate', 'Church office', 'Treasury / Finance',
+  'Pastorate', 'Church office', 'Treasury', 'Finance office',
   'Sanitation', 'Decoration', 'Logistics', 'Technical', 'Media and Publicity', 'Creative Arts and Drama', 'Choir', 'Prayer',
   'Evangelism and Bible Study', 'Follow-up and Discipleship', 'Secretariat / Admin', 'Diaspora', 'Welfare and Pastoral', 'Children',
   'Elderly Care', 'Protocol', 'Oke-Aro Branch', 'Education / Classes',

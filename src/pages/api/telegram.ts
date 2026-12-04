@@ -11,6 +11,8 @@
 // text (read by Gemini, GEMINI_API_KEY) says "Travailing Prayer" or any text that mentions "Travailing" / #PrayerExcerpt, is saved and shown on
 // /live/travailing-prayer/. Pictures forwarded to the bot by the media team count too. Edits are picked up.
 import type { APIRoute } from 'astro';
+import { youtubeLive } from '../../lib/youtube';
+import { seraphLive } from '../../lib/seraph';
 import { db, json, sameSecret, telegram } from '../../lib/server';
 import { env } from '../../lib/env';
 import { sendLive, sentRecently, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
@@ -91,9 +93,12 @@ export const POST: APIRoute = async ({ request }) => {
   const fromSource = !isPrivate && (sources.includes(String(chat.id)) || (chat.username && sources.includes('@' + chat.username.toLowerCase())));
   const reply = (text: string) => telegram('sendMessage', { chat_id: chat.id, text, reply_parameters: { message_id: m.message_id } });
 
-  // A live voice/video chat just started in our group/channel → tell everyone straight away.
+  // A live voice/video chat started in our group/channel. Only announce it if we are ALSO live on the
+  // website (Seraphmedia audio or YouTube) — people in the group can already see the Telegram call,
+  // and a "join on the website" message when nothing is playing there just confuses them.
   if (fromSource && m.video_chat_started) {
-    if (!(await sentRecently(90))) {
+    const [video, audio] = await Promise.all([youtubeLive(), seraphLive()]);
+    if ((video.live || audio.live) && !(await sentRecently(90))) {
       const { date, hour } = lagosClock();
       const a = await audioMessage();
       await sendLive({ origin: new URL(request.url).origin, key: `tg-${date}-${hour}`, title: a.title.replace('on audio', 'on Telegram & the website'), body: a.body, path: '/live/#audio' });

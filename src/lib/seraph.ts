@@ -6,7 +6,8 @@ export async function seraphLive(): Promise<{ live: boolean; listeners?: number;
     const res = await fetch('https://www.seraphmedia.com.ng/api/live-now', { signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
     if (!res.ok) return { live: false, reachable: false };
     const { live } = (await res.json()) as { live?: Record<string, unknown>[] };
-    const me = (live ?? []).find((c) => c.slug === site.seraph.slug || c.id === site.seraph.slug || /dayspring/i.test(JSON.stringify(c)));
+    // Our channel only (matching the word "Dayspring" anywhere could pick up another church's stream).
+    const me = (live ?? []).find((c) => c.slug === site.seraph.slug || c.id === site.seraph.slug || c.channel_slug === site.seraph.slug);
     if (!me) return { live: false, reachable: true };
     const title = [me.broadcast_title, me.title, me.name].find((t) => typeof t === 'string' && t) as string | undefined;
     return { live: true, reachable: true, listeners: typeof me.listeners === 'number' ? me.listeners : undefined, title };

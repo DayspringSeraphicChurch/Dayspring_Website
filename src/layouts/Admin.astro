@@ -20,6 +20,7 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
         </div>
         <div class="as-who" data-as-who hidden>
           <span data-as-name></span>
+          <a class="as-pw" href="/account/">Change password</a>
           <button type="button" class="as-out" data-as-out>Sign out</button>
         </div>
       </header>
@@ -60,6 +61,8 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
     const ok = !section || (section === 'owner' ? a.owner : can(a, section));
     $('[data-as-who]').hidden = false;
     $('[data-as-name]').textContent = a.name || a.email;
+    if (data.session.user.user_metadata?.must_change_password && !document.querySelector('.as-nudge'))
+      document.querySelector('.as-top')!.insertAdjacentHTML('afterend', '<p class="as-nudge">🔐 You are still using the password you were given. <a href="/account/">Choose your own password →</a></p>');
     if (!ok) { section === 'owner' ? (document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<p class="ds-denied" style="margin:1.5rem auto;max-width:44rem;padding:1rem 1.25rem;border-radius:14px;background:#fff1e6;color:#7a3d00">Only people with full access can open this page. <a href="/admin/">← Admin home</a></p>')) : showDenied(section); return; }
     $('[data-as-login]').hidden = true;
     tool.hidden = false;
@@ -87,6 +90,8 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
   .as-lead { color: var(--muted); max-width: 62ch; margin-top: 0.4rem; }
   .as-who { display: flex; align-items: center; gap: 0.6rem; font-size: var(--step--1); font-weight: 600; color: var(--muted); }
   .as-who[hidden], .as-login[hidden], .as-tool[hidden], .as-loading[hidden] { display: none; }
+  .as-pw { font-weight: 700; color: var(--purple); }
+  .as-nudge { margin: 0 0 var(--space-m); padding: 0.75rem 1rem; border-radius: 12px; background: #fff4e5; color: #7a3d00; font-weight: 600; }
   .as-out { border: 1.5px solid var(--line-dark); background: #fff; border-radius: 999px; padding: 0.35rem 0.9rem; font: inherit; font-weight: 700; cursor: pointer; }
   .as-login { display: grid; gap: var(--space-m); max-width: 24rem; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
   .as-err { color: #b42318; font-weight: 600; }

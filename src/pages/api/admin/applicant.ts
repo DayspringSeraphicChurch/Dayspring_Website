@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request }) => {
   }
   if (!userId) {
     password = makePassword();
-    const made = await sb.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: app.full_name, phone: app.phone } });
+    const made = await sb.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: app.full_name, phone: app.phone, must_change_password: true } });
     if (!made.data.user) return json({ error: made.error?.message ?? 'Could not create their login.' }, 400);
     userId = made.data.user.id;
   }
