@@ -40,13 +40,14 @@ export const POST: APIRoute = async ({ request }) => {
   const mailDay = /^\d{4}-\d{2}-\d{2}/.test(String(body.date ?? '')) ? String(body.date).slice(0, 10) : null;
 
   // Which of our accounts? Match the last digits of the account number.
-  // Masked numbers like 130****459: only the digits after the stars are reliable.
-  const digits = (String(a.account_number ?? '').split(/[x*•]+/i).pop() ?? '').replace(/\D/g, '');
+  // Masked numbers like 13******59 or 130****459: match the visible start and end.
+  const shown = String(a.account_number ?? '').replace(/[^\dX*•]/gi, '');
+  const [pre, post] = /[x*•]/i.test(shown) ? [shown.split(/[x*•]+/i)[0], shown.split(/[x*•]+/i).pop() ?? ''] : ['', shown];
+  const tail = post.slice(-4);
   const { data: accts } = await sb.from('fin_accounts').select('id, number, bank, name').eq('active', true);
-  const tail = digits.slice(-4);
-  const ends = (n: string) => tail.length >= 3 && n.replace(/\D/g, '').endsWith(tail);
-  const acct = (accts ?? []).find((x) => ends(x.number))
-    ?? (accts ?? []).find((x) => x.bank && new RegExp(x.bank.split(' ')[0], 'i').test(`${body.from} ${body.subject}`) && x.number);
+  const fits = (n: string) => { const d = n.replace(/\D/g, ''); return !!d && (pre + post).length >= 3 && d.startsWith(pre) && d.endsWith(post); };
+  const fromBank = (accts ?? []).filter((x) => x.number && x.bank && new RegExp(x.bank.split(' ')[0], 'i').test(`${body.from} ${subject}`));
+  const acct = (accts ?? []).find((x) => fits(x.number)) ?? (fromBank.length === 1 ? fromBank[0] : undefined);
   if (!acct) return json({ error: `No account in Finance → Settings ends with ${tail || '(no number in the e-mail)'} — add it, then this alert will come in.` }, 400);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : mailDay ?? new Date().toISOString().slice(0, 10);
   const credit = /credit|cr\b/i.test(a.type) ? Number(a.amount) : 0, debit = credit ? 0 : Number(a.amount);

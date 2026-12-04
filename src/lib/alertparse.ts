@@ -21,7 +21,8 @@ function toIso(s: string | undefined): string | null {
 export type ParsedAlert = { type: 'credit' | 'debit'; amount: number; date: string | null; narration: string; balance: number | null; account: string; ref: string };
 
 export function parseAlert(subject: string, text: string): ParsedAlert | null {
-  const t = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ');
+  // Providus writes "*Amount* NGN 5,000.00 *Narration* …" all on one line: put each *Label* on its own line.
+  const t = text.replace(/\r/g, '').replace(/\*([A-Za-z][A-Za-z /.&()-]{1,40}?)\*\s*:?\s*/g, '\n$1: ').replace(/[ \t]+/g, ' ');
   // "Label: value" or "Label value" on its own line, or label and value on separate lines.
   const field = (...labels: string[]) => {
     for (const l of labels) {
@@ -38,10 +39,10 @@ export function parseAlert(subject: string, text: string): ParsedAlert | null {
   return {
     type,
     amount,
-    date: toIso(field('Value Date', 'Transaction Date', 'Txn Date', 'Date')),
+    date: toIso(field('Value Date', 'Transaction Date', 'Txn Date', 'Date', 'Date and Time', 'Transaction Time', 'Time')),
     narration: field('Description', 'Narration', 'Narrative', 'Remarks', 'Details', 'Transaction Details').slice(0, 500),
     balance: money(field('Available Balance', 'Avail Bal', 'Current Balance', 'Cleared Balance', 'Balance')),
-    account: field('Account Number', 'Account No', 'Acct No', 'Account').replace(/[^\dX*]/gi, ''),
+    account: field('Account Number', 'Account No', 'Acct No', 'Account').replace(/[^\dX*•]/gi, ''),
     ref: field('Reference', 'Ref', 'Document Number', 'Transaction Ref', 'Session ID').slice(0, 80),
   };
 }
