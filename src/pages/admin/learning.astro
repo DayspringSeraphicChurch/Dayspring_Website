@@ -11,18 +11,21 @@ import { courses } from '../../data/learn';
     <div class="container">
       <header class="top">
         <div>
-          <p class="eyebrow"><a class="adm-home" href="/admin/">← Admin home</a> · Media team</p>
-          <h1>E-learning</h1>
+          <p class="eyebrow"><a class="adm-home" href="/admin/">← Admin home</a> · E-learning</p>
+          <h1 data-cls-title>E-learning</h1>
         </div>
         <a class="btn btn-outline" href="/learn/portal/" target="_blank">Open the student portal</a>
       </header>
       <p class="note" data-gate>Checking your sign-in…</p>
 
       <div data-tool hidden>
+        <nav class="classes" aria-label="Choose a class">
+          {courses.map((c) => <button type="button" data-cls={c.slug}><span>{c.slug === 'school-of-ministry' ? 'School of Ministry' : c.title}</span><b data-cls-n={c.slug}></b></button>)}
+        </nav>
         <nav class="tabs" role="tablist">
           <button type="button" class="on" data-t="apps">Applications <b data-n-apps></b></button>
           <button type="button" data-t="students">Students &amp; progress</button>
-          <button type="button" data-t="lessons">Lessons</button>
+          <button type="button" data-t="lessons" data-unit-tab>Lessons</button>
           <button type="button" data-t="subs">Assignments <b data-n-subs></b></button>
           <button type="button" data-t="ann">Announcements</button>
         </nav>
@@ -52,14 +55,14 @@ import { courses } from '../../data/learn';
 
         <!-- Students -->
         <section data-p="students" hidden>
-          <div class="filters"><select data-s-course><option value="">All classes</option>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select><input type="search" data-s-q placeholder="Search name or phone" /></div>
+          <div class="filters"><select data-s-course hidden><option value="">All classes</option>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select><input type="search" data-s-q placeholder="Search name or phone" /></div>
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Student</th><th>Phone</th><th>Class</th><th>Status</th><th>Progress</th><th></th></tr></thead><tbody data-students></tbody></table></div>
         </section>
 
         <!-- Lessons -->
         <section data-p="lessons" hidden>
           <div class="filters">
-            <select data-l-course>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select>
+            <select data-l-course hidden>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select>
             <button type="button" class="btn btn-primary sm" data-l-new>+ New lesson</button>
             <label class="bulk btn btn-outline sm">Upload PDFs (lesson-01.pdf, lesson-02.pdf…)<input type="file" accept="application/pdf" multiple data-bulk hidden /></label>
           </div>
@@ -101,7 +104,7 @@ import { courses } from '../../data/learn';
           <form class="card annf" data-annf>
             <div class="two">
               <label>Title<input name="title" required maxlength="160" /></label>
-              <label>For<select name="course"><option value="">Every student</option>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select></label>
+              <label>For<select name="course" data-ann-course><option value="" data-ann-all>Every student in every class</option>{courses.map((c) => <option value={c.slug}>{c.title} only</option>)}</select></label>
             </div>
             <label>Message<textarea name="body" rows="3" maxlength="4000"></textarea></label>
             <button class="btn btn-primary" type="submit">Post announcement</button>
@@ -116,13 +119,46 @@ import { courses } from '../../data/learn';
 <script>
   import { supabase } from '../../scripts/chat';
   import { myAccess, can } from '../../scripts/access';
-  import { $, sb, esc, fmtDate, courseTitle, type Lesson, type Enrollment, type Student } from '../../scripts/lms';
+  import { $, sb, esc, fmtDate, courseTitle, COURSES, type Lesson, type Enrollment, type Student } from '../../scripts/lms';
+
+  // ── Which class we're looking at. Everything on the page follows this.
+  const CLASS_KEY = 'ds-lms-admin-class';
+  let cls = new URLSearchParams(location.search).get('class') || (() => { try { return localStorage.getItem(CLASS_KEY); } catch { return null; } })() || 'foundational-class';
+  if (!COURSES[cls]) cls = 'foundational-class';
+  let activeTab = 'apps';
+  function setClass(c: string) {
+    cls = c;
+    try { localStorage.setItem(CLASS_KEY, c); } catch {}
+    history.replaceState(null, '', `?class=${c}`);
+    document.querySelectorAll<HTMLButtonElement>('[data-cls]').forEach((b) => b.classList.toggle('on', b.dataset.cls === c));
+    $('[data-cls-title]').textContent = COURSES[c].title;
+    $<HTMLSelectElement>('[data-s-course]').value = c;
+    $<HTMLSelectElement>('[data-l-course]').value = c;
+    $<HTMLSelectElement>('[data-ann-course]').value = c;
+    $('[data-unit-tab]').textContent = c === 'school-of-ministry' ? 'Courses' : 'Lessons';
+    load[activeTab as keyof typeof load]();
+    counts();
+  }
+  /** Waiting applications per class, shown on the class buttons. */
+  async function counts() {
+    const [{ data: fa }, { data: en }] = await Promise.all([
+      sb().from('lms_applications').select('course').in('status', ['pending', 'review']),
+      sb().from('lms_enrollments').select('course').eq('status', 'pending'),
+    ]);
+    for (const c of Object.keys(COURSES)) {
+      const n = [...(fa ?? []), ...(en ?? [])].filter((x) => x.course === c).length;
+      const el = document.querySelector(`[data-cls-n="${c}"]`);
+      if (el) el.textContent = n ? String(n) : '';
+    }
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-cls]').forEach((b) => b.addEventListener('click', () => { editing = null; $('[data-editor]').hidden = true; setClass(b.dataset.cls!); }));
 
   const msg = (t: string) => { $('[data-msg]').textContent = t; if (t) setTimeout(() => ($('[data-msg]').textContent === t) && ($('[data-msg]').textContent = ''), 5000); };
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-t]')];
   tabs.forEach((b) => b.addEventListener('click', () => {
     tabs.forEach((x) => x.classList.toggle('on', x === b));
     document.querySelectorAll<HTMLElement>('[data-p]').forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t));
+    activeTab = b.dataset.t!;
     load[b.dataset.t as keyof typeof load]();
   }));
 
@@ -139,7 +175,7 @@ import { courses } from '../../data/learn';
   const intl = (p: string) => { const d = p.split(' / ')[0].replace(/\D/g, ''); return d.startsWith('0') ? '234' + d.slice(1) : d; };
   async function formApps() {
     const box = $('[data-fapps]');
-    const { data, error } = await sb().from('lms_applications').select('*').order('applied_at', { ascending: false });
+    const { data, error } = await sb().from('lms_applications').select('*').eq('course', cls).order('applied_at', { ascending: false });
     if (error) { box.innerHTML = '<p class="small">Google Form applications appear here once the sheet sync is set up.</p>'; return; }
     const all = (data ?? []) as FormApp[];
     const open = all.filter((a) => ['pending', 'review'].includes(a.status));
@@ -191,7 +227,7 @@ import { courses } from '../../data/learn';
   async function apps() {
     formApps();
     await loadStudents();
-    const { data } = await sb().from('lms_enrollments').select('*').eq('status', 'pending').order('created_at');
+    const { data } = await sb().from('lms_enrollments').select('*').eq('status', 'pending').eq('course', cls).order('created_at');
     const list = (data ?? []) as Enrollment[];
     $('[data-n-apps]').textContent = list.length ? String(list.length) : '';
     const box = $('[data-apps]');
@@ -343,12 +379,13 @@ import { courses } from '../../data/learn';
     const [{ data }, { data: les }] = await Promise.all([q, sb().from('lms_lessons').select('id,title,course,position')]);
     const L = new Map((les ?? []).map((l) => [l.id, l]));
     const box = $('[data-subs]');
-    box.innerHTML = data?.length ? '' : '<p class="small">Nothing waiting for feedback.</p>';
-    for (const s of data ?? []) {
+    const mine = ((data ?? []) as any[]).filter((x) => L.get(x.lesson_id)?.course === cls);
+    box.innerHTML = mine.length ? '' : '<p class="small">Nothing waiting for feedback.</p>';
+    for (const s of mine) {
       const l = L.get(s.lesson_id);
       const card = document.createElement('div');
       card.className = 'card item col';
-      card.innerHTML = `<p class="small">${esc(courseTitle(l?.course))} · Lesson ${l?.position ?? ''}: ${esc(l?.title ?? '')} · ${fmtDate(s.created_at)}</p><p><strong>${esc(nameOf(s.user_id))}</strong></p>${s.body ? `<p class="ans">${esc(s.body).replace(/\n/g, '<br>')}</p>` : ''}${s.file_path ? '<p><button class="linkish" data-file>Open attached file</button></p>' : ''}<label>Feedback<textarea rows="3">${esc(s.feedback ?? '')}</textarea></label><div class="row"><button class="btn btn-primary sm" data-save>${s.reviewed_at ? 'Update feedback' : 'Send feedback'}</button></div>`;
+      card.innerHTML = `<p class="small">${cls === 'school-of-ministry' ? 'Course' : 'Lesson'} ${l?.position ?? ''}: ${esc(l?.title ?? '')} · ${fmtDate(s.created_at)}</p><p><strong>${esc(nameOf(s.user_id))}</strong></p>${s.body ? `<p class="ans">${esc(s.body).replace(/\n/g, '<br>')}</p>` : ''}${s.file_path ? '<p><button class="linkish" data-file>Open attached file</button></p>' : ''}<label>Feedback<textarea rows="3">${esc(s.feedback ?? '')}</textarea></label><div class="row"><button class="btn btn-primary sm" data-save>${s.reviewed_at ? 'Update feedback' : 'Send feedback'}</button></div>`;
       card.querySelector('[data-file]')?.addEventListener('click', async () => { const { data: u } = await sb().storage.from('lms-submissions').createSignedUrl(s.file_path, 600); if (u?.signedUrl) window.open(u.signedUrl, '_blank', 'noopener'); });
       card.querySelector('[data-save]')!.addEventListener('click', async () => {
         const feedback = card.querySelector('textarea')!.value.trim();
@@ -358,14 +395,14 @@ import { courses } from '../../data/learn';
       });
       box.append(card);
     }
-    const { count } = await sb().from('lms_submissions').select('*', { count: 'exact', head: true }).is('reviewed_at', null);
-    $('[data-n-subs]').textContent = count ? String(count) : '';
+    const waiting = ((data ?? []) as any[]).filter((x) => !x.reviewed_at && L.get(x.lesson_id)?.course === cls).length;
+    $('[data-n-subs]').textContent = onlyOpen && waiting ? String(waiting) : '';
   }
   $('[data-sub-open]').addEventListener('change', subsTab);
 
   // ── Announcements
   async function annTab() {
-    const { data } = await sb().from('lms_announcements').select('*').order('created_at', { ascending: false }).limit(50);
+    const { data } = await sb().from('lms_announcements').select('*').or(`course.eq.${cls},course.is.null`).order('created_at', { ascending: false }).limit(50);
     const box = $('[data-anns]');
     box.innerHTML = '';
     for (const a of data ?? []) {
@@ -382,6 +419,7 @@ import { courses } from '../../data/learn';
     const { error } = await sb().from('lms_announcements').insert({ title: String(f.get('title')), body: String(f.get('body')) || null, course: String(f.get('course')) || null });
     if (error) return msg('Could not post.');
     (e.currentTarget as HTMLFormElement).reset();
+    $<HTMLSelectElement>('[data-ann-course]').value = cls;
     msg('Posted — students see it on their dashboard.');
     annTab();
   });
@@ -398,7 +436,7 @@ import { courses } from '../../data/learn';
     }
     $('[data-gate]').hidden = true;
     $('[data-tool]').hidden = false;
-    apps();
+    setClass(cls);
     subsTab().then(() => {});
   })();
 </script>
@@ -411,6 +449,12 @@ import { courses } from '../../data/learn';
   .lms-adm .note[hidden], .lms-adm [hidden] { display: none !important; }
   .lms-adm .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
   .lms-adm .btn.sm { min-height: 38px; padding: 0 1rem; font-size: var(--step--1); }
+  .lms-adm .classes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem; margin-bottom: var(--space-l); padding: 0.4rem; border-radius: 18px; background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); }
+  .lms-adm .classes button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 52px; border: 0; border-radius: 14px; background: transparent; font: inherit; font-weight: 800; font-size: var(--step-0); color: var(--muted); cursor: pointer; }
+  .lms-adm .classes button:hover { background: var(--cream); color: var(--ink); }
+  .lms-adm .classes button.on { background: var(--purple); color: #fff; }
+  .lms-adm .classes b { padding: 0 0.5rem; border-radius: 999px; background: var(--orange); color: #fff; font-size: 0.75rem; }
+  .lms-adm .classes b:empty { display: none; }
   .lms-adm .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-m); }
   .lms-adm .tabs button { min-height: 42px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font: inherit; font-weight: 700; font-size: var(--step--1); cursor: pointer; }
   .lms-adm .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
