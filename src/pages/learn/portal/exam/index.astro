@@ -1,0 +1,489 @@
+---
+// Writing an exam. The paper fills the whole screen; leaving it (another app or tab, minimising,
+// leaving full screen) is recorded and, after the allowed number of times, the exam submits itself.
+// The clock and the answer key live on the server. A website can't physically stop screenshots or
+// app switching — so it detects, records, deters (name watermark) and the examiner sees everything.
+import Portal from '../../../../layouts/Portal.astro';
+---
+
+<Portal title="Exam">
+  <section class="container pwrap exw">
+    <p class="loading" data-loading>Loading…</p>
+
+    <!-- Before starting -->
+    <div class="pcard intro" data-intro hidden>
+      <p class="eyebrow" data-i-class></p>
+      <h1 data-i-title></h1>
+      <ul class="facts" data-i-facts></ul>
+      <div class="instr" data-i-instr hidden></div>
+      <div class="rules">
+        <h2>Before you start</h2>
+        <ul>
+          <li>⏱ The clock starts when you press <b>Start</b> and <b>does not stop</b> — not even if you close the page or lose network. When time is up, what you’ve answered is handed in.</li>
+          <li>🖥 The exam fills your screen. <b>Don’t leave it</b> — switching to another app or tab, minimising, taking a call or leaving full screen is <b>recorded with the time</b> and shown to the examiner.</li>
+          <li data-i-exits></li>
+          <li>🔒 Copying, pasting and printing are switched off, and your name is shown across the paper.</li>
+          <li>💾 Every answer saves by itself as you go. You can move between questions freely.</li>
+          <li>🔋 Charge your phone, close other apps and turn on <b>Do Not Disturb</b> so calls and messages don’t pull you out.</li>
+        </ul>
+      </div>
+      <label class="code" data-i-code-wrap hidden>Hall code <small>— the invigilator will announce it</small><input data-i-code autocomplete="off" autocapitalize="characters" maxlength="20" /></label>
+      <label class="agree"><input type="checkbox" data-i-agree /> I will write this exam honestly and on my own.</label>
+      <button type="button" class="btn btn-primary big" data-i-start disabled>Start exam</button>
+      <p class="err" data-i-err></p>
+    </div>
+
+    <!-- After: handed in / result -->
+    <div class="pcard done" data-done hidden></div>
+  </section>
+
+  <!-- The exam itself (covers the whole screen) -->
+  <div class="stage" data-stage hidden>
+    <div class="wm" data-wm aria-hidden="true"></div>
+    <header class="st-bar">
+      <div class="st-title"><strong data-s-title></strong><span data-s-who></span></div>
+      <div class="st-right">
+        <span class="saved" data-saved>All saved</span>
+        <span class="timer" data-timer>--:--</span>
+        <button type="button" class="btn btn-primary sm" data-s-finish>Finish</button>
+      </div>
+    </header>
+    <nav class="st-nav" data-s-nav aria-label="Questions"></nav>
+    <main class="st-paper" data-s-paper></main>
+    <footer class="st-foot">
+      <button type="button" class="btn btn-outline" data-prev>← Previous</button>
+      <span class="prog" data-prog></span>
+      <button type="button" class="btn btn-primary" data-next>Next →</button>
+    </footer>
+
+    <div class="cover" data-warn hidden>
+      <div class="box">
+        <h2>⚠️ You left the exam</h2>
+        <p data-warn-t></p>
+        <button type="button" class="btn btn-primary big" data-warn-back>Back to my exam</button>
+      </div>
+    </div>
+    <div class="cover" data-confirm hidden>
+      <div class="box">
+        <h2>Hand in your exam?</h2>
+        <p data-confirm-t></p>
+        <div class="row"><button type="button" class="btn btn-outline" data-confirm-no>Keep writing</button><button type="button" class="btn btn-primary" data-confirm-yes>Yes, hand it in</button></div>
+      </div>
+    </div>
+  </div>
+</Portal>
+
+<script>
+  import { $, sb, esc, param, courseTitle, requireUser } from '../../../../scripts/lms';
+
+  type Opt = { i: number; t: string };
+  type PQ = { id: number; section: string; type: 'mcq' | 'tf' | 'short' | 'essay'; prompt: string; marks: number; options: Opt[] };
+  type Paper = { attempt: number; title: string; course: string; instructions: string; mode: string; deadline: string; now: string; exits: number; max_exits: number; name: string; admission: string; questions: PQ[]; answers: Record<string, { c: number | null; t: string }> };
+
+  const examId = Number(param('id'));
+  const n2 = (x: number | null | undefined) => (x == null ? '—' : Number(x).toLocaleString('en-GB', { maximumFractionDigits: 2 }));
+  const show = (k: 'loading' | 'intro' | 'done') => { $('[data-loading]').hidden = k !== 'loading'; $('[data-intro]').hidden = k !== 'intro'; $('[data-done]').hidden = k !== 'done'; };
+  const device = () => { const u = navigator.userAgent; const os = /Android/i.test(u) ? 'Android' : /iPhone|iPad/i.test(u) ? 'iPhone/iPad' : /Windows/i.test(u) ? 'Windows' : /Mac/i.test(u) ? 'Mac' : 'Other'; const br = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : /Firefox\//.test(u) ? 'Firefox' : 'Browser'; return `${os} · ${br} · ${screen.width}×${screen.height}`; };
+
+  // ── Before starting ───────────────────────────────────────────────────────
+  type Info = { id: number; course: string; title: string; mode: string; opens_at: string | null; closes_at: string | null; duration_min: number; questions: number; total: number; closed: boolean; attempt: null | { status: string; released: boolean } };
+  let info: Info | null = null;
+
+  async function boot() {
+    await requireUser();
+    if (!examId) { done('<h1>Exam not found</h1><p><a href="/learn/portal/">← Back to the portal</a></p>'); return; }
+    const { data, error } = await sb().rpc('exam_list');
+    if (error) { done('<h1>Exams aren’t open yet</h1><p><a href="/learn/portal/">← Back to the portal</a></p>'); return; }
+    info = ((data ?? []) as Info[]).find((x) => x.id === examId) ?? null;
+    if (!info) { done('<h1>This exam isn’t open to you</h1><p>It may not be published yet, or it’s for another class.</p><p><a href="/learn/portal/">← Back to the portal</a></p>'); return; }
+    if (info.attempt && info.attempt.status !== 'in_progress') return result();
+    $('[data-i-class]').textContent = courseTitle(info.course);
+    $('[data-i-title]').textContent = info.title;
+    const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
+    $('[data-i-facts]').innerHTML = [
+      `<li><b>${info.duration_min}</b> minutes</li>`, `<li><b>${info.questions}</b> questions</li>`, `<li><b>${n2(info.total)}</b> marks</li>`,
+      `<li>${info.mode === 'supervised' ? '🏛 Written in church' : '🏠 Online'}</li>`,
+      info.closes_at ? `<li>Closes ${when(info.closes_at)}</li>` : '',
+    ].join('');
+    $('[data-i-code-wrap]').hidden = info.mode !== 'supervised' || !!info.attempt;
+    const btn = $<HTMLButtonElement>('[data-i-start]');
+    if (info.attempt) { btn.textContent = 'Continue my exam'; $('[data-i-exits]').textContent = ''; }
+    if (info.opens_at && +new Date(info.opens_at) > Date.now() && !info.attempt) { btn.textContent = `Opens ${when(info.opens_at)}`; btn.dataset.wait = '1'; }
+    if (info.closed && !info.attempt) { btn.textContent = 'This exam has closed'; btn.dataset.wait = '1'; }
+    show('intro');
+  }
+  $('[data-i-agree]').addEventListener('change', (e) => { const b = $<HTMLButtonElement>('[data-i-start]'); b.disabled = !(e.target as HTMLInputElement).checked || !!b.dataset.wait; });
+
+  $('[data-i-start]').addEventListener('click', async () => {
+    const b = $<HTMLButtonElement>('[data-i-start]');
+    const err = $('[data-i-err]'); err.textContent = '';
+    b.disabled = true;
+    await enterFull(); // must happen straight from the tap
+    const { data, error } = await sb().rpc('exam_start', { p_exam: examId, p_code: $<HTMLInputElement>('[data-i-code]').value.trim(), p_device: device() });
+    if (error) {
+      await leaveFull();
+      b.disabled = false;
+      if (error.message === 'DONE') return result();
+      err.textContent = error.message === 'CODE' ? 'That hall code isn’t right. Check with the invigilator.' : error.message.replace(/^.*?:\s*/, '') || 'Could not start. Check your internet and try again.';
+      return;
+    }
+    begin(data as Paper);
+  });
+
+  // ── Full screen ───────────────────────────────────────────────────────────
+  const fsEl = () => document.fullscreenElement ?? (document as any).webkitFullscreenElement;
+  const canFull = () => !!(document.documentElement.requestFullscreen || (document.documentElement as any).webkitRequestFullscreen);
+  async function enterFull() {
+    const el = document.documentElement as any;
+    try { await (el.requestFullscreen?.({ navigationUI: 'hide' }) ?? el.webkitRequestFullscreen?.()); } catch {}
+  }
+  async function leaveFull() { try { if (fsEl()) await (document.exitFullscreen?.() ?? (document as any).webkitExitFullscreen?.()); } catch {} }
+
+  // ── Writing ───────────────────────────────────────────────────────────────
+  let P: Paper;
+  let at = 0;                 // which question is on screen
+  let skew = 0;               // server clock − this phone's clock
+  let closed = false;
+  let exits = 0;
+  let away = false;           // in the middle of a "left the page" moment
+  let hadFull = false;
+  const answers = new Map<number, { c: number | null; t: string }>();
+  const pending = new Map<number, { c: number | null; t: string }>();
+  const flagged = new Set<number>();
+  const LS = () => `ds-exam-${P.attempt}`;
+
+  function begin(p: Paper) {
+    P = p;
+    skew = +new Date(p.now) - Date.now();
+    exits = p.exits;
+    for (const [k, v] of Object.entries(p.answers ?? {})) answers.set(Number(k), { c: v.c, t: v.t ?? '' });
+    // anything typed but not yet sent last time (lost network) comes back
+    try { const saved = JSON.parse(localStorage.getItem(LS()) ?? '{}'); for (const [k, v] of Object.entries(saved)) { answers.set(Number(k), v as any); pending.set(Number(k), v as any); } } catch {}
+    $('[data-s-title]').textContent = p.title;
+    $('[data-s-who]').textContent = [p.name, p.admission].filter(Boolean).join(' · ');
+    watermark();
+    $('[data-stage]').hidden = false;
+    document.body.classList.add('in-exam');
+    hadFull = !!fsEl();
+    history.pushState({ exam: 1 }, '', location.href);
+    drawNav(); draw(0); tick(); flush();
+    setInterval(tick, 1000);
+    setInterval(flush, 5000);
+  }
+
+  function watermark() {
+    const text = `${P.name || 'Student'}${P.admission ? ' · ' + P.admission : ''} · ${new Date().toLocaleDateString('en-GB')}`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="20" y="110" transform="rotate(-24 180 100)" font-family="sans-serif" font-size="15" font-weight="700" fill="rgba(80,40,120,0.09)">${text.replace(/[<&>"]/g, '')}</text></svg>`;
+    $('[data-wm]').style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+
+  function drawNav() {
+    $('[data-s-nav]').innerHTML = P.questions.map((q, i) => {
+      const a = answers.get(q.id);
+      const done = a && (a.c != null || a.t.trim());
+      return `<button type="button" class="${i === at ? 'on ' : ''}${done ? 'done ' : ''}${flagged.has(q.id) ? 'flag' : ''}" data-go="${i}" aria-label="Question ${i + 1}">${i + 1}</button>`;
+    }).join('');
+    $('[data-s-nav]').querySelectorAll<HTMLButtonElement>('[data-go]').forEach((b) => b.addEventListener('click', () => draw(Number(b.dataset.go))));
+    const n = P.questions.filter((q) => { const a = answers.get(q.id); return a && (a.c != null || a.t.trim()); }).length;
+    $('[data-prog]').textContent = `${n} of ${P.questions.length} answered`;
+  }
+
+  function draw(i: number) {
+    at = Math.max(0, Math.min(P.questions.length - 1, i));
+    const q = P.questions[at];
+    const a = answers.get(q.id) ?? { c: null, t: '' };
+    const sec = q.section;
+    const kind = { mcq: 'Choose one answer', tf: 'True or false?', short: 'Write a short answer', essay: 'Write your answer in full' }[q.type];
+    $('[data-s-paper]').innerHTML = `
+      ${at === 0 && P.instructions ? `<details class="pi" open><summary>Instructions</summary><p>${esc(P.instructions).replace(/\n/g, '<br>')}</p></details>` : ''}
+      ${sec ? `<p class="sec">${esc(sec)}</p>` : ''}
+      <article class="pq">
+        <p class="pq-n">Question ${at + 1} of ${P.questions.length} <span>${n2(q.marks)} mark${Number(q.marks) === 1 ? '' : 's'}</span></p>
+        <h2 class="pq-q">${esc(q.prompt).replace(/\n/g, '<br>')}</h2>
+        <p class="pq-k">${kind}</p>
+        ${q.type === 'mcq' || q.type === 'tf'
+          ? `<div class="opts">${q.options.map((o, k) => `<label class="op ${a.c === o.i ? 'on' : ''}"><input type="radio" name="op" value="${o.i}" ${a.c === o.i ? 'checked' : ''} /><span class="l">${q.type === 'tf' ? '' : String.fromCharCode(65 + k)}</span><span>${esc(o.t)}</span></label>`).join('')}</div>`
+          : `<textarea class="ans ${q.type}" rows="${q.type === 'essay' ? 12 : 4}" spellcheck="false" autocomplete="off" autocorrect="off" placeholder="Type your answer here">${esc(a.t)}</textarea><p class="wc" data-wc></p>`}
+        <label class="mark-later"><input type="checkbox" ${flagged.has(q.id) ? 'checked' : ''} data-flag /> Come back to this one</label>
+      </article>`;
+    const paper = $('[data-s-paper]');
+    paper.querySelectorAll<HTMLInputElement>('input[name=op]').forEach((r) => r.addEventListener('change', () => {
+      set(q.id, { c: Number(r.value), t: '' }, true);
+      paper.querySelectorAll('.op').forEach((l) => l.classList.toggle('on', l.contains(r)));
+    }));
+    const ta = paper.querySelector<HTMLTextAreaElement>('textarea.ans');
+    if (ta) {
+      const wc = () => { const n = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0; paper.querySelector('[data-wc]')!.textContent = `${n} word${n === 1 ? '' : 's'}`; };
+      wc();
+      ta.addEventListener('input', () => { set(q.id, { c: null, t: ta.value }, false); wc(); });
+      ta.addEventListener('blur', () => flush());
+    }
+    paper.querySelector<HTMLInputElement>('[data-flag]')!.addEventListener('change', (e) => { (e.target as HTMLInputElement).checked ? flagged.add(q.id) : flagged.delete(q.id); drawNav(); });
+    $<HTMLButtonElement>('[data-prev]').disabled = at === 0;
+    $('[data-next]').textContent = at === P.questions.length - 1 ? 'Review & finish' : 'Next →';
+    paper.scrollTop = 0;
+    drawNav();
+  }
+  $('[data-prev]').addEventListener('click', () => draw(at - 1));
+  $('[data-next]').addEventListener('click', () => (at === P.questions.length - 1 ? askFinish() : draw(at + 1)));
+
+  // ── Saving ────────────────────────────────────────────────────────────────
+  let textTimer = 0;
+  function set(qid: number, v: { c: number | null; t: string }, now: boolean) {
+    answers.set(qid, v);
+    pending.set(qid, v);
+    try { localStorage.setItem(LS(), JSON.stringify(Object.fromEntries(pending))); } catch {}
+    savedLabel('Saving…', '');
+    clearTimeout(textTimer);
+    if (now) flush(); else textTimer = window.setTimeout(flush, 1200);
+    drawNav();
+  }
+  let flushing = false;
+  async function flush() {
+    if (flushing || closed || !pending.size) return;
+    flushing = true;
+    try {
+      for (const [qid, v] of [...pending]) {
+        const { data, error } = await sb().rpc('exam_save', { p_attempt: P.attempt, p_question: qid, p_choice: v.c, p_text: v.t });
+        if (error) { savedLabel('Not saved — check your internet', 'bad'); return; }
+        if ((data as any)?.closed) { finished('time'); return; }
+        if (pending.get(qid) === v) pending.delete(qid);
+        if ((data as any)?.now) skew = +new Date((data as any).now) - Date.now();
+      }
+      try { pending.size ? localStorage.setItem(LS(), JSON.stringify(Object.fromEntries(pending))) : localStorage.removeItem(LS()); } catch {}
+      if (!pending.size) savedLabel('All saved ✓', 'ok');
+    } finally { flushing = false; }
+  }
+  function savedLabel(t: string, cls: string) { const el = $('[data-saved]'); el.textContent = t; el.className = `saved ${cls}`; }
+
+  // ── Clock ─────────────────────────────────────────────────────────────────
+  function tick() {
+    if (closed) return;
+    const left = Math.max(0, +new Date(P.deadline) - (Date.now() + skew));
+    const s = Math.ceil(left / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    const t = $('[data-timer]');
+    t.textContent = `${h ? h + ':' : ''}${String(m).padStart(h ? 2 : 1, '0')}:${String(sec).padStart(2, '0')}`;
+    t.classList.toggle('low', s <= 300);
+    t.classList.toggle('crit', s <= 60);
+    if (s <= 0) submit(true);
+  }
+
+  // ── Leaving the exam ──────────────────────────────────────────────────────
+  // One "leave" = from the moment they go (another app/tab, minimise, leave full screen) until they
+  // press "Back to my exam". It is counted once, however many signals fire.
+  let blurTimer = 0;
+  async function left(kind: 'left' | 'fullscreen_exit', detail: string) {
+    if (closed || away || $('[data-stage]').hidden) return;
+    away = true;
+    document.body.classList.add('away');
+    flush();
+    const { data, error } = await sb().rpc('exam_event', { p_attempt: P.attempt, p_kind: kind, p_detail: detail });
+    if (error) { exits++; } // offline: still warn; the server counts when it can
+    const r = (data ?? {}) as { exits?: number; max?: number; closed?: boolean; status?: string };
+    if (r.closed) return finished(r.status === 'timed_out' ? 'time' : 'exits');
+    exits = r.exits ?? exits;
+    const max = r.max ?? P.max_exits;
+    const leftN = max - exits;
+    $('[data-warn-t]').innerHTML = `This has been recorded and the examiner will see it (<b>${exits} of ${max}</b>).<br>${leftN <= 1 ? '<b>If you leave again, your exam will be handed in straight away.</b>' : `After ${leftN} more time${leftN === 1 ? '' : 's'} your exam will be handed in automatically.`}`;
+    $('[data-warn]').hidden = false;
+  }
+  $('[data-warn-back]').addEventListener('click', async () => {
+    if (hadFull || canFull()) await enterFull();
+    hadFull = !!fsEl();
+    $('[data-warn]').hidden = true;
+    document.body.classList.remove('away');
+    away = false;
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') left('left', 'Went to another app or tab / screen off'); });
+  window.addEventListener('blur', () => {
+    clearTimeout(blurTimer);
+    document.body.classList.add('blurred');
+    // a quick blur (e.g. the keyboard opening) isn't leaving; still away after 2s is
+    blurTimer = window.setTimeout(() => { if (!document.hasFocus()) left('left', 'Switched to another window'); }, 2000);
+  });
+  window.addEventListener('focus', () => { clearTimeout(blurTimer); document.body.classList.remove('blurred'); });
+  const onFs = () => { if (!fsEl() && hadFull) left('fullscreen_exit', 'Left full screen'); if (fsEl()) hadFull = true; };
+  document.addEventListener('fullscreenchange', onFs);
+  document.addEventListener('webkitfullscreenchange', onFs);
+
+  // No copying, pasting, printing, right-click or going back.
+  let lastNote = 0;
+  const note = (kind: string, detail = '') => { if (closed || $('[data-stage]').hidden || Date.now() - lastNote < 4000) return; lastNote = Date.now(); sb().rpc('exam_event', { p_attempt: P.attempt, p_kind: kind, p_detail: detail }).then(() => {}); };
+  for (const ev of ['copy', 'cut', 'paste'] as const) document.addEventListener(ev, (e) => { if ($('[data-stage]').hidden) return; e.preventDefault(); note(ev === 'paste' ? 'paste' : 'copy'); });
+  document.addEventListener('contextmenu', (e) => { if (!$('[data-stage]').hidden) e.preventDefault(); });
+  document.addEventListener('dragstart', (e) => { if (!$('[data-stage]').hidden) e.preventDefault(); });
+  document.addEventListener('keydown', (e) => {
+    if ($('[data-stage]').hidden) return;
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'v', 'p', 's', 'u', 'a', 'f'].includes(k) && !(k === 'a' && (e.target as HTMLElement).tagName === 'TEXTAREA')) { e.preventDefault(); note(k === 'p' ? 'print' : k === 'v' ? 'paste' : 'copy', `Ctrl+${k.toUpperCase()}`); }
+    if (k === 'f12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 's'].includes(k))) { e.preventDefault(); note('print', e.key); }
+    if (k === 'printscreen') { document.body.classList.add('blurred'); note('print', 'Print Screen key'); navigator.clipboard?.writeText('').catch(() => {}); setTimeout(() => document.body.classList.remove('blurred'), 1500); }
+  });
+  document.addEventListener('keyup', (e) => { if (e.key === 'PrintScreen' && !$('[data-stage]').hidden) { navigator.clipboard?.writeText('').catch(() => {}); note('print', 'Print Screen key'); } });
+  window.addEventListener('beforeprint', () => note('print', 'Print'));
+  window.addEventListener('popstate', () => { if (!$('[data-stage]').hidden && !closed) { history.pushState({ exam: 1 }, '', location.href); note('back'); } });
+  window.addEventListener('beforeunload', (e) => { if (!$('[data-stage]').hidden && !closed) { flush(); e.preventDefault(); e.returnValue = ''; } });
+
+  // ── Handing in ────────────────────────────────────────────────────────────
+  function askFinish() {
+    const blank = P.questions.filter((q) => { const a = answers.get(q.id); return !a || (a.c == null && !a.t.trim()); }).length;
+    $('[data-confirm-t]').innerHTML = `${blank ? `<b>${blank} question${blank === 1 ? ' is' : 's are'} not answered.</b> ` : 'You’ve answered every question. '}${flagged.size ? `You marked ${flagged.size} to come back to. ` : ''}Once handed in you can’t change anything.`;
+    $('[data-confirm]').hidden = false;
+  }
+  $('[data-s-finish]').addEventListener('click', askFinish);
+  $('[data-confirm-no]').addEventListener('click', () => ($('[data-confirm]').hidden = true));
+  $('[data-confirm-yes]').addEventListener('click', () => submit(false));
+
+  let submitting = false;
+  async function submit(auto: boolean) {
+    if (submitting || closed) return;
+    submitting = true;
+    $('[data-confirm]').hidden = true;
+    savedLabel('Handing in…', '');
+    for (let i = 0; i < 3 && pending.size; i++) { await flush(); if (pending.size) await new Promise((r) => setTimeout(r, 1500)); }
+    const { error } = await sb().rpc('exam_submit', { p_attempt: P.attempt });
+    if (error) { submitting = false; savedLabel('Couldn’t hand in — check your internet. Trying again…', 'bad'); setTimeout(() => submit(auto), 4000); return; }
+    finished(auto ? 'time' : 'you');
+  }
+  async function finished(why: 'you' | 'time' | 'exits') {
+    closed = true;
+    try { localStorage.removeItem(LS()); } catch {}
+    await leaveFull();
+    $('[data-stage]').hidden = true;
+    document.body.classList.remove('in-exam', 'away', 'blurred');
+    const lead = { you: 'Your exam has been handed in. Well done! 🙏', time: 'Time is up — your answers have been handed in.', exits: 'Your exam was handed in automatically because you left the exam page too many times. The examiner can see what happened.' }[why];
+    done(`<p class="big-ic">${why === 'exits' ? '⚠️' : '✅'}</p><h1>${why === 'exits' ? 'Exam handed in' : 'Handed in'}</h1><p>${lead}</p><p class="small">You’ll see your result in the student portal once the examiner releases it.</p><a class="btn btn-primary" href="/learn/portal/">Back to the portal</a>`);
+  }
+
+  // ── Result ────────────────────────────────────────────────────────────────
+  async function result() {
+    const { data, error } = await sb().rpc('exam_result', { p_exam: examId });
+    if (error) { done('<h1>No result</h1><p><a href="/learn/portal/">← Back to the portal</a></p>'); return; }
+    const r = data as { released: boolean; title: string; course: string; score: number; total: number; pass_mark: number; feedback: string; status: string; questions: { section: string; type: string; prompt: string; marks: number; options: string[]; correct: number | null; choice: number | null; text: string; mark: number | null; comment: string }[] };
+    if (!r.released) { done(`<p class="big-ic">✅</p><h1>Handed in</h1><p>${info ? esc(info.title) + ' — ' : ''}your answers are with the examiner. Your result will show here once it’s released.</p><a class="btn btn-primary" href="/learn/portal/">Back to the portal</a>`); return; }
+    const pc = r.total ? Math.round((Number(r.score) / Number(r.total)) * 100) : 0;
+    const pass = pc >= r.pass_mark;
+    let lastSec = '';
+    done(`<p class="eyebrow">${esc(courseTitle(r.course))}</p><h1>${esc(r.title)}</h1>
+      <div class="score ${pass ? 'pass' : 'fail'}"><strong>${pc}%</strong><span>${n2(r.score)} of ${n2(r.total)} marks · ${pass ? 'Passed 🎉' : `Pass mark is ${r.pass_mark}%`}</span></div>
+      ${r.feedback ? `<blockquote class="fbk">“${esc(r.feedback)}”<br><small>— your examiner</small></blockquote>` : ''}
+      <h2>Your script</h2>
+      <ol class="script">${r.questions.map((q) => {
+        const obj = q.type === 'mcq' || q.type === 'tf';
+        const sec = q.section && q.section !== lastSec ? `<li class="sec-li">${esc(q.section)}</li>` : '';
+        lastSec = q.section;
+        const right = obj && q.choice != null && q.choice === q.correct;
+        return `${sec}<li class="rq ${obj ? (right ? 'ok' : 'no') : ''}"><p class="rq-q">${esc(q.prompt)}</p>
+          ${obj ? `<p>Your answer: <b>${q.choice != null ? esc(q.options[q.choice] ?? '') : '<em>none</em>'}</b> ${right ? '✓' : `✗ · Right answer: <b>${esc(q.options[q.correct ?? -1] ?? '')}</b>`}</p>`
+               : `<blockquote>${q.text.trim() ? esc(q.text) : '<em>No answer</em>'}</blockquote>${q.comment ? `<p class="cm">💬 ${esc(q.comment)}</p>` : ''}`}
+          <p class="rq-m">${n2(q.mark ?? 0)} / ${n2(q.marks)}</p></li>`;
+      }).join('')}</ol>
+      <a class="btn btn-primary" href="/learn/portal/">Back to the portal</a>`);
+  }
+
+  function done(html: string) { $('[data-done]').innerHTML = html; show('done'); }
+
+  boot().catch(() => {});
+</script>
+
+<style is:global>
+  .exw .loading { padding: 3rem 0; color: var(--muted); }
+  .exw .pcard { max-width: 46rem; margin: var(--space-l) auto; padding: var(--space-l); border-radius: 22px; background: #fff; box-shadow: 0 10px 30px -20px rgba(20, 18, 24, 0.4); display: grid; gap: var(--space-m); }
+  .exw .pcard[hidden] { display: none; }
+  .exw h1 { font-size: var(--step-4); line-height: 1.1; margin: 0; }
+  .exw .facts { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; margin: 0; }
+  .exw .facts li { padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--cream); font-size: var(--step--1); }
+  .exw .facts li:empty { display: none; }
+  .exw .instr { padding: 0.9rem 1rem; border-radius: 14px; background: #f6f2fc; white-space: pre-wrap; }
+  .exw .rules h2 { font-size: var(--step-1); margin: 0 0 0.4rem; }
+  .exw .rules ul { display: grid; gap: 0.5rem; padding-left: 0; list-style: none; margin: 0; }
+  .exw .rules li { padding: 0.55rem 0.8rem; border-radius: 12px; background: #fbfaf7; font-size: var(--step--1); line-height: 1.5; }
+  .exw .rules li:empty { display: none; }
+  .exw .code { display: grid; gap: 0.35rem; font-weight: 700; }
+  .exw .code small { font-weight: 400; color: var(--muted); }
+  .exw .code input { min-height: 52px; padding: 0 1rem; border: 2px solid var(--line-dark); border-radius: 12px; font: inherit; font-size: 1.3rem; letter-spacing: 0.2em; text-transform: uppercase; max-width: 16rem; }
+  .exw .agree { display: flex; gap: 0.6rem; align-items: center; font-weight: 600; }
+  .exw .agree input { width: 22px; height: 22px; accent-color: var(--purple); }
+  .exw .btn.big { min-height: 56px; font-size: var(--step-1); }
+  .exw .btn:disabled { opacity: 0.5; }
+  .exw .err { color: #b42318; font-weight: 700; margin: 0; }
+  .exw .err:empty { display: none; }
+  .exw .done { text-align: center; justify-items: center; }
+  .exw .big-ic { font-size: 3rem; margin: 0; }
+  .exw .score { display: grid; justify-items: center; padding: 1.2rem 2rem; border-radius: 20px; }
+  .exw .score strong { font-size: 3rem; line-height: 1; }
+  .exw .score.pass { background: #d9f2e3; color: #11643a; }
+  .exw .score.fail { background: #fde2e1; color: #b42318; }
+  .exw .fbk { margin: 0; padding: 1rem; border-radius: 14px; background: #f6f2fc; font-style: italic; }
+  .exw .script { display: grid; gap: 0.6rem; padding: 0; list-style: none; text-align: left; width: 100%; }
+  .exw .sec-li { font-weight: 800; color: var(--purple); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.06em; margin-top: 0.4rem; }
+  .exw .rq { display: grid; gap: 0.3rem; padding: 0.8rem 1rem; border-radius: 12px; background: #fbfaf7; border-left: 4px solid var(--line-dark); }
+  .exw .rq.ok { border-left-color: #2fae66; }
+  .exw .rq.no { border-left-color: #d94a3d; }
+  .exw .rq p { margin: 0; }
+  .exw .rq-q { font-weight: 700; }
+  .exw .rq-m { font-weight: 800; text-align: right; }
+  .exw .rq blockquote { margin: 0; padding: 0.6rem 0.8rem; background: #fff; border-radius: 10px; white-space: pre-wrap; }
+  .exw .cm { color: var(--purple); }
+
+  /* The exam screen */
+  body.in-exam { overflow: hidden; }
+  .stage { position: fixed; inset: 0; z-index: 9999; display: grid; grid-template-rows: auto auto 1fr auto; background: #fbf8f2; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .stage[hidden] { display: none; }
+  .stage .wm { position: absolute; inset: 0; pointer-events: none; z-index: 3; background-repeat: repeat; }
+  .stage textarea { -webkit-user-select: text; user-select: text; }
+  .st-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.6rem 1rem; background: var(--purple-deep); color: #fff; }
+  .st-title { display: grid; min-width: 0; }
+  .st-title strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-title span { font-size: 0.78rem; opacity: 0.8; }
+  .st-right { display: flex; align-items: center; gap: 0.6rem; flex: none; }
+  .st-bar .btn.sm { min-height: 38px; padding: 0 1rem; }
+  .saved { font-size: 0.75rem; opacity: 0.85; }
+  .saved.bad { color: #ffb4ab; font-weight: 800; opacity: 1; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.15rem; padding: 0.25rem 0.7rem; border-radius: 10px; background: rgba(255, 255, 255, 0.15); }
+  .timer.low { background: var(--orange); color: var(--ink); }
+  .timer.crit { background: #d94a3d; color: #fff; animation: ex-pulse 1s infinite; }
+  @keyframes ex-pulse { 50% { opacity: 0.6; } }
+  @media (max-width: 560px) { .saved { display: none; } }
+  .st-nav { display: flex; gap: 0.3rem; overflow-x: auto; padding: 0.5rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
+  .st-nav button { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 10px; border: 1.5px solid var(--line-dark); background: #fff; font: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+  .st-nav button.done { background: #e8e1f5; border-color: #c9b8e8; }
+  .st-nav button.flag { box-shadow: inset 0 -4px 0 var(--orange); }
+  .st-nav button.on { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .st-paper { overflow-y: auto; padding: 1.25rem 1rem 2rem; position: relative; }
+  .st-paper > * { max-width: 46rem; margin-inline: auto; }
+  .pi { margin-bottom: 1rem; padding: 0.7rem 1rem; border-radius: 12px; background: #f6f2fc; }
+  .pi summary { font-weight: 800; cursor: pointer; }
+  .sec { font-weight: 800; color: var(--purple); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.06em; margin-bottom: 0.4rem; }
+  .pq { display: grid; gap: 0.8rem; padding: 1.25rem; border-radius: 18px; background: #fff; box-shadow: 0 8px 28px -22px rgba(20, 18, 24, 0.5); }
+  .pq-n { display: flex; justify-content: space-between; margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+  .pq-q { margin: 0; font-size: var(--step-1); line-height: 1.4; }
+  .pq-k { margin: 0; font-size: 0.8rem; color: var(--muted); }
+  .opts { display: grid; gap: 0.5rem; }
+  .op { display: flex; align-items: center; gap: 0.75rem; min-height: 54px; padding: 0.6rem 0.9rem; border: 2px solid var(--line-dark); border-radius: 14px; cursor: pointer; font-weight: 600; }
+  .op input { position: absolute; opacity: 0; pointer-events: none; }
+  .op .l { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--cream); font-weight: 800; }
+  .op .l:empty { width: 1.2rem; height: 1.2rem; border: 2px solid var(--line-dark); background: #fff; }
+  .op.on { border-color: var(--purple); background: #f6f2fc; }
+  .op.on .l { background: var(--purple); color: #fff; border-color: var(--purple); }
+  .ans { width: 100%; padding: 0.8rem 1rem; border: 2px solid var(--line-dark); border-radius: 14px; font: inherit; font-size: 16px; line-height: 1.6; resize: vertical; }
+  .ans:focus { outline: none; border-color: var(--purple); }
+  .wc { margin: -0.4rem 0 0; font-size: 0.75rem; color: var(--muted); text-align: right; }
+  .mark-later { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--muted); }
+  .mark-later input { accent-color: var(--orange); width: 18px; height: 18px; }
+  .st-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
+  .st-foot .btn { min-height: 46px; }
+  .st-foot .btn-outline { background: #fff; border-color: var(--line-dark); color: var(--ink); }
+  .st-foot .btn:disabled { opacity: 0.35; }
+  .prog { font-size: 0.8rem; color: var(--muted); text-align: center; }
+  .cover { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: rgba(30, 20, 45, 0.92); }
+  .cover[hidden] { display: none; }
+  .cover .box { max-width: 28rem; display: grid; gap: 1rem; padding: 1.5rem; border-radius: 20px; background: #fff; text-align: center; }
+  .cover .box h2 { margin: 0; }
+  .cover .row { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
+  .cover .btn-outline { background: #fff; border-color: var(--line-dark); color: var(--ink); }
+  /* hide the paper whenever the window isn't in front (screenshot tools, other windows) */
+  body.blurred .st-paper, body.away .st-paper { filter: blur(14px); }
+  @media print { body * { visibility: hidden !important; } }
+</style>

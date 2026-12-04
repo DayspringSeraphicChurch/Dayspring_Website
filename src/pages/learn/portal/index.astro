@@ -82,6 +82,11 @@ import { courses } from '../../../data/learn';
           <h2 class="h2">My classes</h2>
           <div class="classes" data-classes></div>
 
+          <div class="pexams" data-exams-wrap hidden>
+            <h2 class="h2">Exams</h2>
+            <div class="pex-list" data-exams></div>
+          </div>
+
           <div data-join-wrap hidden>
             <h2 class="h2">Join another class</h2>
             <div class="join" data-join></div>
@@ -276,6 +281,27 @@ import { courses } from '../../../data/learn';
       const needAssign = st.lessons.filter((l) => l.done && l.assignment && !(subs ?? []).some((s) => s.lesson_id === l.id));
       needAssign.slice(0, 3).forEach((l) => todo.push(`<li><a href="/learn/portal/lesson/?id=${l.id}#assignment"><span class="t-ic">✍️</span><span>Assignment: <strong>${esc(l.title)}</strong></span></a></li>`));
     }
+    // Exams
+    const { data: exams } = await sb().rpc('exam_list');
+    const exList = (Array.isArray(exams) ? exams : []) as { id: number; course: string; title: string; mode: string; opens_at: string | null; closes_at: string | null; duration_min: number; questions: number; total: number; closed: boolean; attempt: null | { status: string; submitted_at: string | null; released: boolean; score: number | null; total: number | null; pass_mark: number } }[];
+    const nowMs = Date.now();
+    const exWhen = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
+    const shown = exList.filter((x) => x.attempt || !x.closed);
+    $('[data-exams-wrap]').hidden = !shown.length;
+    $('[data-exams]').innerHTML = shown.map((x) => {
+      const a = x.attempt;
+      const notYet = x.opens_at && +new Date(x.opens_at) > nowMs;
+      let state = '', act = '';
+      if (a?.status === 'in_progress') { state = '<span class="pex-st live">Started — your time is running</span>'; act = `<a class="btn btn-primary btn-sm" href="/learn/portal/exam/?id=${x.id}">Continue</a>`; }
+      else if (a && a.released && a.score != null) { const pc = a.total ? Math.round((Number(a.score) / Number(a.total)) * 100) : 0; state = `<span class="pex-st ${pc >= a.pass_mark ? 'pass' : 'fail'}">${pc}% · ${pc >= a.pass_mark ? 'Passed' : 'Not passed'}</span>`; act = `<a class="btn btn-outline btn-sm" href="/learn/portal/exam/?id=${x.id}">See my script</a>`; }
+      else if (a) state = '<span class="pex-st">Handed in ✓ — results will show here once released</span>';
+      else if (notYet) state = `<span class="pex-st">Opens ${exWhen(x.opens_at!)}</span>`;
+      else { state = `<span class="pex-st live">Open now${x.closes_at ? ` · closes ${exWhen(x.closes_at)}` : ''}</span>`; act = `<a class="btn btn-primary btn-sm" href="/learn/portal/exam/?id=${x.id}">Start exam</a>`; }
+      return `<article class="pex"><div><p class="pex-meta">${esc(courseTitle(x.course))} · ${x.mode === 'supervised' ? '🏛 In church' : '🏠 Online'} · ${x.duration_min} min · ${x.questions} questions</p><h3>${esc(x.title)}</h3>${state}</div>${act}</article>`;
+    }).join('');
+    exList.filter((x) => !x.attempt && !x.closed && !(x.opens_at && +new Date(x.opens_at) > nowMs)).forEach((x) => todo.unshift(`<li><a href="/learn/portal/exam/?id=${x.id}"><span class="t-ic">📝</span><span>Exam open: <strong>${esc(x.title)}</strong></span></a></li>`));
+    exList.filter((x) => x.attempt?.status === 'in_progress').forEach((x) => todo.unshift(`<li><a href="/learn/portal/exam/?id=${x.id}"><span class="t-ic">⏱</span><span>Finish your exam: <strong>${esc(x.title)}</strong></span></a></li>`));
+
     list.filter((e) => e.status === 'pending').forEach((e) => todo.push(`<li><span class="t-ic">⏳</span><span>${esc(courseTitle(e.course))} — waiting for approval</span></li>`));
     $('[data-todo]').innerHTML = todo.join('') || '<li class="small">Nothing to do right now 🎉</li>';
 
@@ -426,4 +452,16 @@ import { courses } from '../../../data/learn';
   .certs { display: grid; gap: 0.5rem; }
   :global(.cert) { display: flex; gap: 0.7rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: 12px; background: linear-gradient(120deg, #fff6e5, #fff); border: 1px solid #f5d9a8; color: var(--ink); text-decoration: none; }
   :global(.cert > span:first-child) { font-size: 1.5rem; }
+</style>
+
+<style is:global>
+  .pexams { margin-top: var(--space-l); }
+  .pex-list { display: grid; gap: 0.6rem; }
+  .pex { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; border-radius: 18px; background: #fff; box-shadow: 0 8px 28px -20px rgba(20, 18, 24, 0.35); border-left: 5px solid var(--purple); }
+  .pex h3 { margin: 0.15rem 0 0.35rem; font-size: var(--step-1); }
+  .pex-meta { margin: 0; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .pex-st { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--cream); font-size: 0.8rem; font-weight: 700; }
+  .pex-st.live { background: #d9f2e3; color: #11643a; }
+  .pex-st.pass { background: #d9f2e3; color: #11643a; }
+  .pex-st.fail { background: #fde2e1; color: #b42318; }
 </style>

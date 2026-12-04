@@ -88,6 +88,14 @@ Telegram only lets bots fetch files up to 20 MB; bigger files are listed with a 
 
 Open **/pastors-desk/admin/**, sign in, press **+ New letter**. Either type the letter, or paste a Facebook post and press **Tidy with AI** (it only fixes formatting and typos). Check the preview, then **Publish**.
 
+## 8. Exams (Foundational, Discipleship, School of Ministry)
+
+1. Supabase → SQL Editor → run **supabase-exams.sql** once (after the e-learning ones).
+2. Open **Admin → Exams**. Press **+ New exam** and either paste the questions, upload a Word/PDF/photos, or start empty. The AI arranges them; anything it had to work out itself is marked **Check answer**. Fix, set the window and mode, then **Save & publish**.
+3. From a Google Form: put **exam-form-apps-script.gs** in the Form (⋮ → Script editor), add Script Properties `SECRET` (same as SHEETS_SYNC_SECRET) and `COURSE`, then run **sendToWebsite**. It arrives as a Draft.
+4. Supervised exams: announce the **hall code** in church. Students open the exam from their portal.
+5. Afterwards: **Results & marking** → ✨ Suggest marks (AI) → check each script → **Release results**.
+
 ## On Sunday
 
 - Go live on YouTube as usual (from 7:45 AM). The website notices within a minute and switches the player to the live video. No link to paste.
