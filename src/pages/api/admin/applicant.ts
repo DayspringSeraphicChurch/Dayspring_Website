@@ -18,7 +18,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!(await isAdmin(request, ['learning', 'learn_fc', 'learn_dc', 'learn_som']))) return json({ error: 'You need access to this class to do this.' }, 401);
   const sb = db();
   if (!sb) return json({ error: 'Website database not configured' }, 500);
-  let b: { id?: number; email?: string };
+  let b: { id?: number; email?: string; force?: boolean };
   try { b = await request.json(); } catch { return json({ error: 'Bad request' }, 400); }
 
   const { data: app } = await sb.from('lms_applications').select('*').eq('id', Number(b.id)).maybeSingle();
@@ -43,6 +43,10 @@ export const POST: APIRoute = async ({ request }) => {
       if (hit) userId = hit.id;
       if (!data || data.users.length < 200) break;
     }
+  }
+  if (userId && !(b as { force?: boolean }).force) {
+    const { data: staff } = await sb.from('admin_staff').select('name').eq('user_id', userId).maybeSingle();
+    if (staff) return json({ confirm: `${email} is the sign-in of ${staff.name || 'a team member'} on the admin team. Approving will put THAT account in this class as “${app.full_name}”. Use the applicant’s own email instead — or continue only if this is a test.` });
   }
   if (!userId) {
     password = makePassword();

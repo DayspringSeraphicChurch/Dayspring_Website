@@ -25,7 +25,12 @@ import Base from '../../layouts/Base.astro';
       <div class="layout" data-tool hidden>
         <aside class="card side">
           <button type="button" class="btn btn-primary" data-new>+ New letter</button>
-          <ul class="list" data-list></ul>
+          <input type="search" class="pd-search" data-q placeholder="Search letters…" aria-label="Search letters" />
+          <div class="pd-filter" role="radiogroup" aria-label="Show">
+            <button type="button" class="on" data-show="all">All</button><button type="button" data-show="draft">Drafts</button><button type="button" data-show="published">Published</button>
+          </div>
+          <ul class="pd-list" data-list></ul>
+          <p class="pd-count" data-count></p>
         </aside>
 
         <div class="main">
@@ -126,22 +131,32 @@ import Base from '../../layouts/Base.astro';
   }
   document.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('input', preview));
 
+  let showWhat = 'all';
+  const niceDate = (d: string) => (d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
   function renderList() {
+    const q = ($('[data-q]') as HTMLInputElement).value.trim().toLowerCase();
+    const shown = rows.filter((r) => (showWhat === 'all' || r.status === showWhat) && (!q || r.title.toLowerCase().includes(q)));
     $('[data-list]').innerHTML = '';
-    rows.forEach((r) => {
+    shown.forEach((r) => {
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = current?.slug === r.slug ? 'on' : '';
-      b.innerHTML = `<strong></strong><span></span>`;
-      b.querySelector('strong')!.textContent = r.title;
-      b.querySelector('span')!.textContent = `${r.status === 'published' ? 'Published' : 'Draft'} · ${r.published_on}`;
+      b.className = 'pd-item' + (current?.slug === r.slug ? ' on' : '');
+      b.innerHTML = `<span class="pd-t"></span><span class="pd-m"><span class="pd-st ${r.status === 'published' ? 'pub' : 'draft'}">${r.status === 'published' ? 'Published' : 'Draft'}</span><span class="pd-d"></span></span>`;
+      b.querySelector('.pd-t')!.textContent = r.title || 'Untitled';
+      b.querySelector('.pd-d')!.textContent = niceDate(r.published_on);
+      b.title = r.title;
       b.addEventListener('click', () => { current = r; fill(r); renderList(); });
       li.append(b);
       $('[data-list]').append(li);
     });
-    if (!rows.length) $('[data-list]').innerHTML = '<li class="empty">No letters yet.</li>';
+    if (!shown.length) $('[data-list]').innerHTML = `<li class="pd-empty">${rows.length ? 'Nothing matches.' : 'No letters yet.'}</li>`;
+    $('[data-count]').textContent = `${rows.filter((r) => r.status === 'published').length} published · ${rows.filter((r) => r.status !== 'published').length} draft${rows.filter((r) => r.status !== 'published').length === 1 ? '' : 's'}`;
   }
+  $('[data-q]').addEventListener('input', renderList);
+  document.querySelectorAll<HTMLButtonElement>('[data-show]').forEach((b) => b.addEventListener('click', () => {
+    showWhat = b.dataset.show!; document.querySelectorAll('[data-show]').forEach((x) => x.classList.toggle('on', x === b)); renderList();
+  }));
   async function loadRows() {
     const sb = supabase();
     if (!sb) return renderList();
@@ -222,15 +237,26 @@ import Base from '../../layouts/Base.astro';
   .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); align-content: start; }
   .login { max-width: 24rem; }
   .login[hidden], .layout[hidden] { display: none; }
-  .layout { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--space-m); align-items: start; }
-  .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-m); align-items: start; }
-  @media (max-width: 1200px) { .main { grid-template-columns: 1fr; } }
+  .layout { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: var(--space-m); align-items: start; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-m); align-items: start; min-width: 0; }
+  @media (max-width: 1500px) { .main { grid-template-columns: 1fr; } }
   @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
   .side { position: sticky; top: calc(var(--header-h) + 1rem); }
-  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; max-height: 60vh; overflow: auto; }
-  .list button { display: grid; width: 100%; text-align: left; padding: 0.6rem 0.75rem; border: 0; border-radius: 10px; background: none; }
-  .list button:hover, .list button.on { background: var(--cream); }
-  .list span, .list .empty { font-size: 0.8rem; color: var(--muted); }
+  .pd-search { width: 100%; min-height: 42px; padding: 0.5rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 999px; font: inherit; font-size: 15px; }
+  .pd-filter { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 999px; background: var(--cream); }
+  .pd-filter button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 0.35rem 0.5rem; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .pd-filter button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.3); }
+  .pd-count { font-size: 0.75rem; color: var(--muted); text-align: center; }
+  :global(.pd-list) { list-style: none; margin: 0 -0.4rem; padding: 0 0.4rem; display: grid; gap: 0.25rem; max-height: 62vh; overflow-y: auto; overflow-x: hidden; }
+  :global(.pd-item) { display: grid; gap: 0.3rem; width: 100%; text-align: left; padding: 0.65rem 0.8rem; border: 0; border-left: 3px solid transparent; border-radius: 10px; background: none; font: inherit; cursor: pointer; }
+  :global(.pd-item:hover) { background: var(--cream); }
+  :global(.pd-item.on) { background: var(--cream); border-left-color: var(--orange); }
+  :global(.pd-t) { font-weight: 700; font-size: 0.92rem; line-height: 1.3; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  :global(.pd-m) { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--muted); }
+  :global(.pd-st) { padding: 0.05rem 0.5rem; border-radius: 999px; font-weight: 800; font-size: 0.68rem; letter-spacing: 0.02em; }
+  :global(.pd-st.pub) { background: #e6f6ee; color: #127a3d; }
+  :global(.pd-st.draft) { background: #fff4e5; color: #a34100; }
+  :global(.pd-empty) { font-size: 0.85rem; color: var(--muted); padding: 0.5rem; }
   label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
   label small { font-weight: 400; color: var(--muted); }
   input, textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }

@@ -203,10 +203,15 @@ import { courses } from '../../data/learn';
           const email = el.querySelector<HTMLInputElement>('.fa-email')!.value.trim();
           b.disabled = true; b.textContent = 'Approving…';
           const { data: s } = await sb().auth.getSession();
-          const r = await fetch('/api/admin/applicant', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.session?.access_token}` }, body: JSON.stringify({ id: a.id, email }) });
-          const j = await r.json().catch(() => ({}));
+          const call = (force = false) => fetch('/api/admin/applicant', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.session?.access_token}` }, body: JSON.stringify({ id: a.id, email, force }) });
+          let r = await call();
+          let j = await r.json().catch(() => ({}));
+          if (j.confirm) {
+            if (!confirm(j.confirm)) { b.disabled = false; b.textContent = 'Approve & create login'; return; }
+            r = await call(true); j = await r.json().catch(() => ({}));
+          }
           if (!r.ok) { b.disabled = false; b.textContent = 'Approve & create login'; return msg(j.error || 'Could not approve.'); }
-          const text = `Hello ${a.full_name.split(' ')[0]}, congratulations! 🎉\n\nYour application for the ${courseTitle(a.course)} at Dayspring Seraphic Church has been approved. Your admission number is ${j.admission}.\n\nYour lessons are in the student portal: ${location.origin}/learn/portal/\nEmail: ${j.email}\nPassword: ${j.newAccount ? j.password : '(the password you already use on the website)'}\n\nStart with Lesson 1 — each lesson opens after the one before. God bless you.`;
+          const text = `Hello ${a.full_name.split(' ')[0]}, congratulations! 🎉\n\nYour application for the ${courseTitle(a.course)} at Dayspring Seraphic Church has been approved. Your admission number is ${j.admission}.\n\nYour lessons are in the student portal: ${location.origin}/learn/portal/\nEmail: ${j.email}\nPassword: ${j.newAccount ? j.password + '\n(You will be asked to choose your own password after signing in.)' : '(use the password you already have for this email — or tap “Forgot your password?” on the sign-in page)'}\n\nStart with Lesson 1 — each lesson opens after the one before. God bless you.`;
           $('[data-fa-text]').textContent = text;
           $<HTMLAnchorElement>('[data-fa-wa]').href = `https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(text)}`;
           $<HTMLDialogElement>('[data-fa-share]').showModal();

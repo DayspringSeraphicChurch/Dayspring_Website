@@ -8,8 +8,15 @@ import Portal from '../../../../layouts/Portal.astro';
     <p class="loading" data-loading>Loading…</p>
     <div class="pcard" data-blocked hidden></div>
 
-    <article data-page hidden>
+    <div class="lwrap" data-page hidden>
+    <aside class="outline">
       <a class="back" data-back href="/learn/portal/">← All lessons</a>
+      <p class="o-t" data-o-title></p>
+      <div class="o-bar"><span data-o-bar></span></div>
+      <p class="o-m" data-o-meta></p>
+      <ol class="o-list" data-outline></ol>
+    </aside>
+    <article>
       <header class="l-head">
         <p class="eyebrow" data-kicker></p>
         <h1 data-title></h1>
@@ -42,7 +49,7 @@ import Portal from '../../../../layouts/Portal.astro';
         <p class="err" data-complete-err></p>
       </section>
 
-      <section class="block" data-assign-block hidden>
+      <section class="block" data-assign-block id="assignment" hidden>
         <h2><span data-assign-n>3</span> Assignment</h2>
         <p class="prompt" data-assign></p>
         <div class="subs" data-subs></div>
@@ -54,11 +61,18 @@ import Portal from '../../../../layouts/Portal.astro';
         </form>
       </section>
 
+      <section class="block notes">
+        <h2><span>✎</span> My notes <small>private · saved on this phone/computer</small></h2>
+        <textarea data-notes rows="5" placeholder="Write what stood out to you, questions to ask in class, scriptures to remember…"></textarea>
+        <p class="small" data-notes-saved></p>
+      </section>
+
       <nav class="l-nav">
         <a class="btn btn-outline" data-prev hidden>← Previous lesson</a>
         <a class="btn btn-primary" data-next hidden>Next lesson →</a>
       </nav>
     </article>
+    </div>
   </section>
 </Portal>
 
@@ -80,6 +94,22 @@ import Portal from '../../../../layouts/Portal.astro';
     if (!me || me.state === 'locked') return block(`Finish the lessons before this one first. <a href="/learn/portal/course/?c=${lesson.course}">See all lessons</a>.`);
 
     $('[data-page]').hidden = false;
+    // Outline beside the lesson
+    const pct = st.total ? Math.round((st.doneCount / st.total) * 100) : 0;
+    $('[data-o-title]').textContent = courseTitle(lesson.course);
+    $('[data-o-bar]').style.width = pct + '%';
+    $('[data-o-meta]').textContent = `${st.doneCount} of ${st.total} done · ${pct}%`;
+    $('[data-outline]').innerHTML = st.lessons.map((l, i) => {
+      const ic = l.state === 'done' ? '✓' : l.state === 'open' ? '▶' : '🔒';
+      const inner = `<span class="oi">${ic}</span><span><small>${unit(lesson.course)} ${i + 1}</small>${esc(l.title)}</span>`;
+      return `<li class="${l.state}${l.id === id ? ' here' : ''}">${l.state === 'locked' ? `<div>${inner}</div>` : `<a href="/learn/portal/lesson/?id=${l.id}">${inner}</a>`}</li>`;
+    }).join('');
+    // Private notes (kept in this browser)
+    const nk = `ds-notes-${user.id}-${id}`;
+    const nt = $<HTMLTextAreaElement>('[data-notes]');
+    try { nt.value = localStorage.getItem(nk) ?? ''; } catch {}
+    let nTimer = 0;
+    nt.addEventListener('input', () => { clearTimeout(nTimer); nTimer = window.setTimeout(() => { try { localStorage.setItem(nk, nt.value); $('[data-notes-saved]').textContent = 'Saved ✓'; } catch { $('[data-notes-saved]').textContent = 'Could not save on this device.'; } }, 600); });
     document.title = `${lesson.title} | Student portal`;
     $<HTMLAnchorElement>('[data-back]').href = `/learn/portal/course/?c=${lesson.course}`;
     $('[data-kicker]').textContent = `${courseTitle(lesson.course)} · ${unit(lesson.course)} ${idx + 1} of ${st.total}`;
@@ -173,6 +203,24 @@ import Portal from '../../../../layouts/Portal.astro';
 
 <style>
   .back { display: inline-block; margin-bottom: var(--space-m); color: var(--purple); font-weight: 700; }
+  .lwrap { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+  .lwrap[hidden] { display: none; }
+  @media (max-width: 900px) { .lwrap { grid-template-columns: 1fr; } .outline { position: static !important; } .o-list { max-height: 14rem !important; } }
+  .outline { position: sticky; top: calc(var(--header-h, 70px) + 1rem); display: grid; gap: 0.5rem; padding: var(--space-m); border-radius: 18px; background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); }
+  .outline .back { margin: 0; }
+  .o-t { font-weight: 800; }
+  .o-bar { height: 0.5rem; border-radius: 999px; background: #efe7f6; overflow: hidden; }
+  .o-bar span { display: block; height: 100%; background: var(--orange); border-radius: inherit; }
+  .o-m { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .o-list { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; gap: 0.2rem; max-height: 60vh; overflow-y: auto; }
+  :global(.o-list li > a), :global(.o-list li > div) { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.45rem 0.5rem; border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 0.85rem; line-height: 1.3; }
+  :global(.o-list li > a:hover) { background: var(--cream); }
+  :global(.o-list li.here > a) { background: #fff4ea; box-shadow: inset 3px 0 0 var(--orange); font-weight: 700; }
+  :global(.o-list li.locked) { opacity: 0.5; }
+  :global(.o-list small) { display: block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  :global(.oi) { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--cream); font-size: 0.72rem; font-weight: 900; }
+  :global(.o-list li.done .oi) { background: #e7f6ec; color: #13693a; } :global(.o-list li.open .oi) { background: var(--orange); color: #fff; }
+  .notes textarea { width: 100%; min-height: 8rem; padding: 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 12px; font: inherit; font-size: 16px; resize: vertical; background: #fffdf8; }
   .l-head { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); max-width: 60rem; }
   .done-pill { justify-self: start; padding: 0.35rem 0.9rem; border-radius: 999px; background: #e7f6ec; color: #13693a; font-weight: 800; }
   .block { display: grid; gap: var(--space-m); padding: var(--space-l); margin-bottom: var(--space-m); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }

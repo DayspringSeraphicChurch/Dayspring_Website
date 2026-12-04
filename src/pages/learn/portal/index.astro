@@ -65,29 +65,47 @@ import { courses } from '../../../data/learn';
 
     <!-- Signed in -->
     <div class="dash" data-dash hidden>
-      <header class="dash-head">
-        <div>
-          <p class="eyebrow">Student portal</p>
+      <header class="hero">
+        <div class="hero-tx">
+          <p class="hero-k" data-today></p>
           <h1 data-hello>Welcome</h1>
+          <p class="hero-v" data-verse></p>
         </div>
+        <dl class="stats" data-stats></dl>
       </header>
+
+      <p class="pw-nudge" data-pw-nudge hidden>🔐 You’re still using the password the church gave you. <a href="/account/">Choose your own password →</a></p>
+      <section class="resume" data-resume hidden></section>
 
       <div class="dash-grid">
         <div class="col">
           <h2 class="h2">My classes</h2>
           <div class="classes" data-classes></div>
-          <div class="pcard apply" data-apply hidden>
-            <p><strong>Join another class</strong></p>
-            <div class="row">
-              <select data-apply-course></select>
-              <button type="button" class="btn btn-primary" data-apply-btn>Apply</button>
-            </div>
+
+          <div data-join-wrap hidden>
+            <h2 class="h2">Join another class</h2>
+            <div class="join" data-join></div>
             <p class="msg" data-apply-msg></p>
           </div>
         </div>
+
         <aside class="col">
-          <h2 class="h2">Announcements</h2>
-          <div class="ann" data-ann><p class="small">No announcements yet.</p></div>
+          <section class="side-card">
+            <h2 class="h2">To do</h2>
+            <ul class="todo" data-todo></ul>
+          </section>
+          <section class="side-card" data-fb-wrap hidden>
+            <h2 class="h2">Feedback from your teacher</h2>
+            <div class="fb" data-fb></div>
+          </section>
+          <section class="side-card">
+            <h2 class="h2">Announcements</h2>
+            <div class="ann" data-ann><p class="small">No announcements yet.</p></div>
+          </section>
+          <section class="side-card" data-certs-wrap hidden>
+            <h2 class="h2">My certificates</h2>
+            <div class="certs" data-certs></div>
+          </section>
         </aside>
       </div>
     </div>
@@ -96,7 +114,8 @@ import { courses } from '../../../data/learn';
 
 <script>
   import { supabase, chatConfigured } from '../../../scripts/chat';
-  import { $, sb, esc, param, fmtDate, firstName, COURSES, courseTitle, ensureProfile, apply, courseState, type Enrollment, type Student } from '../../../scripts/lms';
+  import { $, sb, esc, param, fmtDate, firstName, COURSES, courseTitle, unit, ensureProfile, apply, courseState, type Enrollment, type Student } from '../../../scripts/lms';
+  import { courses } from '../../../data/learn';
 
   const show = (k: 'auth' | 'dash') => { $('[data-loading]').hidden = true; $('[data-auth]').hidden = k !== 'auth'; $('[data-dash]').hidden = k !== 'dash'; };
   const msg = (t: string) => ($('[data-auth-msg]').textContent = t);
@@ -155,51 +174,129 @@ import { courses } from '../../../data/learn';
   });
 
   // ---- dashboard
+  const VERSES = [
+    ['Study to shew thyself approved unto God, a workman that needeth not to be ashamed, rightly dividing the word of truth.', '2 Timothy 2:15'],
+    ['Thy word is a lamp unto my feet, and a light unto my path.', 'Psalm 119:105'],
+    ['Wisdom is the principal thing; therefore get wisdom: and with all thy getting get understanding.', 'Proverbs 4:7'],
+    ['But grow in grace, and in the knowledge of our Lord and Saviour Jesus Christ.', '2 Peter 3:18'],
+    ['Let the word of Christ dwell in you richly in all wisdom.', 'Colossians 3:16'],
+    ['Be ye doers of the word, and not hearers only.', 'James 1:22'],
+    ['I can do all things through Christ which strengtheneth me.', 'Philippians 4:13'],
+  ];
+  const CLASS_ICON: Record<string, string> = { 'foundational-class': '🌱', 'discipleship-class': '📘', 'school-of-ministry': '🎓' };
+  const ago = (iso: string) => { const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? `${d} days ago` : fmtDate(iso); };
+  const ring = (pct: number, size = 84) => `<div class="ring" style="--p:${pct}%;--s:${size}px"><span>${pct}%</span></div>`;
+
   async function dashboard(user: { id: string; user_metadata?: Record<string, unknown> }) {
     const me = (await ensureProfile(user)) as Student | null;
-    $('[data-hello]').textContent = me ? `Welcome, ${firstName(me.full_name)}` : 'Welcome';
-    const { data: ens } = await sb().from('lms_enrollments').select('*').eq('user_id', user.id).order('created_at');
+    $('[data-pw-nudge]').hidden = !user.user_metadata?.must_change_password;
+    const h = new Date().getHours();
+    $('[data-hello]').textContent = `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}${me ? ', ' + firstName(me.full_name) : ''}`;
+    $('[data-today]').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const v = VERSES[Math.floor(Date.now() / 864e5) % VERSES.length];
+    $('[data-verse]').innerHTML = `“${esc(v[0])}” <cite>${v[1]}</cite>`;
+
+    const [{ data: ens }, { data: subs }, { data: anns }] = await Promise.all([
+      sb().from('lms_enrollments').select('*').eq('user_id', user.id).order('created_at'),
+      sb().from('lms_submissions').select('id, lesson_id, feedback, reviewed_at, created_at').eq('user_id', user.id).order('created_at', { ascending: false }),
+      sb().from('lms_announcements').select('*').order('created_at', { ascending: false }).limit(6),
+    ]);
     const list = (ens ?? []) as Enrollment[];
+    const active = list.filter((e) => e.status === 'approved' || e.status === 'completed');
+    const states = new Map<string, Awaited<ReturnType<typeof courseState>>>();
+    for (const e of active) states.set(e.course, await courseState(e.course, user.id));
+    const allLessons = [...states.values()].flatMap((s) => s.lessons);
+    const lessonById = new Map(allLessons.map((l) => [l.id, l]));
+    const done = allLessons.filter((l) => l.done);
+    const scores = done.map((l) => l.done!.score).filter((x): x is number => x != null);
+    const certs = list.filter((e) => e.status === 'completed');
+
+    // Stats
+    $('[data-stats]').innerHTML = [
+      ['Lessons done', String(done.length)],
+      ['Average quiz score', scores.length ? `${Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)}%` : '—'],
+      ['Assignments sent', String((subs ?? []).length)],
+      ['Certificates', String(certs.length)],
+    ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+
+    // Continue learning: the class with the most recent activity that still has a next lesson
+    const lastAct = (c: string) => Math.max(0, ...(states.get(c)?.lessons ?? []).map((l) => (l.done ? Date.parse(l.done.completed_at) : 0)));
+    const current = active.filter((e) => e.status === 'approved' && states.get(e.course)?.next).sort((a, b) => lastAct(b.course) - lastAct(a.course))[0];
+    const r = $('[data-resume]');
+    if (current) {
+      const st = states.get(current.course)!; const n = st.lessons.findIndex((l) => l.id === st.next!.id) + 1;
+      const pct = st.total ? Math.round((st.doneCount / st.total) * 100) : 0;
+      const last = lastAct(current.course);
+      r.hidden = false;
+      r.innerHTML = `<div class="rs-tx"><p class="rs-k">${st.doneCount ? 'Continue where you stopped' : 'Ready to begin'} · ${esc(courseTitle(current.course))}</p>
+        <h2>${unit(current.course)} ${n}: ${esc(st.next!.title)}</h2>
+        ${st.next!.summary ? `<p class="rs-sum">${esc(st.next!.summary)}</p>` : ''}
+        <p class="rs-m">${n} of ${st.total} · ${st.total - st.doneCount} to go${last ? ` · last studied ${ago(new Date(last).toISOString())}` : ''}</p>
+        <a class="btn btn-primary" href="/learn/portal/lesson/?id=${st.next!.id}">${st.doneCount ? 'Resume' : 'Start'} ${unit(current.course).toLowerCase()} ${n} →</a></div>${ring(pct, 120)}`;
+    } else r.hidden = true;
+
+    // Class cards
     const box = $('[data-classes]');
-    box.replaceChildren();
-    if (!list.length) box.innerHTML = '<div class="pcard"><p>You haven’t joined a class yet. Choose one below to apply.</p></div>';
+    box.innerHTML = list.length ? '' : '<div class="pcard empty-c"><p><strong>You haven’t joined a class yet.</strong></p><p class="small">Pick a class below to apply — the coordinator approves your place, usually within a day.</p></div>';
     for (const en of list) {
-      const card = document.createElement('article');
-      card.className = 'pcard klass';
       const title = courseTitle(en.course);
-      if (en.status === 'pending') {
-        card.innerHTML = `<div class="k-top"><h3>${esc(title)}</h3><span class="pill wait">Waiting for approval</span></div><p class="small">You applied on ${fmtDate(en.created_at)}. The class coordinator will approve your place soon — you’ll see your lessons here once approved.</p>`;
-      } else if (en.status === 'rejected') {
-        card.innerHTML = `<div class="k-top"><h3>${esc(title)}</h3><span class="pill no">Not approved</span></div><p class="small">Please contact the church office about this class.</p>`;
+      const card = document.createElement('article');
+      card.className = `kc kc-${en.course}`;
+      const head = `<div class="kc-band"><span class="kc-ic">${CLASS_ICON[en.course] ?? '📖'}</span><div><h3>${esc(title)}</h3><p>${en.status === 'completed' ? 'Completed 🎉' : en.status === 'pending' ? 'Waiting for approval' : en.status === 'rejected' ? 'Not approved' : 'In progress'}</p></div></div>`;
+      if (en.status === 'pending' || en.status === 'rejected') {
+        card.innerHTML = head + `<div class="kc-body"><ol class="steps"><li class="on">Applied<br><small>${fmtDate(en.created_at)}</small></li><li class="${en.status === 'rejected' ? 'no' : 'now'}">${en.status === 'rejected' ? 'Not approved' : 'Coordinator approves'}</li><li>Start learning</li></ol>
+          <p class="small">${en.status === 'rejected' ? 'Please speak with the church office about this class.' : 'You’ll get your lessons here as soon as your place is approved.'}</p></div>`;
       } else {
-        const st = await courseState(en.course, user.id);
+        const st = states.get(en.course)!;
         const pct = st.total ? Math.round((st.doneCount / st.total) * 100) : 0;
-        const finished = en.status === 'completed';
-        card.innerHTML = `<div class="k-top"><h3>${esc(title)}</h3><span class="pill ${finished ? 'done' : 'ok'}">${finished ? 'Completed' : 'In progress'}</span></div>
-          <div class="bar"><span style="width:${pct}%"></span></div>
-          <p class="small">${st.doneCount} of ${st.total} lessons done${st.next ? ` · Next: <strong>${esc(st.next.title)}</strong>` : ''}</p>
+        const nIdx = st.next ? st.lessons.findIndex((l) => l.id === st.next!.id) + 1 : 0;
+        card.innerHTML = head + `<div class="kc-body"><div class="kc-prog">${ring(pct)}<div>
+            <p class="kc-big">${st.doneCount} <span>of ${st.total} ${unit(en.course).toLowerCase()}s done</span></p>
+            ${st.next ? `<p class="small">Next: <strong>${unit(en.course)} ${nIdx} — ${esc(st.next.title)}</strong></p>` : st.total ? '<p class="small">Every lesson done ✓</p>' : '<p class="small">Lessons will appear here soon.</p>'}
+          </div></div>
+          <ol class="dots" aria-label="Lessons">${st.lessons.map((l, i) => `<li class="${l.state}" title="${unit(en.course)} ${i + 1}: ${esc(l.title)}"></li>`).join('')}</ol>
           <div class="row">
-            ${finished ? `<a class="btn btn-primary" href="/learn/portal/certificate/?c=${en.course}">View certificate</a>` : st.next ? `<a class="btn btn-primary" href="/learn/portal/lesson/?id=${st.next.id}">${st.doneCount ? 'Continue' : 'Start lesson 1'}</a>` : st.total ? `<a class="btn btn-primary" href="/learn/portal/course/?c=${en.course}">Get your certificate</a>` : '<span class="small">Lessons will appear here soon.</span>'}
-            <a class="btn btn-outline" href="/learn/portal/course/?c=${en.course}">All lessons</a>
-          </div>`;
+            ${en.status === 'completed' ? `<a class="btn btn-primary" href="/learn/portal/certificate/?c=${en.course}">View certificate</a>` : st.next ? `<a class="btn btn-primary" href="/learn/portal/lesson/?id=${st.next.id}">${st.doneCount ? 'Continue' : 'Start'}</a>` : st.total ? `<a class="btn btn-primary" href="/learn/portal/course/?c=${en.course}">Get your certificate</a>` : ''}
+            <a class="btn btn-outline" href="/learn/portal/course/?c=${en.course}">See all ${unit(en.course).toLowerCase()}s</a>
+          </div></div>`;
       }
       box.append(card);
     }
-    // apply for others
-    const taken = new Set(list.map((e) => e.course));
-    const left = Object.entries(COURSES).filter(([k]) => !taken.has(k));
-    const sel = $<HTMLSelectElement>('[data-apply-course]');
-    sel.replaceChildren(...left.map(([k, v]) => new Option(v.title, k)));
-    $('[data-apply]').hidden = !left.length;
-    $('[data-apply-btn]').onclick = async () => {
-      try { await apply(user.id, sel.value, me); $('[data-apply-msg]').textContent = 'Applied! You’ll see it under My classes.'; dashboard(user); }
-      catch { $('[data-apply-msg]').textContent = 'Could not apply. Please try again.'; }
-    };
-    // announcements
-    const { data: anns } = await sb().from('lms_announcements').select('*').order('created_at', { ascending: false }).limit(8);
-    if (anns?.length) {
-      $('[data-ann]').innerHTML = anns.map((a) => `<article class="a"><p class="a-meta">${esc(courseTitle(a.course))} · ${fmtDate(a.created_at)}</p><h3>${esc(a.title)}</h3>${a.body ? `<p>${esc(a.body).replace(/\n/g, '<br>')}</p>` : ''}</article>`).join('');
+
+    // To do
+    const todo: string[] = [];
+    for (const e of active.filter((x) => x.status === 'approved')) {
+      const st = states.get(e.course)!;
+      if (st.next) todo.push(`<li><a href="/learn/portal/lesson/?id=${st.next.id}"><span class="t-ic">▶</span><span>${esc(courseTitle(e.course))}: <strong>${esc(st.next.title)}</strong></span></a></li>`);
+      else if (st.total) todo.push(`<li><a href="/learn/portal/course/?c=${e.course}"><span class="t-ic">🎓</span><span>Claim your <strong>${esc(courseTitle(e.course))}</strong> certificate</span></a></li>`);
+      const needAssign = st.lessons.filter((l) => l.done && l.assignment && !(subs ?? []).some((s) => s.lesson_id === l.id));
+      needAssign.slice(0, 3).forEach((l) => todo.push(`<li><a href="/learn/portal/lesson/?id=${l.id}#assignment"><span class="t-ic">✍️</span><span>Assignment: <strong>${esc(l.title)}</strong></span></a></li>`));
     }
+    list.filter((e) => e.status === 'pending').forEach((e) => todo.push(`<li><span class="t-ic">⏳</span><span>${esc(courseTitle(e.course))} — waiting for approval</span></li>`));
+    $('[data-todo]').innerHTML = todo.join('') || '<li class="small">Nothing to do right now 🎉</li>';
+
+    // Feedback
+    const fb = (subs ?? []).filter((x) => x.feedback).slice(0, 3);
+    $('[data-fb-wrap]').hidden = !fb.length;
+    $('[data-fb]').innerHTML = fb.map((x) => `<a class="fb-i" href="/learn/portal/lesson/?id=${x.lesson_id}#assignment"><p class="a-meta">${esc(lessonById.get(x.lesson_id)?.title ?? 'Assignment')} · ${x.reviewed_at ? ago(x.reviewed_at) : ''}</p><p>“${esc(String(x.feedback).slice(0, 180))}${String(x.feedback).length > 180 ? '…' : ''}”</p></a>`).join('');
+
+    // Announcements
+    if (anns?.length) $('[data-ann]').innerHTML = anns.map((a) => `<article class="a"><p class="a-meta">${esc(a.course ? courseTitle(a.course) : 'All classes')} · ${fmtDate(a.created_at)}</p><h3>${esc(a.title)}</h3>${a.body ? `<p>${esc(a.body).replace(/\n/g, '<br>')}</p>` : ''}</article>`).join('');
+
+    // Certificates
+    $('[data-certs-wrap]').hidden = !certs.length;
+    $('[data-certs]').innerHTML = certs.map((e) => `<a class="cert" href="/learn/portal/certificate/?c=${e.course}"><span>🎓</span><span><strong>${esc(courseTitle(e.course))}</strong><br><small>${e.certificate_no ?? ''}${e.completed_at ? ' · ' + fmtDate(e.completed_at) : ''}</small></span></a>`).join('');
+
+    // Join another class
+    const taken = new Set(list.map((e) => e.course));
+    const left = courses.filter((c) => !taken.has(c.slug));
+    $('[data-join-wrap]').hidden = !left.length;
+    $('[data-join]').innerHTML = left.map((c) => `<div class="jc"><span class="kc-ic">${CLASS_ICON[c.slug] ?? '📖'}</span><div><h3>${esc(c.title)}</h3><p class="small">${esc(c.short)}</p></div><div class="jc-act"><a class="linkish" href="/learn/${c.slug}/" target="_blank">About</a><button type="button" class="btn btn-primary btn-sm" data-apply="${c.slug}">Apply</button></div></div>`).join('');
+    document.querySelectorAll<HTMLButtonElement>('[data-apply]').forEach((b) => (b.onclick = async () => {
+      b.disabled = true;
+      try { await apply(user.id, b.dataset.apply!, me); $('[data-apply-msg]').textContent = 'Applied! It now shows under My classes.'; dashboard(user); }
+      catch { b.disabled = false; $('[data-apply-msg]').textContent = 'Could not apply. Please try again.'; }
+    }));
     show('dash');
   }
 
@@ -229,19 +326,73 @@ import { courses } from '../../../data/learn';
   form .btn { justify-self: start; }
   .linkish { justify-self: start; border: 0; background: none; padding: 0; color: var(--purple); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
   .small { font-size: var(--step--1); color: var(--muted); }
-  .dash-head { margin-bottom: var(--space-l); }
-  .dash-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+  .hero { display: flex; flex-wrap: wrap; gap: var(--space-l); justify-content: space-between; align-items: end; padding: clamp(1.4rem, 4vw, 2.4rem); border-radius: 24px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #ff6600 0%, transparent 45%), linear-gradient(135deg, #3a1a58, #5b2a86); margin-bottom: var(--space-l); }
+  .hero-k { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.8; }
+  .hero h1 { color: #fff; font-size: var(--step-4); line-height: 1.05; margin: 0.2rem 0 0.6rem; }
+  .hero-v { max-width: 46ch; font-family: var(--font-serif); font-style: italic; opacity: 0.92; }
+  :global(.hero-v cite) { display: block; font-style: normal; font-family: var(--font-sans); font-weight: 700; font-size: 0.8rem; margin-top: 0.3rem; opacity: 0.8; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(7.5rem, 1fr)); gap: 0.5rem; margin: 0; }
+  :global(.stats div) { padding: 0.7rem 0.9rem; border-radius: 14px; background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(4px); }
+  :global(.stats dt) { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+  :global(.stats dd) { margin: 0; font-size: var(--step-2); font-weight: 900; }
+  .pw-nudge { margin-bottom: var(--space-m); padding: 0.8rem 1.1rem; border-radius: 14px; background: #fff4e5; color: #7a3d00; font-weight: 600; }
+  .pw-nudge[hidden] { display: none; }
+  .resume { display: flex; flex-wrap: wrap; gap: var(--space-l); align-items: center; justify-content: space-between; padding: var(--space-l); border-radius: 22px; background: #fff; border: 2px solid var(--orange); box-shadow: 0 16px 40px -24px rgba(255, 102, 0, 0.6); margin-bottom: var(--space-xl); }
+  .resume[hidden] { display: none; }
+  :global(.rs-tx) { flex: 1; min-width: 16rem; display: grid; gap: 0.4rem; justify-items: start; }
+  :global(.rs-k) { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); }
+  :global(.resume h2) { font-size: var(--step-2); line-height: 1.15; }
+  :global(.rs-sum) { color: #4a4656; max-width: 60ch; }
+  :global(.rs-m) { font-size: var(--step--1); color: var(--muted); font-weight: 600; }
+  :global(.ring) { --p: 0%; --s: 84px; flex: none; display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(closest-side, #fff 76%, transparent 78%), conic-gradient(var(--orange) var(--p), #efe7f6 0); }
+  :global(.ring span) { font-weight: 900; color: var(--purple); font-size: calc(var(--s) / 4.6); }
+  .dash-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
   @media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } }
   .col { display: grid; gap: var(--space-m); }
-  .h2 { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  .h2 { font-family: var(--font-sans); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
   .classes { display: grid; gap: var(--space-m); }
-  :global(.klass .k-top) { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; }
-  :global(.klass h3) { font-size: var(--step-2); }
+  :global(.kc) { border-radius: 20px; background: #fff; overflow: hidden; box-shadow: 0 8px 28px -18px rgba(20, 18, 24, 0.35); }
+  :global(.kc-band) { display: flex; gap: 0.9rem; align-items: center; padding: 1rem 1.3rem; color: #fff; background: linear-gradient(120deg, #5b2a86, #7d47ad); }
+  :global(.kc-school-of-ministry .kc-band) { background: linear-gradient(120deg, #2b1640, #5b2a86); }
+  :global(.kc-discipleship-class .kc-band) { background: linear-gradient(120deg, #1f6f8b, #3b82c4); }
+  :global(.kc-ic) { display: grid; place-items: center; flex: none; width: 2.8rem; height: 2.8rem; border-radius: 14px; background: rgba(255, 255, 255, 0.18); font-size: 1.4rem; }
+  :global(.kc-band h3) { color: #fff; font-size: var(--step-1); }
+  :global(.kc-band p) { font-size: 0.8rem; opacity: 0.85; font-weight: 700; }
+  :global(.kc-body) { display: grid; gap: var(--space-m); padding: 1.2rem 1.3rem 1.3rem; }
+  :global(.kc-prog) { display: flex; gap: var(--space-m); align-items: center; }
+  :global(.kc-big) { font-size: var(--step-2); font-weight: 900; color: var(--purple); }
+  :global(.kc-big span) { font-size: var(--step--1); font-weight: 600; color: var(--muted); }
+  :global(.dots) { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
+  :global(.dots li) { flex: 1 1 1.2rem; max-width: 3rem; height: 0.45rem; border-radius: 999px; background: #ece6f1; }
+  :global(.dots li.done) { background: #1f9d8b; } :global(.dots li.open) { background: var(--orange); }
+  :global(.steps) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; list-style: none; margin: 0; padding: 0; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+  :global(.steps li) { padding: 0.6rem 0.4rem; border-radius: 12px; background: var(--cream); }
+  :global(.steps li.on) { background: #e6f6ee; color: #127a3d; } :global(.steps li.now) { background: #fff4e5; color: #a34100; } :global(.steps li.no) { background: #fde2e1; color: #b42318; }
   :global(.portal .row) { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
-  .apply .row select { flex: 1; min-width: 12rem; }
+  :global(.empty-c) { display: grid; gap: 0.3rem; }
+  .join { display: grid; gap: var(--space-s); }
+  :global(.jc) { display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; padding: 1rem 1.2rem; border-radius: 16px; background: #fff; border: 1.5px dashed #d8cfe2; }
+  :global(.jc .kc-ic) { background: var(--cream); }
+  :global(.jc > div:nth-child(2)) { flex: 1; min-width: 12rem; }
+  :global(.jc h3) { font-size: var(--step-0); }
+  :global(.jc-act) { display: flex; gap: 0.8rem; align-items: center; }
+  :global(.btn-sm) { min-height: 40px; padding: 0.4rem 1.1rem; font-size: var(--step--1); }
+  .side-card { padding: var(--space-m) var(--space-l) var(--space-l); border-radius: 20px; background: #fff; box-shadow: 0 8px 28px -20px rgba(20, 18, 24, 0.35); display: grid; gap: var(--space-s); }
+  .side-card[hidden] { display: none; }
+  .todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  :global(.todo li > a), :global(.todo li > span:first-child) { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.7rem; border-radius: 12px; background: var(--cream); color: var(--ink); text-decoration: none; font-size: var(--step--1); }
+  :global(.todo li > span:first-child) { background: none; }
+  :global(.todo a:hover) { background: #f3ebde; }
+  :global(.t-ic) { flex: none; width: 1.4rem; text-align: center; }
+  .fb { display: grid; gap: 0.5rem; }
+  :global(.fb-i) { display: block; padding: 0.7rem 0.9rem; border-radius: 12px; background: #f6f1fb; color: var(--ink); text-decoration: none; font-size: var(--step--1); }
+  :global(.fb-i p + p) { font-family: var(--font-serif); font-style: italic; margin-top: 0.2rem; }
   .ann { display: grid; gap: var(--space-s); }
-  :global(.ann .a) { padding: var(--space-m); border-radius: var(--radius); background: #fff; border-left: 4px solid var(--orange); }
-  :global(.ann .a-meta) { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-  :global(.ann h3) { font-size: var(--step-1); margin-top: 0.2rem; }
-  :global(.ann p) { color: #3c3a46; margin-top: 0.3rem; }
+  :global(.ann .a) { padding: 0.8rem 1rem; border-radius: 12px; background: var(--cream); border-left: 4px solid var(--orange); }
+  :global(.a-meta) { font-size: 0.7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  :global(.ann h3) { font-size: var(--step-0); margin-top: 0.2rem; }
+  :global(.ann p) { color: #3c3a46; margin-top: 0.3rem; font-size: var(--step--1); }
+  .certs { display: grid; gap: 0.5rem; }
+  :global(.cert) { display: flex; gap: 0.7rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: 12px; background: linear-gradient(120deg, #fff6e5, #fff); border: 1px solid #f5d9a8; color: var(--ink); text-decoration: none; }
+  :global(.cert > span:first-child) { font-size: 1.5rem; }
 </style>

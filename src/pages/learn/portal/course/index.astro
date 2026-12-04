@@ -16,6 +16,7 @@ import Portal from '../../../../layouts/Portal.astro';
         </div>
         <div class="ring" data-ring><span data-pct>0%</span></div>
       </header>
+      <div class="c-cta" data-cta hidden></div>
       <div class="pcard finish" data-finish hidden>
         <p><strong>🎉 You’ve completed every lesson!</strong> Claim your certificate.</p>
         <button type="button" class="btn btn-primary" data-finish-btn>Get my certificate</button>
@@ -52,10 +53,16 @@ import Portal from '../../../../layouts/Portal.astro';
     $('[data-pct]').textContent = `${pct}%`;
     $('[data-ring]').style.setProperty('--p', `${pct}%`);
     $('[data-none]').hidden = st.total > 0;
+    const scores = st.lessons.map((l) => l.done?.score).filter((x): x is number => x != null);
+    if (st.next) {
+      const n = st.lessons.findIndex((l) => l.id === st.next!.id) + 1;
+      const c = $('[data-cta]'); c.hidden = false;
+      c.innerHTML = `<div><p class="small">${st.doneCount ? 'Continue where you stopped' : 'Ready to begin'}</p><strong>${unit(course)} ${n}: ${esc(st.next.title)}</strong>${scores.length ? `<p class="small">Average quiz score so far: ${Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)}%</p>` : ''}</div><a class="btn btn-primary" href="/learn/portal/lesson/?id=${st.next.id}">${st.doneCount ? 'Resume' : 'Start'} →</a>`;
+    }
     $('[data-lessons]').innerHTML = st.lessons.map((l, i) => {
       const icon = l.state === 'done' ? '✓' : l.state === 'open' ? '▶' : '🔒';
       const meta = l.state === 'done' ? `Done${l.done?.score != null ? ` · quiz ${l.done.score}%` : ''}` : l.state === 'open' ? 'Up next' : `Unlocks after the ${unit(course).toLowerCase()} before`;
-      const inner = `<span class="ic">${icon}</span><span class="tx"><span class="n">${course === 'school-of-ministry' ? `DSM ${101 + i}` : `Lesson ${i + 1}`}</span><strong>${esc(l.title)}</strong><span class="m">${meta}</span></span>`;
+      const inner = `<span class="ic">${icon}</span><span class="tx"><span class="n">${course === 'school-of-ministry' ? `DSM ${101 + i}` : `Lesson ${i + 1}`}</span><strong>${esc(l.title)}</strong>${l.summary ? `<span class="sm">${esc(l.summary)}</span>` : ''}<span class="m">${meta}</span></span>`;
       return `<li class="ls ${l.state}">${l.state === 'locked' ? `<div class="ls-in">${inner}</div>` : `<a class="ls-in" href="/learn/portal/lesson/?id=${l.id}">${inner}</a>`}</li>`;
     }).join('');
     if (e.status === 'completed') {
@@ -76,6 +83,9 @@ import Portal from '../../../../layouts/Portal.astro';
   .back { display: inline-block; margin-bottom: var(--space-m); color: var(--purple); font-weight: 700; }
   .c-head { display: flex; flex-wrap: wrap; gap: var(--space-l); justify-content: space-between; align-items: center; margin-bottom: var(--space-l); }
   .ring { --p: 0%; display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(closest-side, var(--cream) 78%, transparent 80%), conic-gradient(var(--orange) var(--p), #eee6da 0); font-weight: 900; font-size: var(--step-1); color: var(--purple); }
+  .c-cta { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: center; padding: var(--space-m) var(--space-l); margin-bottom: var(--space-l); border-radius: 18px; background: #fff; border: 2px solid var(--orange); }
+  .c-cta[hidden] { display: none; }
+  :global(.ls .sm) { font-size: var(--step--1); color: #4a4656; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .finish { margin-bottom: var(--space-l); border: 2px solid var(--orange); }
   .lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
   :global(.ls-in) { display: grid; grid-template-columns: 48px 1fr; gap: var(--space-m); align-items: center; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: #fff; color: var(--ink); text-decoration: none; border: 1px solid transparent; }
