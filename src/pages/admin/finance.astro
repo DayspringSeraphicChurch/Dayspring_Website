@@ -1,0 +1,939 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { OUT_CATS, IN_CATS } from '../../scripts/fin';
+import { periodOptions } from '../../scripts/stats';
+---
+
+<Admin title="Finance" eyebrow="Dayspring admin · Finance office" lead="All church money in one place — bank accounts, spending, department requests, budgets, projects, payroll and statements." wide>
+  <nav class="tabs fin-tabs" role="tablist">
+    <button type="button" role="tab" data-tab="home" aria-selected="true">🏠 Overview</button>
+    <button type="button" role="tab" data-tab="money" data-office>💸 Money in &amp; out</button>
+    <button type="button" role="tab" data-tab="requests">📝 Requests <b class="tb" data-n-req></b></button>
+    <button type="button" role="tab" data-tab="budgets">📊 Budgets</button>
+    <button type="button" role="tab" data-tab="projects">🏗️ Projects &amp; pledges</button>
+    <button type="button" role="tab" data-tab="payroll" data-office>👥 Payroll</button>
+    <button type="button" role="tab" data-tab="recon" data-office>🏦 Bank check</button>
+    <button type="button" role="tab" data-tab="statements">📄 Statements</button>
+    <button type="button" role="tab" data-tab="settings" data-office>⚙️ Settings</button>
+  </nav>
+  <p class="fin-msg" data-msg role="status"></p>
+
+  <!-- ═════ OVERVIEW ═════ -->
+  <section data-pane="home">
+    <div class="quick" data-office>
+      <button type="button" class="qa in" data-quick="in"><span>＋</span>Money came in</button>
+      <button type="button" class="qa out" data-quick="out"><span>－</span>Money went out</button>
+      <button type="button" class="qa mv" data-quick="transfer"><span>⇄</span>Moved between accounts</button>
+      <button type="button" class="qa rq" data-quick="requests"><span>✓</span>Requests to handle <b data-n-req2></b></button>
+    </div>
+    <h2 class="fin-h">Money in each account</h2>
+    <div class="accts" data-accts></div>
+    <h2 class="fin-h">This month</h2>
+    <div class="kpis" data-month-kpis></div>
+    <div class="charts">
+      <div class="panel"><h2>Money in vs money out <span class="muted small">(last 12 months)</span></h2><div class="chart-box"><canvas id="fin-12m"></canvas></div></div>
+      <div class="panel"><h2>Where money went <span class="muted small">(this year)</span></h2><div class="chart-box"><canvas id="fin-cats"></canvas></div></div>
+    </div>
+    <div class="charts">
+      <div class="panel"><h2>Needs attention</h2><ul class="attn" data-attn></ul></div>
+      <div class="panel"><h2>Projects</h2><div data-proj-mini></div></div>
+    </div>
+  </section>
+
+  <!-- ═════ MONEY IN & OUT ═════ -->
+  <section data-pane="money" hidden>
+    <form class="panel rec" data-rec>
+      <div class="seg3" role="radiogroup" aria-label="What happened?">
+        <label><input type="radio" name="kind" value="in" checked /><span>＋ Money came in</span></label>
+        <label><input type="radio" name="kind" value="out" /><span>－ Money went out</span></label>
+        <label><input type="radio" name="kind" value="transfer" /><span>⇄ Moved between accounts</span></label>
+      </div>
+      <div class="row-form">
+        <label>Date<input type="date" name="day" required /></label>
+        <label>Amount (₦)<input name="amount" inputmode="decimal" required placeholder="0" /></label>
+        <label><span data-acct-label>Into which account?</span><select name="account_id" required data-acct-select></select></label>
+        <label data-only="transfer">To which account?<select name="to_account_id" data-acct-select></select></label>
+        <label data-only="in out">What for?<select name="category" data-cat-select></select></label>
+        <label data-only="in out">Fund<select name="fund_id" data-fund-select></select></label>
+        <label data-only="out">Department (optional)<select name="unit_id" data-unit-select><option value="">—</option></select></label>
+        <label data-only="in out"><span data-who-label>Received from</span><input name="who" maxlength="120" /></label>
+      </div>
+      <div class="row-form">
+        <label class="grow">Description<input name="description" maxlength="1000" placeholder="e.g. Diesel for generator, December" /></label>
+        <label>Reference (optional)<input name="reference" maxlength="80" placeholder="Transfer / cheque no." /></label>
+        <label data-only="out in" class="file">Receipt (optional)<input type="file" name="receipt" accept="image/*,application/pdf" /></label>
+      </div>
+      <div class="rec-foot">
+        <button type="button" class="btn btn-ghost dark btn-sm" data-ai hidden>✨ Read the receipt for me</button>
+        <span class="muted small" data-ai-note></span>
+        <span class="sp"></span>
+        <button type="button" class="btn btn-ghost dark btn-sm" data-cancel-edit hidden>Cancel edit</button>
+        <button type="submit" class="btn btn-primary btn-sm" data-save>Save</button>
+      </div>
+    </form>
+
+    <div class="filters">
+      <label>Period<select data-period>{periodOptions.map(([id, l]) => <option value={id} selected={id === 'month'}>{l}</option>)}</select></label>
+      <label data-custom hidden>From<input type="date" data-from /></label>
+      <label data-custom hidden>To<input type="date" data-to /></label>
+      <label>Account<select data-f-acct><option value="">All accounts</option></select></label>
+      <label>Show<select data-f-kind><option value="">Everything</option><option value="in">Money in</option><option value="out">Money out</option><option value="transfer">Transfers</option><option value="service">Service income only</option></select></label>
+      <button type="button" class="btn btn-ghost dark btn-sm" data-csv>⬇ Excel</button>
+    </div>
+    <div class="panel"><div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>What</th><th>Account</th><th>Fund / dept</th><th class="num">In</th><th class="num">Out</th><th>By</th><th></th></tr></thead><tbody data-ledger></tbody><tfoot data-ledger-foot></tfoot></table></div>
+    <p class="muted small">Service income (tithes, offerings…) comes from <a href="/admin/treasury/">Treasury</a> automatically. Cash goes to the account marked “receives cash”, transfers to the one marked “receives transfers” (change in Settings).</p></div>
+  </section>
+
+  <!-- ═════ REQUESTS ═════ -->
+  <section data-pane="requests" hidden>
+    <p class="muted">Departments ask for money on the <a href="/admin/requests/">Requests page</a>. The Pastor approves, the finance office pays, then the department adds receipts.</p>
+    <div data-req-lists></div>
+  </section>
+
+  <!-- ═════ BUDGETS ═════ -->
+  <section data-pane="budgets" hidden>
+    <div class="filters"><label>Year<select data-b-year></select></label><span class="muted small" data-office>Type each department’s budget for the year — it saves by itself.</span></div>
+    <div class="kpis" data-b-kpis></div>
+    <div class="panel"><div class="tbl-wrap"><table class="data"><thead><tr><th>Department</th><th class="num">Budget</th><th class="num">Spent</th><th class="num">Left</th><th style="min-width:12rem">Used</th></tr></thead><tbody data-budgets></tbody><tfoot data-budgets-foot></tfoot></table></div></div>
+  </section>
+
+  <!-- ═════ PROJECTS & PLEDGES ═════ -->
+  <section data-pane="projects" hidden>
+    <div class="projs" data-projs></div>
+    <form class="panel" data-pledge data-office>
+      <h2>Record a pledge</h2>
+      <div class="row-form">
+        <label>Project<select name="fund_id" data-proj-select required></select></label>
+        <label>Name<input name="name" required maxlength="120" /></label>
+        <label>Phone<input name="phone" type="tel" maxlength="30" /></label>
+        <label>Amount pledged (₦)<input name="amount" inputmode="decimal" required /></label>
+        <label>Pledged on<input name="pledged_on" type="date" required /></label>
+        <label>To be paid by (optional)<input name="due_date" type="date" /></label>
+      </div>
+      <div class="rec-foot"><span class="sp"></span><button class="btn btn-primary btn-sm">Save pledge</button></div>
+    </form>
+    <div class="panel">
+      <div class="tm-row"><h2>Pledges</h2><label class="inline">Project <select data-pl-filter><option value="">All</option></select></label><button type="button" class="btn btn-ghost dark btn-sm" data-pl-csv>⬇ Excel</button></div>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>Name</th><th>Project</th><th class="num">Pledged</th><th class="num">Paid</th><th class="num">Balance</th><th>Due</th><th></th></tr></thead><tbody data-pledges></tbody><tfoot data-pledges-foot></tfoot></table></div>
+    </div>
+  </section>
+
+  <!-- ═════ PAYROLL ═════ -->
+  <section data-pane="payroll" hidden>
+    <div class="panel">
+      <div class="tm-row"><h2>Pay this month</h2></div>
+      <div class="row-form">
+        <label>Month<input type="month" data-pr-month /></label>
+        <label>Pay from<select data-pr-acct data-acct-select></select></label>
+        <label>Date paid<input type="date" data-pr-day /></label>
+        <button type="button" class="btn btn-primary btn-sm" data-pr-run>Pay everyone not yet paid</button>
+      </div>
+      <p class="muted small" data-pr-note></p>
+    </div>
+    <div class="panel">
+      <div class="tm-row"><h2>People on payroll</h2><button type="button" class="btn btn-ghost dark btn-sm" data-pe-new>+ Add a person</button></div>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>Name</th><th>Role</th><th>Department</th><th class="num">Monthly</th><th>Bank</th><th data-pr-mlabel>This month</th><th></th></tr></thead><tbody data-payees></tbody><tfoot data-payees-foot></tfoot></table></div>
+    </div>
+    <dialog class="fdlg" data-pe-dlg><form method="dialog" data-pe-form>
+      <h3 data-pe-title>Add a person to payroll</h3>
+      <div class="row-form">
+        <label>Full name<input name="name" required maxlength="120" /></label>
+        <label>Role<input name="role" maxlength="80" placeholder="e.g. Church administrator" /></label>
+        <label>Department<select name="unit_id" data-unit-select><option value="">—</option></select></label>
+        <label>Monthly pay (₦)<input name="monthly" inputmode="decimal" required /></label>
+        <label>Bank<input name="bank" maxlength="60" /></label>
+        <label>Account number<input name="account_no" maxlength="20" inputmode="numeric" /></label>
+        <label>Phone<input name="phone" type="tel" maxlength="30" /></label>
+        <label class="radio"><input type="checkbox" name="active" checked /> On payroll</label>
+      </div>
+      <div class="rec-foot"><span class="sp"></span><button type="button" class="btn btn-ghost dark btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm">Save</button></div>
+    </form></dialog>
+  </section>
+
+  <!-- ═════ BANK CHECK ═════ -->
+  <section data-pane="recon" hidden>
+    <div class="panel">
+      <h2>Check an account against the bank statement</h2>
+      <p class="muted small">Pick the account and month, tick each line that appears on the bank statement, then type the closing balance from the statement. When the difference is ₦0, everything matches.</p>
+      <div class="row-form">
+        <label>Account<select data-rc-acct data-acct-select data-bank-only></select></label>
+        <label>Month<input type="month" data-rc-month /></label>
+        <label>Closing balance on the statement (₦)<input data-rc-stmt inputmode="decimal" /></label>
+      </div>
+      <div class="kpis" data-rc-kpis></div>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>✓</th><th>Date</th><th>What</th><th class="num">In</th><th class="num">Out</th></tr></thead><tbody data-rc-lines></tbody></table></div>
+      <div class="rec-foot"><span class="muted small" data-rc-saved></span><span class="sp"></span><button type="button" class="btn btn-primary btn-sm" data-rc-save>Save this check</button></div>
+    </div>
+  </section>
+
+  <!-- ═════ STATEMENTS ═════ -->
+  <section data-pane="statements" hidden>
+    <div class="filters">
+      <label>Statement for<select data-st-type><option value="month">A month</option><option value="year">A whole year</option><option value="range">Dates I choose</option></select></label>
+      <label data-st-m>Month<input type="month" data-st-month /></label>
+      <label data-st-y hidden>Year<select data-st-year></select></label>
+      <label data-st-r hidden>From<input type="date" data-st-from /></label>
+      <label data-st-r hidden>To<input type="date" data-st-to /></label>
+      <label>Fund<select data-st-fund><option value="">All funds</option></select></label>
+      <button type="button" class="btn btn-primary btn-sm" data-st-print>🖨 Print / Save as PDF</button>
+      <button type="button" class="btn btn-ghost dark btn-sm" data-st-csv>⬇ Excel</button>
+    </div>
+    <article class="statement" data-statement></article>
+  </section>
+
+  <!-- ═════ SETTINGS ═════ -->
+  <section data-pane="settings" hidden>
+    <div class="panel">
+      <div class="tm-row"><h2>Bank accounts &amp; cash</h2><button type="button" class="btn btn-ghost dark btn-sm" data-add="acct">+ Add account</button></div>
+      <p class="muted small">Opening balance = what was in the account on the opening date (e.g. 1 January). Mark one account to receive service cash and one to receive service transfers.</p>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>Name</th><th>Type</th><th>Bank · number</th><th class="num">Opening balance</th><th>On</th><th>Service income</th><th>Active</th><th></th></tr></thead><tbody data-set-accts></tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="tm-row"><h2>Funds &amp; projects</h2><button type="button" class="btn btn-ghost dark btn-sm" data-add="fund">+ Add fund / project</button></div>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>Name</th><th>Type</th><th>About</th><th class="num">Target</th><th>Deadline</th><th>Active</th><th></th></tr></thead><tbody data-set-funds></tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="tm-row"><h2>Departments</h2><button type="button" class="btn btn-ghost dark btn-sm" data-add="unit">+ Add department</button></div>
+      <div class="units" data-set-units></div>
+    </div>
+  </section>
+
+  <dialog class="fdlg" data-pay-dlg><form method="dialog" data-pay-form>
+    <h3>Pay this request</h3>
+    <p data-pay-what></p>
+    <div class="row-form">
+      <label>Amount paid (₦)<input name="amount" inputmode="decimal" required /></label>
+      <label>Paid from<select name="account" data-acct-select required></select></label>
+      <label>Date<input type="date" name="day" required /></label>
+      <label>Reference (optional)<input name="reference" maxlength="80" /></label>
+    </div>
+    <div class="rec-foot"><span class="sp"></span><button type="button" class="btn btn-ghost dark btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm">Record payment</button></div>
+  </form></dialog>
+
+  <dialog class="fdlg" data-close-dlg><form method="dialog" data-close-form>
+    <h3>Check receipts &amp; close</h3>
+    <div data-close-body></div>
+    <div class="row-form" data-refund-row>
+      <label>Unspent money returned (₦)<input name="refund" inputmode="decimal" /></label>
+      <label>Returned into<select name="account" data-acct-select></select></label>
+    </div>
+    <label>Note (optional)<input name="note" maxlength="300" /></label>
+    <div class="rec-foot"><button type="button" class="btn btn-ghost dark btn-sm" data-send-back>Send back to department</button><span class="sp"></span><button type="button" class="btn btn-ghost dark btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm">Close request</button></div>
+  </form></dialog>
+</Admin>
+
+<script>
+  import { myAccess, can, showDenied, type Access } from '../../scripts/access';
+  import { sb, all, num, moves, balance, general, uploadReceipt, openReceipt, readReceipt, parseAmt, OUT_CATS, IN_CATS, STATUS, SERVICE_CAT, type Account, type Fund, type Unit, type Tx, type ServiceEntry, type Request, type Retirement, type Move } from '../../scripts/fin';
+  import { period, today, addDays, monthOf, monthStart, monthEnd, addMonths, lastMonths, monthLabel, longMonth, shortDay, dayLabel, naira, sum, draw, downloadCsv, esc, PALETTE, type Period } from '../../scripts/stats';
+  import { branchName } from '../../data/admin';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
+  const $$ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
+  let me: Access; let office = false; let approver = false;
+  let A: Account[] = [], F: Fund[] = [], U: Unit[] = [], TX: Tx[] = [], SE: ServiceEntry[] = [], RQ: Request[] = [], RT: Retirement[] = [];
+  let budgets: { id: number; year: number; unit_id: number | null; category: string; amount: number }[] = [];
+  let pledges: { id: number; fund_id: number; name: string; phone: string; amount: number; pledged_on: string; due_date: string | null }[] = [];
+  let payees: { id: number; name: string; role: string; unit_id: number | null; monthly: number; bank: string; account_no: string; phone: string; active: boolean }[] = [];
+  let recons: { id: number; account_id: number; month: string; statement_balance: number; done_by: string; done_at: string }[] = [];
+  let MV: Move[] = [];
+  let tab = 'home';
+
+  const msg = (t: string, bad = false) => { const m = $('[data-msg]'); m.textContent = t; m.className = 'fin-msg ' + (bad ? 'note-err' : 'note-ok'); if (t) setTimeout(() => m.textContent === t && (m.textContent = ''), 6000); };
+  const acct = (id: number | null | undefined) => A.find((a) => a.id === id);
+  const fund = (id: number | null | undefined) => F.find((f) => f.id === id);
+  const unit = (id: number | null | undefined) => U.find((u) => u.id === id);
+  const opts = (xs: { id: number; name: string }[], blank?: string) => (blank !== undefined ? `<option value="">${blank}</option>` : '') + xs.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  const kpi = (l: string, v: string, d = '', cls = '') => `<div class="kpi"><span class="k-l">${l}</span><span class="k-v">${v}</span>${d ? `<span class="k-d ${cls}">${d}</span>` : ''}</div>`;
+
+  async function load() {
+    try {
+      [A, F, U, TX, SE, RQ, RT] = await Promise.all([
+        all<Account>('fin_accounts', (q) => q.order('sort').order('id')),
+        all<Fund>('fin_funds', (q) => q.order('sort').order('id')),
+        all<Unit>('fin_units', (q) => q.order('name')),
+        all<Tx>('fin_tx', (q) => q.order('day', { ascending: false }).order('id', { ascending: false })),
+        all<ServiceEntry>('fin_entries', (q) => q.order('day', { ascending: false })),
+        all<Request>('fin_requests', (q) => q.order('created_at', { ascending: false })),
+        all<Retirement>('fin_retirements', (q) => q.order('day')),
+      ]);
+      [budgets, pledges, payees, recons] = await Promise.all([all<any>('fin_budgets'), all<any>('fin_pledges', (q) => q.order('pledged_on', { ascending: false })), all<any>('fin_payees', (q) => q.order('name')), all<any>('fin_recon')]);
+    } catch (e) {
+      $('[data-accts]').innerHTML = `<p class="note-err">Couldn’t load the finance records. Has the finance setup (SQL) been run?</p>`;
+      return false;
+    }
+    MV = moves(TX, SE, A, F);
+    fillSelects();
+    const waiting = RQ.filter((r) => (approver && r.status === 'pending') || (office && ['approved', 'retired'].includes(r.status))).length;
+    $('[data-n-req]').textContent = waiting ? String(waiting) : '';
+    $('[data-n-req2]').textContent = waiting ? String(waiting) : '';
+    return true;
+  }
+  function fillSelects() {
+    const live = A.filter((a) => a.active);
+    $$<HTMLSelectElement>('select[data-acct-select]').forEach((s) => { const v = s.value; s.innerHTML = opts(s.hasAttribute('data-bank-only') ? live : live); if (v) s.value = v; });
+    $$<HTMLSelectElement>('select[data-fund-select]').forEach((s) => { const v = s.value; s.innerHTML = opts(F.filter((f) => f.active)); s.value = v || String(general(F) ?? ''); });
+    $$<HTMLSelectElement>('select[data-unit-select]').forEach((s) => { const v = s.value; s.innerHTML = opts(U.filter((u) => u.active), '—'); s.value = v; });
+    $$<HTMLSelectElement>('select[data-proj-select]').forEach((s) => { const v = s.value; s.innerHTML = opts(F.filter((f) => f.active && f.kind !== 'general')); if (v) s.value = v; });
+    const fa = $<HTMLSelectElement>('[data-f-acct]'); const fv = fa.value; fa.innerHTML = '<option value="">All accounts</option>' + opts(A); fa.value = fv;
+    const sf = $<HTMLSelectElement>('[data-st-fund]'); const sv = sf.value; sf.innerHTML = '<option value="">All funds</option>' + opts(F); sf.value = sv;
+    const pf = $<HTMLSelectElement>('[data-pl-filter]'); const pv = pf.value; pf.innerHTML = '<option value="">All</option>' + opts(F.filter((f) => f.kind !== 'general')); pf.value = pv;
+  }
+
+  // ═════ OVERVIEW
+  function home() {
+    $('[data-accts]').innerHTML = A.filter((a) => a.active).map((a) => {
+      const b = balance(a, MV);
+      const last = recons.filter((r) => r.account_id === a.id).sort((x, y) => y.month.localeCompare(x.month))[0];
+      return `<div class="acct ${a.kind}"><span class="a-n">${a.kind === 'cash' ? '💵' : '🏦'} ${esc(a.name)}</span><strong class="${b < 0 ? 'neg' : ''}">${naira(b)}</strong><span class="a-s">${a.number ? esc(a.number) + ' · ' : ''}${last ? `checked to ${longMonth(last.month)}` : a.kind === 'bank' ? 'not yet checked with bank' : ''}</span></div>`;
+    }).join('') + `<div class="acct total"><span class="a-n">Total</span><strong>${naira(sum(A.filter((a) => a.active).map((a) => balance(a, MV))))}</strong><span class="a-s">all accounts</span></div>`;
+    const m0 = monthStart(today()), m1 = monthEnd(today());
+    const pm0 = addMonths(today(), -1), pm1 = monthEnd(pm0);
+    const io = (a: string, b: string) => { const xs = MV.filter((m) => m.day >= a && m.day <= b); return { in: sum(xs.filter((m) => m.kind === 'in').map((m) => m.delta)), out: -sum(xs.filter((m) => m.kind === 'out').map((m) => m.delta)) }; };
+    const c = io(m0, m1), p = io(pm0, pm1);
+    const pct = (x: number, y: number) => (y ? `${x >= y ? '▲' : '▼'} ${Math.abs(Math.round(((x - y) / y) * 100))}% vs last month` : '');
+    $('[data-month-kpis]').innerHTML = kpi('Money in', naira(c.in), pct(c.in, p.in), c.in >= p.in ? 'up' : 'down') + kpi('Money out', naira(c.out), pct(c.out, p.out)) + kpi('Left over', naira(c.in - c.out), c.in - c.out >= 0 ? 'More came in than went out' : 'More went out than came in', c.in - c.out >= 0 ? 'up' : 'down')
+      + kpi('Unaccounted money', naira(sum(RQ.filter((r) => r.status === 'paid').map((r) => num(r.paid_amount)))), `${RQ.filter((r) => r.status === 'paid').length} paid request(s) still need receipts`);
+    const months = lastMonths(12);
+    draw('fin-12m', { type: 'bar', data: { labels: months.map(monthLabel), datasets: [
+      { label: 'In', data: months.map((m) => sum(MV.filter((x) => monthOf(x.day) === m && x.kind === 'in').map((x) => x.delta))), backgroundColor: '#1f9d8b', borderRadius: 4 },
+      { label: 'Out', data: months.map((m) => -sum(MV.filter((x) => monthOf(x.day) === m && x.kind === 'out').map((x) => x.delta))), backgroundColor: '#ff6600', borderRadius: 4 },
+    ] }, options: { scales: { x: { grid: { display: false } }, y: { ticks: { callback: (v: number) => naira(v, true) } } }, plugins: { tooltip: { callbacks: { label: (c: any) => `${c.dataset.label}: ${naira(c.raw)}` } } } } });
+    const y0 = today().slice(0, 4) + '-01-01';
+    const cats = new Map<string, number>();
+    MV.filter((m) => m.kind === 'out' && m.day >= y0).forEach((m) => cats.set(m.category || 'Other', (cats.get(m.category || 'Other') ?? 0) - m.delta));
+    const ck = [...cats].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    draw('fin-cats', { type: 'doughnut', data: { labels: ck.map(([k]) => k), datasets: [{ data: ck.map(([, v]) => v), backgroundColor: ck.map((_, i) => PALETTE[i % PALETTE.length]) }] }, options: { interaction: { mode: 'nearest' }, plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: (c: any) => `${c.label}: ${naira(c.raw)}` } } } } });
+    const items: string[] = [];
+    const pend = RQ.filter((r) => r.status === 'pending'), toPay = RQ.filter((r) => r.status === 'approved'), toCheck = RQ.filter((r) => r.status === 'retired');
+    const late = RQ.filter((r) => r.status === 'paid' && r.paid_at && r.paid_at < addDays(today(), -14));
+    if (pend.length) items.push(`<li><b>${pend.length}</b> request(s) waiting for the Pastor’s approval — ${naira(sum(pend.map((r) => num(r.amount))))}</li>`);
+    if (toPay.length) items.push(`<li><b>${toPay.length}</b> approved request(s) to pay — ${naira(sum(toPay.map((r) => num(r.approved_amount ?? r.amount))))}</li>`);
+    if (toCheck.length) items.push(`<li><b>${toCheck.length}</b> set(s) of receipts to check</li>`);
+    if (late.length) items.push(`<li class="warn"><b>${late.length}</b> department(s) paid over 2 weeks ago with no receipts yet: ${late.map((r) => esc(unit(r.unit_id)?.name ?? r.requester)).join(', ')}</li>`);
+    const lastMonth = monthOf(addMonths(today(), -1));
+    const unchecked = A.filter((a) => a.active && a.kind === 'bank' && !recons.some((r) => r.account_id === a.id && r.month === lastMonth));
+    if (unchecked.length) items.push(`<li>Check ${longMonth(lastMonth)} against the bank statement: ${unchecked.map((a) => esc(a.name)).join(', ')}</li>`);
+    const yr = Number(today().slice(0, 4));
+    const over = budgets.filter((b) => b.year === yr && num(b.amount) > 0).filter((b) => spentBy(b.unit_id, yr) > num(b.amount));
+    if (over.length) items.push(`<li class="warn">Over budget this year: ${over.map((b) => esc(unit(b.unit_id)?.name ?? '')).join(', ')}</li>`);
+    const curM = monthOf(today());
+    const unpaid = payees.filter((p) => p.active && !paidThisMonth(p.id, curM));
+    if (unpaid.length && Number(today().slice(8)) >= 25) items.push(`<li>Payroll for ${longMonth(curM)}: ${unpaid.length} person(s) not yet paid</li>`);
+    $('[data-attn]').innerHTML = items.join('') || '<li class="ok">All caught up 🎉</li>';
+    $('[data-proj-mini]').innerHTML = projectCards(true) || '<p class="muted">No projects yet.</p>';
+  }
+  $$('[data-quick]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.quick!;
+    if (k === 'requests') return show('requests');
+    show('money');
+    ($<HTMLInputElement>(`input[name=kind][value=${k}]`)).checked = true;
+    syncKind();
+    $('[data-rec]').scrollIntoView({ behavior: 'smooth' });
+  }));
+
+  // ═════ MONEY IN & OUT
+  const rec = $<HTMLFormElement>('[data-rec]');
+  const R = rec.elements as any;
+  let editing: Tx | null = null;
+  let uploadedPath: string | null = null;
+  const kindNow = () => (rec.querySelector<HTMLInputElement>('input[name=kind]:checked')!.value as 'in' | 'out' | 'transfer');
+  function syncKind() {
+    const k = kindNow();
+    $$('[data-only]', rec).forEach((el) => (el.hidden = !el.dataset.only!.split(' ').includes(k)));
+    $('[data-acct-label]').textContent = k === 'in' ? 'Into which account?' : k === 'out' ? 'Paid from which account?' : 'From which account?';
+    $('[data-who-label]').textContent = k === 'in' ? 'Received from' : 'Paid to';
+    const cs = $<HTMLSelectElement>('[data-cat-select]'); const v = cs.value;
+    cs.innerHTML = (k === 'in' ? IN_CATS : OUT_CATS).map((c) => `<option>${c}</option>`).join('');
+    if ([...cs.options].some((o) => o.value === v)) cs.value = v;
+    R.to_account_id.required = k === 'transfer';
+  }
+  rec.querySelectorAll('input[name=kind]').forEach((r) => r.addEventListener('change', syncKind));
+  R.receipt.addEventListener('change', () => { uploadedPath = null; $('[data-ai]').hidden = !R.receipt.files?.length; $('[data-ai-note]').textContent = ''; });
+  $('[data-ai]').addEventListener('click', async () => {
+    const f = R.receipt.files?.[0]; if (!f) return;
+    const note = $('[data-ai-note]'); note.textContent = 'Reading the receipt…';
+    try {
+      uploadedPath = await uploadReceipt(f);
+      const r = await readReceipt(uploadedPath);
+      if ('error' in r) { note.textContent = r.error; return; }
+      if (r.amount) R.amount.value = String(r.amount);
+      if (r.date && r.date <= today()) R.day.value = r.date;
+      if (r.payee) R.who.value = r.payee;
+      if (r.description) R.description.value = r.description;
+      note.textContent = '✓ Filled in from the receipt — please check it.';
+    } catch (e) { note.textContent = (e as Error).message; }
+  });
+  function resetRec() {
+    editing = null; uploadedPath = null; rec.reset();
+    R.day.value = today(); $('[data-cancel-edit]').hidden = true; $('[data-ai]').hidden = true; $('[data-ai-note]').textContent = '';
+    $('[data-save]').textContent = 'Save';
+    fillSelects(); syncKind();
+  }
+  $('[data-cancel-edit]').addEventListener('click', resetRec);
+  rec.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const k = kindNow();
+    const amount = parseAmt(R.amount.value);
+    if (!(amount > 0)) return msg('Type the amount as a number, e.g. 25000.', true);
+    if (R.day.value > today()) return msg('The date is in the future.', true);
+    if (k === 'transfer' && R.account_id.value === R.to_account_id.value) return msg('Choose two different accounts.', true);
+    const btn = $<HTMLButtonElement>('[data-save]'); btn.disabled = true;
+    try {
+      if (!uploadedPath && R.receipt.files?.[0]) uploadedPath = await uploadReceipt(R.receipt.files[0]);
+      const row: Partial<Tx> = {
+        day: R.day.value, kind: k, amount, account_id: Number(R.account_id.value),
+        to_account_id: k === 'transfer' ? Number(R.to_account_id.value) : null,
+        category: k === 'transfer' ? 'Transfer' : R.category.value, fund_id: k === 'transfer' ? null : Number(R.fund_id.value) || null,
+        unit_id: k === 'out' ? Number(R.unit_id.value) || null : null, who: k === 'transfer' ? '' : R.who.value.trim(),
+        description: R.description.value.trim(), reference: R.reference.value.trim(),
+        ...(uploadedPath ? { receipt_path: uploadedPath } : {}),
+      };
+      const { error } = editing ? await sb().from('fin_tx').update(row).eq('id', editing.id) : await sb().from('fin_tx').insert(row);
+      if (error) throw new Error(error.message);
+      msg(editing ? 'Changes saved.' : `Saved: ${naira(amount)} ${k === 'in' ? 'in' : k === 'out' ? 'out' : 'moved'}.`);
+      resetRec(); await load(); money();
+    } catch (err) { msg('Could not save: ' + (err as Error).message, true); }
+    finally { btn.disabled = false; }
+  });
+
+  const getPeriod = (): Period => period($<HTMLSelectElement>('[data-period]').value, $<HTMLInputElement>('[data-from]').value, $<HTMLInputElement>('[data-to]').value);
+  $('[data-period]').addEventListener('change', () => { $$('[data-custom]').forEach((l) => (l.hidden = $<HTMLSelectElement>('[data-period]').value !== 'custom')); money(); });
+  ['[data-from]', '[data-to]', '[data-f-acct]', '[data-f-kind]'].forEach((s) => $(s).addEventListener('change', money));
+  function ledgerRows() {
+    const p = getPeriod(); const fa = Number($<HTMLSelectElement>('[data-f-acct]').value) || 0; const fk = $<HTMLSelectElement>('[data-f-kind]').value;
+    const rows: { day: string; what: string; acct: string; tag: string; inn: number; out: number; by: string; actions: string; created: string }[] = [];
+    for (const t of TX) {
+      if (t.day < p.from || t.day > p.to) continue;
+      if (fa && t.account_id !== fa && t.to_account_id !== fa) continue;
+      if (fk && fk !== t.kind) continue;
+      const what = t.kind === 'transfer' ? `Moved to ${esc(acct(t.to_account_id)?.name ?? '')}` : `<strong>${esc(t.category)}</strong>${t.who ? ` · ${esc(t.who)}` : ''}${t.description ? `<br><span class="muted">${esc(t.description)}</span>` : ''}`;
+      rows.push({ day: t.day, what: what + (t.receipt_path ? ` <button class="mini" data-rcpt="${esc(t.receipt_path)}">🧾 receipt</button>` : '') + (t.request_id ? ' <span class="chip">request</span>' : '') + (t.payroll_id ? ' <span class="chip">payroll</span>' : ''),
+        acct: esc(acct(t.account_id)?.name ?? ''), tag: esc([fund(t.fund_id)?.name, unit(t.unit_id)?.name].filter(Boolean).join(' · ')),
+        inn: t.kind === 'in' ? num(t.amount) : 0, out: t.kind === 'out' ? num(t.amount) : t.kind === 'transfer' ? 0 : 0, by: esc(t.entered_name), created: t.created_at,
+        actions: office && !t.request_id ? `<button class="mini" data-tx-edit="${t.id}">Edit</button><button class="mini danger" data-tx-del="${t.id}">Delete</button>` : '' });
+    }
+    if (!fk || fk === 'service' || fk === 'in') for (const e of SE) {
+      if (e.day < p.from || e.day > p.to) continue;
+      const m = MV.find((x) => x.source === 'service' && x.id === e.id);
+      if (fa && m?.account !== fa) continue;
+      rows.push({ day: e.day, what: `<strong>${esc(SERVICE_CAT[e.category] ?? e.category)}</strong> · ${esc(e.service_name || e.service)} service · ${esc(branchName(e.branch))} <span class="chip">Treasury</span>`, acct: esc(acct(m?.account)?.name ?? '—'), tag: esc(fund(m?.fund)?.name ?? ''), inn: num(e.amount), out: 0, by: '', actions: '', created: '' });
+    }
+    return rows.sort((a, b) => b.day.localeCompare(a.day) || b.created.localeCompare(a.created));
+  }
+  function money() {
+    const rows = ledgerRows();
+    $('[data-ledger]').innerHTML = rows.map((r) => `<tr><td>${dayLabel(r.day)}</td><td class="wrap">${r.what}</td><td>${r.acct}</td><td>${r.tag}</td><td class="num in">${r.inn ? naira(r.inn) : ''}</td><td class="num out">${r.out ? naira(r.out) : ''}</td><td class="muted">${r.by}</td><td>${r.actions}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Nothing in this period.</td></tr>';
+    $('[data-ledger-foot]').innerHTML = rows.length ? `<tr><td colspan="4">${rows.length} lines</td><td class="num">${naira(sum(rows.map((r) => r.inn)))}</td><td class="num">${naira(sum(rows.map((r) => r.out)))}</td><td colspan="2"></td></tr>` : '';
+  }
+  document.addEventListener('click', async (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.dataset.rcpt) return openReceipt(t.dataset.rcpt);
+    const tx = TX.find((x) => x.id === Number(t.dataset.txEdit || t.dataset.txDel));
+    if (!tx) return;
+    if (t.dataset.txEdit) {
+      resetRec(); editing = tx;
+      rec.querySelector<HTMLInputElement>(`input[name=kind][value=${tx.kind}]`)!.checked = true; syncKind();
+      R.day.value = tx.day; R.amount.value = String(tx.amount); R.account_id.value = String(tx.account_id); R.to_account_id.value = String(tx.to_account_id ?? '');
+      R.category.value = tx.category; R.fund_id.value = String(tx.fund_id ?? ''); R.unit_id.value = String(tx.unit_id ?? ''); R.who.value = tx.who; R.description.value = tx.description; R.reference.value = tx.reference;
+      $('[data-cancel-edit]').hidden = false; $('[data-save]').textContent = 'Save changes';
+      rec.scrollIntoView({ behavior: 'smooth' });
+    }
+    if (t.dataset.txDel && confirm(`Delete ${naira(num(tx.amount))} — ${tx.category}, ${dayLabel(tx.day)}?`)) {
+      const { error } = await sb().from('fin_tx').delete().eq('id', tx.id);
+      if (error) msg('Could not delete.', true); else { await load(); money(); }
+    }
+  });
+  $('[data-csv]').addEventListener('click', () => {
+    const p = getPeriod();
+    const rows = MV.filter((m) => m.day >= p.from && m.day <= p.to).sort((a, b) => a.day.localeCompare(b.day));
+    downloadCsv(`dayspring-money-${p.from}-to-${p.to}.csv`, [['Date', 'Type', 'What for', 'Who', 'Description', 'Account', 'Fund', 'Department', 'In (NGN)', 'Out (NGN)', 'Source'],
+      ...rows.map((m) => [m.day, { in: 'In', out: 'Out', tin: 'Transfer in', tout: 'Transfer out' }[m.kind], m.category, m.who, m.description, acct(m.account)?.name ?? '', fund(m.fund)?.name ?? '', unit(m.unit)?.name ?? '', m.delta > 0 ? m.delta : '', m.delta < 0 ? -m.delta : '', m.source === 'service' ? 'Treasury' : 'Finance'])]);
+  });
+
+  // ═════ REQUESTS
+  function requests() {
+    const groups: [string, Request['status'][], string][] = [
+      ['Waiting for the Pastor’s approval', ['pending'], approver ? 'approve' : ''],
+      ['Approved — to be paid', ['approved'], office ? 'pay' : ''],
+      ['Paid — waiting for receipts', ['paid'], ''],
+      ['Receipts sent — check and close', ['retired'], office ? 'close' : ''],
+      ['Completed', ['closed'], ''],
+      ['Not approved / cancelled', ['rejected', 'cancelled'], ''],
+    ];
+    $('[data-req-lists]').innerHTML = groups.map(([title, sts, act]) => {
+      const xs = RQ.filter((r) => sts.includes(r.status));
+      if (!xs.length && (sts.includes('closed') || sts.includes('rejected'))) return '';
+      return `<div class="panel rq-group"><h2>${title} <span class="chip">${xs.length}</span></h2>${xs.length ? `<ul class="rq-list">${xs.slice(0, sts.includes('closed') ? 30 : 200).map((r) => reqCard(r, act)).join('')}</ul>` : '<p class="muted">None.</p>'}</div>`;
+    }).join('');
+  }
+  function reqCard(r: Request, act: string) {
+    const ret = RT.filter((x) => x.request_id === r.id);
+    const spent = sum(ret.map((x) => num(x.amount)));
+    const items = (r.items ?? []).filter((i) => i.item);
+    return `<li class="rq">
+      <div class="rq-top"><strong>${esc(r.title)}</strong><span class="rq-amt">${naira(num(r.approved_amount ?? r.amount))}${r.approved_amount && num(r.approved_amount) !== num(r.amount) ? ` <s class="muted">${naira(num(r.amount))}</s>` : ''}</span></div>
+      <p class="muted small">${esc(unit(r.unit_id)?.name ?? '—')} · asked by ${esc(r.requester)} on ${shortDay(r.created_at.slice(0, 10))}${r.needed_by ? ` · needed by ${shortDay(r.needed_by)}` : ''}${r.fund_id ? ` · ${esc(fund(r.fund_id)?.name ?? '')}` : ''}</p>
+      ${r.purpose ? `<p class="rq-purpose">${esc(r.purpose)}</p>` : ''}
+      ${items.length ? `<table class="items">${items.map((i) => `<tr><td>${esc(i.item)}</td><td class="num">${num(i.qty)} × ${naira(num(i.cost))}</td><td class="num">${naira(num(i.qty) * num(i.cost))}</td></tr>`).join('')}</table>` : ''}
+      ${r.decided_by ? `<p class="small">${r.status === 'rejected' ? '✗ Not approved' : '✓ Approved'} by ${esc(r.decided_by)}${r.decision_note ? ` — “${esc(r.decision_note)}”` : ''}</p>` : ''}
+      ${r.paid_at ? `<p class="small">💸 Paid ${naira(num(r.paid_amount))} on ${shortDay(r.paid_at)} by ${esc(r.paid_by)}</p>` : ''}
+      ${ret.length ? `<details class="ret"><summary>Receipts: ${naira(spent)} spent of ${naira(num(r.paid_amount))} · balance ${naira(num(r.paid_amount) - spent)}</summary><ul>${ret.map((x) => `<li>${shortDay(x.day)} · ${esc(x.description)} · <b>${naira(num(x.amount))}</b>${x.receipt_path ? ` <button class="mini" data-rcpt="${esc(x.receipt_path)}">🧾 view</button>` : ' <span class="muted">(no receipt)</span>'}</li>`).join('')}</ul></details>` : ''}
+      ${r.closed_note ? `<p class="small muted">${esc(r.closed_note)}</p>` : ''}
+      <div class="rq-act">
+        ${act === 'approve' ? `<input class="amt" inputmode="decimal" value="${num(r.amount)}" aria-label="Amount to approve" data-ap-amt="${r.id}" /><input class="note" placeholder="Note (optional)" data-ap-note="${r.id}" /><button class="btn btn-primary btn-sm" data-approve="${r.id}">Approve</button><button class="btn btn-ghost dark btn-sm" data-decline="${r.id}">Decline</button>` : ''}
+        ${act === 'pay' ? `<button class="btn btn-primary btn-sm" data-pay="${r.id}">Record payment</button>` : ''}
+        ${act === 'close' ? `<button class="btn btn-primary btn-sm" data-closeq="${r.id}">Check &amp; close</button>` : ''}
+      </div></li>`;
+  }
+  $('[data-req-lists]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const id = Number(t.dataset.approve || t.dataset.decline || t.dataset.pay || t.dataset.closeq);
+    const r = RQ.find((x) => x.id === id); if (!r) return;
+    if (t.dataset.approve || t.dataset.decline) {
+      const ok = !!t.dataset.approve;
+      const amt = parseAmt($<HTMLInputElement>(`[data-ap-amt="${id}"]`).value);
+      const note = $<HTMLInputElement>(`[data-ap-note="${id}"]`).value.trim();
+      if (ok && !(amt > 0)) return msg('Type the amount to approve.', true);
+      if (!ok && !confirm(`Decline “${r.title}”?`)) return;
+      const { error } = await sb().rpc('fin_decide', { p_id: id, p_approve: ok, p_amount: ok ? amt : null, p_note: note });
+      if (error) return msg(error.message, true);
+      msg(ok ? `Approved ${naira(amt)} for ${r.title}.` : 'Declined.');
+      await load(); requests();
+    }
+    if (t.dataset.pay) openPay(r);
+    if (t.dataset.closeq) openClose(r);
+  });
+  let paying: Request | null = null;
+  function openPay(r: Request) {
+    paying = r;
+    const f = $<HTMLFormElement>('[data-pay-form]').elements as any;
+    $('[data-pay-what]').innerHTML = `<strong>${esc(r.title)}</strong> — ${esc(unit(r.unit_id)?.name ?? '')}, approved ${naira(num(r.approved_amount ?? r.amount))}`;
+    f.amount.value = String(num(r.approved_amount ?? r.amount)); f.day.value = today(); f.reference.value = '';
+    fillSelects();
+    $<HTMLDialogElement>('[data-pay-dlg]').showModal();
+  }
+  $('[data-pay-form]').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!paying) return;
+    const f = (e.target as HTMLFormElement).elements as any;
+    const amt = parseAmt(f.amount.value);
+    if (!(amt > 0)) return msg('Type the amount paid.', true);
+    const { error } = await sb().rpc('fin_pay', { p_id: paying.id, p_account: Number(f.account.value), p_amount: amt, p_day: f.day.value, p_reference: f.reference.value.trim() });
+    if (error) return msg(error.message, true);
+    $<HTMLDialogElement>('[data-pay-dlg]').close();
+    msg(`Paid ${naira(amt)} — ${paying.title}. The department will now add receipts.`);
+    await load(); requests();
+  });
+  let closing: Request | null = null;
+  function openClose(r: Request) {
+    closing = r;
+    const ret = RT.filter((x) => x.request_id === r.id);
+    const spent = sum(ret.map((x) => num(x.amount))), paid = num(r.paid_amount), left = paid - spent;
+    $('[data-close-body]').innerHTML = `<p><strong>${esc(r.title)}</strong> — ${esc(unit(r.unit_id)?.name ?? '')}</p>
+      <ul class="ret-list">${ret.map((x) => `<li>${shortDay(x.day)} · ${esc(x.description)} · <b>${naira(num(x.amount))}</b>${x.receipt_path ? ` <button type="button" class="mini" data-rcpt="${esc(x.receipt_path)}">🧾 view</button>` : ' <span class="note-err">no receipt</span>'}</li>`).join('')}</ul>
+      <div class="kpis">${kpi('Paid', naira(paid))}${kpi('Spent (receipts)', naira(spent))}${kpi(left >= 0 ? 'Unspent' : 'Overspent', naira(Math.abs(left)), left > 0 ? 'Should be returned' : left < 0 ? 'Spent more than given' : 'Exactly spent', left > 0 ? 'down' : '')}</div>`;
+    const f = $<HTMLFormElement>('[data-close-form]').elements as any;
+    f.refund.value = left > 0 ? String(left) : ''; f.note.value = '';
+    $('[data-refund-row]').hidden = left <= 0;
+    fillSelects();
+    $<HTMLDialogElement>('[data-close-dlg]').showModal();
+  }
+  $('[data-close-form]').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!closing) return;
+    const f = (e.target as HTMLFormElement).elements as any;
+    const refund = parseAmt(f.refund.value || '0');
+    if (refund > 0) {
+      const { error } = await sb().from('fin_tx').insert({ day: today(), kind: 'in', account_id: Number(f.account.value), fund_id: closing.fund_id, unit_id: closing.unit_id, category: 'Refund / unspent money returned', amount: refund, who: closing.requester, description: `Unspent from: ${closing.title}`, request_id: closing.id });
+      if (error) return msg('Could not record the refund: ' + error.message, true);
+    }
+    const note = [f.note.value.trim(), refund > 0 ? `${naira(refund)} returned.` : ''].filter(Boolean).join(' ');
+    await sb().from('fin_requests').update({ status: 'closed', closed_note: note }).eq('id', closing.id);
+    $<HTMLDialogElement>('[data-close-dlg]').close();
+    msg('Request closed.');
+    await load(); requests();
+  });
+  $('[data-send-back]').addEventListener('click', async () => {
+    if (!closing) return;
+    const why = prompt('What should the department fix? (e.g. “Receipt for the cable is missing”)');
+    if (why === null) return;
+    await sb().from('fin_requests').update({ status: 'paid', closed_note: `Sent back: ${why}` }).eq('id', closing.id);
+    $<HTMLDialogElement>('[data-close-dlg]').close();
+    msg('Sent back to the department.');
+    await load(); requests();
+  });
+
+  // ═════ BUDGETS
+  const spentBy = (unitId: number | null, yr: number) => -sum(MV.filter((m) => m.kind === 'out' && m.unit === unitId && m.day.startsWith(String(yr))).map((m) => m.delta));
+  function budgetsTab() {
+    const ys = $<HTMLSelectElement>('[data-b-year]');
+    if (!ys.options.length) { const y = Number(today().slice(0, 4)); ys.innerHTML = [y + 1, y, y - 1, y - 2].map((v) => `<option ${v === y ? 'selected' : ''}>${v}</option>`).join(''); ys.onchange = budgetsTab; }
+    const yr = Number(ys.value);
+    const rows = U.filter((u) => u.active).map((u) => { const b = budgets.find((x) => x.year === yr && x.unit_id === u.id && !x.category); return { u, budget: num(b?.amount), spent: spentBy(u.id, yr) }; });
+    const other = -sum(MV.filter((m) => m.kind === 'out' && !m.unit && m.day.startsWith(String(yr))).map((m) => m.delta));
+    const tb = sum(rows.map((r) => r.budget)), ts = sum(rows.map((r) => r.spent));
+    $('[data-b-kpis]').innerHTML = kpi('Total budget', naira(tb)) + kpi('Spent by departments', naira(ts), tb ? `${Math.round((ts / tb) * 100)}% of budget` : '') + kpi('Other church spending', naira(other), 'not linked to a department') + kpi('Year gone', `${yr === Number(today().slice(0, 4)) ? Math.round(((Date.parse(today()) - Date.parse(yr + '-01-01')) / (365 * 864e5)) * 100) : yr < Number(today().slice(0, 4)) ? 100 : 0}%`, 'compare with “used”');
+    $('[data-budgets]').innerHTML = rows.map(({ u, budget, spent }) => {
+      const p = budget ? Math.round((spent / budget) * 100) : 0;
+      return `<tr><td>${esc(u.name)}</td><td class="num">${office ? `<input class="bud" inputmode="decimal" data-bud="${u.id}" value="${budget || ''}" placeholder="0" />` : naira(budget)}</td><td class="num">${naira(spent)}</td><td class="num ${budget && spent > budget ? 'note-err' : ''}">${budget ? naira(budget - spent) : '—'}</td><td>${budget ? `<div class="bar"><span style="width:${Math.min(100, p)}%" class="${p > 100 ? 'over' : p > 85 ? 'near' : ''}"></span></div><small>${p}%</small>` : '<small class="muted">no budget</small>'}</td></tr>`;
+    }).join('');
+    $('[data-budgets-foot]').innerHTML = `<tr><td>Total</td><td class="num">${naira(tb)}</td><td class="num">${naira(ts)}</td><td class="num">${naira(tb - ts)}</td><td></td></tr>`;
+  }
+  $('[data-budgets]').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement; if (!i.dataset.bud) return;
+    const yr = Number($<HTMLSelectElement>('[data-b-year]').value);
+    const amount = parseAmt(i.value || '0');
+    if (!(amount >= 0)) return msg('Budgets are numbers only.', true);
+    const { error } = await sb().from('fin_budgets').upsert({ year: yr, unit_id: Number(i.dataset.bud), category: '', amount }, { onConflict: 'year,unit_id,category' });
+    if (error) return msg('Could not save the budget.', true);
+    budgets = await all<any>('fin_budgets'); budgetsTab(); msg('Budget saved.');
+  });
+
+  // ═════ PROJECTS & PLEDGES
+  const paidOnPledge = (id: number) => sum(TX.filter((t) => t.pledge_id === id && t.kind === 'in').map((t) => num(t.amount)));
+  function projectCards(mini = false) {
+    return F.filter((f) => f.active && f.kind !== 'general').map((f) => {
+      const raised = sum(MV.filter((m) => m.fund === f.id && m.kind === 'in').map((m) => m.delta));
+      const spent = -sum(MV.filter((m) => m.fund === f.id && m.kind === 'out').map((m) => m.delta));
+      const pl = pledges.filter((p) => p.fund_id === f.id); const pledged = sum(pl.map((p) => num(p.amount))); const redeemed = sum(pl.map((p) => paidOnPledge(p.id)));
+      const t = num(f.target); const p = t ? Math.min(100, Math.round((raised / t) * 100)) : 0;
+      if (mini) return `<div class="pm"><div class="pm-t"><strong>${esc(f.name)}</strong><span>${naira(raised)}${t ? ` of ${naira(t)}` : ''}</span></div>${t ? `<div class="bar"><span style="width:${p}%"></span></div>` : ''}</div>`;
+      return `<div class="proj panel"><h3>${esc(f.name)}</h3>${f.description ? `<p class="muted small">${esc(f.description)}</p>` : ''}
+        ${t ? `<div class="bar big"><span style="width:${p}%"></span></div><p class="small"><b>${p}%</b> of ${naira(t)} target${f.deadline ? ` · by ${shortDay(f.deadline)}` : ''}</p>` : ''}
+        <dl class="pstats"><div><dt>Received</dt><dd>${naira(raised)}</dd></div><div><dt>Spent</dt><dd>${naira(spent)}</dd></div><div><dt>Balance</dt><dd>${naira(raised - spent)}</dd></div><div><dt>Pledged</dt><dd>${naira(pledged)}</dd></div><div><dt>Pledges paid</dt><dd>${naira(redeemed)}</dd></div><div><dt>Still owed</dt><dd>${naira(pledged - redeemed)}</dd></div></dl></div>`;
+    }).join('');
+  }
+  function projects() {
+    $('[data-projs]').innerHTML = projectCards() || '<p class="muted">No projects. Add one in Settings → Funds &amp; projects.</p>';
+    const fv = Number($<HTMLSelectElement>('[data-pl-filter]').value) || 0;
+    const xs = pledges.filter((p) => !fv || p.fund_id === fv);
+    $('[data-pledges]').innerHTML = xs.map((p) => { const paid = paidOnPledge(p.id), bal = num(p.amount) - paid; const late = bal > 0 && p.due_date && p.due_date < today();
+      return `<tr><td><strong>${esc(p.name)}</strong>${p.phone ? `<br><span class="muted">${esc(p.phone)}</span>` : ''}</td><td>${esc(fund(p.fund_id)?.name ?? '')}</td><td class="num">${naira(num(p.amount))}</td><td class="num">${naira(paid)}</td><td class="num ${late ? 'note-err' : ''}">${bal > 0 ? naira(bal) : '✓ Paid'}</td><td>${p.due_date ? shortDay(p.due_date) : '—'}</td>
+      <td>${office && bal > 0 ? `<button class="mini" data-redeem="${p.id}">Record payment</button>` : ''}${office ? `<button class="mini danger" data-pl-del="${p.id}">Delete</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">No pledges yet.</td></tr>';
+    $('[data-pledges-foot]').innerHTML = xs.length ? `<tr><td colspan="2">${xs.length} pledges</td><td class="num">${naira(sum(xs.map((p) => num(p.amount))))}</td><td class="num">${naira(sum(xs.map((p) => paidOnPledge(p.id))))}</td><td class="num">${naira(sum(xs.map((p) => num(p.amount) - paidOnPledge(p.id))))}</td><td colspan="2"></td></tr>` : '';
+  }
+  $('[data-pl-filter]').addEventListener('change', projects);
+  $('[data-pledge]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    const amount = parseAmt(String(f.get('amount')));
+    if (!(amount > 0)) return msg('Type the pledged amount.', true);
+    const { error } = await sb().from('fin_pledges').insert({ fund_id: Number(f.get('fund_id')), name: String(f.get('name')).trim(), phone: String(f.get('phone')).trim(), amount, pledged_on: f.get('pledged_on'), due_date: f.get('due_date') || null });
+    if (error) return msg('Could not save: ' + error.message, true);
+    (e.target as HTMLFormElement).reset(); ($<HTMLFormElement>('[data-pledge]').elements as any).pledged_on.value = today();
+    pledges = await all<any>('fin_pledges', (q) => q.order('pledged_on', { ascending: false })); projects(); msg('Pledge saved.');
+  });
+  $('[data-pledges]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const p = pledges.find((x) => x.id === Number(t.dataset.redeem || t.dataset.plDel)); if (!p) return;
+    if (t.dataset.plDel && confirm(`Delete ${p.name}’s pledge?`)) { await sb().from('fin_pledges').delete().eq('id', p.id); pledges = pledges.filter((x) => x !== p); projects(); }
+    if (t.dataset.redeem) {
+      const bal = num(p.amount) - paidOnPledge(p.id);
+      const v = prompt(`How much did ${p.name} pay towards ${fund(p.fund_id)?.name}? (balance ${naira(bal)})`, String(bal));
+      if (!v) return; const amt = parseAmt(v); if (!(amt > 0)) return;
+      const into = A.find((a) => a.active && a.kind === 'bank') ?? A[0];
+      const { error } = await sb().from('fin_tx').insert({ day: today(), kind: 'in', account_id: into.id, fund_id: p.fund_id, category: 'Pledge redemption', amount: amt, who: p.name, description: `Pledge towards ${fund(p.fund_id)?.name ?? ''}`, pledge_id: p.id });
+      if (error) return msg(error.message, true);
+      msg(`${naira(amt)} recorded into ${into.name}. Change the account in Money in & out if needed.`);
+      await load(); projects();
+    }
+  });
+  $('[data-pl-csv]').addEventListener('click', () => downloadCsv(`dayspring-pledges-${today()}.csv`, [['Name', 'Phone', 'Project', 'Pledged on', 'Due', 'Pledged', 'Paid', 'Balance'], ...pledges.map((p) => [p.name, p.phone, fund(p.fund_id)?.name ?? '', p.pledged_on, p.due_date ?? '', num(p.amount), paidOnPledge(p.id), num(p.amount) - paidOnPledge(p.id)])]));
+
+  // ═════ PAYROLL
+  const paidThisMonth = (payeeId: number, m: string) => TX.some((t) => t.payroll_id === payeeId && t.description.includes(`(${m})`));
+  function payroll() {
+    const mi = $<HTMLInputElement>('[data-pr-month]'); if (!mi.value) mi.value = monthOf(today());
+    const di = $<HTMLInputElement>('[data-pr-day]'); if (!di.value) di.value = today();
+    const m = mi.value;
+    $('[data-pr-mlabel]').textContent = longMonth(m);
+    $('[data-payees]').innerHTML = payees.map((p) => `<tr class="${p.active ? '' : 'paused'}"><td><strong>${esc(p.name)}</strong>${p.phone ? `<br><span class="muted">${esc(p.phone)}</span>` : ''}</td><td>${esc(p.role)}</td><td>${esc(unit(p.unit_id)?.name ?? '')}</td><td class="num">${naira(num(p.monthly))}</td><td>${esc([p.bank, p.account_no].filter(Boolean).join(' · '))}</td><td>${paidThisMonth(p.id, m) ? '<span class="note-ok">✓ Paid</span>' : p.active ? '<span class="muted">Not yet</span>' : '<span class="muted">Off payroll</span>'}</td><td><button class="mini" data-pe-edit="${p.id}">Edit</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No one on payroll yet.</td></tr>';
+    const due = payees.filter((p) => p.active && !paidThisMonth(p.id, m));
+    $('[data-payees-foot]').innerHTML = payees.length ? `<tr><td colspan="3">Monthly total (active)</td><td class="num">${naira(sum(payees.filter((p) => p.active).map((p) => num(p.monthly))))}</td><td colspan="3"></td></tr>` : '';
+    $('[data-pr-note]').textContent = due.length ? `${due.length} person(s) not yet paid for ${longMonth(m)} — ${naira(sum(due.map((p) => num(p.monthly))))} in total.` : payees.length ? `Everyone has been paid for ${longMonth(m)}.` : '';
+    $<HTMLButtonElement>('[data-pr-run]').disabled = !due.length;
+  }
+  $('[data-pr-month]').addEventListener('change', payroll);
+  $('[data-pr-run]').addEventListener('click', async () => {
+    const m = $<HTMLInputElement>('[data-pr-month]').value, day = $<HTMLInputElement>('[data-pr-day]').value, accId = Number($<HTMLSelectElement>('[data-pr-acct]').value);
+    const due = payees.filter((p) => p.active && !paidThisMonth(p.id, m));
+    if (!confirm(`Record payment of ${naira(sum(due.map((p) => num(p.monthly))))} to ${due.length} person(s) for ${longMonth(m)} from ${acct(accId)?.name}?`)) return;
+    const { error } = await sb().from('fin_tx').insert(due.map((p) => ({ day, kind: 'out', account_id: accId, fund_id: general(F), unit_id: p.unit_id, category: 'Salaries & stipends', amount: num(p.monthly), who: p.name, description: `${p.role || 'Stipend'} (${m})`, payroll_id: p.id })));
+    if (error) return msg(error.message, true);
+    msg(`Payroll for ${longMonth(m)} recorded.`); await load(); payroll();
+  });
+  let editingPayee: (typeof payees)[number] | null = null;
+  const peDlg = $<HTMLDialogElement>('[data-pe-dlg]'), peForm = $<HTMLFormElement>('[data-pe-form]');
+  const openPayee = (p: (typeof payees)[number] | null) => {
+    editingPayee = p; peForm.reset(); fillSelects(); const f = peForm.elements as any;
+    $('[data-pe-title]').textContent = p ? `Edit ${p.name}` : 'Add a person to payroll';
+    if (p) { f.name.value = p.name; f.role.value = p.role; f.unit_id.value = String(p.unit_id ?? ''); f.monthly.value = String(p.monthly); f.bank.value = p.bank; f.account_no.value = p.account_no; f.phone.value = p.phone; f.active.checked = p.active; }
+    peDlg.showModal();
+  };
+  $('[data-pe-new]').addEventListener('click', () => openPayee(null));
+  $('[data-payees]').addEventListener('click', (e) => { const p = payees.find((x) => x.id === Number((e.target as HTMLElement).dataset.peEdit)); if (p) openPayee(p); });
+  peForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = peForm.elements as any;
+    const row = { name: f.name.value.trim(), role: f.role.value.trim(), unit_id: Number(f.unit_id.value) || null, monthly: parseAmt(f.monthly.value) || 0, bank: f.bank.value.trim(), account_no: f.account_no.value.trim(), phone: f.phone.value.trim(), active: f.active.checked };
+    const { error } = editingPayee ? await sb().from('fin_payees').update(row).eq('id', editingPayee.id) : await sb().from('fin_payees').insert(row);
+    if (error) return msg(error.message, true);
+    peDlg.close(); payees = await all<any>('fin_payees', (q) => q.order('name')); payroll();
+  });
+
+  // ═════ BANK CHECK
+  function recon() {
+    const mi = $<HTMLInputElement>('[data-rc-month]'); if (!mi.value) mi.value = monthOf(addMonths(today(), -1));
+    const a = acct(Number($<HTMLSelectElement>('[data-rc-acct]').value)); if (!a) return;
+    const m = mi.value, from = m + '-01', to = monthEnd(from);
+    const saved = recons.find((r) => r.account_id === a.id && r.month === m);
+    const si = $<HTMLInputElement>('[data-rc-stmt]'); if (saved && !si.dataset.touched) si.value = String(saved.statement_balance);
+    const lines = MV.filter((x) => x.account === a.id && x.day >= from && x.day <= to);
+    $('[data-rc-lines]').innerHTML = lines.map((x) => `<tr class="${x.reconciled ? 'ticked' : ''}"><td><input type="checkbox" ${x.reconciled ? 'checked' : ''} data-tick="${x.source}:${x.id}" aria-label="On the statement" /></td><td>${shortDay(x.day)}</td><td>${esc(x.category)}${x.who ? ' · ' + esc(x.who) : ''}${x.description ? `<br><span class="muted">${esc(x.description)}</span>` : ''}</td><td class="num">${x.delta > 0 ? naira(x.delta) : ''}</td><td class="num">${x.delta < 0 ? naira(-x.delta) : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No money moved in this account that month.</td></tr>';
+    const book = balance(a, MV, to);
+    const stmt = parseAmt(si.value);
+    const unticked = lines.filter((x) => !x.reconciled);
+    const diff = si.value ? stmt - book : NaN;
+    $('[data-rc-kpis]').innerHTML = kpi('Balance in our records', naira(book), `end of ${longMonth(m)}`) + kpi('Balance on bank statement', si.value ? naira(stmt) : '—') + kpi('Difference', isNaN(diff) ? '—' : naira(diff), isNaN(diff) ? 'Type the statement balance' : Math.abs(diff) < 0.01 ? '✓ Everything matches' : 'Look for missing or unticked lines (bank charges, transfers…)', isNaN(diff) ? '' : Math.abs(diff) < 0.01 ? 'up' : 'down') + kpi('Not yet ticked', String(unticked.length), unticked.length ? naira(sum(unticked.map((x) => x.delta))) + ' net' : '');
+    $('[data-rc-saved]').textContent = saved ? `Last saved by ${saved.done_by || 'someone'} on ${new Date(saved.done_at).toLocaleDateString('en-GB')}` : '';
+  }
+  ['[data-rc-acct]', '[data-rc-month]'].forEach((s) => $(s).addEventListener('change', () => { delete $<HTMLInputElement>('[data-rc-stmt]').dataset.touched; $<HTMLInputElement>('[data-rc-stmt]').value = ''; recon(); }));
+  $('[data-rc-stmt]').addEventListener('input', (e) => { (e.target as HTMLElement).dataset.touched = '1'; recon(); });
+  $('[data-rc-lines]').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement; if (!i.dataset.tick) return;
+    const [src, id] = i.dataset.tick.split(':');
+    const { error } = await sb().from(src === 'service' ? 'fin_entries' : 'fin_tx').update({ reconciled: i.checked }).eq('id', Number(id));
+    if (error) { i.checked = !i.checked; return msg('Could not save the tick.', true); }
+    const mv = MV.filter((x) => x.source === src && x.id === Number(id)); mv.forEach((x) => (x.reconciled = i.checked));
+    if (src === 'service') { const se = SE.find((x) => x.id === Number(id)); if (se) se.reconciled = i.checked; } else { const t = TX.find((x) => x.id === Number(id)); if (t) t.reconciled = i.checked; }
+    recon();
+  });
+  $('[data-rc-save]').addEventListener('click', async () => {
+    const a = Number($<HTMLSelectElement>('[data-rc-acct]').value), m = $<HTMLInputElement>('[data-rc-month]').value, v = parseAmt($<HTMLInputElement>('[data-rc-stmt]').value);
+    if (isNaN(v) || $<HTMLInputElement>('[data-rc-stmt]').value === '') return msg('Type the closing balance from the bank statement first.', true);
+    const { error } = await sb().from('fin_recon').upsert({ account_id: a, month: m, statement_balance: v, done_by: me.name || me.email, done_at: new Date().toISOString() }, { onConflict: 'account_id,month' });
+    if (error) return msg(error.message, true);
+    recons = await all<any>('fin_recon'); msg('Bank check saved.'); recon();
+  });
+
+  // ═════ STATEMENTS
+  function stRange(): { from: string; to: string; title: string } {
+    const t = $<HTMLSelectElement>('[data-st-type]').value;
+    if (t === 'year') { const y = $<HTMLSelectElement>('[data-st-year]').value; return { from: `${y}-01-01`, to: `${y}-12-31`, title: `Annual statement ${y}` }; }
+    if (t === 'range') { const f = $<HTMLInputElement>('[data-st-from]').value || monthStart(today()), to = $<HTMLInputElement>('[data-st-to]').value || today(); return { from: f, to, title: `Statement ${shortDay(f)} – ${shortDay(to)}` }; }
+    const m = $<HTMLInputElement>('[data-st-month]').value || monthOf(today()); return { from: m + '-01', to: monthEnd(m + '-01'), title: `Monthly statement — ${longMonth(m)}` };
+  }
+  function statements() {
+    const ys = $<HTMLSelectElement>('[data-st-year]'); if (!ys.options.length) { const y = Number(today().slice(0, 4)); ys.innerHTML = [y, y - 1, y - 2].map((v) => `<option>${v}</option>`).join(''); }
+    const mi = $<HTMLInputElement>('[data-st-month]'); if (!mi.value) mi.value = monthOf(addMonths(today(), -1));
+    const { from, to, title } = stRange();
+    const fv = Number($<HTMLSelectElement>('[data-st-fund]').value) || 0;
+    const scope = (m: Move) => !fv || m.fund === fv;
+    const active = A.filter((a) => a.active || MV.some((m) => m.account === a.id && m.day >= from && m.day <= to));
+    const opening = sum(active.map((a) => balance(a, MV, addDays(from, -1)) - (a.opening_date > addDays(from, -1) ? num(a.opening_balance) : 0)));
+    const closing = sum(active.map((a) => balance(a, MV, to)));
+    const inRange = MV.filter((m) => m.day >= from && m.day <= to && scope(m));
+    const group = (kind: 'in' | 'out') => { const g = new Map<string, number>(); inRange.filter((m) => m.kind === kind).forEach((m) => g.set(m.category || 'Other', (g.get(m.category || 'Other') ?? 0) + Math.abs(m.delta))); return [...g].sort((a, b) => b[1] - a[1]); };
+    const ins = group('in'), outs = group('out'); const ti = sum(ins.map(([, v]) => v)), to2 = sum(outs.map(([, v]) => v));
+    const byUnit = new Map<string, number>(); inRange.filter((m) => m.kind === 'out' && m.unit).forEach((m) => byUnit.set(unit(m.unit)?.name ?? '', (byUnit.get(unit(m.unit)?.name ?? '') ?? 0) - m.delta));
+    const reqs = RQ.filter((r) => r.paid_at && r.paid_at >= from && r.paid_at <= to);
+    const gen = new Date().toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' });
+    $('[data-statement]').innerHTML = `
+      <header class="st-head"><img src="/icon-192.png" alt="" onerror="this.remove()" /><div><h2>Dayspring Seraphic Church</h2><p>${esc(title)}${fv ? ` · ${esc(fund(fv)?.name ?? '')}` : ''}</p></div><div class="st-meta">${shortDay(from)} – ${shortDay(to)}<br><small>Prepared ${gen}</small></div></header>
+      <section class="st-sum">
+        ${fv ? '' : `<div><span>Opening balance</span><b>${naira(opening)}</b></div>`}<div class="in"><span>Total money in</span><b>${naira(ti)}</b></div><div class="out"><span>Total money out</span><b>${naira(to2)}</b></div><div class="${ti - to2 >= 0 ? 'in' : 'out'}"><span>${ti - to2 >= 0 ? 'Surplus' : 'Deficit'}</span><b>${naira(ti - to2)}</b></div>${fv ? '' : `<div class="cl"><span>Closing balance</span><b>${naira(closing)}</b></div>`}
+      </section>
+      <div class="st-cols">
+        <section><h3>Money in</h3><table>${ins.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${naira(v)}</td></tr>`).join('') || '<tr><td class="muted">None</td></tr>'}<tr class="tot"><td>Total</td><td class="num">${naira(ti)}</td></tr></table></section>
+        <section><h3>Money out</h3><table>${outs.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${naira(v)}</td></tr>`).join('') || '<tr><td class="muted">None</td></tr>'}<tr class="tot"><td>Total</td><td class="num">${naira(to2)}</td></tr></table></section>
+      </div>
+      ${fv ? '' : `<section><h3>Accounts</h3><table><tr><th>Account</th><th class="num">Opening</th><th class="num">In</th><th class="num">Out</th><th class="num">Closing</th></tr>${active.map((a) => { const op = balance(a, MV, addDays(from, -1)) - (a.opening_date > addDays(from, -1) ? num(a.opening_balance) : 0); const xs = MV.filter((m) => m.account === a.id && m.day >= from && m.day <= to && m.day >= a.opening_date); return `<tr><td>${esc(a.name)}</td><td class="num">${naira(op)}</td><td class="num">${naira(sum(xs.filter((m) => m.delta > 0).map((m) => m.delta)))}</td><td class="num">${naira(-sum(xs.filter((m) => m.delta < 0).map((m) => m.delta)))}</td><td class="num">${naira(balance(a, MV, to))}</td></tr>`; }).join('')}</table></section>`}
+      ${byUnit.size ? `<section><h3>Spending by department</h3><table>${[...byUnit].sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${naira(v)}</td></tr>`).join('')}</table></section>` : ''}
+      ${reqs.length ? `<section><h3>Department requests paid</h3><table><tr><th>Date</th><th>Department</th><th>For</th><th>Approved by</th><th class="num">Paid</th><th>Receipts</th></tr>${reqs.map((r) => { const sp = sum(RT.filter((x) => x.request_id === r.id).map((x) => num(x.amount))); return `<tr><td>${shortDay(r.paid_at!)}</td><td>${esc(unit(r.unit_id)?.name ?? '')}</td><td>${esc(r.title)}</td><td>${esc(r.decided_by)}</td><td class="num">${naira(num(r.paid_amount))}</td><td>${r.status === 'closed' ? '✓ Closed' : r.status === 'retired' ? 'Submitted' : sp ? `${naira(sp)} so far` : 'Outstanding'}</td></tr>`; }).join('')}</table></section>` : ''}
+      ${F.some((f) => f.kind !== 'general') && !fv ? `<section><h3>Funds &amp; projects</h3><table><tr><th>Fund</th><th class="num">In</th><th class="num">Out</th></tr>${F.map((f) => { const xs = inRange.filter((m) => m.fund === f.id); return `<tr><td>${esc(f.name)}</td><td class="num">${naira(sum(xs.filter((m) => m.kind === 'in').map((m) => m.delta)))}</td><td class="num">${naira(-sum(xs.filter((m) => m.kind === 'out').map((m) => m.delta)))}</td></tr>`; }).join('')}</table></section>` : ''}
+      <footer class="st-sign"><div><span></span>Treasurer</div><div><span></span>Pastor</div></footer>`;
+  }
+  $('[data-st-type]').addEventListener('change', () => { const t = $<HTMLSelectElement>('[data-st-type]').value; $$('[data-st-m]').forEach((x) => (x.hidden = t !== 'month')); $$('[data-st-y]').forEach((x) => (x.hidden = t !== 'year')); $$('[data-st-r]').forEach((x) => (x.hidden = t !== 'range')); statements(); });
+  ['[data-st-month]', '[data-st-year]', '[data-st-from]', '[data-st-to]', '[data-st-fund]'].forEach((s) => $(s).addEventListener('change', statements));
+  $('[data-st-print]').addEventListener('click', () => { document.body.classList.add('print-statement'); window.print(); setTimeout(() => document.body.classList.remove('print-statement'), 500); });
+  $('[data-st-csv]').addEventListener('click', () => {
+    const { from, to } = stRange(); const fv = Number($<HTMLSelectElement>('[data-st-fund]').value) || 0;
+    const rows = MV.filter((m) => m.day >= from && m.day <= to && (!fv || m.fund === fv) && (m.kind === 'in' || m.kind === 'out'));
+    downloadCsv(`dayspring-statement-${from}-to-${to}.csv`, [['Date', 'In / Out', 'Category', 'Who', 'Description', 'Account', 'Fund', 'Department', 'Amount (NGN)'], ...rows.map((m) => [m.day, m.kind === 'in' ? 'In' : 'Out', m.category, m.who, m.description, acct(m.account)?.name ?? '', fund(m.fund)?.name ?? '', unit(m.unit)?.name ?? '', Math.abs(m.delta)]), [], ['', '', '', '', '', '', '', 'Total in', sum(rows.filter((m) => m.kind === 'in').map((m) => m.delta))], ['', '', '', '', '', '', '', 'Total out', -sum(rows.filter((m) => m.kind === 'out').map((m) => m.delta))]]);
+  });
+
+  // ═════ SETTINGS
+  function settings() {
+    $('[data-set-accts]').innerHTML = A.map((a) => `<tr class="${a.active ? '' : 'paused'}"><td><strong>${esc(a.name)}</strong></td><td>${{ bank: 'Bank', cash: 'Cash', other: 'Other' }[a.kind]}</td><td>${esc([a.bank, a.number].filter(Boolean).join(' · '))}</td><td class="num">${naira(num(a.opening_balance))}</td><td>${shortDay(a.opening_date)}</td><td>${a.receives === 'cash' ? 'Receives cash' : a.receives === 'transfer' ? 'Receives transfers' : '—'}</td><td>${a.active ? 'Yes' : 'No'}</td><td><button class="mini" data-edit-acct="${a.id}">Edit</button></td></tr>`).join('');
+    $('[data-set-funds]').innerHTML = F.map((f) => `<tr class="${f.active ? '' : 'paused'}"><td><strong>${esc(f.name)}</strong></td><td>${{ general: 'General', project: 'Project', welfare: 'Welfare', other: 'Other' }[f.kind]}</td><td class="wrap">${esc(f.description)}</td><td class="num">${f.target ? naira(num(f.target)) : '—'}</td><td>${f.deadline ? shortDay(f.deadline) : '—'}</td><td>${f.active ? 'Yes' : 'No'}</td><td><button class="mini" data-edit-fund="${f.id}">Edit</button></td></tr>`).join('');
+    $('[data-set-units]').innerHTML = U.map((u) => `<span class="unit-chip ${u.active ? '' : 'off'}">${esc(u.name)} <button class="mini" data-edit-unit="${u.id}" aria-label="Edit ${esc(u.name)}">✎</button></span>`).join('');
+  }
+  async function editRecord(kind: 'acct' | 'fund' | 'unit', id?: number) {
+    if (kind === 'unit') {
+      const u = U.find((x) => x.id === id);
+      const name = prompt(u ? 'Department name (clear it to hide this department):' : 'New department name:', u?.name ?? '');
+      if (name === null) return;
+      const { error } = u ? await sb().from('fin_units').update(name.trim() ? { name: name.trim(), active: true } : { active: false }).eq('id', u.id) : await sb().from('fin_units').insert({ name: name.trim() });
+      if (error) return msg(error.message, true);
+    }
+    if (kind === 'acct') {
+      const a = A.find((x) => x.id === id);
+      const name = prompt('Account name (e.g. “Zenith Bank — Building fund”):', a?.name ?? ''); if (!name) return;
+      const kindV = (prompt('Type: bank, cash or other', a?.kind ?? 'bank') ?? 'bank').trim().toLowerCase();
+      const bank = prompt('Bank name (leave empty for cash):', a?.bank ?? '') ?? '';
+      const number = prompt('Account number (optional):', a?.number ?? '') ?? '';
+      const ob = parseAmt(prompt('Opening balance (₦) — what was in it on the opening date:', String(a?.opening_balance ?? 0)) ?? '0') || 0;
+      const od = prompt('Opening date (YYYY-MM-DD):', a?.opening_date ?? today().slice(0, 4) + '-01-01') ?? '';
+      const rec = (prompt('Should service income go here? Type cash, transfer, or leave empty:', a?.receives ?? '') ?? '').trim().toLowerCase();
+      const active = a ? confirm('Keep this account active? (Cancel = hide it)') : true;
+      const row = { name: name.trim(), kind: ['bank', 'cash', 'other'].includes(kindV) ? kindV : 'bank', bank: bank.trim(), number: number.trim(), opening_balance: ob, opening_date: /^\d{4}-\d{2}-\d{2}$/.test(od) ? od : today().slice(0, 4) + '-01-01', receives: ['cash', 'transfer'].includes(rec) ? rec : '', active };
+      if (row.receives) await sb().from('fin_accounts').update({ receives: '' }).eq('receives', row.receives).neq('id', a?.id ?? 0);
+      const { error } = a ? await sb().from('fin_accounts').update(row).eq('id', a.id) : await sb().from('fin_accounts').insert({ ...row, sort: A.length + 1 });
+      if (error) return msg(error.message, true);
+    }
+    if (kind === 'fund') {
+      const f = F.find((x) => x.id === id);
+      const name = prompt('Fund or project name:', f?.name ?? ''); if (!name) return;
+      const k = f?.kind === 'general' ? 'general' : (prompt('Type: project, welfare or other', f?.kind ?? 'project') ?? 'project').trim().toLowerCase();
+      const description = prompt('Short description (optional):', f?.description ?? '') ?? '';
+      const target = parseAmt(prompt('Target amount (₦) — leave empty if none:', f?.target ? String(f.target) : '') ?? '') || null;
+      const deadline = prompt('Deadline (YYYY-MM-DD) — leave empty if none:', f?.deadline ?? '') ?? '';
+      const active = f ? confirm('Keep this fund active? (Cancel = hide it)') : true;
+      const row = { name: name.trim(), kind: ['general', 'project', 'welfare', 'other'].includes(k) ? k : 'project', description: description.trim(), target, deadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : null, active };
+      const { error } = f ? await sb().from('fin_funds').update(row).eq('id', f.id) : await sb().from('fin_funds').insert({ ...row, sort: F.length + 1 });
+      if (error) return msg(error.message, true);
+    }
+    await load(); settings(); msg('Saved.');
+  }
+  $('[data-pane="settings"]').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.dataset.add) editRecord(t.dataset.add as any);
+    if (t.dataset.editAcct) editRecord('acct', Number(t.dataset.editAcct));
+    if (t.dataset.editFund) editRecord('fund', Number(t.dataset.editFund));
+    if (t.dataset.editUnit) editRecord('unit', Number(t.dataset.editUnit));
+  });
+
+  // ═════ TABS
+  const views: Record<string, () => void> = { home, money, requests, budgets: budgetsTab, projects, payroll, recon, statements, settings };
+  function show(t: string) {
+    tab = t;
+    $$('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    $$('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== t));
+    history.replaceState(null, '', '#' + t);
+    views[t]?.();
+  }
+  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab!)));
+  $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog')!.close()));
+
+  document.addEventListener('ds-admin-ready', async (e) => {
+    me = (e as CustomEvent).detail;
+    office = can(me, 'finance'); approver = me.owner || can(me, 'approve');
+    if (!office && !approver) { $('[data-as-tool]').hidden = true; showDenied('finance'); return; }
+    $$('[data-office]').forEach((el) => (el.hidden = !office));
+    ($<HTMLFormElement>('[data-pledge]').elements as any).pledged_on.value = today();
+    if (!(await load())) return;
+    resetRec();
+    const want = location.hash.slice(1);
+    show(views[want] && (office || !['money', 'payroll', 'recon', 'settings'].includes(want)) ? want : 'home');
+  });
+</script>
+
+<style is:global>
+  .adm-shell .fin-tabs { position: sticky; top: 0; z-index: 5; background: var(--cream); padding-block: 0.5rem; }
+  .adm-shell .fin-tabs .tb { margin-left: 0.25rem; padding: 0 0.45rem; border-radius: 999px; background: var(--orange); color: #fff; font-size: 0.72rem; }
+  .adm-shell .fin-tabs .tb:empty { display: none; }
+  .adm-shell .fin-msg { min-height: 1.4em; margin-bottom: var(--space-s); }
+  .adm-shell .fin-h { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: var(--space-l) 0 var(--space-s); }
+  .adm-shell .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-s); }
+  .adm-shell .qa { display: flex; align-items: center; gap: 0.7rem; padding: 1rem 1.2rem; border: 0; border-radius: 18px; font: inherit; font-weight: 800; font-size: var(--step-0); color: #fff; cursor: pointer; text-align: left; box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5); }
+  .adm-shell .qa span { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: rgba(255, 255, 255, 0.2); font-size: 1.2rem; }
+  .adm-shell .qa b { margin-left: auto; padding: 0 0.5rem; border-radius: 999px; background: #fff; color: var(--ink); font-size: 0.8rem; }
+  .adm-shell .qa b:empty { display: none; }
+  .adm-shell .qa.in { background: #1f9d8b; } .adm-shell .qa.out { background: var(--orange); } .adm-shell .qa.mv { background: #3b82c4; } .adm-shell .qa.rq { background: var(--purple); }
+  .adm-shell .accts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-s); }
+  .adm-shell .acct { display: grid; gap: 0.15rem; padding: var(--space-m); border-radius: 16px; background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); border-top: 4px solid var(--purple); }
+  .adm-shell .acct.cash { border-top-color: #1f9d8b; } .adm-shell .acct.total { background: var(--purple); color: #fff; border-top-color: var(--orange); }
+  .adm-shell .acct .a-n { font-size: var(--step--1); font-weight: 700; }
+  .adm-shell .acct strong { font-size: var(--step-2); font-variant-numeric: tabular-nums; }
+  .adm-shell .acct strong.neg { color: #b42318; }
+  .adm-shell .acct .a-s { font-size: 0.75rem; opacity: 0.7; }
+  .adm-shell .attn { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+  .adm-shell .attn .warn { color: #b42318; } .adm-shell .attn .ok { list-style: none; margin-left: -1.1rem; color: #127a3d; font-weight: 700; }
+  .adm-shell .pm { margin-bottom: 0.8rem; } .adm-shell .pm-t { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--step--1); margin-bottom: 0.25rem; }
+  .adm-shell .bar { height: 0.55rem; border-radius: 999px; background: #eee9f2; overflow: hidden; }
+  .adm-shell .bar.big { height: 0.9rem; }
+  .adm-shell .bar span { display: block; height: 100%; background: #1f9d8b; border-radius: inherit; }
+  .adm-shell .bar span.near { background: #f5b700; } .adm-shell .bar span.over { background: #b42318; }
+  .adm-shell .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-bottom: var(--space-m); }
+  .adm-shell .seg3 label { display: block; cursor: pointer; }
+  .adm-shell .seg3 input { position: absolute; opacity: 0; }
+  .adm-shell .seg3 span { display: block; text-align: center; padding: 0.75rem 0.5rem; border-radius: 12px; border: 2px solid #e6e1ea; font-weight: 800; }
+  .adm-shell .seg3 label:nth-child(1):has(input:checked) span { border-color: #1f9d8b; background: #e8f7f4; color: #0d6b5e; }
+  .adm-shell .seg3 label:nth-child(2):has(input:checked) span { border-color: var(--orange); background: #fff4ea; color: #a34100; }
+  .adm-shell .seg3 label:nth-child(3):has(input:checked) span { border-color: #3b82c4; background: #eaf2fb; color: #1e5a96; }
+  @media (max-width: 600px) { .adm-shell .seg3 { grid-template-columns: 1fr; } }
+  .adm-shell .rec .row-form + .row-form { margin-top: var(--space-s); }
+  .adm-shell .rec label.grow { grid-column: span 2; }
+  .adm-shell .rec-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: var(--space-m); }
+  .adm-shell .rec-foot .sp { flex: 1; }
+  .adm-shell .btn-ghost.dark { color: var(--ink); }
+  .adm-shell td.in { color: #127a3d; } .adm-shell td.out { color: #a34100; }
+  .adm-shell td.wrap { white-space: normal; min-width: 14rem; }
+  .adm-shell tr.paused td { opacity: 0.55; }
+  .adm-shell tr.ticked td { background: #f1faf6; }
+  .adm-shell .small { font-size: 0.8rem; }
+  .adm-shell .rq-group { margin-bottom: var(--space-m); }
+  .adm-shell .rq-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
+  .adm-shell .rq { padding: var(--space-m); border-radius: 14px; background: var(--cream); display: grid; gap: 0.35rem; }
+  .adm-shell .rq-top { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+  .adm-shell .rq-amt { font-weight: 800; font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+  .adm-shell .rq-purpose { white-space: pre-wrap; }
+  .adm-shell .rq table.items { font-size: var(--step--1); border-collapse: collapse; max-width: 34rem; }
+  .adm-shell .rq table.items td { padding: 0.15rem 0.6rem 0.15rem 0; }
+  .adm-shell .rq-act { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.3rem; }
+  .adm-shell .rq-act input.amt { width: 9rem; min-height: 40px; } .adm-shell .rq-act input.note { width: 14rem; min-height: 40px; }
+  .adm-shell .ret summary { cursor: pointer; font-weight: 700; font-size: var(--step--1); }
+  .adm-shell .ret ul, .adm-shell .ret-list { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: var(--step--1); }
+  .adm-shell input.bud { width: 9rem; min-height: 38px !important; text-align: right; }
+  .adm-shell .projs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-m); margin-bottom: var(--space-l); }
+  .adm-shell .projs .panel + .panel { margin-top: 0; }
+  .adm-shell .proj h3 { font-size: var(--step-1); }
+  .adm-shell .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: var(--space-s) 0 0; }
+  .adm-shell .pstats dt { font-size: 0.7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .adm-shell .pstats dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .adm-shell .tm-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s); justify-content: space-between; margin-bottom: var(--space-s); }
+  .adm-shell label.inline { display: flex; align-items: center; gap: 0.4rem; }
+  .adm-shell .units { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .adm-shell .unit-chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.3rem 0.4rem 0.3rem 0.8rem; border-radius: 999px; background: var(--cream); font-weight: 700; font-size: var(--step--1); }
+  .adm-shell .unit-chip.off { opacity: 0.5; text-decoration: line-through; }
+  .fdlg { width: min(44rem, 96vw); border: 0; border-radius: 20px; padding: var(--space-l); box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55); }
+  .fdlg::backdrop { background: rgba(20, 18, 24, 0.55); }
+  .fdlg h3 { font-size: var(--step-1); margin-bottom: var(--space-s); }
+  .fdlg form { display: grid; gap: var(--space-s); }
+  /* Statement */
+  .statement { background: #fff; border-radius: 18px; padding: clamp(1.2rem, 4vw, 2.5rem); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); display: grid; gap: 1.5rem; font-size: 0.92rem; }
+  .statement .st-head { display: flex; align-items: center; gap: 1rem; border-bottom: 3px solid var(--purple); padding-bottom: 1rem; }
+  .statement .st-head img { width: 56px; height: 56px; object-fit: contain; }
+  .statement .st-head h2 { font-size: 1.4rem; }
+  .statement .st-meta { margin-left: auto; text-align: right; font-weight: 700; }
+  .statement .st-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; }
+  .statement .st-sum div { padding: 0.8rem; border-radius: 12px; background: var(--cream); display: grid; }
+  .statement .st-sum span { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .statement .st-sum b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .statement .st-sum .in b { color: #127a3d; } .statement .st-sum .out b { color: #a34100; } .statement .st-sum .cl { background: var(--purple); } .statement .st-sum .cl span, .statement .st-sum .cl b { color: #fff; }
+  .statement .st-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media (max-width: 700px) { .statement .st-cols { grid-template-columns: 1fr; } }
+  .statement h3 { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--purple); margin-bottom: 0.4rem; }
+  .statement table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .statement td, .statement th { padding: 0.35rem 0.4rem; border-bottom: 1px solid #eee; text-align: left; }
+  .statement th { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); }
+  .statement .num { text-align: right; }
+  .statement tr.tot td { font-weight: 800; border-top: 2px solid var(--ink); }
+  .statement .st-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 2rem; }
+  .statement .st-sign div { display: grid; gap: 0.3rem; font-weight: 700; font-size: 0.85rem; }
+  .statement .st-sign span { border-bottom: 1.5px solid var(--ink); height: 2.5rem; }
+  @media print {
+    body.print-statement * { visibility: hidden; }
+    body.print-statement .statement, body.print-statement .statement * { visibility: visible; }
+    body.print-statement .statement { position: absolute; inset: 0; box-shadow: none; border-radius: 0; padding: 0; }
+    @page { size: A4; margin: 14mm; }
+  }
+</style>

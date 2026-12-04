@@ -1,0 +1,243 @@
+---
+import Admin from '../../layouts/Admin.astro';
+---
+
+<Admin title="Money requests" eyebrow="Dayspring admin · Requests" lead="Ask for money for your department. The Pastor approves, the finance office pays, then you show how it was spent with receipts.">
+  <section class="approve-box" data-approve-box hidden>
+    <h2>Waiting for your approval <span class="chip" data-n-ap></span></h2>
+    <ul class="rq-list" data-ap-list></ul>
+  </section>
+
+  <div class="req-top" data-req-side hidden>
+    <button type="button" class="btn btn-primary" data-new>＋ Ask for money</button>
+    <ol class="how"><li><b>Ask</b> — say what it’s for</li><li><b>Pastor approves</b></li><li><b>Finance pays</b></li><li><b>Add receipts</b> — show how it was spent</li></ol>
+  </div>
+
+  <form class="panel newreq" data-form hidden>
+    <h2 data-form-title>Ask for money</h2>
+    <div class="row-form">
+      <label>Department<select name="unit_id" required data-units></select></label>
+      <label>What is it for? (short)<input name="title" required minlength="3" maxlength="160" placeholder="e.g. New microphone cables" /></label>
+      <label>Needed by (optional)<input name="needed_by" type="date" /></label>
+      <label>From which fund?<select name="fund_id" data-funds></select></label>
+    </div>
+    <label>Tell the Pastor more (why it’s needed)<textarea name="purpose" maxlength="3000" rows="3"></textarea></label>
+    <fieldset class="items">
+      <legend>List the items <span class="muted small">(optional — the total adds itself up)</span></legend>
+      <div data-items></div>
+      <button type="button" class="mini" data-add-item>+ Add an item</button>
+    </fieldset>
+    <div class="row-form">
+      <label>Total amount (₦)<input name="amount" inputmode="decimal" required data-total /></label>
+    </div>
+    <div class="acts"><p class="note-err" data-err></p><button type="button" class="btn btn-ghost dark btn-sm" data-cancel>Cancel</button><button class="btn btn-primary btn-sm">Send to the Pastor</button></div>
+  </form>
+
+  <section data-mine-wrap hidden>
+    <h2 class="sec-h">My requests</h2>
+    <ul class="rq-list" data-mine></ul>
+  </section>
+
+  <dialog class="fdlg" data-ret-dlg><form method="dialog" data-ret-form>
+    <h3>Add what you bought</h3>
+    <p class="muted small">Take a photo of the receipt — the AI can fill in the rest for you.</p>
+    <label class="file-big"><input type="file" accept="image/*,application/pdf" capture="environment" name="receipt" /><span>📷 Take / choose a receipt photo</span></label>
+    <p class="small" data-ai-note></p>
+    <div class="row-form">
+      <label>What was bought<input name="description" required maxlength="300" /></label>
+      <label>Amount (₦)<input name="amount" inputmode="decimal" required /></label>
+      <label>Date<input name="day" type="date" required /></label>
+    </div>
+    <div class="acts"><button type="button" class="btn btn-ghost dark btn-sm" data-close>Cancel</button><button class="btn btn-primary btn-sm">Add</button></div>
+  </form></dialog>
+</Admin>
+
+<script>
+  import { myAccess, can, showDenied, type Access } from '../../scripts/access';
+  import { sb, all, num, uploadReceipt, openReceipt, readReceipt, parseAmt, STATUS, type Request, type Retirement, type Unit, type Fund } from '../../scripts/fin';
+  import { today, shortDay, naira, sum, esc } from '../../scripts/stats';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
+  let me: Access; let myId = ''; let approver = false; let requester = false;
+  let U: Unit[] = [], F: Fund[] = [], RQ: Request[] = [], RT: Retirement[] = [];
+  const unit = (id: number | null) => U.find((u) => u.id === id)?.name ?? '';
+
+  async function load() {
+    [U, F, RQ, RT] = await Promise.all([
+      all<Unit>('fin_units', (q) => q.eq('active', true).order('name')),
+      all<Fund>('fin_funds', (q) => q.eq('active', true).order('sort')),
+      all<Request>('fin_requests', (q) => q.order('created_at', { ascending: false })),
+      all<Retirement>('fin_retirements', (q) => q.order('day')),
+    ]);
+    $('[data-units]').innerHTML = U.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join('');
+    if (me.unit) { const m = U.find((u) => u.name.toLowerCase().startsWith(me.unit.toLowerCase().slice(0, 4))); if (m) ($('[data-units]') as HTMLSelectElement).value = String(m.id); }
+    $('[data-funds]').innerHTML = F.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
+    render();
+  }
+
+  // ── The Pastor's list
+  function approvals() {
+    const xs = RQ.filter((r) => r.status === 'pending');
+    $('[data-approve-box]').hidden = !approver;
+    $('[data-n-ap]').textContent = String(xs.length);
+    $('[data-ap-list]').innerHTML = xs.map((r) => `<li class="rq">
+      <div class="rq-top"><strong>${esc(r.title)}</strong><span class="rq-amt">${naira(num(r.amount))}</span></div>
+      <p class="muted small">${esc(unit(r.unit_id))} · ${esc(r.requester)} · ${shortDay(r.created_at.slice(0, 10))}${r.needed_by ? ` · needed by ${shortDay(r.needed_by)}` : ''}</p>
+      ${r.purpose ? `<p class="pre">${esc(r.purpose)}</p>` : ''}
+      ${itemsTable(r)}
+      <div class="rq-act"><label class="inline">Approve ₦<input class="amt" inputmode="decimal" value="${num(r.amount)}" data-ap-amt="${r.id}" /></label><input class="note" placeholder="Note (optional)" data-ap-note="${r.id}" />
+      <button class="btn btn-primary btn-sm" data-approve="${r.id}">✓ Approve</button><button class="btn btn-ghost dark btn-sm" data-decline="${r.id}">Decline</button></div></li>`).join('') || '<li class="muted">Nothing waiting. 🎉</li>';
+  }
+  const itemsTable = (r: Request) => { const it = (r.items ?? []).filter((i) => i.item); return it.length ? `<table class="items">${it.map((i) => `<tr><td>${esc(i.item)}</td><td class="num">${num(i.qty)} × ${naira(num(i.cost))}</td><td class="num">${naira(num(i.qty) * num(i.cost))}</td></tr>`).join('')}</table>` : ''; };
+  $('[data-ap-list]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement; const id = Number(t.dataset.approve || t.dataset.decline); if (!id) return;
+    const ok = !!t.dataset.approve; const r = RQ.find((x) => x.id === id)!;
+    const amt = parseAmt($<HTMLInputElement>(`[data-ap-amt="${id}"]`).value); const note = $<HTMLInputElement>(`[data-ap-note="${id}"]`).value.trim();
+    if (ok && !(amt > 0)) return alert('Type the amount to approve.');
+    if (!ok && !confirm(`Decline “${r.title}”?`)) return;
+    const { error } = await sb().rpc('fin_decide', { p_id: id, p_approve: ok, p_amount: ok ? amt : null, p_note: note });
+    if (error) return alert(error.message);
+    await load();
+  });
+
+  // ── My requests
+  function mine() {
+    const xs = RQ.filter((r) => r.requested_by === myId);
+    $('[data-mine-wrap]').hidden = !requester && !xs.length;
+    $('[data-mine]').innerHTML = xs.map((r) => {
+      const st = STATUS[r.status]; const ret = RT.filter((x) => x.request_id === r.id);
+      const spent = sum(ret.map((x) => num(x.amount))), paid = num(r.paid_amount), left = paid - spent;
+      const steps = ['pending', 'approved', 'paid', 'retired', 'closed'];
+      const at = r.status === 'rejected' || r.status === 'cancelled' ? -1 : steps.indexOf(r.status);
+      return `<li class="rq mine st-${st.tone}">
+        <div class="rq-top"><strong>${esc(r.title)}</strong><span class="rq-amt">${naira(num(r.approved_amount ?? r.amount))}</span></div>
+        <p class="muted small">${esc(unit(r.unit_id))} · asked ${shortDay(r.created_at.slice(0, 10))}</p>
+        ${at >= 0 ? `<ol class="steps">${['Asked', 'Approved', 'Paid', 'Receipts sent', 'Done'].map((s, i) => `<li class="${i <= at ? 'on' : ''}">${s}</li>`).join('')}</ol>` : ''}
+        <p class="status"><b>${st.label}</b>${st.hint ? ` — ${st.hint}` : ''}</p>
+        ${r.decision_note ? `<p class="small">Pastor’s note: “${esc(r.decision_note)}”</p>` : ''}
+        ${r.approved_amount && num(r.approved_amount) !== num(r.amount) ? `<p class="small">You asked for ${naira(num(r.amount))}; ${naira(num(r.approved_amount))} was approved.</p>` : ''}
+        ${r.paid_at ? `<p class="small">💸 ${naira(paid)} paid on ${shortDay(r.paid_at)}.</p>` : ''}
+        ${r.closed_note && r.status === 'paid' ? `<p class="small note-err">${esc(r.closed_note)}</p>` : ''}
+        ${['paid', 'retired', 'closed'].includes(r.status) ? `<div class="ret">
+          <ul>${ret.map((x) => `<li>${shortDay(x.day)} · ${esc(x.description)} · <b>${naira(num(x.amount))}</b> ${x.receipt_path ? `<button class="mini" data-rcpt="${esc(x.receipt_path)}">🧾</button>` : '<span class="muted">(no receipt)</span>'}${r.status === 'paid' ? ` <button class="mini danger" data-ret-del="${x.id}">remove</button>` : ''}</li>`).join('') || '<li class="muted">Nothing added yet.</li>'}</ul>
+          <p class="sumline">Received ${naira(paid)} · Spent ${naira(spent)} · ${left >= 0 ? `Left ${naira(left)}` : `Over by ${naira(-left)}`}</p>
+          ${r.status === 'paid' ? `<div class="rq-act"><button class="btn btn-primary btn-sm" data-ret-add="${r.id}">📷 Add a receipt</button>${ret.length ? `<button class="btn btn-ghost dark btn-sm" data-ret-send="${r.id}">I’m done — send to finance</button>` : ''}</div>${left > 0 && ret.length ? '<p class="small muted">If some money is left, hand it back to the finance office.</p>' : ''}` : ''}
+        </div>` : ''}
+        ${r.status === 'pending' ? `<div class="rq-act"><button class="btn btn-ghost dark btn-sm" data-cancel-req="${r.id}">Cancel request</button></div>` : ''}
+      </li>`;
+    }).join('') || '<li class="muted">You haven’t asked for anything yet.</li>';
+  }
+  function render() { approvals(); mine(); }
+
+  // ── New request form
+  const form = $<HTMLFormElement>('[data-form]'); const Fm = form.elements as any;
+  const itemRow = () => `<div class="item"><input placeholder="Item" data-i="item" /><input placeholder="Qty" inputmode="numeric" value="1" data-i="qty" /><input placeholder="Cost each (₦)" inputmode="decimal" data-i="cost" /><button type="button" class="mini danger" data-rm>✕</button></div>`;
+  const items = () => [...form.querySelectorAll('.item')].map((r) => ({ item: (r.querySelector('[data-i=item]') as HTMLInputElement).value.trim(), qty: parseAmt((r.querySelector('[data-i=qty]') as HTMLInputElement).value) || 0, cost: parseAmt((r.querySelector('[data-i=cost]') as HTMLInputElement).value) || 0 })).filter((i) => i.item);
+  const retotal = () => { const t = sum(items().map((i) => i.qty * i.cost)); if (t > 0) Fm.amount.value = String(t); };
+  $('[data-items]').addEventListener('input', retotal);
+  $('[data-items]').addEventListener('click', (e) => { if ((e.target as HTMLElement).dataset.rm !== undefined) { (e.target as HTMLElement).closest('.item')!.remove(); retotal(); } });
+  $('[data-add-item]').addEventListener('click', () => $('[data-items]').insertAdjacentHTML('beforeend', itemRow()));
+  $('[data-new]').addEventListener('click', () => { form.reset(); $('[data-items]').innerHTML = itemRow(); $('[data-err]').textContent = ''; form.hidden = false; void load(); form.scrollIntoView({ behavior: 'smooth' }); });
+  $('[data-cancel]').addEventListener('click', () => (form.hidden = true));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const amount = parseAmt(Fm.amount.value);
+    if (!(amount > 0)) { $('[data-err]').textContent = 'Type the total amount.'; return; }
+    const { error } = await sb().from('fin_requests').insert({ unit_id: Number(Fm.unit_id.value), title: Fm.title.value.trim(), purpose: Fm.purpose.value.trim(), items: items(), amount, needed_by: Fm.needed_by.value || null, fund_id: Number(Fm.fund_id.value) || null });
+    if (error) { $('[data-err]').textContent = 'Could not send: ' + error.message; return; }
+    form.hidden = true;
+    await load();
+  });
+
+  // ── Receipts
+  let retFor = 0; let uploaded: string | null = null;
+  const dlg = $<HTMLDialogElement>('[data-ret-dlg]'), rf = $<HTMLFormElement>('[data-ret-form]'); const RF = rf.elements as any;
+  RF.receipt.addEventListener('change', async () => {
+    const f = RF.receipt.files?.[0]; uploaded = null; if (!f) return;
+    const note = $('[data-ai-note]'); note.textContent = 'Uploading and reading the receipt…';
+    try {
+      uploaded = await uploadReceipt(f);
+      const r = await readReceipt(uploaded);
+      if ('error' in r) { note.textContent = '✓ Receipt attached. ' + r.error; return; }
+      if (r.amount) RF.amount.value = String(r.amount);
+      if (r.date && r.date <= today()) RF.day.value = r.date;
+      if (r.description || r.payee) RF.description.value = [r.description, r.payee && `(${r.payee})`].filter(Boolean).join(' ');
+      note.textContent = '✓ Receipt attached and read — please check the details.';
+    } catch (e) { note.textContent = (e as Error).message; }
+  });
+  rf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const amt = parseAmt(RF.amount.value);
+    if (!(amt >= 0)) return alert('Type the amount.');
+    const { error } = await sb().from('fin_retirements').insert({ request_id: retFor, description: RF.description.value.trim(), amount: amt, day: RF.day.value, receipt_path: uploaded });
+    if (error) return alert('Could not add: ' + error.message);
+    dlg.close(); await load();
+  });
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => (b.closest('dialog') as HTMLDialogElement).close()));
+  $('[data-mine]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    if (t.dataset.rcpt) return openReceipt(t.dataset.rcpt);
+    if (t.dataset.retAdd) { retFor = Number(t.dataset.retAdd); uploaded = null; rf.reset(); RF.day.value = today(); $('[data-ai-note]').textContent = ''; dlg.showModal(); }
+    if (t.dataset.retDel && confirm('Remove this line?')) { await sb().from('fin_retirements').delete().eq('id', Number(t.dataset.retDel)); await load(); }
+    if (t.dataset.retSend) {
+      const r = RQ.find((x) => x.id === Number(t.dataset.retSend))!; const ret = RT.filter((x) => x.request_id === r.id);
+      const missing = ret.filter((x) => !x.receipt_path).length;
+      if (!confirm(`Send your receipts for “${r.title}” to the finance office?${missing ? `\n\n${missing} line(s) have no receipt photo.` : ''}`)) return;
+      const { error } = await sb().rpc('fin_submit_retirement', { p_id: r.id });
+      if (error) return alert(error.message);
+      await load();
+    }
+    if (t.dataset.cancelReq && confirm('Cancel this request?')) { await sb().from('fin_requests').update({ status: 'cancelled' }).eq('id', Number(t.dataset.cancelReq)); await load(); }
+  });
+
+  document.addEventListener('ds-admin-ready', async (e) => {
+    me = (e as CustomEvent).detail;
+    approver = me.owner || can(me, 'approve');
+    requester = can(me, 'requests') || can(me, 'finance');
+    if (!approver && !requester) { $('[data-as-tool]').hidden = true; showDenied('requests'); return; }
+    myId = (await sb().auth.getUser()).data.user?.id ?? '';
+    $('[data-req-side]').hidden = !requester;
+    try { await load(); } catch { $('[data-mine]').innerHTML = '<li class="note-err">Couldn’t load. Has the finance setup (SQL) been run?</li>'; $('[data-mine-wrap]').hidden = false; }
+  });
+</script>
+
+<style is:global>
+  .adm-shell .approve-box { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple); color: #fff; margin-bottom: var(--space-l); }
+  .adm-shell .approve-box h2 { font-size: var(--step-1); margin-bottom: var(--space-s); }
+  .adm-shell .approve-box .rq { background: #fff; color: var(--ink); }
+  .adm-shell .req-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-m); margin-bottom: var(--space-l); }
+  .adm-shell .how { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0; padding-left: 1.2rem; font-size: var(--step--1); color: var(--muted); }
+  .adm-shell .newreq { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); }
+  .adm-shell .items { border: 1.5px solid var(--line-dark); border-radius: 12px; padding: var(--space-s) var(--space-m); display: grid; gap: 0.4rem; }
+  .adm-shell .items legend { font-weight: 700; font-size: var(--step--1); padding-inline: 0.3rem; }
+  .adm-shell .item { display: grid; grid-template-columns: 3fr 1fr 2fr auto; gap: 0.4rem; align-items: center; }
+  .adm-shell .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; align-items: center; }
+  .adm-shell .acts .note-err { margin-right: auto; }
+  .adm-shell .btn-ghost.dark { color: var(--ink); }
+  .adm-shell .sec-h { font-size: var(--step-1); margin-bottom: var(--space-s); }
+  .adm-shell .rq-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
+  .adm-shell .rq { padding: var(--space-m) var(--space-l); border-radius: 16px; background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); display: grid; gap: 0.35rem; border-left: 5px solid #d9d4de; }
+  .adm-shell .rq.st-act { border-left-color: var(--orange); } .adm-shell .rq.st-go { border-left-color: #3b82c4; } .adm-shell .rq.st-done { border-left-color: #1f9d8b; } .adm-shell .rq.st-no { opacity: 0.7; }
+  .adm-shell .rq-top { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+  .adm-shell .rq-amt { font-weight: 800; font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+  .adm-shell .pre { white-space: pre-wrap; }
+  .adm-shell .rq table.items { font-size: var(--step--1); border-collapse: collapse; }
+  .adm-shell .rq table.items td { padding: 0.15rem 0.7rem 0.15rem 0; }
+  .adm-shell .rq-act { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.3rem; }
+  .adm-shell .rq-act input.amt { width: 9rem; min-height: 40px; } .adm-shell .rq-act input.note { width: 14rem; min-height: 40px; }
+  .adm-shell label.inline { display: flex; align-items: center; gap: 0.3rem; }
+  .adm-shell .steps { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0.2rem 0; padding: 0; font-size: 0.75rem; font-weight: 700; }
+  .adm-shell .steps li { padding: 0.15rem 0.6rem; border-radius: 999px; background: #eee9f2; color: var(--muted); }
+  .adm-shell .steps li.on { background: var(--purple); color: #fff; }
+  .adm-shell .ret { padding: var(--space-s) var(--space-m); border-radius: 12px; background: var(--cream); font-size: var(--step--1); }
+  .adm-shell .ret ul { margin: 0 0 0.4rem; padding-left: 1.1rem; }
+  .adm-shell .sumline { font-weight: 800; }
+  .adm-shell .small { font-size: 0.82rem; }
+  .adm-shell .file-big { display: block; cursor: pointer; }
+  .adm-shell .file-big input { position: absolute; opacity: 0; width: 1px; }
+  .adm-shell .file-big span { display: block; text-align: center; padding: 1.1rem; border: 2px dashed var(--orange); border-radius: 14px; font-weight: 800; color: #a34100; background: #fff7f0; }
+  .fdlg { width: min(40rem, 96vw); border: 0; border-radius: 20px; padding: var(--space-l); box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55); }
+  .fdlg::backdrop { background: rgba(20, 18, 24, 0.55); }
+  .fdlg form { display: grid; gap: var(--space-s); }
+  @media (max-width: 560px) { .adm-shell .item { grid-template-columns: 1fr 1fr; } .adm-shell .item [data-i=item] { grid-column: 1 / -1; } }
+</style>

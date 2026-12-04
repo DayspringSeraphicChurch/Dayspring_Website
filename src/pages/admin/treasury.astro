@@ -302,7 +302,7 @@ import { periodOptions } from '../../scripts/stats';
 
   async function log() {
     const { data } = await supabase()!.from('fin_audit').select('*').order('at', { ascending: false }).limit(200);
-    const desc = (r: any) => { const x = r.after ?? r.before; return x ? `${naira(Number(x.amount))} · ${categoryName(x.category)} · ${shortDay(x.day)} · ${branchName(x.branch)}${r.action === 'update' && r.before ? ` (was ${naira(Number(r.before.amount))})` : ''}` : ''; };
+    const desc = (r: any) => { const x = r.after ?? r.before; return x ? `${naira(Number(x.amount))} · ${x.branch ? categoryName(x.category) : x.category || x.kind} · ${shortDay(x.day)} · ${x.branch ? branchName(x.branch) : 'Finance ledger'}${r.action === 'update' && r.before ? ` (was ${naira(Number(r.before.amount))})` : ''}` : ''; };
     $('[data-log]').innerHTML = (data ?? []).map((r: any) => `<tr><td>${new Date(r.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</td><td>${esc(r.by_email ?? '')}</td><td><span class="chip">${{ insert: 'Added', update: 'Changed', delete: 'Deleted' }[r.action as string] ?? r.action}</span></td><td>${esc(desc(r))}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No changes yet.</td></tr>';
   }
 

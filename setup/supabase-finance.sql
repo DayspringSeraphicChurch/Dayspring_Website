@@ -1,0 +1,328 @@
+-- ════════════════════════════════════════════════════════════════════════════
+-- Dayspring Finance: accounts, funds & projects, department requests → pastor's
+-- approval → payment → receipts, budgets, pledges, payroll, bank reconciliation.
+-- Run AFTER supabase-admin-roles.sql. Safe to run again.
+--
+-- Access sections (ticked in Admin → Team & access):
+--   finance   Finance office — records money in/out, pays approved requests, everything below
+--   approve   Approves requests (the Pastor). Can see the finance overview and statements.
+--   requests  Department heads — ask for money for their unit and account for it with receipts
+-- People with full access can do all three.
+-- ════════════════════════════════════════════════════════════════════════════
+
+create or replace function public.fin_office()  returns boolean language sql stable security definer set search_path = public as $$ select public.has_access('finance') $$;
+create or replace function public.fin_viewer()  returns boolean language sql stable security definer set search_path = public as $$ select public.has_access('finance') or public.has_access('approve') $$;
+create or replace function public.fin_approver() returns boolean language sql stable security definer set search_path = public as $$ select public.is_chat_admin() or public.has_access('approve') $$;
+grant execute on function public.fin_office(), public.fin_viewer(), public.fin_approver() to authenticated;
+
+-- ── Where money is kept ─────────────────────────────────────────────────────
+create table if not exists public.fin_accounts (
+  id              bigint generated always as identity primary key,
+  name            text not null,
+  kind            text not null default 'bank' check (kind in ('bank', 'cash', 'other')),
+  bank            text not null default '',
+  number          text not null default '',
+  opening_balance numeric(14, 2) not null default 0,
+  opening_date    date not null default date_trunc('year', current_date)::date,
+  receives        text not null default '' check (receives in ('', 'cash', 'transfer')),  -- default home for service income paid this way
+  active          boolean not null default true,
+  sort            int not null default 0
+);
+-- ── What money is for (General fund, Building, Camp Nehemiah…) ───────────────
+create table if not exists public.fin_funds (
+  id          bigint generated always as identity primary key,
+  name        text not null unique,
+  kind        text not null default 'project' check (kind in ('general', 'project', 'welfare', 'other')),
+  description text not null default '',
+  target      numeric(14, 2),               -- for projects: how much is needed
+  deadline    date,
+  active      boolean not null default true,
+  sort        int not null default 0
+);
+-- ── Departments / units that ask for money ───────────────────────────────────
+create table if not exists public.fin_units (
+  id     bigint generated always as identity primary key,
+  name   text not null unique,
+  active boolean not null default true
+);
+
+-- ── Every naira in or out (besides service income recorded under Treasury) ──
+create table if not exists public.fin_tx (
+  id            bigint generated always as identity primary key,
+  day           date not null,
+  kind          text not null check (kind in ('in', 'out', 'transfer')),
+  account_id    bigint not null references public.fin_accounts (id),
+  to_account_id bigint references public.fin_accounts (id),            -- transfers only
+  fund_id       bigint references public.fin_funds (id),
+  unit_id       bigint references public.fin_units (id),
+  category      text not null default '',
+  amount        numeric(14, 2) not null check (amount > 0 and amount < 1000000000),
+  who           text not null default '',          -- paid to / received from
+  description   text not null default '' check (char_length(description) <= 1000),
+  reference     text not null default '',          -- cheque / transfer ref
+  request_id    bigint,
+  pledge_id     bigint,
+  payroll_id    bigint,
+  receipt_path  text,
+  reconciled    boolean not null default false,
+  entered_by    uuid default auth.uid(),
+  entered_name  text not null default '',
+  created_at    timestamptz not null default now()
+);
+create index if not exists fin_tx_day on public.fin_tx (day desc);
+
+-- Service income (Treasury) can say which account it went into.
+alter table public.fin_entries add column if not exists account_id bigint references public.fin_accounts (id);
+alter table public.fin_entries add column if not exists fund_id bigint references public.fin_funds (id);
+alter table public.fin_entries add column if not exists reconciled boolean not null default false;
+-- The finance office and the Pastor can see service income; the finance office can tick it off on the bank statement.
+drop policy if exists "finance reads service income" on public.fin_entries;
+create policy "finance reads service income" on public.fin_entries for select using (public.fin_viewer());
+drop policy if exists "finance files service income" on public.fin_entries;
+create policy "finance files service income" on public.fin_entries for update using (public.fin_office()) with check (public.fin_office());
+
+-- ── Requests from departments ───────────────────────────────────────────────
+create table if not exists public.fin_requests (
+  id            bigint generated always as identity primary key,
+  created_at    timestamptz not null default now(),
+  unit_id       bigint references public.fin_units (id),
+  requested_by  uuid not null default auth.uid(),
+  requester     text not null default '',
+  title         text not null check (char_length(title) between 3 and 160),
+  purpose       text not null default '' check (char_length(purpose) <= 3000),
+  items         jsonb not null default '[]',     -- [{item, qty, cost}]
+  amount        numeric(14, 2) not null check (amount > 0 and amount < 1000000000),
+  needed_by     date,
+  fund_id       bigint references public.fin_funds (id),
+  status        text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'paid', 'retired', 'closed', 'cancelled')),
+  approved_amount numeric(14, 2),
+  decided_by    text not null default '',
+  decided_at    timestamptz,
+  decision_note text not null default '',
+  paid_amount   numeric(14, 2),
+  paid_at       date,
+  paid_by       text not null default '',
+  pay_tx_id     bigint,
+  closed_note   text not null default ''
+);
+create index if not exists fin_requests_status on public.fin_requests (status);
+
+-- How the money was spent (receipts)
+create table if not exists public.fin_retirements (
+  id           bigint generated always as identity primary key,
+  request_id   bigint not null references public.fin_requests (id) on delete cascade,
+  day          date not null default current_date,
+  description  text not null check (char_length(description) between 1 and 300),
+  amount       numeric(14, 2) not null check (amount >= 0),
+  receipt_path text,
+  created_by   uuid default auth.uid(),
+  created_at   timestamptz not null default now()
+);
+
+-- ── Budgets: how much each unit may spend in a year ─────────────────────────
+create table if not exists public.fin_budgets (
+  id       bigint generated always as identity primary key,
+  year     int not null,
+  unit_id  bigint references public.fin_units (id) on delete cascade,
+  category text not null default '',                  -- '' = whole unit
+  amount   numeric(14, 2) not null check (amount >= 0),
+  note     text not null default '',
+  unique (year, unit_id, category)
+);
+
+-- ── Pledges towards projects ────────────────────────────────────────────────
+create table if not exists public.fin_pledges (
+  id         bigint generated always as identity primary key,
+  fund_id    bigint not null references public.fin_funds (id),
+  name       text not null,
+  phone      text not null default '',
+  amount     numeric(14, 2) not null check (amount > 0),
+  pledged_on date not null default current_date,
+  due_date   date,
+  note       text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- ── Payroll / stipends ──────────────────────────────────────────────────────
+create table if not exists public.fin_payees (
+  id        bigint generated always as identity primary key,
+  name      text not null,
+  role      text not null default '',
+  unit_id   bigint references public.fin_units (id),
+  monthly   numeric(14, 2) not null default 0,
+  bank      text not null default '',
+  account_no text not null default '',
+  phone     text not null default '',
+  active    boolean not null default true
+);
+
+-- ── Bank reconciliation: the balance on the bank statement at month end ─────
+create table if not exists public.fin_recon (
+  id                bigint generated always as identity primary key,
+  account_id        bigint not null references public.fin_accounts (id) on delete cascade,
+  month             text not null,                     -- 2026-11
+  statement_balance numeric(14, 2) not null,
+  note              text not null default '',
+  done_by           text not null default '',
+  done_at           timestamptz not null default now(),
+  unique (account_id, month)
+);
+
+-- ── Who can see / change what ───────────────────────────────────────────────
+alter table public.fin_accounts    enable row level security;
+alter table public.fin_funds       enable row level security;
+alter table public.fin_units       enable row level security;
+alter table public.fin_tx          enable row level security;
+alter table public.fin_requests    enable row level security;
+alter table public.fin_retirements enable row level security;
+alter table public.fin_budgets     enable row level security;
+alter table public.fin_pledges     enable row level security;
+alter table public.fin_payees      enable row level security;
+alter table public.fin_recon       enable row level security;
+
+do $$ declare t text; begin
+  foreach t in array array['fin_accounts', 'fin_funds', 'fin_tx', 'fin_budgets', 'fin_pledges', 'fin_payees', 'fin_recon'] loop
+    execute format('drop policy if exists "finance reads" on public.%I', t);
+    execute format('create policy "finance reads" on public.%I for select using (public.fin_viewer())', t);
+    execute format('drop policy if exists "finance writes" on public.%I', t);
+    execute format('create policy "finance writes" on public.%I for all using (public.fin_office()) with check (public.fin_office())', t);
+  end loop;
+end $$;
+-- Department heads need the list of units and funds to fill in a request.
+drop policy if exists "finance reads" on public.fin_units;
+create policy "finance reads" on public.fin_units for select using (public.fin_viewer() or public.has_access('requests'));
+drop policy if exists "finance writes" on public.fin_units;
+create policy "finance writes" on public.fin_units for all using (public.fin_office()) with check (public.fin_office());
+drop policy if exists "requesters read funds" on public.fin_funds;
+create policy "requesters read funds" on public.fin_funds for select using (public.has_access('requests'));
+
+-- Requests: department heads see their own; finance and the pastor see all.
+drop policy if exists "requests read" on public.fin_requests;
+create policy "requests read" on public.fin_requests for select using (requested_by = auth.uid() or public.fin_viewer());
+drop policy if exists "requests create" on public.fin_requests;
+create policy "requests create" on public.fin_requests for insert
+  with check ((public.has_access('requests') or public.fin_office()) and requested_by = auth.uid() and status = 'pending');
+drop policy if exists "requests edit own pending" on public.fin_requests;
+create policy "requests edit own pending" on public.fin_requests for update
+  using (requested_by = auth.uid() and status = 'pending')
+  with check (requested_by = auth.uid() and status in ('pending', 'cancelled'));
+drop policy if exists "finance edits requests" on public.fin_requests;
+create policy "finance edits requests" on public.fin_requests for update using (public.fin_office()) with check (public.fin_office());
+
+drop policy if exists "retirements read" on public.fin_retirements;
+create policy "retirements read" on public.fin_retirements for select
+  using (public.fin_viewer() or exists (select 1 from public.fin_requests r where r.id = request_id and r.requested_by = auth.uid()));
+drop policy if exists "retirements add" on public.fin_retirements;
+create policy "retirements add" on public.fin_retirements for insert
+  with check (public.fin_office() or exists (select 1 from public.fin_requests r where r.id = request_id and r.requested_by = auth.uid() and r.status = 'paid'));
+drop policy if exists "retirements fix" on public.fin_retirements;
+create policy "retirements fix" on public.fin_retirements for delete
+  using (public.fin_office() or (created_by = auth.uid() and exists (select 1 from public.fin_requests r where r.id = request_id and r.status = 'paid')));
+
+grant select, insert, update, delete on public.fin_accounts, public.fin_funds, public.fin_units, public.fin_tx, public.fin_requests,
+  public.fin_retirements, public.fin_budgets, public.fin_pledges, public.fin_payees, public.fin_recon to authenticated;
+grant all on public.fin_accounts, public.fin_funds, public.fin_units, public.fin_tx, public.fin_requests,
+  public.fin_retirements, public.fin_budgets, public.fin_pledges, public.fin_payees, public.fin_recon to service_role;
+
+-- Fill in who entered / asked, so it can't be faked.
+create or replace function public.fin_stamp() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n text;
+begin
+  select coalesce(nullif(name, ''), email) into n from public.admin_staff where user_id = auth.uid();
+  if tg_table_name = 'fin_requests' then new.requester := coalesce(n, new.requester, '');
+  else new.entered_by := auth.uid(); new.entered_name := coalesce(n, ''); end if;
+  return new;
+end $$;
+drop trigger if exists fin_stamp on public.fin_tx;
+create trigger fin_stamp before insert on public.fin_tx for each row execute function public.fin_stamp();
+drop trigger if exists fin_stamp on public.fin_requests;
+create trigger fin_stamp before insert on public.fin_requests for each row execute function public.fin_stamp();
+
+-- Every change to money records is kept (owners can read it in Treasury → Change log).
+create or replace function public.fin_tx_log() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.fin_audit (by_user, by_email, action, entry_id, before, after)
+  values (auth.uid(), (select email from auth.users where id = auth.uid()), 'ledger ' || lower(tg_op), coalesce(new.id, old.id),
+          case when tg_op <> 'INSERT' then to_jsonb(old) end, case when tg_op <> 'DELETE' then to_jsonb(new) end);
+  return coalesce(new, old);
+end $$;
+drop trigger if exists fin_tx_log on public.fin_tx;
+create trigger fin_tx_log after insert or update or delete on public.fin_tx for each row execute function public.fin_tx_log();
+
+-- ── The Pastor's decision ───────────────────────────────────────────────────
+create or replace function public.fin_decide(p_id bigint, p_approve boolean, p_amount numeric default null, p_note text default '')
+returns void language plpgsql security definer set search_path = public as $$
+declare n text;
+begin
+  if not public.fin_approver() then raise exception 'Only the Pastor (or full access) can approve requests.'; end if;
+  select coalesce(nullif(name, ''), email) into n from public.admin_staff where user_id = auth.uid();
+  update public.fin_requests
+     set status = case when p_approve then 'approved' else 'rejected' end,
+         approved_amount = case when p_approve then coalesce(p_amount, amount) end,
+         decided_by = coalesce(n, ''), decided_at = now(), decision_note = coalesce(p_note, '')
+   where id = p_id and status = 'pending';
+  if not found then raise exception 'This request has already been decided.'; end if;
+end $$;
+grant execute on function public.fin_decide(bigint, boolean, numeric, text) to authenticated;
+
+-- ── Paying an approved request (records the money going out) ────────────────
+create or replace function public.fin_pay(p_id bigint, p_account bigint, p_amount numeric, p_day date, p_reference text default '')
+returns bigint language plpgsql security definer set search_path = public as $$
+declare r public.fin_requests; n text; tx bigint;
+begin
+  if not public.fin_office() then raise exception 'Only the finance office can pay out.'; end if;
+  select * into r from public.fin_requests where id = p_id for update;
+  if r.status <> 'approved' then raise exception 'Only approved requests can be paid.'; end if;
+  select coalesce(nullif(name, ''), email) into n from public.admin_staff where user_id = auth.uid();
+  insert into public.fin_tx (day, kind, account_id, fund_id, unit_id, category, amount, who, description, reference, request_id)
+  values (p_day, 'out', p_account, r.fund_id, r.unit_id, 'Department request', p_amount, r.requester, r.title, coalesce(p_reference, ''), r.id)
+  returning id into tx;
+  update public.fin_requests set status = 'paid', paid_amount = p_amount, paid_at = p_day, paid_by = coalesce(n, ''), pay_tx_id = tx where id = p_id;
+  return tx;
+end $$;
+grant execute on function public.fin_pay(bigint, bigint, numeric, date, text) to authenticated;
+
+-- Department head says "I've finished accounting for this money".
+create or replace function public.fin_submit_retirement(p_id bigint)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update public.fin_requests set status = 'retired'
+   where id = p_id and status = 'paid' and (requested_by = auth.uid() or public.fin_office());
+  if not found then raise exception 'Could not submit.'; end if;
+end $$;
+grant execute on function public.fin_submit_retirement(bigint) to authenticated;
+
+-- ── Receipts (private) ──────────────────────────────────────────────────────
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fin-receipts', 'fin-receipts', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'])
+on conflict (id) do nothing;
+drop policy if exists "fin receipts: upload" on storage.objects;
+create policy "fin receipts: upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'fin-receipts' and (split_part(name, '/', 1) = auth.uid()::text or public.fin_office()));
+drop policy if exists "fin receipts: read" on storage.objects;
+create policy "fin receipts: read" on storage.objects for select to authenticated
+  using (bucket_id = 'fin-receipts' and (split_part(name, '/', 1) = auth.uid()::text or public.fin_viewer()));
+
+-- ── Starting set-up (rename or add more in Finance → Settings) ──────────────
+insert into public.fin_accounts (name, kind, bank, number, receives, sort)
+select * from (values
+  ('Cash in hand', 'cash', '', '', 'cash', 1),
+  ('Providus Bank — Offering account', 'bank', 'Providus Bank', '1307917459', 'transfer', 2),
+  ('Globus Bank — Camp Nehemiah', 'bank', 'Globus Bank', '1000472206', '', 3)
+) v(name, kind, bank, number, receives, sort)
+where not exists (select 1 from public.fin_accounts);
+
+insert into public.fin_funds (name, kind, description, sort) values
+  ('General Fund', 'general', 'Day-to-day running of the church.', 1),
+  ('Building Project', 'project', 'Church building and facilities.', 2),
+  ('Camp Nehemiah', 'project', 'The annual Camp Nehemiah.', 3),
+  ('Welfare', 'welfare', 'Helping members and people in need.', 4),
+  ('Missions & Outreach', 'project', 'Evangelism, outreaches and missions.', 5)
+on conflict (name) do nothing;
+
+insert into public.fin_units (name) values
+  ('Pastorate'), ('Media'), ('Music / Choir'), ('Protocol & Ushering'), ('Follow-up'), ('Welfare'), ('Children'),
+  ('Youth'), ('Prayer'), ('Evangelism'), ('Sanctuary & Maintenance'), ('Hospitality'), ('Education / Classes'), ('Administration')
+on conflict (name) do nothing;

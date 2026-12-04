@@ -1,7 +1,7 @@
 // The parts of the admin area, and who can be given each one.
 // Owners ("Full access") see everything; everyone else sees only the sections ticked for them.
 
-export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning';
+export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests';
 
 export const sections: { id: SectionId; title: string; unit: string; text: string }[] = [
   { id: 'live', title: 'Live & prayer', unit: 'Media', text: 'Live chat and alerts, weekly prayer points, Travailing Prayer excerpts.' },
@@ -11,7 +11,10 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
   { id: 'learn_fc', title: 'Foundational Class', unit: 'Education', text: 'Applications, students, lessons, quizzes and assignments for this class only.' },
   { id: 'learn_dc', title: 'Discipleship Class', unit: 'Education', text: 'Applications, students, lessons, quizzes and assignments for this class only.' },
   { id: 'learn_som', title: 'School of Ministry', unit: 'Education', text: 'Applications, students, courses, quizzes and assignments for the school only.' },
-  { id: 'treasury', title: 'Treasury', unit: 'Treasury', text: 'Record tithes, offerings and other income; giving reports.' },
+  { id: 'treasury', title: 'Treasury (service income)', unit: 'Treasury', text: 'Record tithes, offerings and thanksgiving at each service; giving reports.' },
+  { id: 'finance', title: 'Finance office', unit: 'Treasury', text: 'All church money: bank accounts, spending, paying approved requests, budgets, payroll, statements.' },
+  { id: 'approve', title: 'Approve spending', unit: 'Pastorate', text: 'For the Pastor: approve or decline department requests; see finance overview and statements.' },
+  { id: 'requests', title: 'Ask for money', unit: 'Department heads', text: 'Ask for money for a department and account for it with receipts.' },
   { id: 'attendance', title: 'Attendance', unit: 'Protocol', text: 'Record how many came to each service; attendance reports.' },
   { id: 'followup', title: 'Follow-up', unit: 'Follow-up / Welfare', text: 'First timers and new converts: calls, visits and progress.' },
 ];
@@ -20,6 +23,9 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
 export const presets: { name: string; sections: SectionId[] }[] = [
   { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies'] },
   { name: 'Treasury', sections: ['treasury'] },
+  { name: 'Finance office', sections: ['finance', 'treasury'] },
+  { name: 'Pastor', sections: ['approve'] },
+  { name: 'Department head', sections: ['requests'] },
   { name: 'Protocol', sections: ['attendance'] },
   { name: 'Follow-up', sections: ['followup'] },
   { name: 'Protocol + Follow-up', sections: ['attendance', 'followup'] },

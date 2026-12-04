@@ -6,6 +6,8 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
 
 const tools = [
   { group: 'Church records', items: [
+    { title: 'Finance', text: 'Bank balances, money in and out, paying requests, budgets, projects, payroll and statements.', href: '/admin/finance/', icon: '🏦', stat: 'finance', section: 'finance|approve' },
+    { title: 'Money requests', text: 'Departments ask for money, the Pastor approves, receipts come back.', href: '/admin/requests/', icon: '📝', stat: 'requests', section: 'requests|approve|finance' },
     { title: 'Treasury', text: 'Record tithes, offerings and thanksgiving per service. Weekly and monthly reports.', href: '/admin/treasury/', icon: '💰', stat: 'treasury', section: 'treasury' },
     { title: 'Attendance', text: 'Protocol: record how many came to each service. Growth reports.', href: '/admin/attendance/', icon: '👥', stat: 'attendance', section: 'attendance' },
     { title: 'Follow-up', text: 'First timers and new converts — who to call, who came back.', href: '/admin/followup/', icon: '🤝', stat: 'followup', section: 'followup' },
@@ -118,7 +120,7 @@ const tools = [
   }
 
   let me: Access | null = null;
-  const has = (sec: string) => sec === 'owner' ? !!me?.owner : can(me, sec as SectionId);
+  const has = (sec: string): boolean => sec.includes('|') ? sec.split('|').some(has) : sec === 'owner' ? !!me?.owner : can(me, sec as SectionId);
 
   async function glance() {
     const sb = supabase()!;
@@ -144,6 +146,18 @@ const tools = [
       const due = (data ?? []).filter((p) => p.status === 'new' || (p.next_contact && p.next_contact <= t)).length;
       tiles.push(`<a class="g" href="/admin/followup/"><span>To call</span><strong>${due}</strong><em>${(data ?? []).length} still being followed up</em></a>`);
       stat('followup', due ? `${due} to call` : 'All caught up', due > 0);
+    }
+    if (has('finance|approve|requests')) {
+      const { data: rq } = await sb.from('fin_requests').select('status, amount, approved_amount, requested_by');
+      const uid = (await sb.auth.getUser()).data.user?.id;
+      const pend = (rq ?? []).filter((r) => r.status === 'pending').length, toPay = (rq ?? []).filter((r) => r.status === 'approved').length, check = (rq ?? []).filter((r) => r.status === 'retired').length;
+      const mineAct = (rq ?? []).filter((r) => r.requested_by === uid && r.status === 'paid').length;
+      if (has('approve') && pend) tiles.unshift(`<a class="g" href="/admin/requests/"><span>Waiting for your approval</span><strong>${pend}</strong><em>money request(s)</em></a>`);
+      if (has('finance')) {
+        const { data: acc } = await sb.from('fin_accounts').select('id').eq('active', true);
+        stat('finance', toPay || check ? `${toPay} to pay · ${check} to check` : `${acc?.length ?? 0} accounts`, !!(toPay || check));
+      } else if (has('approve')) stat('finance', 'Overview & statements');
+      stat('requests', mineAct ? `${mineAct} need your receipts` : pend ? `${pend} waiting for approval` : 'Nothing waiting', !!(mineAct || (has('approve') && pend)));
     }
     if (tiles.length) { $('[data-glance]').innerHTML = tiles.join(''); $('[data-glance]').hidden = false; }
     if (me?.owner) {
