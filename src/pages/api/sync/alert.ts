@@ -1,0 +1,40 @@
+// Bank alert e-mails → website. The Apps Script in the church Gmail sends each new Providus / Globus
+// alert here; the AI reads it and it becomes a bank line waiting to be matched in Finance → Bank & cash.
+import type { APIRoute } from 'astro';
+import { db, json, sameSecret } from '../../../lib/server';
+import { env } from '../../../lib/env';
+import { geminiJson } from '../../../lib/gemini';
+
+export const prerender = false;
+
+type Alert = { is_transaction: boolean; account_number: string; type: string; amount: number; date: string; narration: string; balance: number | null; ref: string };
+
+export const POST: APIRoute = async ({ request }) => {
+  const body = await request.json().catch(() => ({}));
+  if (!sameSecret(body.secret, env('SHEETS_SYNC_SECRET'))) return json({ error: 'Wrong or missing secret' }, 401);
+  const sb = db();
+  if (!sb) return json({ error: 'Database not configured' }, 500);
+  const id = String(body.id ?? '').slice(0, 120);
+  if (!id) return json({ error: 'No message id' }, 400);
+  const { data: seen } = await sb.from('fin_bank_lines').select('id').eq('ext_id', `mail:${id}`).maybeSingle();
+  if (seen) return json({ ok: true, skipped: 'already imported' });
+
+  const text = `From: ${String(body.from ?? '').slice(0, 200)}\nSubject: ${String(body.subject ?? '').slice(0, 300)}\nDate: ${String(body.date ?? '')}\n\n${String(body.text ?? '').slice(0, 6000)}`;
+  const a = await geminiJson<Alert>([{ text: `This is an e-mail from a Nigerian bank. If it is a transaction alert (credit or debit on an account), extract: the account number (or the masked digits shown), type "credit" or "debit", the amount in Naira as a plain number, the transaction date as YYYY-MM-DD (day comes before month in Nigerian dates), the narration/description in full, the available balance after the transaction if shown, and any reference. If it is NOT a transaction alert (e.g. marketing, OTP, statement ready), set is_transaction to false.\n\n${text}` }],
+    { type: 'OBJECT', properties: { is_transaction: { type: 'BOOLEAN' }, account_number: { type: 'STRING' }, type: { type: 'STRING' }, amount: { type: 'NUMBER' }, date: { type: 'STRING' }, narration: { type: 'STRING' }, balance: { type: 'NUMBER', nullable: true }, ref: { type: 'STRING' } }, required: ['is_transaction'] }, 25_000);
+  if ('error' in a) return json(a, 502);
+  if (!a.is_transaction || !(Number(a.amount) > 0)) return json({ ok: true, skipped: 'not a transaction' });
+
+  // Which of our accounts? Match the last digits of the account number.
+  const digits = String(a.account_number ?? '').replace(/\D/g, '');
+  const { data: accts } = await sb.from('fin_accounts').select('id, number, bank, name').eq('active', true);
+  const tail = digits.slice(-4);
+  const acct = (accts ?? []).find((x) => tail.length >= 3 && x.number.replace(/\D/g, '').endsWith(tail))
+    ?? (accts ?? []).find((x) => x.bank && new RegExp(x.bank.split(' ')[0], 'i').test(`${body.from} ${body.subject}`) && x.number);
+  if (!acct) return json({ ok: true, skipped: `no account ending ${tail || '?'}` });
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : new Date().toISOString().slice(0, 10);
+  const credit = /credit|cr\b/i.test(a.type) ? Number(a.amount) : 0, debit = credit ? 0 : Number(a.amount);
+  const { error } = await sb.from('fin_bank_lines').insert({ account_id: acct.id, day, narration: String(a.narration ?? '').slice(0, 500), credit, debit, balance: a.balance ?? null, ref: String(a.ref ?? '').slice(0, 80), source: 'alert', ext_id: `mail:${id}` });
+  if (error && !/duplicate/i.test(error.message)) return json({ error: error.message }, 400);
+  return json({ ok: true, account: acct.name, credit, debit, day });
+};

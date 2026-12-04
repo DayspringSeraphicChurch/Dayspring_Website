@@ -408,3 +408,119 @@ on conflict (name) do update set active = true;
 insert into public.fin_accounts (name, kind, receives, branch, sort)
 select 'Oke-Aro — Cash in hand', 'cash', 'cash', 'oke-aro', 10
 where not exists (select 1 from public.fin_accounts where branch = 'oke-aro');
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- Bank statements, alerts, cash counts and closing a month
+-- ════════════════════════════════════════════════════════════════════════════
+create table if not exists public.fin_bank_imports (
+  id           bigint generated always as identity primary key,
+  account_id   bigint not null references public.fin_accounts (id) on delete cascade,
+  period_from  date,
+  period_to    date,
+  opening      numeric(14, 2),
+  closing      numeric(14, 2),
+  file_path    text,
+  line_count   int not null default 0,
+  imported_by  text not null default '',
+  imported_at  timestamptz not null default now()
+);
+-- Every line from a bank statement or bank alert
+create table if not exists public.fin_bank_lines (
+  id          bigint generated always as identity primary key,
+  account_id  bigint not null references public.fin_accounts (id) on delete cascade,
+  import_id   bigint references public.fin_bank_imports (id) on delete set null,
+  day         date not null,
+  narration   text not null default '',
+  credit      numeric(14, 2) not null default 0,
+  debit       numeric(14, 2) not null default 0,
+  balance     numeric(14, 2),
+  ref         text not null default '',
+  source      text not null default 'statement' check (source in ('statement', 'alert')),
+  ext_id      text unique,                              -- e-mail id for alerts (no duplicates)
+  status      text not null default 'open' check (status in ('open', 'matched', 'ignored')),
+  match_kind  text check (match_kind in ('ledger', 'service')),
+  match_id    bigint,
+  note        text not null default '',
+  created_at  timestamptz not null default now()
+);
+create index if not exists fin_bank_lines_acct_day on public.fin_bank_lines (account_id, day);
+
+-- Cash counted by hand (church cash box)
+create table if not exists public.fin_cash_counts (
+  id         bigint generated always as identity primary key,
+  account_id bigint not null references public.fin_accounts (id) on delete cascade,
+  day        date not null,
+  counted    numeric(14, 2) not null,
+  expected   numeric(14, 2),
+  note       text not null default '',
+  counted_by text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- Closed months: nothing in that branch and month can be changed afterwards (full access can re-open).
+create table if not exists public.fin_month_locks (
+  branch    text not null check (branch in ('laibuga', 'oke-aro')),
+  month     text not null,
+  locked_by text not null default '',
+  locked_at timestamptz not null default now(),
+  primary key (branch, month)
+);
+
+alter table public.fin_bank_imports enable row level security;
+alter table public.fin_bank_lines   enable row level security;
+alter table public.fin_cash_counts  enable row level security;
+alter table public.fin_month_locks  enable row level security;
+
+do $$ declare t text; begin
+  foreach t in array array['fin_bank_imports', 'fin_bank_lines', 'fin_cash_counts'] loop
+    execute format('drop policy if exists "finance reads" on public.%I', t);
+    execute format('create policy "finance reads" on public.%I for select using (public.fin_viewer() and exists (select 1 from public.fin_accounts a where a.id = account_id and public.can_branch(a.branch)))', t);
+    execute format('drop policy if exists "finance writes" on public.%I', t);
+    execute format('create policy "finance writes" on public.%I for all using (public.fin_office() and exists (select 1 from public.fin_accounts a where a.id = account_id and public.can_branch(a.branch))) with check (public.fin_office() and exists (select 1 from public.fin_accounts a where a.id = account_id and public.can_branch(a.branch)))', t);
+  end loop;
+end $$;
+drop policy if exists "locks read" on public.fin_month_locks;
+create policy "locks read" on public.fin_month_locks for select using (public.fin_viewer() or public.has_access('treasury'));
+drop policy if exists "locks close" on public.fin_month_locks;
+create policy "locks close" on public.fin_month_locks for insert with check (public.fin_office() and public.can_branch(branch));
+drop policy if exists "locks reopen" on public.fin_month_locks;
+create policy "locks reopen" on public.fin_month_locks for delete using (public.is_chat_admin());
+grant select, insert, update, delete on public.fin_bank_imports, public.fin_bank_lines, public.fin_cash_counts, public.fin_month_locks to authenticated;
+grant all on public.fin_bank_imports, public.fin_bank_lines, public.fin_cash_counts, public.fin_month_locks to service_role;
+
+-- Block changes inside a closed month (runs after the branch is filled in).
+create or replace function public.fin_lock_check() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  if public.is_chat_admin() then return coalesce(new, old); end if;
+  for r in select x.branch, x.day from (select (case when tg_op = 'DELETE' then old else new end).*) x loop
+    if exists (select 1 from public.fin_month_locks l where l.branch = r.branch and l.month = to_char(r.day, 'YYYY-MM')) then
+      raise exception 'That month has been closed. Ask someone with full access to re-open it.';
+    end if;
+  end loop;
+  if tg_op = 'UPDATE' and exists (select 1 from public.fin_month_locks l where l.branch = old.branch and l.month = to_char(old.day, 'YYYY-MM')) then
+    raise exception 'That month has been closed. Ask someone with full access to re-open it.';
+  end if;
+  return coalesce(new, old);
+end $$;
+drop trigger if exists zz_fin_lock on public.fin_tx;
+create trigger zz_fin_lock before insert or update or delete on public.fin_tx for each row execute function public.fin_lock_check();
+drop trigger if exists zz_fin_lock on public.fin_entries;
+create trigger zz_fin_lock before insert or update or delete on public.fin_entries for each row execute function public.fin_lock_check();
+
+-- The Treasury unit keeps the church cash: let them record cash they spend (from cash accounts only).
+drop policy if exists "treasury records cash spent" on public.fin_tx;
+create policy "treasury records cash spent" on public.fin_tx for insert
+  with check (public.has_access('treasury') and kind = 'out'
+              and exists (select 1 from public.fin_accounts a where a.id = account_id and a.kind = 'cash' and public.can_branch(a.branch)));
+drop policy if exists "treasury sees cash spent" on public.fin_tx;
+create policy "treasury sees cash spent" on public.fin_tx for select
+  using (public.has_access('treasury') and exists (select 1 from public.fin_accounts a where a.id = account_id and a.kind = 'cash' and public.can_branch(a.branch)));
+drop policy if exists "treasury fixes own cash spent" on public.fin_tx;
+create policy "treasury fixes own cash spent" on public.fin_tx for delete
+  using (public.has_access('treasury') and entered_by = auth.uid() and created_at > now() - interval '7 days');
+drop policy if exists "treasury sees cash accounts" on public.fin_accounts;
+create policy "treasury sees cash accounts" on public.fin_accounts for select using (public.has_access('treasury') and kind = 'cash' and public.can_branch(branch));
+drop policy if exists "treasury reads units" on public.fin_units;
+create policy "treasury reads units" on public.fin_units for select using (public.has_access('treasury'));

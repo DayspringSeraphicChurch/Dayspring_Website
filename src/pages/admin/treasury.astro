@@ -7,6 +7,7 @@ import { periodOptions } from '../../scripts/stats';
 <Admin title="Treasury" section="treasury" eyebrow="Dayspring admin · Treasury" lead="Record what came in at each service, and see how giving is moving week on week and month on month." wide>
   <div class="tabs" role="tablist">
     <button type="button" role="tab" aria-selected="true" data-tab="record">Record</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="cash">Cash spent</button>
     <button type="button" role="tab" aria-selected="false" data-tab="reports">Reports</button>
     <button type="button" role="tab" aria-selected="false" data-tab="entries">All entries</button>
     <button type="button" role="tab" aria-selected="false" data-tab="log" data-owner-only hidden>Change log</button>
@@ -37,6 +38,33 @@ import { periodOptions } from '../../scripts/stats';
       <h2>Recently recorded</h2>
       <div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Branch</th><th>Service</th><th>For</th><th>Method</th><th class="num">Amount</th><th>By</th><th></th></tr></thead><tbody data-recent></tbody></table></div>
       <p class="muted small">You can fix or remove an entry for 7 days after recording it. After that, ask someone with full access.</p>
+    </div>
+  </section>
+
+  <!-- CASH SPENT -->
+  <section data-pane="cash" hidden>
+    <form class="panel cashf" data-cash>
+      <h2>Record cash spent from the church cash box</h2>
+      <p class="muted small">Whenever money is taken from the cash for anything, record it here with a photo of the receipt if there is one. The finance office sees it straight away.</p>
+      <div class="row-form">
+        <label>Date<input type="date" name="day" required /></label>
+        <label>Amount (₦)<input name="amount" inputmode="decimal" required /></label>
+        <label>From<select name="account_id" data-cash-acct required></select></label>
+        <label>What for?<select name="category" data-cash-cat></select></label>
+        <label>Unit (optional)<select name="unit_id" data-cash-unit><option value="">—</option></select></label>
+      </div>
+      <div class="row-form">
+        <label class="grow">Description<input name="description" maxlength="500" placeholder="e.g. Fuel for generator — Sunday" required /></label>
+        <label>Given to<input name="who" maxlength="120" /></label>
+        <label>Receipt photo (optional)<input type="file" name="receipt" accept="image/*,application/pdf" /></label>
+      </div>
+      <div class="rec-foot"><span class="sp"></span><button class="btn btn-primary btn-sm" data-cash-save>Save</button></div>
+      <p data-cash-msg></p>
+    </form>
+    <div class="panel">
+      <h2>Cash spent recently</h2>
+      <div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>What</th><th>Unit</th><th class="num">Amount</th><th>By</th><th></th></tr></thead><tbody data-cash-list></tbody></table></div>
+      <p class="muted small">You can delete your own entry for 7 days if it was a mistake.</p>
     </div>
   </section>
 
@@ -85,6 +113,7 @@ import { periodOptions } from '../../scripts/stats';
 
 <script>
   import { supabase } from '../../scripts/chat';
+  import { uploadReceipt, OUT_CATS } from '../../scripts/fin';
   import { myBranches, type Access } from '../../scripts/access';
   import { givingCategories, serviceOptions, branchOptions, branchName, serviceName, categoryName } from '../../data/admin';
   import { period, today, addDays, weekOf, monthOf, addMonths, lastWeeks, lastMonths, monthLabel, longMonth, shortDay, dayLabel, naira, sum, change, draw, downloadCsv, esc, PALETTE, BRANCH_COLOR, type Period } from '../../scripts/stats';
@@ -316,12 +345,57 @@ import { periodOptions } from '../../scripts/stats';
     ]);
   });
 
+  // ── Cash spent from the church cash box ─────────────────
+  const cashF = $<HTMLFormElement>('[data-cash]');
+  let cashTx: any[] = [], cashAccts: any[] = [], cashUnits: any[] = [];
+  async function cashTab() {
+    const sb = supabase()!;
+    const [{ data: ac }, { data: un }, { data: tx }] = await Promise.all([
+      sb.from('fin_accounts').select('id, name, branch, kind, active').eq('kind', 'cash').eq('active', true),
+      sb.from('fin_units').select('id, name').eq('active', true).order('name'),
+      sb.from('fin_tx').select('*').eq('kind', 'out').order('day', { ascending: false }).limit(100),
+    ]);
+    cashAccts = ac ?? []; cashUnits = un ?? [];
+    cashTx = (tx ?? []).filter((t: any) => cashAccts.some((a) => a.id === t.account_id));
+    if (!cashAccts.length) { $('[data-cash-list]').innerHTML = '<tr><td colspan="6" class="note-err">No cash account yet — ask the finance office (Finance → Settings), and check the finance setup has been run.</td></tr>'; return; }
+    const f = cashF.elements as any;
+    const keepA = f.account_id.value;
+    f.account_id.innerHTML = cashAccts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join(''); if (keepA) f.account_id.value = keepA;
+    if (!f.category.options.length) f.category.innerHTML = OUT_CATS.filter((c) => c !== 'Department request' && c !== 'Bank charges').map((c) => `<option>${c}</option>`).join('');
+    if (f.unit_id.options.length <= 1) f.unit_id.innerHTML = '<option value="">—</option>' + cashUnits.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join('');
+    if (!f.day.value) f.day.value = today();
+    $('[data-cash-list]').innerHTML = cashTx.map((t) => `<tr><td>${dayLabel(t.day)}</td><td class="note-cell">${esc(t.category)}${t.description ? ' — ' + esc(t.description) : ''}</td><td>${esc(cashUnits.find((u) => u.id === t.unit_id)?.name ?? '')}</td><td class="num">${naira(Number(t.amount))}</td><td class="muted">${esc(t.entered_name)}</td><td>${Date.now() - new Date(t.created_at).getTime() < 7 * 864e5 ? `<button class="mini danger" data-cash-del="${t.id}">Delete</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Nothing recorded yet.</td></tr>';
+  }
+  cashF.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = cashF.elements as any; const m = $('[data-cash-msg]');
+    const amount = Number(String(f.amount.value).replace(/[₦,\s]/g, ''));
+    if (!(amount > 0)) { m.className = 'note-err'; m.textContent = 'Type the amount as a number.'; return; }
+    const btn = $<HTMLButtonElement>('[data-cash-save]'); btn.disabled = true;
+    try {
+      let receipt_path: string | null = null;
+      if (f.receipt.files?.[0]) receipt_path = await uploadReceipt(f.receipt.files[0]);
+      const { error } = await supabase()!.from('fin_tx').insert({ day: f.day.value, kind: 'out', account_id: Number(f.account_id.value), amount, category: f.category.value, unit_id: Number(f.unit_id.value) || null, description: f.description.value.trim(), who: f.who.value.trim(), receipt_path });
+      if (error) throw new Error(/closed/i.test(error.message) ? error.message : /row-level/.test(error.message) ? 'Not allowed — check the finance setup has been run.' : error.message);
+      m.className = 'note-ok'; m.textContent = `Saved: ${naira(amount)} — ${f.description.value.trim()}.`;
+      const keep = f.account_id.value; cashF.reset(); f.account_id.value = keep; f.day.value = today();
+      cashTab();
+    } catch (err) { m.className = 'note-err'; m.textContent = (err as Error).message; }
+    finally { btn.disabled = false; }
+  });
+  $('[data-cash-list]').addEventListener('click', async (e) => {
+    const id = Number((e.target as HTMLElement).dataset.cashDel); if (!id || !confirm('Delete this entry?')) return;
+    const { error } = await supabase()!.from('fin_tx').delete().eq('id', id);
+    if (error) alert(error.message); cashTab();
+  });
+
   // ── Tabs ─────────────────────────────────────────────────
   function show(t: string) {
     tab = t;
     $$('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
     $$('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== t));
     $('[data-filters]').hidden = !['reports', 'entries'].includes(t);
+    if (t === 'cash') return void cashTab();
     if (t !== 'record') render();
   }
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab!)));
@@ -341,6 +415,8 @@ import { periodOptions } from '../../scripts/stats';
 </script>
 
 <style is:global>
+  .adm-shell .cashf { display: grid; gap: var(--space-s); }
+  .adm-shell .cashf label.grow { grid-column: span 2; }
   .adm-shell .lines { display: grid; gap: var(--space-s); margin-block: var(--space-m) var(--space-xs); }
   .adm-shell .line { display: grid; grid-template-columns: minmax(9rem, 1.2fr) minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(10rem, 2fr) auto; gap: var(--space-s); align-items: end; padding: var(--space-s); border-radius: 12px; background: var(--cream); }
   @media (max-width: 760px) { .adm-shell .line { grid-template-columns: 1fr 1fr; } .line label:nth-child(4) { grid-column: 1 / -1; } }

@@ -18,7 +18,7 @@ import { periodOptions } from '../../scripts/stats';
     <button type="button" role="tab" data-tab="budgets">📊 Budgets</button>
     <button type="button" role="tab" data-tab="projects">🏗️ Projects &amp; pledges</button>
     <button type="button" role="tab" data-tab="payroll" data-office>👥 Payroll</button>
-    <button type="button" role="tab" data-tab="recon" data-office>🏦 Bank check</button>
+    <button type="button" role="tab" data-tab="recon" data-office>🏦 Bank &amp; cash <b class="tb" data-n-bank></b></button>
     <button type="button" role="tab" data-tab="statements">📄 Statements</button>
     <button type="button" role="tab" data-tab="reports">📤 Branch reports <b class="tb" data-n-rep></b></button>
     <button type="button" role="tab" data-tab="settings" data-office>⚙️ Settings</button>
@@ -158,19 +158,69 @@ import { periodOptions } from '../../scripts/stats';
     </form></dialog>
   </section>
 
-  <!-- ═════ BANK CHECK ═════ -->
+  <!-- ═════ BANK & CASH ═════ -->
   <section data-pane="recon" hidden>
-    <div class="panel">
-      <h2>Check an account against the bank statement</h2>
-      <p class="muted small">Pick the account and month, tick each line that appears on the bank statement, then type the closing balance from the statement. When the difference is ₦0, everything matches.</p>
-      <div class="row-form">
-        <label>Account<select data-rc-acct data-acct-select data-bank-only></select></label>
-        <label>Month<input type="month" data-rc-month /></label>
-        <label>Closing balance on the statement (₦)<input data-rc-stmt inputmode="decimal" /></label>
+    <div class="filters">
+      <label>Account<select data-rc-acct data-acct-select></select></label>
+      <label>Month<input type="month" data-rc-month /></label>
+      <span class="lock-state" data-lock-state></span>
+    </div>
+
+    <!-- Bank account -->
+    <div data-rc-bank>
+      <div class="panel upload">
+        <h2>1 · Load the bank statement</h2>
+        <p class="muted small">Download the statement for the month as a PDF from the bank’s mobile app, then choose it here. The AI copies every line — you check the totals before saving. Bank alerts from the church e-mail arrive here by themselves.</p>
+        <label class="file-big"><input type="file" accept="application/pdf,image/*" data-st-file /><span>📄 Choose the statement PDF</span></label>
+        <p class="small" data-st-note></p>
+        <div class="preview" data-st-preview hidden></div>
       </div>
+
       <div class="kpis" data-rc-kpis></div>
-      <div class="tbl-wrap"><table class="data"><thead><tr><th>✓</th><th>Date</th><th>What</th><th class="num">In</th><th class="num">Out</th></tr></thead><tbody data-rc-lines></tbody></table></div>
-      <div class="rec-foot"><span class="muted small" data-rc-saved></span><span class="sp"></span><button type="button" class="btn btn-primary btn-sm" data-rc-save>Save this check</button></div>
+
+      <div class="panel">
+        <div class="tm-row"><h2>2 · Money in that isn’t recorded yet <span class="chip" data-n-in></span></h2></div>
+        <p class="muted small">Tap ✓ to accept the suggestion, or choose what it was. If it’s part of something already recorded (e.g. a Sunday’s transfer tithes), use “Part of…”.</p>
+        <ul class="bl" data-bl-in></ul>
+      </div>
+      <div class="panel">
+        <div class="tm-row"><h2>3 · Money out that isn’t recorded yet <span class="chip" data-n-out></span></h2><button type="button" class="btn btn-ghost dark btn-sm" data-file-charges hidden>File all bank charges</button></div>
+        <p class="muted small">Emergencies nobody logged show up here — say what it was for, or link it to a request.</p>
+        <ul class="bl" data-bl-out></ul>
+      </div>
+      <div class="panel">
+        <h2>4 · In our records, but not on the bank statement <span class="chip" data-n-miss></span></h2>
+        <p class="muted small">Usually cash not yet banked, a payment that clears next month, or something recorded against the wrong account.</p>
+        <ul class="bl" data-bl-miss></ul>
+      </div>
+      <details class="panel">
+        <summary><strong>Matched ✓</strong> <span class="chip" data-n-ok></span></summary>
+        <ul class="bl ok" data-bl-ok></ul>
+      </details>
+      <div class="panel close-month">
+        <h2>5 · Close the month</h2>
+        <p class="muted small" data-close-hint></p>
+        <div class="rec-foot"><span class="sp"></span><button type="button" class="btn btn-ghost dark btn-sm" data-reopen hidden>Re-open month</button><button type="button" class="btn btn-primary btn-sm" data-close-month>Close this month</button></div>
+      </div>
+    </div>
+
+    <!-- Cash account -->
+    <div data-rc-cash hidden>
+      <div class="kpis" data-cash-kpis></div>
+      <form class="panel" data-cash-count>
+        <h2>Count the cash</h2>
+        <p class="muted small">Count the money in the church cash box and type the total. The difference from our records shows straight away.</p>
+        <div class="row-form">
+          <label>Date<input type="date" name="day" required /></label>
+          <label>Amount counted (₦)<input name="counted" inputmode="decimal" required /></label>
+          <label class="grow">Note (optional)<input name="note" maxlength="300" placeholder="e.g. Counted by Bro. X and Sis. Y" /></label>
+        </div>
+        <p class="small" data-cash-diff></p>
+        <div class="rec-foot"><span class="sp"></span><button class="btn btn-primary btn-sm">Save count</button></div>
+      </form>
+      <div class="panel"><h2>Counts</h2><div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th class="num">Counted</th><th class="num">Records said</th><th class="num">Difference</th><th>By</th><th>Note</th><th></th></tr></thead><tbody data-cash-list></tbody></table></div></div>
+      <div class="panel"><h2>Cash spent this month</h2><div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>What</th><th>Unit</th><th class="num">Amount</th><th>By</th></tr></thead><tbody data-cash-spent></tbody></table></div></div>
+      <div class="panel close-month"><h2>Close the month</h2><p class="muted small" data-cash-close-hint></p><div class="rec-foot"><span class="sp"></span><button type="button" class="btn btn-ghost dark btn-sm" data-reopen hidden>Re-open month</button><button type="button" class="btn btn-primary btn-sm" data-close-month>Close this month</button></div></div>
     </div>
   </section>
 
@@ -334,8 +384,8 @@ import { periodOptions } from '../../scripts/stats';
   function home() {
     $('[data-accts]').innerHTML = A.filter((a) => a.active).map((a) => {
       const b = balance(a, MV);
-      const last = recons.filter((r) => r.account_id === a.id).sort((x, y) => y.month.localeCompare(x.month))[0];
-      return `<div class="acct ${a.kind}"><span class="a-n">${a.kind === 'cash' ? '💵' : '🏦'} ${esc(a.name)}${brTag(a.branch)}</span><strong class="${b < 0 ? 'neg' : ''}">${naira(b)}</strong><span class="a-s">${a.number ? esc(a.number) + ' · ' : ''}${last ? `checked to ${longMonth(last.month)}` : a.kind === 'bank' ? 'not yet checked with bank' : ''}</span></div>`;
+      const last = locks.filter((l) => l.branch === a.branch).sort((x, y) => y.month.localeCompare(x.month))[0];
+      return `<div class="acct ${a.kind}"><span class="a-n">${a.kind === 'cash' ? '💵' : '🏦'} ${esc(a.name)}${brTag(a.branch)}</span><strong class="${b < 0 ? 'neg' : ''}">${naira(b)}</strong><span class="a-s">${a.number ? esc(a.number) + ' · ' : ''}${last ? `closed to ${longMonth(last.month)}` : a.kind === 'bank' ? 'not yet checked with bank' : ''}</span></div>`;
     }).join('') + `<div class="acct total"><span class="a-n">Total</span><strong>${naira(sum(A.filter((a) => a.active).map((a) => balance(a, MV))))}</strong><span class="a-s">all accounts</span></div>`;
     const m0 = monthStart(today()), m1 = monthEnd(today());
     const pm0 = addMonths(today(), -1), pm1 = monthEnd(pm0);
@@ -362,8 +412,10 @@ import { periodOptions } from '../../scripts/stats';
     if (toCheck.length) items.push(`<li><b>${toCheck.length}</b> set(s) of receipts to check</li>`);
     if (late.length) items.push(`<li class="warn"><b>${late.length}</b> department(s) paid over 2 weeks ago with no receipts yet: ${late.map((r) => esc(reqUnit(r))).join(', ')}</li>`);
     const lastMonth = monthOf(addMonths(today(), -1));
-    const unchecked = A.filter((a) => a.active && a.kind === 'bank' && !recons.some((r) => r.account_id === a.id && r.month === lastMonth));
-    if (unchecked.length) items.push(`<li>Check ${longMonth(lastMonth)} against the bank statement: ${unchecked.map((a) => esc(a.name)).join(', ')}</li>`);
+    const unchecked = A.filter((a) => a.active && a.kind === 'bank' && !isLocked(a.branch, lastMonth));
+    if (unchecked.length) items.push(`<li>Load the ${longMonth(lastMonth)} bank statement and close the month: ${unchecked.map((a) => esc(a.name)).join(', ')}</li>`);
+    const toSort = BL.filter((l) => l.status === 'open' && A.some((a) => a.id === l.account_id));
+    if (toSort.length) items.push(`<li><b>${toSort.length}</b> bank line(s) to sort in <a href="#recon" data-go="recon">Bank &amp; cash</a></li>`);
     const yr = Number(today().slice(0, 4));
     const over = budgets.filter((b) => b.year === yr && num(b.amount) > 0).filter((b) => spentBy(b.unit_id, yr) > num(b.amount));
     if (over.length) items.push(`<li class="warn">Over budget this year: ${over.map((b) => esc(unit(b.unit_id)?.name ?? '')).join(', ')}</li>`);
@@ -732,39 +784,292 @@ import { periodOptions } from '../../scripts/stats';
     peDlg.close(); await load(); payroll();
   });
 
-  // ═════ BANK CHECK
-  function recon() {
-    const mi = $<HTMLInputElement>('[data-rc-month]'); if (!mi.value) mi.value = monthOf(addMonths(today(), -1));
-    const a = acct(Number($<HTMLSelectElement>('[data-rc-acct]').value)); if (!a) return;
-    const m = mi.value, from = m + '-01', to = monthEnd(from);
-    const saved = recons.find((r) => r.account_id === a.id && r.month === m);
-    const si = $<HTMLInputElement>('[data-rc-stmt]'); if (saved && !si.dataset.touched) si.value = String(saved.statement_balance);
-    const lines = MV.filter((x) => x.account === a.id && x.day >= from && x.day <= to);
-    $('[data-rc-lines]').innerHTML = lines.map((x) => `<tr class="${x.reconciled ? 'ticked' : ''}"><td><input type="checkbox" ${x.reconciled ? 'checked' : ''} data-tick="${x.source}:${x.id}" aria-label="On the statement" /></td><td>${shortDay(x.day)}</td><td>${esc(x.category)}${x.who ? ' · ' + esc(x.who) : ''}${x.description ? `<br><span class="muted">${esc(x.description)}</span>` : ''}</td><td class="num">${x.delta > 0 ? naira(x.delta) : ''}</td><td class="num">${x.delta < 0 ? naira(-x.delta) : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No money moved in this account that month.</td></tr>';
-    const book = balance(a, MV, to);
-    const stmt = parseAmt(si.value);
-    const unticked = lines.filter((x) => !x.reconciled);
-    const diff = si.value ? stmt - book : NaN;
-    $('[data-rc-kpis]').innerHTML = kpi('Balance in our records', naira(book), `end of ${longMonth(m)}`) + kpi('Balance on bank statement', si.value ? naira(stmt) : '—') + kpi('Difference', isNaN(diff) ? '—' : naira(diff), isNaN(diff) ? 'Type the statement balance' : Math.abs(diff) < 0.01 ? '✓ Everything matches' : 'Look for missing or unticked lines (bank charges, transfers…)', isNaN(diff) ? '' : Math.abs(diff) < 0.01 ? 'up' : 'down') + kpi('Not yet ticked', String(unticked.length), unticked.length ? naira(sum(unticked.map((x) => x.delta))) + ' net' : '');
-    $('[data-rc-saved]').textContent = saved ? `Last saved by ${saved.done_by || 'someone'} on ${new Date(saved.done_at).toLocaleDateString('en-GB')}` : '';
+  // ═════ BANK & CASH
+  type BankLine = { id: number; account_id: number; import_id: number | null; day: string; narration: string; credit: number; debit: number; balance: number | null; ref: string; source: string; status: 'open' | 'matched' | 'ignored'; match_kind: 'ledger' | 'service' | null; match_id: number | null; note: string };
+  let BL: BankLine[] = [];
+  let imports: { id: number; account_id: number; period_from: string | null; period_to: string | null; opening: number | null; closing: number | null; imported_at: string; line_count: number }[] = [];
+  let counts: { id: number; account_id: number; day: string; counted: number; expected: number | null; note: string; counted_by: string }[] = [];
+  let locks: { branch: string; month: string; locked_by: string; locked_at: string }[] = [];
+  async function loadBank() {
+    try {
+      [BL, imports, counts, locks] = await Promise.all([
+        all<BankLine>('fin_bank_lines', (q) => q.order('day').order('id')), all<any>('fin_bank_imports', (q) => q.order('imported_at', { ascending: false })),
+        all<any>('fin_cash_counts', (q) => q.order('day', { ascending: false })), all<any>('fin_month_locks'),
+      ]);
+    } catch { BL = []; }
+    const open = BL.filter((l) => l.status === 'open' && A.some((a) => a.id === l.account_id)).length;
+    $('[data-n-bank]').textContent = open ? String(open) : '';
   }
-  ['[data-rc-acct]', '[data-rc-month]'].forEach((s) => $(s).addEventListener('change', () => { delete $<HTMLInputElement>('[data-rc-stmt]').dataset.touched; $<HTMLInputElement>('[data-rc-stmt]').value = ''; recon(); }));
-  $('[data-rc-stmt]').addEventListener('input', (e) => { (e.target as HTMLElement).dataset.touched = '1'; recon(); });
-  $('[data-rc-lines]').addEventListener('change', async (e) => {
-    const i = e.target as HTMLInputElement; if (!i.dataset.tick) return;
-    const [src, id] = i.dataset.tick.split(':');
-    const { error } = await sb().from(src === 'service' ? 'fin_entries' : 'fin_tx').update({ reconciled: i.checked }).eq('id', Number(id));
-    if (error) { i.checked = !i.checked; return msg('Could not save the tick.', true); }
-    const mv = MV.filter((x) => x.source === src && x.id === Number(id)); mv.forEach((x) => (x.reconciled = i.checked));
-    if (src === 'service') { const se = SE.find((x) => x.id === Number(id)); if (se) se.reconciled = i.checked; } else { const t = TX.find((x) => x.id === Number(id)); if (t) t.reconciled = i.checked; }
-    recon();
+  const isLocked = (branch: string, m: string) => locks.some((l) => l.branch === branch && l.month === m);
+  const rcAcct = () => acct(Number($<HTMLSelectElement>('[data-rc-acct]').value));
+  const rcMonth = () => { const i = $<HTMLInputElement>('[data-rc-month]'); if (!i.value) i.value = monthOf(addMonths(today(), -1)); return i.value; };
+  const lineAmt = (l: BankLine) => (num(l.credit) > 0 ? num(l.credit) : -num(l.debit));
+  const key = (m: Move) => `${m.source}:${m.id}`;
+
+  // Suggestions from the narration
+  const CREDIT_RULES: [RegExp, string, RegExp?][] = [
+    [/tithe/i, 'Tithe'], [/offering/i, 'Offering'], [/thanks/i, 'Thanksgiving'], [/\bseed/i, 'Seed'],
+    [/build/i, 'Project donation', /building/i], [/camp|nehemiah/i, 'Project donation', /camp/i], [/welfare/i, 'Donation / gift', /welfare/i],
+    [/pledge|redeem/i, 'Pledge redemption'], [/interest/i, 'Bank interest'], [/revers|refund/i, 'Refund / unspent money returned'],
+  ];
+  const DEBIT_RULES: [RegExp, string][] = [
+    [/sms|alert|stamp|vat\b|cot\b|maint|charge|fee|commission|levy|e-?levy|card/i, 'Bank charges'],
+    [/salary|stipend|allowance/i, 'Salaries & stipends'], [/nepa|phcn|ikedc|bedc|ekedc|electric|prepaid|token|diesel|fuel|petrol|water/i, 'Electricity, fuel & water'],
+    [/rent/i, 'Rent & facility'], [/transport|logistic|bolt|uber/i, 'Transport & logistics'],
+  ];
+  function suggest(l: BankLine): { kind: 'cat' | 'deposit' | 'withdraw' | 'pledge'; label: string; category?: string; fund?: number | null; pledge?: number } {
+    const n = l.narration;
+    if (num(l.credit) > 0) {
+      if (/cash\s*dep|deposit|\bcdp\b|teller/i.test(n)) return { kind: 'deposit', label: 'Cash deposit (from the cash box)' };
+      const words = n.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4);
+      const pl = pledges.find((p) => num(p.amount) - paidOnPledge(p.id) > 0 && p.name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4).some((w) => words.includes(w)));
+      if (pl && /pledge|redeem|build|camp|project/i.test(n)) return { kind: 'pledge', label: `Pledge payment — ${pl.name}`, pledge: pl.id, fund: pl.fund_id };
+      for (const [re, cat, fre] of CREDIT_RULES) if (re.test(n)) return { kind: 'cat', label: cat, category: cat, fund: fre ? F.find((f) => fre.test(f.name))?.id ?? null : null };
+      return { kind: 'cat', label: 'Donation / gift', category: 'Donation / gift' };
+    }
+    if (/atm|withdraw|cash\s*w/i.test(n)) return { kind: 'withdraw', label: 'Cash withdrawal (into the cash box)' };
+    for (const [re, cat] of DEBIT_RULES) if (re.test(n)) return { kind: 'cat', label: cat, category: cat };
+    return { kind: 'cat', label: '', category: '' };
+  }
+
+  /** Tick off bank lines that match something already recorded (same amount, within 4 days). */
+  async function autoMatch(a: Account) {
+    const taken = new Set(BL.filter((l) => l.status === 'matched' && l.account_id === a.id).map((l) => `${l.match_kind}:${l.match_id}`));
+    const recs = MV.filter((m) => m.account === a.id && !taken.has(key(m)));
+    const updates: { line: BankLine; m: Move }[] = [];
+    for (const l of BL.filter((x) => x.account_id === a.id && x.status === 'open')) {
+      const amt = lineAmt(l);
+      const c = recs.filter((m) => !taken.has(key(m)) && Math.abs(m.delta - amt) < 0.01 && Math.abs(Date.parse(m.day) - Date.parse(l.day)) <= 4 * 864e5)
+        .sort((x, y) => Math.abs(Date.parse(x.day) - Date.parse(l.day)) - Math.abs(Date.parse(y.day) - Date.parse(l.day)))[0];
+      if (c) { taken.add(key(c)); updates.push({ line: l, m: c }); }
+    }
+    for (const { line, m } of updates) await linkLine(line, m.source, m.id);
+    return updates.length;
+  }
+  async function linkLine(l: BankLine, kind: 'ledger' | 'service', id: number) {
+    await sb().from('fin_bank_lines').update({ status: 'matched', match_kind: kind, match_id: id }).eq('id', l.id);
+    await sb().from(kind === 'service' ? 'fin_entries' : 'fin_tx').update({ reconciled: true }).eq('id', id);
+    Object.assign(l, { status: 'matched', match_kind: kind, match_id: id });
+  }
+
+  // Statement upload
+  let preview: any = null;
+  $<HTMLInputElement>('[data-st-file]').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const note = $('[data-st-note]'); const box = $('[data-st-preview]'); box.hidden = true; preview = null;
+    note.textContent = 'Uploading and reading the statement… this can take up to a minute.';
+    try {
+      const path = await uploadReceipt(f);
+      const { data } = await sb().auth.getSession();
+      const r = await fetch('/api/finance/statement', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify({ path }) });
+      const j = await r.json();
+      if (!r.ok) { note.textContent = j.error || 'Could not read the statement.'; return; }
+      preview = { ...j, path };
+      const a = rcAcct()!;
+      const numMatch = j.account_number && a.number && j.account_number.replace(/\D/g, '').slice(-4) !== a.number.replace(/\D/g, '').slice(-4);
+      note.textContent = '';
+      box.hidden = false;
+      box.innerHTML = `
+        ${numMatch ? `<p class="note-err">⚠ This statement is for account …${esc(j.account_number.slice(-4))}, but you chose ${esc(a.name)}. Choose the right account above, then load it again.</p>` : ''}
+        <div class="kpis">${kpi('Period', j.period_from ? `${shortDay(j.period_from)} – ${shortDay(j.period_to)}` : '—')}${kpi('Opening', j.opening != null ? naira(j.opening) : '—')}${kpi('Money in', naira(j.total_in), `${j.lines.filter((l: any) => l.credit > 0).length} lines`)}${kpi('Money out', naira(j.total_out), `${j.lines.filter((l: any) => l.debit > 0).length} lines`)}${kpi('Closing', j.closing != null ? naira(j.closing) : '—')}</div>
+        <p class="${j.adds_up === false ? 'note-err' : 'note-ok'}">${j.adds_up === true ? '✓ Every line was read and the totals add up to the closing balance.' : j.adds_up === false ? `⚠ The lines don’t add up to the closing balance (off by ${naira(j.difference)}).${j.check_row != null ? ` Check around ${shortDay(j.lines[j.check_row].date)}: “${esc(j.lines[j.check_row].narration.slice(0, 60))}”.` : ''} You can still save and fix it, or try a clearer copy.` : 'Opening/closing balance not found — check the totals by eye.'}</p>
+        <details><summary>See all ${j.lines.length} lines</summary><div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Narration</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th></tr></thead><tbody>${j.lines.map((l: any) => `<tr><td>${shortDay(l.date)}</td><td class="wrap">${esc(l.narration)}</td><td class="num">${l.credit ? naira(l.credit) : ''}</td><td class="num">${l.debit ? naira(l.debit) : ''}</td><td class="num">${l.balance != null ? naira(l.balance) : ''}</td></tr>`).join('')}</tbody></table></div></details>
+        <div class="rec-foot"><span class="sp"></span><button type="button" class="btn btn-ghost dark btn-sm" data-st-cancel>Cancel</button><button type="button" class="btn btn-primary btn-sm" data-st-save ${numMatch ? 'disabled' : ''}>Save ${j.lines.length} lines and match</button></div>`;
+    } catch (err) { note.textContent = (err as Error).message; }
   });
-  $('[data-rc-save]').addEventListener('click', async () => {
-    const a = Number($<HTMLSelectElement>('[data-rc-acct]').value), m = $<HTMLInputElement>('[data-rc-month]').value, v = parseAmt($<HTMLInputElement>('[data-rc-stmt]').value);
-    if (isNaN(v) || $<HTMLInputElement>('[data-rc-stmt]').value === '') return msg('Type the closing balance from the bank statement first.', true);
-    const { error } = await sb().from('fin_recon').upsert({ account_id: a, month: m, statement_balance: v, done_by: me.name || me.email, done_at: new Date().toISOString() }, { onConflict: 'account_id,month' });
+  $('[data-st-preview]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    if (t.dataset.stCancel !== undefined) { $('[data-st-preview]').hidden = true; preview = null; ($<HTMLInputElement>('[data-st-file]')).value = ''; return; }
+    if (t.dataset.stSave === undefined || !preview) return;
+    const a = rcAcct()!; (t as HTMLButtonElement).disabled = true;
+    const { data: imp, error } = await sb().from('fin_bank_imports').insert({ account_id: a.id, period_from: preview.period_from || null, period_to: preview.period_to || null, opening: preview.opening, closing: preview.closing, file_path: preview.path, line_count: preview.lines.length, imported_by: me.name || me.email }).select('id').single();
+    if (error) { msg(error.message, true); (t as HTMLButtonElement).disabled = false; return; }
+    // Skip lines already here (from an earlier statement or a bank alert) — same day (±1), same amount and direction.
+    const existing = BL.filter((l) => l.account_id === a.id);
+    const used = new Set<number>();
+    const fresh: any[] = [];
+    for (const l of preview.lines) {
+      const dup = existing.find((x) => !used.has(x.id) && Math.abs(num(x.credit) - l.credit) < 0.01 && Math.abs(num(x.debit) - l.debit) < 0.01 && Math.abs(Date.parse(x.day) - Date.parse(l.date)) <= 864e5);
+      if (dup) { used.add(dup.id); if (dup.source === 'alert') await sb().from('fin_bank_lines').update({ source: 'statement', import_id: imp.id, balance: l.balance, narration: l.narration || dup.narration }).eq('id', dup.id); continue; }
+      fresh.push({ account_id: a.id, import_id: imp.id, day: l.date, narration: l.narration, credit: l.credit, debit: l.debit, balance: l.balance, ref: l.ref, source: 'statement' });
+    }
+    if (fresh.length) { const { error: e2 } = await sb().from('fin_bank_lines').insert(fresh); if (e2) { msg(e2.message, true); return; } }
+    preview = null; $('[data-st-preview]').hidden = true; ($<HTMLInputElement>('[data-st-file]')).value = '';
+    await loadBank();
+    const n = await autoMatch(a);
+    msg(`Saved ${fresh.length} new line(s)${preview === null && used.size ? `, ${used.size} were already here` : ''}. ${n} matched automatically.`);
+    await load(); await loadBank(); recon();
+  });
+
+  function recon() {
+    const a = rcAcct(); if (!a) return;
+    const m = rcMonth(), from = m + '-01', to = monthEnd(from);
+    const locked = isLocked(a.branch, m);
+    const lk = locks.find((l) => l.branch === a.branch && l.month === m);
+    $('[data-lock-state]').innerHTML = locked ? `🔒 ${longMonth(m)} is closed${lk?.locked_by ? ` by ${esc(lk.locked_by)}` : ''}` : '';
+    $$('[data-reopen]').forEach((b) => (b.hidden = !(locked && me.owner)));
+    $$<HTMLButtonElement>('[data-close-month]').forEach((b) => (b.hidden = locked));
+    $('[data-rc-bank]').hidden = a.kind === 'cash'; $('[data-rc-cash]').hidden = a.kind !== 'cash';
+    if (a.kind === 'cash') return cashView(a, m, from, to, locked);
+
+    const lines = BL.filter((l) => l.account_id === a.id && l.day >= from && l.day <= to);
+    const open = lines.filter((l) => l.status === 'open'), ok = lines.filter((l) => l.status === 'matched'), ign = lines.filter((l) => l.status === 'ignored');
+    const matchedKeys = new Set(BL.filter((l) => l.status === 'matched' && l.account_id === a.id).map((l) => `${l.match_kind}:${l.match_id}`));
+    const recs = MV.filter((x) => x.account === a.id && x.day >= from && x.day <= to);
+    const missing = recs.filter((x) => !matchedKeys.has(key(x)) && !x.reconciled);
+    const imp = imports.find((i) => i.account_id === a.id && i.period_to && i.period_to >= to.slice(0, 8) + '01' && (i.period_from ?? '') <= from && i.closing != null) ?? imports.find((i) => i.account_id === a.id && i.period_to && monthOf(i.period_to) === m);
+    const lastBal = [...lines].reverse().find((l) => l.balance != null)?.balance ?? null;
+    const stmtClose = imp?.closing ?? lastBal;
+    const book = balance(a, MV, to);
+    const diff = stmtClose != null ? num(stmtClose) - book : NaN;
+    $('[data-rc-kpis]').innerHTML = kpi('Bank says (month end)', stmtClose != null ? naira(num(stmtClose)) : '—', imp ? `from statement loaded ${new Date(imp.imported_at).toLocaleDateString('en-GB')}` : lines.length ? 'from bank alerts' : 'load the statement')
+      + kpi('Our records say', naira(book), `end of ${longMonth(m)}`)
+      + kpi('Difference', isNaN(diff) ? '—' : naira(diff), isNaN(diff) ? '' : Math.abs(diff) < 0.01 ? '✓ Matches' : 'Sort the lines below', isNaN(diff) ? '' : Math.abs(diff) < 0.01 ? 'up' : 'down')
+      + kpi('Matched', `${ok.length} / ${lines.length}`, open.length ? `${open.length} to sort` : lines.length ? 'All sorted ✓' : '', open.length ? 'down' : 'up');
+    const fundOpts = (sel: number | null) => F.filter((f) => f.active).map((f) => `<option value="${f.id}" ${f.id === (sel ?? general(F)) ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+    const partOf = (l: BankLine) => { const sign = lineAmt(l) > 0 ? 1 : -1; const c = recs.filter((x) => Math.sign(x.delta) === sign && Math.abs(x.delta) >= Math.abs(lineAmt(l)) - 0.01 && Math.abs(Date.parse(x.day) - Date.parse(l.day)) <= 10 * 864e5).slice(0, 25);
+      return c.length ? `<select data-part="${l.id}"><option value="">Part of / same as…</option>${c.map((x) => `<option value="${key(x)}">${shortDay(x.day)} · ${esc(x.category)}${x.who ? ' · ' + esc(x.who) : ''} · ${naira(Math.abs(x.delta))}</option>`).join('')}</select>` : ''; };
+    const row = (l: BankLine) => {
+      const sg = suggest(l); const inn = num(l.credit) > 0;
+      const cats = (inn ? IN_CATS : OUT_CATS).map((c) => `<option ${c === sg.category ? 'selected' : ''}>${c}</option>`).join('');
+      return `<li class="bline ${inn ? 'cr' : 'dr'}" data-line="${l.id}">
+        <div class="bl-top"><span>${shortDay(l.day)}</span><span class="bl-n">${esc(l.narration || '(no narration)')}</span><b>${inn ? '+' : '−'}${naira(Math.abs(lineAmt(l)))}</b>${l.source === 'alert' ? '<span class="chip">alert</span>' : ''}</div>
+        ${locked ? '' : `<div class="bl-act">
+          ${sg.label ? `<button class="btn btn-primary btn-sm" data-accept="${l.id}">✓ ${esc(sg.label)}</button>` : ''}
+          <select data-cat="${l.id}">${sg.label && sg.kind === 'cat' ? '' : '<option value="">What was it?</option>'}${cats}</select>
+          <select data-fund="${l.id}">${fundOpts(sg.fund ?? null)}</select>
+          ${inn ? '' : `<select data-unit="${l.id}"><option value="">Unit (optional)</option>${U.filter((u) => u.active).map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select>`}
+          <button class="btn btn-ghost dark btn-sm" data-record="${l.id}">Record</button>
+          ${inn ? `<button class="mini" data-deposit="${l.id}">Cash deposit</button>` : `<button class="mini" data-withdraw="${l.id}">Cash withdrawal</button>`}
+          ${partOf(l)}
+          <button class="mini" data-ignore="${l.id}" title="Not church money / duplicate">Ignore</button>
+        </div>`}</li>`;
+    };
+    const ins = open.filter((l) => num(l.credit) > 0), outs = open.filter((l) => num(l.debit) > 0);
+    $('[data-bl-in]').innerHTML = ins.map(row).join('') || '<li class="muted">Nothing to sort.</li>';
+    $('[data-bl-out]').innerHTML = outs.map(row).join('') || '<li class="muted">Nothing to sort.</li>';
+    $('[data-n-in]').textContent = String(ins.length); $('[data-n-out]').textContent = String(outs.length);
+    $('[data-file-charges]').hidden = locked || !outs.some((l) => suggest(l).category === 'Bank charges');
+    $('[data-bl-miss]').innerHTML = missing.map((x) => `<li class="bline ${x.delta > 0 ? 'cr' : 'dr'}"><div class="bl-top"><span>${shortDay(x.day)}</span><span class="bl-n">${esc(x.category)}${x.who ? ' · ' + esc(x.who) : ''}${x.description ? ' — ' + esc(x.description) : ''}${x.source === 'service' ? ' <span class="chip">Treasury</span>' : ''}</span><b>${x.delta > 0 ? '+' : '−'}${naira(Math.abs(x.delta))}</b></div></li>`).join('') || '<li class="muted">Everything recorded is on the statement ✓</li>';
+    $('[data-n-miss]').textContent = String(missing.length);
+    $('[data-bl-ok]').innerHTML = [...ok, ...ign].map((l) => { const mm = MV.find((x) => key(x) === `${l.match_kind}:${l.match_id}`); return `<li class="bline"><div class="bl-top"><span>${shortDay(l.day)}</span><span class="bl-n">${esc(l.narration)}${l.status === 'ignored' ? ' <span class="chip">ignored</span>' : mm ? ` <span class="muted">→ ${esc(mm.category)}${mm.who ? ' · ' + esc(mm.who) : ''}</span>` : ''}</span><b>${naira(Math.abs(lineAmt(l)))}</b>${locked ? '' : `<button class="mini" data-unmatch="${l.id}">undo</button>`}</div></li>`; }).join('');
+    $('[data-n-ok]').textContent = String(ok.length + ign.length);
+    const ready = lines.length > 0 && !open.length && !isNaN(diff) && Math.abs(diff) < 0.01;
+    $('[data-close-hint]').textContent = locked ? `${longMonth(m)} is closed. Nothing in it can be changed${me.owner ? ' unless you re-open it' : ''}.` : ready ? `Everything matches. Closing locks ${longMonth(m)} for ${BRANCH_LABEL[a.branch]} so nothing can be changed afterwards.` : !lines.length ? 'Load the statement first.' : open.length ? `Sort the ${open.length} line(s) above first.` : `The difference must be ₦0 first (it is ${naira(diff)}). Look at section 4.`;
+    $$<HTMLButtonElement>('[data-rc-bank] [data-close-month]').forEach((b) => (b.disabled = !ready));
+  }
+
+  // Sorting actions
+  $('[data-pane="recon"]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const a = rcAcct(); if (!a) return;
+    const id = Number(t.dataset.accept || t.dataset.record || t.dataset.deposit || t.dataset.withdraw || t.dataset.ignore || t.dataset.unmatch);
+    const l = BL.find((x) => x.id === id);
+    if (t.dataset.fileCharges !== undefined) {
+      const xs = BL.filter((x) => x.account_id === a.id && x.status === 'open' && num(x.debit) > 0 && x.day.startsWith(rcMonth()) && suggest(x).category === 'Bank charges');
+      if (!confirm(`Record ${xs.length} bank charge(s) — ${naira(sum(xs.map((x) => num(x.debit))))} in total?`)) return;
+      for (const x of xs) await recordLine(x, 'Bank charges', general(F), null);
+      return after(`${xs.length} bank charges filed.`);
+    }
+    if (t.dataset.closeMonth !== undefined) {
+      const m = rcMonth();
+      if (!confirm(`Close ${longMonth(m)} for ${BRANCH_LABEL[a.branch]}? Nothing in that month can be changed afterwards${me.owner ? ' (you can re-open it)' : ''}.`)) return;
+      const { error } = await sb().from('fin_month_locks').insert({ branch: a.branch, month: m, locked_by: me.name || me.email });
+      if (error) return msg(error.message, true);
+      return after(`${longMonth(m)} closed 🔒`);
+    }
+    if (t.dataset.reopen !== undefined) {
+      const m = rcMonth();
+      if (!confirm(`Re-open ${longMonth(m)}?`)) return;
+      await sb().from('fin_month_locks').delete().eq('branch', a.branch).eq('month', m);
+      return after(`${longMonth(m)} re-opened.`);
+    }
+    if (!l) return;
+    if (t.dataset.accept) {
+      const sg = suggest(l);
+      if (sg.kind === 'deposit') return transferLine(l, 'deposit');
+      if (sg.kind === 'withdraw') return transferLine(l, 'withdraw');
+      if (sg.kind === 'pledge') { await recordLine(l, 'Pledge redemption', sg.fund ?? null, null, sg.pledge); return after('Recorded as a pledge payment.'); }
+      await recordLine(l, sg.category!, Number($<HTMLSelectElement>(`[data-fund="${l.id}"]`).value) || sg.fund || general(F), null);
+      return after('Recorded.');
+    }
+    if (t.dataset.record) {
+      const cat = $<HTMLSelectElement>(`[data-cat="${l.id}"]`).value;
+      if (!cat) return msg('Choose what it was first.', true);
+      await recordLine(l, cat, Number($<HTMLSelectElement>(`[data-fund="${l.id}"]`).value) || null, Number(document.querySelector<HTMLSelectElement>(`[data-unit="${l.id}"]`)?.value) || null);
+      return after('Recorded.');
+    }
+    if (t.dataset.deposit) return transferLine(l, 'deposit');
+    if (t.dataset.withdraw) return transferLine(l, 'withdraw');
+    if (t.dataset.ignore) {
+      const why = prompt('Why ignore this line? (e.g. “Reversed the next day”, “Not church money”)'); if (why === null) return;
+      await sb().from('fin_bank_lines').update({ status: 'ignored', note: why }).eq('id', l.id);
+      return after('Ignored.');
+    }
+    if (t.dataset.unmatch) {
+      await sb().from('fin_bank_lines').update({ status: 'open', match_kind: null, match_id: null }).eq('id', l.id);
+      if (l.match_id) await sb().from(l.match_kind === 'service' ? 'fin_entries' : 'fin_tx').update({ reconciled: false }).eq('id', l.match_id);
+      return after('Undone.');
+    }
+  });
+  $('[data-pane="recon"]').addEventListener('change', async (e) => {
+    const s = e.target as HTMLSelectElement;
+    if (s.dataset.part && s.value) {
+      const l = BL.find((x) => x.id === Number(s.dataset.part))!;
+      const [kind, id] = s.value.split(':');
+      await sb().from('fin_bank_lines').update({ status: 'matched', match_kind: kind, match_id: Number(id) }).eq('id', l.id);
+      await sb().from(kind === 'service' ? 'fin_entries' : 'fin_tx').update({ reconciled: true }).eq('id', Number(id));
+      return after('Linked.');
+    }
+    if (s.matches('[data-rc-acct], [data-rc-month]')) { await loadBank(); const a = rcAcct(); if (a && a.kind !== 'cash') { const n = await autoMatch(a); if (n) { await load(); await loadBank(); } } recon(); }
+  });
+  async function recordLine(l: BankLine, category: string, fundId: number | null, unitId: number | null, pledgeId?: number) {
+    const inn = num(l.credit) > 0;
+    const who = l.narration.replace(/^(trf|transfer|nip|frm|from|to|mobile)[\s:/-]*/i, '').slice(0, 120);
+    const { data, error } = await sb().from('fin_tx').insert({ day: l.day, kind: inn ? 'in' : 'out', account_id: l.account_id, amount: Math.abs(lineAmt(l)), category, fund_id: fundId, unit_id: unitId, who, description: `From bank statement: ${l.narration}`.slice(0, 1000), reference: l.ref, reconciled: true, ...(pledgeId ? { pledge_id: pledgeId } : {}) }).select('id').single();
+    if (error) { msg(error.message, true); return; }
+    await sb().from('fin_bank_lines').update({ status: 'matched', match_kind: 'ledger', match_id: data.id }).eq('id', l.id);
+  }
+  async function transferLine(l: BankLine, kind: 'deposit' | 'withdraw') {
+    const a = acct(l.account_id)!;
+    const cash = A.find((x) => x.kind === 'cash' && x.branch === a.branch && x.active);
+    if (!cash) return msg('Add a cash account for this branch in Settings first.', true);
+    const { data, error } = await sb().from('fin_tx').insert({ day: l.day, kind: 'transfer', account_id: kind === 'deposit' ? cash.id : a.id, to_account_id: kind === 'deposit' ? a.id : cash.id, amount: Math.abs(lineAmt(l)), category: 'Transfer', description: kind === 'deposit' ? `Cash deposited — ${l.narration}` : `Cash withdrawn — ${l.narration}`, reference: l.ref, reconciled: true }).select('id').single();
     if (error) return msg(error.message, true);
-    recons = await all<any>('fin_recon'); msg('Bank check saved.'); recon();
+    await sb().from('fin_bank_lines').update({ status: 'matched', match_kind: 'ledger', match_id: data.id }).eq('id', l.id);
+    after(kind === 'deposit' ? 'Recorded as cash moved from the cash box into the bank.' : 'Recorded as cash taken out into the cash box.');
+  }
+  async function after(text: string) { await load(); await loadBank(); recon(); msg(text); }
+
+  // Cash box
+  function cashView(a: Account, m: string, from: string, to: string, locked: boolean) {
+    const now = balance(a, MV);
+    const last = counts.find((c) => c.account_id === a.id);
+    const spent = TX.filter((t) => t.account_id === a.id && t.kind === 'out' && t.day >= from && t.day <= to);
+    $('[data-cash-kpis]').innerHTML = kpi('Cash our records say we have', naira(now), 'today') + kpi('Last count', last ? naira(num(last.counted)) : '—', last ? `${shortDay(last.day)}${last.expected != null ? ` · ${Math.abs(num(last.counted) - num(last.expected)) < 0.01 ? 'matched ✓' : (num(last.counted) > num(last.expected) ? 'over by ' : 'short by ') + naira(Math.abs(num(last.counted) - num(last.expected)))}` : ''}` : 'not counted yet', last && last.expected != null && Math.abs(num(last.counted) - num(last.expected)) >= 0.01 ? 'down' : '') + kpi(`Spent from cash in ${longMonth(m)}`, naira(sum(spent.map((t) => num(t.amount)))), `${spent.length} item(s)`);
+    $('[data-cash-list]').innerHTML = counts.filter((c) => c.account_id === a.id).map((c) => { const d = c.expected != null ? num(c.counted) - num(c.expected) : 0; return `<tr><td>${shortDay(c.day)}</td><td class="num">${naira(num(c.counted))}</td><td class="num">${c.expected != null ? naira(num(c.expected)) : '—'}</td><td class="num ${Math.abs(d) >= 0.01 ? 'note-err' : 'note-ok'}">${Math.abs(d) < 0.01 ? '✓' : (d > 0 ? '+' : '−') + naira(Math.abs(d))}</td><td>${esc(c.counted_by)}</td><td class="wrap">${esc(c.note)}</td><td>${Math.abs(d) >= 0.01 && !locked ? `<button class="mini" data-cash-fix="${c.id}">Record the ${d > 0 ? 'extra' : 'shortage'}</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">No counts yet.</td></tr>';
+    $('[data-cash-spent]').innerHTML = spent.map((t) => `<tr><td>${shortDay(t.day)}</td><td class="wrap">${esc(t.category)}${t.description ? ' — ' + esc(t.description) : ''}${t.receipt_path ? ` <button class="mini" data-rcpt="${esc(t.receipt_path)}">🧾</button>` : ''}</td><td>${esc(unit(t.unit_id)?.name ?? '')}</td><td class="num">${naira(num(t.amount))}</td><td class="muted">${esc(t.entered_name)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nothing spent from cash this month.</td></tr>';
+    const f = $<HTMLFormElement>('[data-cash-count]').elements as any; if (!f.day.value) f.day.value = today();
+    const counted = parseAmt(f.counted.value); const exp = balance(a, MV, f.day.value);
+    $('[data-cash-diff]').innerHTML = f.counted.value ? (Math.abs(counted - exp) < 0.01 ? `<span class="note-ok">✓ Matches our records (${naira(exp)}).</span>` : `<span class="note-err">${counted > exp ? 'Over' : 'Short'} by ${naira(Math.abs(counted - exp))} — our records say ${naira(exp)}.</span>`) : `Our records say ${naira(exp)} on that day.`;
+    const monthCounted = counts.some((c) => c.account_id === a.id && c.day >= from && c.day <= to);
+    $('[data-cash-close-hint]').textContent = locked ? `${longMonth(m)} is closed.` : monthCounted ? `Cash counted in ${longMonth(m)}. You can close the month once the bank accounts are done too.` : `Count the cash at the end of ${longMonth(m)} before closing.`;
+    $$<HTMLButtonElement>('[data-rc-cash] [data-close-month]').forEach((b) => (b.disabled = !monthCounted));
+  }
+  $('[data-cash-count]').addEventListener('input', () => { const a = rcAcct(); if (a?.kind === 'cash') recon(); });
+  $('[data-cash-count]').addEventListener('submit', async (e) => {
+    e.preventDefault(); const a = rcAcct()!; const f = (e.target as HTMLFormElement).elements as any;
+    const counted = parseAmt(f.counted.value); if (!(counted >= 0)) return msg('Type the amount counted.', true);
+    const { error } = await sb().from('fin_cash_counts').insert({ account_id: a.id, day: f.day.value, counted, expected: balance(a, MV, f.day.value), note: f.note.value.trim(), counted_by: me.name || me.email });
+    if (error) return msg(error.message, true);
+    (e.target as HTMLFormElement).reset(); after('Count saved.');
+  });
+  $('[data-cash-list]').addEventListener('click', async (e) => {
+    const c = counts.find((x) => x.id === Number((e.target as HTMLElement).dataset.cashFix)); if (!c) return;
+    const d = num(c.counted) - num(c.expected); const why = prompt(`Record ${d > 0 ? 'extra cash of' : 'a shortage of'} ${naira(Math.abs(d))}? Add a short reason:`); if (why === null) return;
+    const { error } = await sb().from('fin_tx').insert({ day: c.day, kind: d > 0 ? 'in' : 'out', account_id: c.account_id, amount: Math.abs(d), category: d > 0 ? 'Other income' : 'Other', fund_id: general(F), description: `Cash count ${d > 0 ? 'extra' : 'shortage'}: ${why}` });
+    if (error) return msg(error.message, true);
+    after('Recorded — the cash box now matches the count.');
   });
 
   // ═════ STATEMENTS
@@ -920,7 +1225,7 @@ import { periodOptions } from '../../scripts/stats';
   });
 
   // ═════ TABS
-  const views: Record<string, () => void> = { home, money, requests, budgets: budgetsTab, projects, payroll, recon, statements, reports: reportsTab, settings };
+  const views: Record<string, () => void> = { home, money, requests, budgets: budgetsTab, projects, payroll, recon: () => { loadBank().then(async () => { const a = rcAcct(); if (a && a.kind !== 'cash' && (await autoMatch(a))) { await load(); await loadBank(); } recon(); }); }, statements, reports: reportsTab, settings };
   function show(t: string) {
     tab = t;
     $$('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
@@ -929,6 +1234,7 @@ import { periodOptions } from '../../scripts/stats';
     views[t]?.();
   }
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab!)));
+  document.addEventListener('click', (e) => { const g = (e.target as HTMLElement).closest<HTMLElement>('[data-go]'); if (g) { e.preventDefault(); show(g.dataset.go!); } });
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog')!.close()));
 
   document.addEventListener('ds-admin-ready', async (e) => {
@@ -949,6 +1255,7 @@ import { periodOptions } from '../../scripts/stats';
     ($<HTMLFormElement>('[data-pledge]').elements as any).pledged_on.value = today();
     if (!(await load())) return;
     resetRec();
+    await loadBank();
     const want = location.hash.slice(1);
     show(views[want] && (office || !['money', 'payroll', 'recon', 'settings'].includes(want)) ? want : 'home');
   });
@@ -1033,6 +1340,20 @@ import { periodOptions } from '../../scripts/stats';
   .fdlg::backdrop { background: rgba(20, 18, 24, 0.55); }
   .fdlg h3 { font-size: var(--step-1); margin-bottom: var(--space-s); }
   .fdlg form { display: grid; gap: var(--space-s); }
+  .adm-shell .lock-state { font-weight: 800; color: var(--purple); }
+  .adm-shell .upload .file-big { position: relative; display: block; cursor: pointer; margin-top: var(--space-s); }
+  .adm-shell .upload .file-big input { position: absolute; inset: 0; opacity: 0; width: 100%; }
+  .adm-shell .upload .file-big span { display: block; text-align: center; padding: 1rem; border: 2px dashed var(--purple); border-radius: 14px; font-weight: 800; color: var(--purple); background: #f6f1fb; }
+  .adm-shell .preview { display: grid; gap: var(--space-s); margin-top: var(--space-m); }
+  .adm-shell .bl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .adm-shell .bline { padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--cream); border-left: 4px solid #d9d4de; display: grid; gap: 0.4rem; }
+  .adm-shell .bline.cr { border-left-color: #1f9d8b; } .adm-shell .bline.dr { border-left-color: var(--orange); }
+  .adm-shell .bl-top { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; font-size: var(--step--1); }
+  .adm-shell .bl-top .bl-n { flex: 1; min-width: 14rem; }
+  .adm-shell .bl-top b { font-variant-numeric: tabular-nums; }
+  .adm-shell .bl-act { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+  .adm-shell .bl-act select { width: auto; min-height: 38px; padding: 0.3rem 0.5rem; font-size: 14px; max-width: 16rem; }
+  .adm-shell details.panel summary { cursor: pointer; }
   /* Statement */
   .statement { background: #fff; border-radius: 18px; padding: clamp(1.2rem, 4vw, 2.5rem); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); display: grid; gap: 1.5rem; font-size: 0.92rem; }
   .statement .st-head { display: flex; align-items: center; gap: 1rem; border-bottom: 3px solid var(--purple); padding-bottom: 1rem; }
