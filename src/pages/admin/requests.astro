@@ -244,8 +244,8 @@ import Admin from '../../layouts/Admin.astro';
   .adm-shell .ret ul { margin: 0 0 0.4rem; padding-left: 1.1rem; }
   .adm-shell .sumline { font-weight: 800; }
   .adm-shell .small { font-size: 0.82rem; }
-  .adm-shell .file-big { display: block; cursor: pointer; }
-  .adm-shell .file-big input { position: absolute; opacity: 0; width: 1px; }
+  .adm-shell .file-big { position: relative; display: block; cursor: pointer; }
+  .adm-shell .file-big input { position: absolute; inset: 0; opacity: 0; width: 100%; }
   .adm-shell .file-big span { display: block; text-align: center; padding: 1.1rem; border: 2px dashed var(--orange); border-radius: 14px; font-weight: 800; color: #a34100; background: #fff7f0; }
   .fdlg { width: min(40rem, 96vw); border: 0; border-radius: 20px; padding: var(--space-l); box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55); }
   .fdlg::backdrop { background: rgba(20, 18, 24, 0.55); }

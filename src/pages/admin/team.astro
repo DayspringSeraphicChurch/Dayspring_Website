@@ -283,6 +283,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   /* Dialog */
   .tm-dlg { width: min(46rem, 96vw); max-height: 94vh; border: 0; border-radius: 22px; padding: 0; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55); overflow: hidden; }
   .tm-dlg[open] { display: flex; }
+  .tm-dlg { overflow: clip; }
   .tm-dlg::backdrop { background: rgba(20, 18, 24, 0.6); backdrop-filter: blur(2px); }
   .tm-form { display: flex; flex-direction: column; width: 100%; max-height: 94vh; }
   .tm-dlg-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-m) var(--space-l); border-bottom: 1px solid #eee; }
@@ -309,7 +310,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   .tm-preset:hover { border-color: var(--orange); color: var(--orange); }
   .tm-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem; }
   .adm-shell label.tm-sec { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; padding: 0.75rem 2.4rem 0.75rem 0.85rem; border: 2px solid #ece8ef; border-radius: 14px; background: #fff; cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
-  .tm-sec input { position: absolute; opacity: 0; pointer-events: none; }
+  .tm-sec input { position: absolute; top: 0.7rem; right: 0.7rem; opacity: 0; pointer-events: none; margin: 0; }
   .tm-sec-ic { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 10px; background: var(--cream); font-size: 1.15rem; }
   .tm-sec-tx { display: grid; gap: 0.1rem; }
   .tm-sec-tx small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
@@ -320,8 +321,8 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   .tm-full-note { padding: 0.7rem 1rem; border-radius: 12px; background: #f3edf8; color: var(--purple); font-size: var(--step--1); font-weight: 600; }
 
   .tm-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .adm-shell label.tm-pill { display: inline-flex; cursor: pointer; }
-  .tm-pill input { position: absolute; opacity: 0; pointer-events: none; }
+  .adm-shell label.tm-pill { position: relative; display: inline-flex; cursor: pointer; }
+  .tm-pill input { position: absolute; inset: 0; opacity: 0; pointer-events: none; margin: 0; }
   .tm-pill span { padding: 0.5rem 1.1rem; border: 2px solid #e6e1ea; border-radius: 999px; font-weight: 700; font-size: var(--step--1); }
   .tm-pill:has(input:checked) span { border-color: var(--purple); background: var(--purple); color: #fff; }
   .tm-pill:has(input:focus-visible) span { outline: 2px solid var(--orange); outline-offset: 2px; }

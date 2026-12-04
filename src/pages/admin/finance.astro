@@ -956,8 +956,8 @@ import { periodOptions } from '../../scripts/stats';
 
 <style is:global>
   .adm-shell .br-switch { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.3rem; margin-bottom: var(--space-s); border-radius: 999px; background: #fff; box-shadow: 0 4px 16px -10px rgba(20, 18, 24, 0.35); }
-  .adm-shell .br-switch label { cursor: pointer; }
-  .adm-shell .br-switch input { position: absolute; opacity: 0; }
+  .adm-shell .br-switch label { position: relative; cursor: pointer; }
+  .adm-shell .br-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; }
   .adm-shell .br-switch span { display: block; padding: 0.5rem 1rem; border-radius: 999px; font-weight: 800; font-size: var(--step--1); color: var(--muted); }
   .adm-shell .br-switch label:has(input:checked) span { background: var(--purple); color: #fff; }
   .adm-shell .br-only { font-weight: 700; color: var(--purple); margin-bottom: var(--space-s); }
@@ -988,8 +988,8 @@ import { periodOptions } from '../../scripts/stats';
   .adm-shell .bar span { display: block; height: 100%; background: #1f9d8b; border-radius: inherit; }
   .adm-shell .bar span.near { background: #f5b700; } .adm-shell .bar span.over { background: #b42318; }
   .adm-shell .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-bottom: var(--space-m); }
-  .adm-shell .seg3 label { display: block; cursor: pointer; }
-  .adm-shell .seg3 input { position: absolute; opacity: 0; }
+  .adm-shell .seg3 label { position: relative; display: block; cursor: pointer; }
+  .adm-shell .seg3 input { position: absolute; inset: 0; opacity: 0; margin: 0; }
   .adm-shell .seg3 span { display: block; text-align: center; padding: 0.75rem 0.5rem; border-radius: 12px; border: 2px solid #e6e1ea; font-weight: 800; }
   .adm-shell .seg3 label:nth-child(1):has(input:checked) span { border-color: #1f9d8b; background: #e8f7f4; color: #0d6b5e; }
   .adm-shell .seg3 label:nth-child(2):has(input:checked) span { border-color: var(--orange); background: #fff4ea; color: #a34100; }

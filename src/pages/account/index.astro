@@ -20,7 +20,7 @@ import Base from '../../layouts/Base.astro';
         <button class="btn btn-primary" type="submit">Save my new password</button>
         <p data-msg role="status"></p>
       </form>
-      <p class="back" data-back hidden></p>
+      <p class="back" data-acct-back hidden></p>
       <p data-signin hidden>Please <a href="/admin/">sign in on the admin page</a> or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
     </div>
   </section>
@@ -38,8 +38,8 @@ import Base from '../../layouts/Base.astro';
     $('[data-must]').hidden = !u.user_metadata?.must_change_password;
     $('[data-form]').hidden = false;
     const staff = (await sb!.rpc('my_access')).data;
-    $('[data-back]').innerHTML = staff ? '<a href="/admin/">← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';
-    $('[data-back]').hidden = false;
+    $('[data-acct-back]').innerHTML = staff ? '<a href="/admin/">← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';
+    $('[data-acct-back]').hidden = false;
   })();
   $<HTMLInputElement>('[data-show]').addEventListener('change', (e) => {
     document.querySelectorAll<HTMLInputElement>('input[type=password], input[data-pw]').forEach((i) => { i.type = (e.target as HTMLInputElement).checked ? 'text' : 'password'; i.dataset.pw = '1'; });
