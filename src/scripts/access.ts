@@ -1,6 +1,6 @@
 // Who is signed in to the admin area, and what they may open.
 import { supabase } from './chat';
-import { sections, type SectionId } from '../data/admin';
+import { sections, classSection, LEARN_SECTIONS, type SectionId } from '../data/admin';
 
 export type Access = { name: string; email: string; role: 'owner' | 'staff'; owner: boolean; sections: SectionId[]; branches: string[]; unit: string };
 
@@ -25,7 +25,11 @@ export function myAccess(fresh = false): Promise<Access | null> {
   return cached;
 }
 
-export const can = (a: Access | null, section: SectionId) => !!a && (a.owner || a.sections.includes(section));
+/** 'learning' = teaches at least one class (or has the old all-classes access). */
+export const can = (a: Access | null, section: SectionId) =>
+  !!a && (a.owner || a.sections.includes(section) || (section === 'learning' && a.sections.some((s) => LEARN_SECTIONS.includes(s))) || (LEARN_SECTIONS.includes(section) && a.sections.includes('learning')));
+/** May look after this class (slug like 'school-of-ministry')? */
+export const teaches = (a: Access | null, course: string) => can(a, classSection[course] ?? 'learning');
 
 /** Branches this person may record for ([] → all). */
 export const myBranches = (a: Access | null, all: readonly { id: string }[]) =>

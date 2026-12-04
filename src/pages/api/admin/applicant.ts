@@ -15,7 +15,7 @@ const makePassword = () => {
 const PREFIX: Record<string, string> = { 'foundational-class': 'FC', 'discipleship-class': 'DC', 'school-of-ministry': 'SOM' };
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!(await isAdmin(request, 'learning'))) return json({ error: 'You need E-learning access to do this.' }, 401);
+  if (!(await isAdmin(request, ['learning', 'learn_fc', 'learn_dc', 'learn_som']))) return json({ error: 'You need access to this class to do this.' }, 401);
   const sb = db();
   if (!sb) return json({ error: 'Website database not configured' }, 500);
   let b: { id?: number; email?: string };
@@ -23,6 +23,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   const { data: app } = await sb.from('lms_applications').select('*').eq('id', Number(b.id)).maybeSingle();
   if (!app) return json({ error: 'Application not found.' }, 404);
+  if (!(await isAdmin(request, ['learning', ({ 'foundational-class': 'learn_fc', 'discipleship-class': 'learn_dc', 'school-of-ministry': 'learn_som' } as Record<string, string>)[app.course] ?? 'learning']))) return json({ error: 'You don’t have access to this class.' }, 401);
   const email = String(b.email || app.email || '').trim().toLowerCase().replace(/^mailto:/, '');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'This applicant has no email address. Add one first — they sign in with it.' }, 400);
 

@@ -118,7 +118,7 @@ import { courses } from '../../data/learn';
 
 <script>
   import { supabase } from '../../scripts/chat';
-  import { myAccess, can } from '../../scripts/access';
+  import { myAccess, can, teaches, type Access } from '../../scripts/access';
   import { $, sb, esc, fmtDate, courseTitle, COURSES, type Lesson, type Enrollment, type Student } from '../../scripts/lms';
 
   // ── Which class we're looking at. Everything on the page follows this.
@@ -436,6 +436,13 @@ import { courses } from '../../data/learn';
     }
     $('[data-gate]').hidden = true;
     $('[data-tool]').hidden = false;
+    const me = await myAccess();
+    const mine = Object.keys(COURSES).filter((c) => teaches(me as Access, c));
+    document.querySelectorAll<HTMLButtonElement>('[data-cls]').forEach((b) => (b.hidden = !mine.includes(b.dataset.cls!)));
+    if (mine.length === 1) $('.classes').hidden = true;
+    if (!mine.includes(cls)) cls = mine[0];
+    // Announcements "for every class" only for people who look after every class.
+    if (mine.length < Object.keys(COURSES).length) $('[data-ann-all]').remove();
     setClass(cls);
     subsTab().then(() => {});
   })();
@@ -455,6 +462,7 @@ import { courses } from '../../data/learn';
   .lms-adm .classes button.on { background: var(--purple); color: #fff; }
   .lms-adm .classes b { padding: 0 0.5rem; border-radius: 999px; background: var(--orange); color: #fff; font-size: 0.75rem; }
   .lms-adm .classes b:empty { display: none; }
+  .lms-adm .classes[hidden], .lms-adm .classes button[hidden] { display: none; }
   .lms-adm .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-m); }
   .lms-adm .tabs button { min-height: 42px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font: inherit; font-weight: 700; font-size: var(--step--1); cursor: pointer; }
   .lms-adm .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }

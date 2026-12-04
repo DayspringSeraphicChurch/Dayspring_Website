@@ -1,14 +1,16 @@
 // The parts of the admin area, and who can be given each one.
 // Owners ("Full access") see everything; everyone else sees only the sections ticked for them.
 
-export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learning' | 'treasury' | 'attendance' | 'followup';
+export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning';
 
 export const sections: { id: SectionId; title: string; unit: string; text: string }[] = [
   { id: 'live', title: 'Live & prayer', unit: 'Media', text: 'Live chat and alerts, weekly prayer points, Travailing Prayer excerpts.' },
   { id: 'sermons', title: 'Sermons & audio', unit: 'Media', text: 'Audio library and sermon discussion guides.' },
   { id: 'pastors_desk', title: 'Pastor’s Desk', unit: 'Media', text: 'Write and publish letters.' },
   { id: 'testimonies', title: 'Testimonies', unit: 'Media', text: 'Review and publish testimonies.' },
-  { id: 'learning', title: 'E-learning', unit: 'Education', text: 'Foundational Class and School of Ministry: students, lessons, quizzes.' },
+  { id: 'learn_fc', title: 'Foundational Class', unit: 'Education', text: 'Applications, students, lessons, quizzes and assignments for this class only.' },
+  { id: 'learn_dc', title: 'Discipleship Class', unit: 'Education', text: 'Applications, students, lessons, quizzes and assignments for this class only.' },
+  { id: 'learn_som', title: 'School of Ministry', unit: 'Education', text: 'Applications, students, courses, quizzes and assignments for the school only.' },
   { id: 'treasury', title: 'Treasury', unit: 'Treasury', text: 'Record tithes, offerings and other income; giving reports.' },
   { id: 'attendance', title: 'Attendance', unit: 'Protocol', text: 'Record how many came to each service; attendance reports.' },
   { id: 'followup', title: 'Follow-up', unit: 'Follow-up / Welfare', text: 'First timers and new converts: calls, visits and progress.' },
@@ -21,7 +23,9 @@ export const presets: { name: string; sections: SectionId[] }[] = [
   { name: 'Protocol', sections: ['attendance'] },
   { name: 'Follow-up', sections: ['followup'] },
   { name: 'Protocol + Follow-up', sections: ['attendance', 'followup'] },
-  { name: 'Education', sections: ['learning'] },
+  { name: 'Foundational Class', sections: ['learn_fc'] },
+  { name: 'Discipleship Class', sections: ['learn_dc'] },
+  { name: 'School of Ministry', sections: ['learn_som'] },
 ];
 
 export const branchOptions = [
@@ -53,3 +57,7 @@ export const givingCategories = [
   { id: 'other', name: 'Other' },
 ] as const;
 export const categoryName = (id: string) => givingCategories.find((c) => c.id === id)?.name ?? id;
+
+/** E-learning: which access section looks after each class. */
+export const classSection: Record<string, SectionId> = { 'foundational-class': 'learn_fc', 'discipleship-class': 'learn_dc', 'school-of-ministry': 'learn_som' };
+export const LEARN_SECTIONS: SectionId[] = ['learn_fc', 'learn_dc', 'learn_som'];
