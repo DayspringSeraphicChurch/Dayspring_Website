@@ -40,7 +40,7 @@ export const POST: APIRoute = async ({ request }) => {
 For each row give: date as YYYY-MM-DD (value date if both are shown; Nigerian statements print day before month), narration/description in full, credit (money in) and debit (money out) as plain numbers (0 when empty), the running balance if shown, and any reference/transaction ID.
 Also give the account number, the statement period (YYYY-MM-DD), the opening balance and the closing balance. Ignore page headers, footers and totals rows.` },
   ], schema, 55_000);
-  if ('error' in out) return json(out, 502);
+  if ('error' in out) return json({ error: /too long/.test(out.error) ? 'The AI took too long. Try again, or download one month at a time.' : out.error }, 502);
 
   const clean = (out.lines ?? []).filter((l) => /^\d{4}-\d{2}-\d{2}$/.test(l.date) && (Number(l.credit) > 0 || Number(l.debit) > 0))
     .map((l) => ({ date: l.date, narration: String(l.narration ?? '').replace(/\s+/g, ' ').trim().slice(0, 500), credit: Math.round(Number(l.credit || 0) * 100) / 100, debit: Math.round(Number(l.debit || 0) * 100) / 100, balance: l.balance == null ? null : Number(l.balance), ref: String(l.ref ?? '').slice(0, 80) }));
