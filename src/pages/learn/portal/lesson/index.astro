@@ -62,9 +62,18 @@ import Portal from '../../../../layouts/Portal.astro';
       </section>
 
       <section class="block notes">
-        <h2><span>✎</span> My notes <small>private · saved on this phone/computer</small></h2>
+        <h2><span>✎</span> My notes <small>private — only you can see them · saved to your account</small></h2>
         <textarea data-notes rows="5" placeholder="Write what stood out to you, questions to ask in class, scriptures to remember…"></textarea>
         <p class="small" data-notes-saved></p>
+      </section>
+
+      <section class="block" id="questions">
+        <h2><span>?</span> Questions &amp; discussion <small>everyone in this class and your teacher can see these</small></h2>
+        <div class="thread" data-thread><p class="small">Loading…</p></div>
+        <form class="ask" data-ask>
+          <textarea name="body" rows="3" maxlength="3000" placeholder="Ask a question about this lesson, or share what helped you…" required></textarea>
+          <button class="btn btn-primary btn-sm" type="submit">Post</button>
+        </form>
       </section>
 
       <nav class="l-nav">
@@ -104,20 +113,51 @@ import Portal from '../../../../layouts/Portal.astro';
       const inner = `<span class="oi">${ic}</span><span><small>${unit(lesson.course)} ${i + 1}</small>${esc(l.title)}</span>`;
       return `<li class="${l.state}${l.id === id ? ' here' : ''}">${l.state === 'locked' ? `<div>${inner}</div>` : `<a href="/learn/portal/lesson/?id=${l.id}">${inner}</a>`}</li>`;
     }).join('');
-    // Private notes (kept in this browser)
+    // Private notes — saved to the account (falls back to this device if the notes table isn't there yet)
     const nk = `ds-notes-${user.id}-${id}`;
     const nt = $<HTMLTextAreaElement>('[data-notes]');
-    try { nt.value = localStorage.getItem(nk) ?? ''; } catch {}
+    const local = (() => { try { return localStorage.getItem(nk) ?? ''; } catch { return ''; } })();
+    let online = true;
+    const { data: noteRow, error: noteErr } = await sb().from('lms_notes').select('body').eq('lesson_id', id).maybeSingle();
+    if (noteErr) online = false;
+    nt.value = noteRow?.body ?? local;
+    if (online && !noteRow && local) { await sb().from('lms_notes').upsert({ lesson_id: id, body: local }); }
     let nTimer = 0;
-    nt.addEventListener('input', () => { clearTimeout(nTimer); nTimer = window.setTimeout(() => { try { localStorage.setItem(nk, nt.value); $('[data-notes-saved]').textContent = 'Saved ✓'; } catch { $('[data-notes-saved]').textContent = 'Could not save on this device.'; } }, 600); });
-    document.title = `${lesson.title} | Student portal`;
-    $<HTMLAnchorElement>('[data-back]').href = `/learn/portal/course/?c=${lesson.course}`;
-    $('[data-kicker]').textContent = `${courseTitle(lesson.course)} · ${unit(lesson.course)} ${idx + 1} of ${st.total}`;
-    $('[data-title]').textContent = lesson.title;
-    $('[data-summary]').textContent = lesson.summary ?? '';
-    const markDone = () => { $('[data-done]').hidden = false; const n = st.lessons[idx + 1]; if (n) { const a = $<HTMLAnchorElement>('[data-next]'); a.href = `/learn/portal/lesson/?id=${n.id}`; a.hidden = false; } };
-    if (me.state === 'done') markDone();
-    if (idx > 0) { const a = $<HTMLAnchorElement>('[data-prev]'); a.href = `/learn/portal/lesson/?id=${st.lessons[idx - 1].id}`; a.hidden = false; }
+    nt.addEventListener('input', () => {
+      $('[data-notes-saved]').textContent = 'Saving…';
+      clearTimeout(nTimer);
+      nTimer = window.setTimeout(async () => {
+        try { localStorage.setItem(nk, nt.value); } catch {}
+        if (online) { const { error } = await sb().from('lms_notes').upsert({ lesson_id: id, body: nt.value, updated_at: new Date().toISOString() }); $('[data-notes-saved]').textContent = error ? 'Saved on this device only (could not reach the server).' : 'Saved ✓'; }
+        else $('[data-notes-saved]').textContent = 'Saved on this device.';
+      }, 700);
+    });
+
+    // Questions & discussion
+    type C = { id: number; parent_id: number | null; user_id: string; author: string; is_teacher: boolean; body: string; created_at: string };
+    const when = (t: string) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    async function thread() {
+      const { data, error } = await sb().from('lms_comments').select('id, parent_id, user_id, author, is_teacher, body, created_at').eq('lesson_id', id).order('created_at');
+      const box = $('[data-thread]');
+      if (error) { box.innerHTML = '<p class="small">Questions will appear here soon.</p>'; $('[data-ask]').hidden = true; return; }
+      const cs = (data ?? []) as C[];
+      const one = (c: C, reply = false) => `<div class="cm ${c.is_teacher ? 'teacher' : ''} ${reply ? 'reply' : ''}"><p class="cm-h"><strong>${esc(c.author)}</strong>${c.is_teacher ? ' <span class="tbadge">Teacher</span>' : ''} <span>${when(c.created_at)}</span>${c.user_id === user.id ? ` <button type="button" class="linkish" data-del="${c.id}">delete</button>` : ''}</p><p class="cm-b">${esc(c.body).replace(/\n/g, '<br>')}</p>${reply ? '' : `<button type="button" class="linkish" data-reply="${c.id}">Reply</button>`}</div>`;
+      const top = cs.filter((c) => !c.parent_id);
+      box.innerHTML = top.length ? top.map((c) => `<div class="cm-wrap">${one(c)}${cs.filter((r) => r.parent_id === c.id).map((r) => one(r, true)).join('')}<form class="ask reply-f" data-reply-form="${c.id}" hidden><textarea name="body" rows="2" maxlength="3000" required placeholder="Write a reply…"></textarea><button class="btn btn-outline btn-sm">Reply</button></form></div>`).join('') : '<p class="small">No questions yet — be the first to ask.</p>';
+    }
+    const post = async (body: string, parent: number | null) => {
+      const { error } = await sb().from('lms_comments').insert({ lesson_id: id, body: body.trim(), parent_id: parent });
+      if (error) alert('Could not post. Please try again.');
+      await thread();
+    };
+    $<HTMLFormElement>('[data-ask]').addEventListener('submit', async (e) => { e.preventDefault(); const f = e.currentTarget as HTMLFormElement; const b = (f.elements.namedItem('body') as HTMLTextAreaElement).value; if (!b.trim()) return; f.reset(); await post(b, null); });
+    $('[data-thread]').addEventListener('click', async (e) => {
+      const t = e.target as HTMLElement;
+      if (t.dataset.reply) { const f = document.querySelector<HTMLFormElement>(`[data-reply-form="${t.dataset.reply}"]`)!; f.hidden = !f.hidden; f.querySelector('textarea')!.focus(); }
+      if (t.dataset.del && confirm('Delete your post?')) { await sb().from('lms_comments').delete().eq('id', Number(t.dataset.del)); thread(); }
+    });
+    $('[data-thread]').addEventListener('submit', async (e) => { e.preventDefault(); const f = e.target as HTMLFormElement; const b = (f.elements.namedItem('body') as HTMLTextAreaElement).value; if (!b.trim()) return; await post(b, Number(f.dataset.replyForm)); });
+    thread();
 
     // 1. notes
     if (lesson.pdf_path) {
@@ -220,6 +260,20 @@ import Portal from '../../../../layouts/Portal.astro';
   :global(.o-list small) { display: block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   :global(.oi) { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--cream); font-size: 0.72rem; font-weight: 900; }
   :global(.o-list li.done .oi) { background: #e7f6ec; color: #13693a; } :global(.o-list li.open .oi) { background: var(--orange); color: #fff; }
+  .thread { display: grid; gap: var(--space-s); }
+  :global(.cm-wrap) { display: grid; gap: 0.4rem; }
+  :global(.cm) { padding: 0.75rem 1rem; border-radius: 14px; background: var(--cream); }
+  :global(.cm.reply) { margin-left: clamp(1rem, 4vw, 2.5rem); background: #faf7f2; }
+  :global(.cm.teacher) { background: #f3ecfa; border-left: 4px solid var(--purple); }
+  :global(.cm-h) { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; font-size: 0.85rem; }
+  :global(.cm-h > span:last-of-type) { color: var(--muted); font-size: 0.75rem; }
+  :global(.tbadge) { padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--purple); color: #fff; font-size: 0.68rem; font-weight: 800; }
+  :global(.cm-b) { margin: 0.25rem 0; }
+  :global(.portal .linkish) { border: 0; background: none; padding: 0; color: var(--purple); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-decoration: underline; }
+  :global(.ask) { display: grid; gap: 0.5rem; justify-items: start; }
+  :global(.ask textarea) { width: 100%; padding: 0.7rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 12px; font: inherit; font-size: 16px; resize: vertical; }
+  :global(.reply-f) { margin-left: clamp(1rem, 4vw, 2.5rem); }
+  :global(.reply-f[hidden]) { display: none; }
   .notes textarea { width: 100%; min-height: 8rem; padding: 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 12px; font: inherit; font-size: 16px; resize: vertical; background: #fffdf8; }
   .l-head { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); max-width: 60rem; }
   .done-pill { justify-self: start; padding: 0.35rem 0.9rem; border-radius: 999px; background: #e7f6ec; color: #13693a; font-weight: 800; }

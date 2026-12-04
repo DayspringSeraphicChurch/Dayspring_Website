@@ -106,6 +106,12 @@ const steps = [
         ))}
         <figure class="way photo"><Image src={notes} alt="Students taking notes" widths={[480, 800]} sizes="(max-width: 900px) 100vw, 33vw" quality={65} /></figure>
       </div>
+      {som.startDate && (
+        <div class="kickoff">
+          <p><strong>First class: {new Date(som.startDate + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</strong> · then every {som.classes.map((c) => `${c.label} ${c.time}`).join(' and ')}</p>
+          <a class="btn btn-outline" href="/ics/school-of-ministry.ics">📅 Add the class times to my calendar</a>
+        </div>
+      )}
     </div>
   </section>
 
@@ -237,4 +243,5 @@ const steps = [
   .verify p { color: var(--muted); font-size: var(--step--1); }
   .verify input { min-height: 48px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; text-transform: uppercase; }
   .verify .btn { justify-self: start; }
+  .kickoff { display: flex; flex-wrap: wrap; gap: var(--space-m); align-items: center; justify-content: space-between; margin-top: var(--space-l); padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: #fff; border-left: 5px solid var(--orange); }
 </style>

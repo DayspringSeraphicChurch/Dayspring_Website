@@ -1,12 +1,13 @@
 // /ics/travailing-prayer.ics and /ics/services.ics — tap to add the repeating events to any calendar.
 import type { APIRoute } from 'astro';
-import { ics, prayerRec, serviceRecs } from '../../lib/ics';
+import { ics, prayerRec, serviceRecs, somRecs } from '../../lib/ics';
 
 export const prerender = false; // dates are worked out on the day it's opened
 
 const feeds: Record<string, () => string> = {
   'travailing-prayer.ics': () => ics('Dayspring — Travailing Prayer', [prayerRec()]),
   'services.ics': () => ics('Dayspring Seraphic Church', [prayerRec(), ...serviceRecs()]),
+  'school-of-ministry.ics': () => ics('Dayspring School of Ministry', somRecs()),
 };
 
 export const GET: APIRoute = ({ params }) => {

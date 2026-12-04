@@ -1,15 +1,16 @@
 // Repeating calendar events (.ics + Google Calendar links) for the daily prayer and weekly services.
 import { services, dailyPrayer, branches } from '../data/site';
+import { som } from '../data/learn';
 import { siteUrl } from './notify';
 
 const DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-type Rec = { uid: string; title: string; desc: string; days: number[]; start: string; mins: number; path: string; location: string };
+type Rec = { uid: string; title: string; desc: string; days: number[]; start: string; mins: number; path: string; location: string; from?: string };
 
 /** First date (YYYYMMDD) on or after today that falls on one of `days`. */
-function firstDate(days: number[]) {
-  const d = new Date();
+function firstDate(days: number[], from?: string) {
+  const d = from && Date.parse(from) > Date.now() ? new Date(from + 'T12:00:00Z') : new Date();
   for (let i = 0; i < 7; i++) {
     if (days.includes(d.getUTCDay())) break;
     d.setUTCDate(d.getUTCDate() + 1);
@@ -48,6 +49,20 @@ export function serviceRecs(): Rec[] {
   }));
 }
 
+export function somRecs(): Rec[] {
+  return som.classes.map((c) => ({
+    uid: `som-${c.label.toLowerCase()}@dayspringseraphicchurch.org`,
+    title: `${som.name} — ${c.label} class`,
+    desc: `${som.name}, ${c.label}s ${c.time}. Lessons and notes: ${siteUrl()}/learn/portal/`,
+    days: [c.day],
+    start: c.start,
+    mins: c.mins,
+    path: '/learn/portal/',
+    location: som.study.physical.where,
+    from: som.startDate,
+  }));
+}
+
 export function ics(name: string, recs: Rec[]) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const lines = [
@@ -56,7 +71,7 @@ export function ics(name: string, recs: Rec[]) {
     'BEGIN:VTIMEZONE', 'TZID:Africa/Lagos', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0100', 'TZNAME:WAT', 'END:STANDARD', 'END:VTIMEZONE',
   ];
   for (const r of recs) {
-    const date = firstDate(r.days);
+    const date = firstDate(r.days, r.from);
     lines.push(
       'BEGIN:VEVENT', `UID:${r.uid}`, `DTSTAMP:${stamp}`,
       `DTSTART;TZID=Africa/Lagos:${at(date, r.start)}`, `DTEND;TZID=Africa/Lagos:${at(date, r.start, r.mins)}`,
@@ -72,7 +87,7 @@ export function ics(name: string, recs: Rec[]) {
 }
 
 export function googleLink(r: Rec) {
-  const date = firstDate(r.days);
+  const date = firstDate(r.days, r.from);
   const q = new URLSearchParams({
     action: 'TEMPLATE',
     text: r.title,

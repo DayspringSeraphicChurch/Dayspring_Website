@@ -94,6 +94,10 @@ import { courses } from '../../../data/learn';
             <h2 class="h2">To do</h2>
             <ul class="todo" data-todo></ul>
           </section>
+          <section class="side-card" data-sched-wrap hidden>
+            <h2 class="h2">Class times</h2>
+            <div data-sched></div>
+          </section>
           <section class="side-card" data-fb-wrap hidden>
             <h2 class="h2">Feedback from your teacher</h2>
             <div class="fb" data-fb></div>
@@ -115,7 +119,7 @@ import { courses } from '../../../data/learn';
 <script>
   import { supabase, chatConfigured } from '../../../scripts/chat';
   import { $, sb, esc, param, fmtDate, firstName, COURSES, courseTitle, unit, ensureProfile, apply, courseState, type Enrollment, type Student } from '../../../scripts/lms';
-  import { courses } from '../../../data/learn';
+  import { courses, som } from '../../../data/learn';
 
   const show = (k: 'auth' | 'dash') => { $('[data-loading]').hidden = true; $('[data-auth]').hidden = k !== 'auth'; $('[data-dash]').hidden = k !== 'dash'; };
   const msg = (t: string) => ($('[data-auth-msg]').textContent = t);
@@ -275,6 +279,28 @@ import { courses } from '../../../data/learn';
     list.filter((e) => e.status === 'pending').forEach((e) => todo.push(`<li><span class="t-ic">⏳</span><span>${esc(courseTitle(e.course))} — waiting for approval</span></li>`));
     $('[data-todo]').innerHTML = todo.join('') || '<li class="small">Nothing to do right now 🎉</li>';
 
+    // School of Ministry class times
+    if (active.some((e) => e.course === 'school-of-ministry')) {
+      const now = new Date();
+      const begin = new Date(som.startDate + 'T00:00:00+01:00');
+      const nextOf = (c: (typeof som.classes)[number]) => {
+        const d = new Date(Math.max(now.getTime(), begin.getTime()));
+        for (let i = 0; i < 8; i++) {
+          const cand = new Date(d); cand.setDate(d.getDate() + i);
+          const [hh, mm] = c.start.split(':').map(Number);
+          const start = new Date(cand.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }) + `T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+01:00`);
+          if (start.getDay() === c.day && start.getTime() + c.mins * 6e4 > now.getTime() && start >= begin) return start;
+        }
+        return null;
+      };
+      const upcoming = som.classes.map((c) => ({ c, at: nextOf(c) })).filter((x) => x.at).sort((a, b) => a.at!.getTime() - b.at!.getTime());
+      const n = upcoming[0];
+      $('[data-sched-wrap]').hidden = false;
+      $('[data-sched]').innerHTML = `${n ? `<div class="next-class"><span>Next class</span><strong>${n.at!.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</strong><em>${n.c.time} · ${esc(som.study.physical.where.split(',')[0])}</em></div>` : ''}
+        <ul class="sched">${som.classes.map((c) => `<li><b>${c.label}s</b> ${c.time}</li>`).join('')}</ul>
+        <a class="btn btn-outline btn-sm" href="/ics/school-of-ministry.ics">📅 Add to my calendar</a>`;
+    }
+
     // Feedback
     const fb = (subs ?? []).filter((x) => x.feedback).slice(0, 3);
     $('[data-fb-wrap]').hidden = !fb.length;
@@ -379,6 +405,11 @@ import { courses } from '../../../data/learn';
   :global(.btn-sm) { min-height: 40px; padding: 0.4rem 1.1rem; font-size: var(--step--1); }
   .side-card { padding: var(--space-m) var(--space-l) var(--space-l); border-radius: 20px; background: #fff; box-shadow: 0 8px 28px -20px rgba(20, 18, 24, 0.35); display: grid; gap: var(--space-s); }
   .side-card[hidden] { display: none; }
+  :global(.next-class) { display: grid; padding: 0.8rem 1rem; border-radius: 14px; background: linear-gradient(120deg, #5b2a86, #7d47ad); color: #fff; margin-bottom: 0.5rem; }
+  :global(.next-class span) { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  :global(.next-class strong) { font-size: var(--step-1); }
+  :global(.next-class em) { font-style: normal; font-size: 0.85rem; opacity: 0.9; }
+  :global(.sched) { list-style: none; margin: 0 0 0.6rem; padding: 0; font-size: var(--step--1); display: grid; gap: 0.2rem; }
   .todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
   :global(.todo li > a), :global(.todo li > span:first-child) { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.7rem; border-radius: 12px; background: var(--cream); color: var(--ink); text-decoration: none; font-size: var(--step--1); }
   :global(.todo li > span:first-child) { background: none; }

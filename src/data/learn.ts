@@ -112,16 +112,22 @@ export const som = {
   name: 'Dayspring School of Ministry',
   alsoKnownAs: 'Bible and Ministry Training School',
   admissionsOpen: true,
-  session: '', // e.g. '2026/2027 Session'
+  session: 'January 2027 intake',
   duration: '', // e.g. '6 months'
   study: {
-    physical: { title: 'In person', where: 'Laibuga House, Ilesha Garage, Akure', when: '', fee: '' }, // when: e.g. 'Saturdays, 9AM – 12PM'; fee: e.g. 'Free'
+    physical: { title: 'In person', where: 'Laibuga House, Ilesha Garage, Akure', when: 'Fridays 5 – 7 PM & Saturdays 10 AM – 12 noon', fee: '' }, // when: e.g. 'Saturdays, 9AM – 12PM'; fee: e.g. 'Free'
     online: { title: 'Online', where: 'In the Dayspring student portal', when: 'At your own pace', fee: '' },
   },
   requirements: [] as string[], // e.g. ['Completed the Foundational and Discipleship classes', 'A recommendation from your pastor']
   codes: ['DSM 101', 'DSM 102', 'DSM 103', 'DSM 104', 'DSM 105', 'DSM 106', 'DSM 107', 'DSM 108', 'DSM 109', 'DSM 110'],
   faculty: [
     { name: 'Pastor Sam Makanju', role: 'Lead Instructor', photo: 'sam' as const, bio: 'Founder and Lead Pastor of Dayspring Seraphic Church and convener of Camp Nehemiah — devoted to sound Bible teaching and to training believers for the work of ministry.' },
+  ],
+  /** Class meetings. First class: the first Friday after New Year's Day (change if the start date differs). */
+  startDate: '2027-01-08',
+  classes: [
+    { day: 5, label: 'Friday', start: '17:00', mins: 120, time: '5 – 7 PM' },
+    { day: 6, label: 'Saturday', start: '10:00', mins: 120, time: '10 AM – 12 noon' },
   ],
   whatsapp: 'Hello Dayspring, I would like to know about the next intake of the School of Ministry.',
 };

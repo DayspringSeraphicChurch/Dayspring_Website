@@ -27,6 +27,7 @@ import { courses } from '../../data/learn';
           <button type="button" data-t="students">Students &amp; progress</button>
           <button type="button" data-t="lessons" data-unit-tab>Lessons</button>
           <button type="button" data-t="subs">Assignments <b data-n-subs></b></button>
+          <button type="button" data-t="qa">Questions <b data-n-qa></b></button>
           <button type="button" data-t="ann">Announcements</button>
         </nav>
         <p class="msg" data-msg role="status"></p>
@@ -99,6 +100,12 @@ import { courses } from '../../data/learn';
           <div class="list" data-subs></div>
         </section>
 
+        <!-- Questions -->
+        <section data-p="qa" hidden>
+          <div class="filters"><label class="chk"><input type="checkbox" data-qa-open checked /> Only questions without a teacher’s reply</label></div>
+          <div class="list" data-qa></div>
+        </section>
+
         <!-- Announcements -->
         <section data-p="ann" hidden>
           <form class="card annf" data-annf>
@@ -138,6 +145,7 @@ import { courses } from '../../data/learn';
     $('[data-unit-tab]').textContent = c === 'school-of-ministry' ? 'Courses' : 'Lessons';
     load[activeTab as keyof typeof load]();
     counts();
+    if (activeTab !== 'qa') qaTab().catch(() => {});
   }
   /** Waiting applications per class, shown on the class buttons. */
   async function counts() {
@@ -429,7 +437,46 @@ import { courses } from '../../data/learn';
     annTab();
   });
 
-  const load = { apps, students: studentsTab, lessons: lessonsTab, subs: subsTab, ann: annTab };
+  // ── Questions under lessons
+  async function qaTab() {
+    const [{ data: les }, { data: cs, error }] = await Promise.all([
+      sb().from('lms_lessons').select('id,title,position,course').eq('course', cls),
+      sb().from('lms_comments').select('*').order('created_at', { ascending: false }).limit(500),
+    ]);
+    const box = $('[data-qa]');
+    if (error) { box.innerHTML = '<p class="small">Run the e-learning extras setup (SQL) to switch on questions.</p>'; return; }
+    const L = new Map((les ?? []).map((l) => [l.id, l]));
+    const mine = (cs ?? []).filter((c: any) => L.has(c.lesson_id));
+    const top = mine.filter((c: any) => !c.parent_id);
+    const answered = (c: any) => mine.some((r: any) => r.parent_id === c.id && r.is_teacher);
+    const waiting = top.filter((c: any) => !c.is_teacher && !answered(c));
+    $('[data-n-qa]').textContent = waiting.length ? String(waiting.length) : '';
+    const onlyOpen = $<HTMLInputElement>('[data-qa-open]').checked;
+    const list = onlyOpen ? waiting : top;
+    const u = cls === 'school-of-ministry' ? 'Course' : 'Lesson';
+    box.innerHTML = list.length ? '' : `<p class="small">${onlyOpen ? 'No questions waiting. 🎉' : 'No questions yet.'}</p>`;
+    for (const c of list as any[]) {
+      const l = L.get(c.lesson_id)!;
+      const replies = mine.filter((r: any) => r.parent_id === c.id).reverse();
+      const d = document.createElement('div');
+      d.className = 'card item col';
+      d.innerHTML = `<p class="small">${u} ${l.position}: ${esc(l.title)} · ${fmtDate(c.created_at)}${c.hidden ? ' · <b>hidden</b>' : ''}</p>
+        <p><strong>${esc(c.author)}</strong>: ${esc(c.body).replace(/\n/g, '<br>')}</p>
+        ${replies.map((r: any) => `<p class="small" style="margin-left:1rem">↳ <strong>${esc(r.author)}${r.is_teacher ? ' (teacher)' : ''}</strong>: ${esc(r.body)}</p>`).join('')}
+        <label>Your reply<textarea rows="2"></textarea></label>
+        <div class="row"><button class="btn btn-primary sm" data-r>Reply</button><button class="btn btn-outline sm" data-h>${c.hidden ? 'Show again' : 'Hide'}</button><a class="btn btn-outline sm" href="/learn/portal/lesson/?id=${l.id}#questions" target="_blank">Open lesson</a></div>`;
+      d.querySelector<HTMLButtonElement>('[data-r]')!.addEventListener('click', async () => {
+        const body = d.querySelector('textarea')!.value.trim(); if (!body) return;
+        const { error: e2 } = await sb().from('lms_comments').insert({ lesson_id: c.lesson_id, parent_id: c.id, body });
+        msg(e2 ? 'Could not reply.' : 'Reply posted — the student sees it under the lesson.'); qaTab();
+      });
+      d.querySelector<HTMLButtonElement>('[data-h]')!.addEventListener('click', async () => { await sb().from('lms_comments').update({ hidden: !c.hidden }).eq('id', c.id); qaTab(); });
+      box.append(d);
+    }
+  }
+  $('[data-qa-open]').addEventListener('change', () => qaTab());
+
+  const load = { apps, students: studentsTab, lessons: lessonsTab, subs: subsTab, ann: annTab, qa: qaTab };
 
   (async () => {
     const client = supabase();
@@ -450,6 +497,7 @@ import { courses } from '../../data/learn';
     if (mine.length < Object.keys(COURSES).length) $('[data-ann-all]').remove();
     setClass(cls);
     subsTab().then(() => {});
+    qaTab().catch(() => {});
   })();
 </script>
 
