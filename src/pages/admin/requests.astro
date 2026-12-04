@@ -16,7 +16,9 @@ import Admin from '../../layouts/Admin.astro';
   <form class="panel newreq" data-form hidden>
     <h2 data-form-title>Ask for money</h2>
     <div class="row-form">
-      <label>Department<select name="unit_id" required data-units></select></label>
+      <label>Unit / department<select name="unit_id" required data-units></select></label>
+      <label data-other hidden>Which unit?<input name="unit_other" maxlength="80" placeholder="Type the unit or purpose" /></label>
+      <label data-branch-pick hidden>Branch<select name="branch"><option value="laibuga">Central (Laibuga House)</option><option value="oke-aro">Oke-Aro</option></select></label>
       <label>What is it for? (short)<input name="title" required minlength="3" maxlength="160" placeholder="e.g. New microphone cables" /></label>
       <label>Needed by (optional)<input name="needed_by" type="date" /></label>
       <label>From which fund?<select name="fund_id" data-funds></select></label>
@@ -54,13 +56,15 @@ import Admin from '../../layouts/Admin.astro';
 
 <script>
   import { myAccess, can, showDenied, type Access } from '../../scripts/access';
-  import { sb, all, num, uploadReceipt, openReceipt, readReceipt, parseAmt, STATUS, type Request, type Retirement, type Unit, type Fund } from '../../scripts/fin';
+  import { sb, all, num, uploadReceipt, openReceipt, readReceipt, parseAmt, notify, BRANCH_LABEL, STATUS, type Request, type Retirement, type Unit, type Fund } from '../../scripts/fin';
   import { today, shortDay, naira, sum, esc } from '../../scripts/stats';
 
   const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
   let me: Access; let myId = ''; let approver = false; let requester = false;
   let U: Unit[] = [], F: Fund[] = [], RQ: Request[] = [], RT: Retirement[] = [];
   const unit = (id: number | null) => U.find((u) => u.id === id)?.name ?? '';
+  const reqUnit = (r: Request) => r.unit_other || unit(r.unit_id);
+  let myBr: string[] = [];
 
   async function load() {
     [U, F, RQ, RT] = await Promise.all([
@@ -69,7 +73,7 @@ import Admin from '../../layouts/Admin.astro';
       all<Request>('fin_requests', (q) => q.order('created_at', { ascending: false })),
       all<Retirement>('fin_retirements', (q) => q.order('day')),
     ]);
-    $('[data-units]').innerHTML = U.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join('');
+    $('[data-units]').innerHTML = '<option value="" disabled selected>Choose…</option>' + U.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join('') + '<option value="other">Other (type it)</option>';
     if (me.unit) { const m = U.find((u) => u.name.toLowerCase().startsWith(me.unit.toLowerCase().slice(0, 4))); if (m) ($('[data-units]') as HTMLSelectElement).value = String(m.id); }
     $('[data-funds]').innerHTML = F.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
     render();
@@ -82,7 +86,7 @@ import Admin from '../../layouts/Admin.astro';
     $('[data-n-ap]').textContent = String(xs.length);
     $('[data-ap-list]').innerHTML = xs.map((r) => `<li class="rq">
       <div class="rq-top"><strong>${esc(r.title)}</strong><span class="rq-amt">${naira(num(r.amount))}</span></div>
-      <p class="muted small">${esc(unit(r.unit_id))} · ${esc(r.requester)} · ${shortDay(r.created_at.slice(0, 10))}${r.needed_by ? ` · needed by ${shortDay(r.needed_by)}` : ''}</p>
+      <p class="muted small">${esc(reqUnit(r))}${r.branch !== 'laibuga' ? ` · ${esc(BRANCH_LABEL[r.branch])}` : ''} · ${esc(r.requester)} · ${shortDay(r.created_at.slice(0, 10))}${r.needed_by ? ` · needed by ${shortDay(r.needed_by)}` : ''}</p>
       ${r.purpose ? `<p class="pre">${esc(r.purpose)}</p>` : ''}
       ${itemsTable(r)}
       <div class="rq-act"><label class="inline">Approve ₦<input class="amt" inputmode="decimal" value="${num(r.amount)}" data-ap-amt="${r.id}" /></label><input class="note" placeholder="Note (optional)" data-ap-note="${r.id}" />
@@ -97,6 +101,7 @@ import Admin from '../../layouts/Admin.astro';
     if (!ok && !confirm(`Decline “${r.title}”?`)) return;
     const { error } = await sb().rpc('fin_decide', { p_id: id, p_approve: ok, p_amount: ok ? amt : null, p_note: note });
     if (error) return alert(error.message);
+    notify('decided', id);
     await load();
   });
 
@@ -111,7 +116,7 @@ import Admin from '../../layouts/Admin.astro';
       const at = r.status === 'rejected' || r.status === 'cancelled' ? -1 : steps.indexOf(r.status);
       return `<li class="rq mine st-${st.tone}">
         <div class="rq-top"><strong>${esc(r.title)}</strong><span class="rq-amt">${naira(num(r.approved_amount ?? r.amount))}</span></div>
-        <p class="muted small">${esc(unit(r.unit_id))} · asked ${shortDay(r.created_at.slice(0, 10))}</p>
+        <p class="muted small">${esc(reqUnit(r))}${r.branch !== 'laibuga' ? ` · ${esc(BRANCH_LABEL[r.branch])}` : ''} · asked ${shortDay(r.created_at.slice(0, 10))}</p>
         ${at >= 0 ? `<ol class="steps">${['Asked', 'Approved', 'Paid', 'Receipts sent', 'Done'].map((s, i) => `<li class="${i <= at ? 'on' : ''}">${s}</li>`).join('')}</ol>` : ''}
         <p class="status"><b>${st.label}</b>${st.hint ? ` — ${st.hint}` : ''}</p>
         ${r.decision_note ? `<p class="small">Pastor’s note: “${esc(r.decision_note)}”</p>` : ''}
@@ -137,15 +142,18 @@ import Admin from '../../layouts/Admin.astro';
   $('[data-items]').addEventListener('input', retotal);
   $('[data-items]').addEventListener('click', (e) => { if ((e.target as HTMLElement).dataset.rm !== undefined) { (e.target as HTMLElement).closest('.item')!.remove(); retotal(); } });
   $('[data-add-item]').addEventListener('click', () => $('[data-items]').insertAdjacentHTML('beforeend', itemRow()));
-  $('[data-new]').addEventListener('click', () => { form.reset(); $('[data-items]').innerHTML = itemRow(); $('[data-err]').textContent = ''; form.hidden = false; void load(); form.scrollIntoView({ behavior: 'smooth' }); });
+  Fm.unit_id.addEventListener('change', () => { const o = Fm.unit_id.value === 'other'; $('[data-other]').hidden = !o; Fm.unit_other.required = o; });
+  $('[data-new]').addEventListener('click', () => { form.reset(); $('[data-other]').hidden = true; Fm.branch.value = myBr.length === 1 ? myBr[0] : 'laibuga'; $('[data-items]').innerHTML = itemRow(); $('[data-err]').textContent = ''; form.hidden = false; void load(); form.scrollIntoView({ behavior: 'smooth' }); });
   $('[data-cancel]').addEventListener('click', () => (form.hidden = true));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const amount = parseAmt(Fm.amount.value);
     if (!(amount > 0)) { $('[data-err]').textContent = 'Type the total amount.'; return; }
-    const { error } = await sb().from('fin_requests').insert({ unit_id: Number(Fm.unit_id.value), title: Fm.title.value.trim(), purpose: Fm.purpose.value.trim(), items: items(), amount, needed_by: Fm.needed_by.value || null, fund_id: Number(Fm.fund_id.value) || null });
+    const other = Fm.unit_id.value === 'other';
+    const { data: made, error } = await sb().from('fin_requests').insert({ unit_id: other ? null : Number(Fm.unit_id.value), unit_other: other ? Fm.unit_other.value.trim() : '', branch: Fm.branch.value, title: Fm.title.value.trim(), purpose: Fm.purpose.value.trim(), items: items(), amount, needed_by: Fm.needed_by.value || null, fund_id: Number(Fm.fund_id.value) || null }).select('id').single();
     if (error) { $('[data-err]').textContent = 'Could not send: ' + error.message; return; }
     form.hidden = true;
+    if (made) notify('new', made.id);
     await load();
   });
 
@@ -185,6 +193,7 @@ import Admin from '../../layouts/Admin.astro';
       if (!confirm(`Send your receipts for “${r.title}” to the finance office?${missing ? `\n\n${missing} line(s) have no receipt photo.` : ''}`)) return;
       const { error } = await sb().rpc('fin_submit_retirement', { p_id: r.id });
       if (error) return alert(error.message);
+      notify('retired', r.id);
       await load();
     }
     if (t.dataset.cancelReq && confirm('Cancel this request?')) { await sb().from('fin_requests').update({ status: 'cancelled' }).eq('id', Number(t.dataset.cancelReq)); await load(); }
@@ -196,6 +205,8 @@ import Admin from '../../layouts/Admin.astro';
     requester = can(me, 'requests') || can(me, 'finance');
     if (!approver && !requester) { $('[data-as-tool]').hidden = true; showDenied('requests'); return; }
     myId = (await sb().auth.getUser()).data.user?.id ?? '';
+    myBr = me.owner || !me.branches?.length ? ['laibuga', 'oke-aro'] : me.branches;
+    $('[data-branch-pick]').hidden = myBr.length < 2;
     $('[data-req-side]').hidden = !requester;
     try { await load(); } catch { $('[data-mine]').innerHTML = '<li class="note-err">Couldn’t load. Has the finance setup (SQL) been run?</li>'; $('[data-mine-wrap]').hidden = false; }
   });

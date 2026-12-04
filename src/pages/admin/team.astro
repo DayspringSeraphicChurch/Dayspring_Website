@@ -32,6 +32,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
               <label>Unit / department<input name="unit" maxlength="60" placeholder="e.g. Treasury" list="units" /></label>
             </div>
             <label><span>Email address <span class="tm-hint">· they sign in with this</span></span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
+            <label><span>Telegram ID <span class="tm-hint">· optional, for alerts (requests to approve, money paid…). They send /start to the church bot and it replies with their ID.</span></span><input name="telegram_id" inputmode="numeric" maxlength="20" placeholder="e.g. 682182619" /></label>
             <datalist id="units">{['Church office', 'Pastorate', 'Media', 'Treasury', 'Protocol', 'Follow-up', 'Welfare', 'Education'].map((u) => <option value={u} />)}</datalist>
           </section>
 
@@ -58,7 +59,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
           </section>
 
           <section class="tm-step" data-branch-step>
-            <h3><span>3</span> Which branch? <span class="tm-hint">for Treasury, Attendance and Follow-up</span></h3>
+            <h3><span>3</span> Which branch? <span class="tm-hint">for Treasury, Finance, Attendance and Follow-up</span></h3>
             <div class="tm-pills">
               <label class="tm-pill"><input type="radio" name="branchmode" value="both" checked /><span>Both branches</span></label>
               {branchOptions.map((b) => <label class="tm-pill"><input type="radio" name="branchmode" value={b.id} /><span>{b.name} only</span></label>)}
@@ -108,7 +109,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   import { esc } from '../../scripts/stats';
   import type { Access } from '../../scripts/access';
 
-  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; last_seen: string | null; created_at: string };
+  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; telegram_id?: string; last_seen: string | null; created_at: string };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const dlg = $<HTMLDialogElement>('[data-dlg]');
   const form = $<HTMLFormElement>('[data-form]');
@@ -159,7 +160,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     $('[data-active-wrap]').hidden = !p;
     f.password.required = false;
     if (p) {
-      f.name.value = p.name; f.unit.value = p.unit; f.email.value = p.email; f.active.checked = p.active;
+      f.name.value = p.name; f.unit.value = p.unit; f.email.value = p.email; f.active.checked = p.active; f.telegram_id.value = p.telegram_id ?? '';
       form.querySelector<HTMLInputElement>(`input[name=role][value=${p.role}]`)!.checked = true;
       form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = p.sections.includes(c.value)));
       const mode = p.branches.length === 1 ? p.branches[0] : 'both';
@@ -201,7 +202,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     const fd = new FormData(form);
     const role = String(fd.get('role'));
     const body = {
-      name: String(fd.get('name')).trim(), unit: String(fd.get('unit')).trim(), role,
+      name: String(fd.get('name')).trim(), unit: String(fd.get('unit')).trim(), role, telegram_id: String(fd.get('telegram_id') ?? '').trim(),
       sections: fd.getAll('sections').map(String), branches: fd.get('branchmode') === 'both' ? [] : [String(fd.get('branchmode'))],
     };
     const btn = $<HTMLButtonElement>('[data-save]');

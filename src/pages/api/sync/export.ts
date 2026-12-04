@@ -3,6 +3,7 @@
 import type { APIRoute } from 'astro';
 import { db, json, sameSecret } from '../../../lib/server';
 import { env } from '../../../lib/env';
+import { moves, balance, BRANCH_LABEL, SERVICE_CAT, type Account, type Fund, type Tx, type ServiceEntry } from '../../../lib/finmath';
 
 export const prerender = false;
 
@@ -39,6 +40,59 @@ export const GET: APIRoute = async ({ url }) => {
     const headers = ['Applied', 'Full name', 'Phone', 'Email', 'Status', 'Admission no.', 'Reviewed by', 'Reviewed on', 'Student portal login', 'Note'];
     const rows = (data ?? []).map((a) => [a.applied_at.slice(0, 10), a.full_name, a.phone, a.email, APP[a.status] ?? a.status, a.admission_no, a.reviewed_by, a.reviewed_at ? a.reviewed_at.slice(0, 10) : '', a.user_id ? 'Yes' : 'No', a.note]);
     return json({ headers, rows, updated: new Date().toISOString() });
+  }
+
+  if (sheet === 'finance') {
+    // Everything, every branch — a full copy for the backup spreadsheet.
+    const all = async (table: string, order = 'id') => {
+      const out: any[] = [];
+      for (let i = 0; ; i += 1000) {
+        const { data, error } = await sb.from(table).select('*').order(order).range(i, i + 999);
+        if (error) throw new Error(`${table}: ${error.message}`);
+        out.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      return out;
+    };
+    try {
+      const [A, F, U, TX, SE, RQ, RT, BU, PL, PY, RC, BR, AT] = await Promise.all([
+        all('fin_accounts'), all('fin_funds'), all('fin_units'), all('fin_tx', 'day'), all('fin_entries', 'day'), all('fin_requests'), all('fin_retirements'),
+        all('fin_budgets'), all('fin_pledges'), all('fin_payees'), all('fin_recon'), all('fin_branch_reports'), all('attendance', 'day'),
+      ]);
+      const n = (v: unknown) => Number(v) || 0;
+      const acct = (id: number | null) => A.find((a) => a.id === id)?.name ?? '';
+      const fund = (id: number | null) => F.find((f) => f.id === id)?.name ?? '';
+      const unit = (id: number | null) => U.find((u) => u.id === id)?.name ?? '';
+      const br = (b: string | null) => (b ? BRANCH_LABEL[b] ?? b : '');
+      const mv = moves(TX as Tx[], SE as ServiceEntry[], A as Account[], F as Fund[]);
+      const pledgePaid = (id: number) => TX.filter((t) => t.pledge_id === id && t.kind === 'in').reduce((s, t) => s + n(t.amount), 0);
+      const tabs = [
+        { name: 'Balances', headers: ['Branch', 'Account', 'Type', 'Bank', 'Number', 'Opening balance', 'Opening date', 'Balance now', 'Active'],
+          rows: A.map((a) => [br(a.branch), a.name, a.kind, a.bank, a.number, n(a.opening_balance), a.opening_date, balance(a as Account, mv), a.active ? 'Yes' : 'No']) },
+        { name: 'Money in & out', headers: ['Date', 'Branch', 'In / Out', 'Category', 'Who', 'Description', 'Account', 'Fund', 'Department', 'In (NGN)', 'Out (NGN)', 'Source', 'On bank statement'],
+          rows: mv.map((m) => [m.day, br(m.branch), { in: 'In', out: 'Out', tin: 'Transfer in', tout: 'Transfer out' }[m.kind], m.category, m.who, m.description, acct(m.account), fund(m.fund), unit(m.unit), m.delta > 0 ? m.delta : '', m.delta < 0 ? -m.delta : '', m.source === 'service' ? 'Treasury' : 'Finance', m.reconciled ? 'Yes' : '']) },
+        { name: 'Service income', headers: ['Date', 'Branch', 'Service', 'For', 'Method', 'Amount', 'Note', 'Recorded by'],
+          rows: SE.map((e) => [e.day, br(e.branch), e.service_name || e.service, SERVICE_CAT[e.category] ?? e.category, e.method, n(e.amount), e.note ?? '', e.entered_name ?? '']) },
+        { name: 'Requests', headers: ['Asked on', 'Branch', 'Unit', 'Title', 'Reason', 'Asked by', 'Amount asked', 'Status', 'Approved', 'Decided by', 'Note', 'Paid', 'Paid on', 'Paid by', 'Spent (receipts)', 'Closed note'],
+          rows: RQ.map((r) => [String(r.created_at).slice(0, 10), br(r.branch), r.unit_other || unit(r.unit_id), r.title, r.purpose, r.requester, n(r.amount), r.status, r.approved_amount ?? '', r.decided_by, r.decision_note, r.paid_amount ?? '', r.paid_at ?? '', r.paid_by, RT.filter((x) => x.request_id === r.id).reduce((s, x) => s + n(x.amount), 0), r.closed_note]) },
+        { name: 'Receipts', headers: ['Request', 'Date', 'What was bought', 'Amount', 'Receipt photo saved'],
+          rows: RT.map((x) => [RQ.find((r) => r.id === x.request_id)?.title ?? x.request_id, x.day, x.description, n(x.amount), x.receipt_path ? 'Yes' : 'No']) },
+        { name: 'Budgets', headers: ['Year', 'Unit', 'Budget'], rows: BU.map((b) => [b.year, unit(b.unit_id), n(b.amount)]) },
+        { name: 'Pledges', headers: ['Pledged on', 'Name', 'Phone', 'Project', 'Pledged', 'Paid', 'Balance', 'Due'],
+          rows: PL.map((p) => [p.pledged_on, p.name, p.phone, fund(p.fund_id), n(p.amount), pledgePaid(p.id), n(p.amount) - pledgePaid(p.id), p.due_date ?? '']) },
+        { name: 'Payroll', headers: ['Name', 'Branch', 'Role', 'Unit', 'Monthly', 'Bank', 'Account no.', 'Phone', 'Active'],
+          rows: PY.map((p) => [p.name, br(p.branch), p.role, unit(p.unit_id), n(p.monthly), p.bank, p.account_no, p.phone, p.active ? 'Yes' : 'No']) },
+        { name: 'Bank checks', headers: ['Account', 'Month', 'Statement balance', 'Done by', 'Done on'], rows: RC.map((r) => [acct(r.account_id), r.month, n(r.statement_balance), r.done_by, String(r.done_at).slice(0, 10)]) },
+        { name: 'Branch reports', headers: ['Branch', 'Month', 'In', 'Out', 'Closing balance', 'Sent by', 'Status', 'Note', 'Central’s note'],
+          rows: BR.map((r) => [br(r.branch), r.month, n(r.totals?.in), n(r.totals?.out), n(r.totals?.closing), r.submitted_by, r.status, r.note, r.review_note]) },
+        { name: 'Attendance', headers: ['Date', 'Branch', 'Service', 'Congregants', 'First timers', 'Children', 'Online', 'Note'],
+          rows: AT.map((a) => [a.day, br(a.branch), a.service_name || a.service, a.congregants, a.first_timers, a.children, a.online, a.note]) },
+      ];
+      const totals = A.filter((a) => a.active).map((a) => ({ name: a.name, balance: balance(a as Account, mv) }));
+      return json({ tabs, totals, updated: new Date().toISOString() });
+    } catch (e) {
+      return json({ error: (e as Error).message }, 500);
+    }
   }
 
   return json({ error: 'Unknown sheet' }, 400);

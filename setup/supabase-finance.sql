@@ -8,6 +8,9 @@
 --   approve   Approves requests (the Pastor). Can see the finance overview and statements.
 --   requests  Department heads — ask for money for their unit and account for it with receipts
 -- People with full access can do all three.
+--
+-- Branches: every account belongs to Central (Laibuga House) or Oke-Aro. Someone whose access is limited
+-- to Oke-Aro (Team & access → branch) only sees Oke-Aro accounts, money and requests; Central sees both.
 -- ════════════════════════════════════════════════════════════════════════════
 
 create or replace function public.fin_office()  returns boolean language sql stable security definer set search_path = public as $$ select public.has_access('finance') $$;
@@ -25,9 +28,12 @@ create table if not exists public.fin_accounts (
   opening_balance numeric(14, 2) not null default 0,
   opening_date    date not null default date_trunc('year', current_date)::date,
   receives        text not null default '' check (receives in ('', 'cash', 'transfer')),  -- default home for service income paid this way
+  branch          text not null default 'laibuga' check (branch in ('laibuga', 'oke-aro')),
   active          boolean not null default true,
   sort            int not null default 0
 );
+alter table public.fin_accounts add column if not exists branch text not null default 'laibuga' check (branch in ('laibuga', 'oke-aro'));
+
 -- ── What money is for (General fund, Building, Camp Nehemiah…) ───────────────
 create table if not exists public.fin_funds (
   id          bigint generated always as identity primary key,
@@ -65,11 +71,23 @@ create table if not exists public.fin_tx (
   payroll_id    bigint,
   receipt_path  text,
   reconciled    boolean not null default false,
+  branch        text not null default 'laibuga',   -- filled from the account
+  to_branch     text,
   entered_by    uuid default auth.uid(),
   entered_name  text not null default '',
   created_at    timestamptz not null default now()
 );
 create index if not exists fin_tx_day on public.fin_tx (day desc);
+alter table public.fin_tx add column if not exists branch text not null default 'laibuga';
+alter table public.fin_tx add column if not exists to_branch text;
+create or replace function public.fin_tx_branch() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  select branch into new.branch from public.fin_accounts where id = new.account_id;
+  new.to_branch := (select branch from public.fin_accounts where id = new.to_account_id);
+  return new;
+end $$;
+drop trigger if exists fin_tx_branch on public.fin_tx;
+create trigger fin_tx_branch before insert or update on public.fin_tx for each row execute function public.fin_tx_branch();
 
 -- Service income (Treasury) can say which account it went into.
 alter table public.fin_entries add column if not exists account_id bigint references public.fin_accounts (id);
@@ -77,15 +95,17 @@ alter table public.fin_entries add column if not exists fund_id bigint reference
 alter table public.fin_entries add column if not exists reconciled boolean not null default false;
 -- The finance office and the Pastor can see service income; the finance office can tick it off on the bank statement.
 drop policy if exists "finance reads service income" on public.fin_entries;
-create policy "finance reads service income" on public.fin_entries for select using (public.fin_viewer());
+create policy "finance reads service income" on public.fin_entries for select using (public.fin_viewer() and public.can_branch(branch));
 drop policy if exists "finance files service income" on public.fin_entries;
-create policy "finance files service income" on public.fin_entries for update using (public.fin_office()) with check (public.fin_office());
+create policy "finance files service income" on public.fin_entries for update using (public.fin_office() and public.can_branch(branch)) with check (public.fin_office() and public.can_branch(branch));
 
 -- ── Requests from departments ───────────────────────────────────────────────
 create table if not exists public.fin_requests (
   id            bigint generated always as identity primary key,
   created_at    timestamptz not null default now(),
   unit_id       bigint references public.fin_units (id),
+  unit_other    text not null default '',
+  branch        text not null default 'laibuga' check (branch in ('laibuga', 'oke-aro')),
   requested_by  uuid not null default auth.uid(),
   requester     text not null default '',
   title         text not null check (char_length(title) between 3 and 160),
@@ -106,6 +126,8 @@ create table if not exists public.fin_requests (
   closed_note   text not null default ''
 );
 create index if not exists fin_requests_status on public.fin_requests (status);
+alter table public.fin_requests add column if not exists unit_other text not null default '';
+alter table public.fin_requests add column if not exists branch text not null default 'laibuga' check (branch in ('laibuga', 'oke-aro'));
 
 -- How the money was spent (receipts)
 create table if not exists public.fin_retirements (
@@ -153,8 +175,30 @@ create table if not exists public.fin_payees (
   bank      text not null default '',
   account_no text not null default '',
   phone     text not null default '',
-  active    boolean not null default true
+  active    boolean not null default true,
+  branch    text not null default 'laibuga' check (branch in ('laibuga', 'oke-aro'))
 );
+alter table public.fin_payees add column if not exists branch text not null default 'laibuga' check (branch in ('laibuga', 'oke-aro'));
+
+-- ── Monthly report a branch sends to Central ────────────────────────────────
+create table if not exists public.fin_branch_reports (
+  id           bigint generated always as identity primary key,
+  branch       text not null check (branch in ('laibuga', 'oke-aro')),
+  month        text not null,                       -- 2026-11
+  totals       jsonb not null default '{}',         -- snapshot: money in/out by category, balances
+  note         text not null default '',
+  submitted_by text not null default '',
+  submitted_at timestamptz not null default now(),
+  status       text not null default 'submitted' check (status in ('submitted', 'received', 'query')),
+  reviewed_by  text not null default '',
+  reviewed_at  timestamptz,
+  review_note  text not null default '',
+  unique (branch, month)
+);
+alter table public.fin_branch_reports enable row level security;
+
+-- Telegram ID for alerts (requests to approve, money paid…)
+alter table public.admin_staff add column if not exists telegram_id text not null default '';
 
 -- ── Bank reconciliation: the balance on the bank statement at month end ─────
 create table if not exists public.fin_recon (
@@ -181,13 +225,39 @@ alter table public.fin_payees      enable row level security;
 alter table public.fin_recon       enable row level security;
 
 do $$ declare t text; begin
-  foreach t in array array['fin_accounts', 'fin_funds', 'fin_tx', 'fin_budgets', 'fin_pledges', 'fin_payees', 'fin_recon'] loop
+  foreach t in array array['fin_funds', 'fin_budgets', 'fin_pledges'] loop
     execute format('drop policy if exists "finance reads" on public.%I', t);
     execute format('create policy "finance reads" on public.%I for select using (public.fin_viewer())', t);
     execute format('drop policy if exists "finance writes" on public.%I', t);
     execute format('create policy "finance writes" on public.%I for all using (public.fin_office()) with check (public.fin_office())', t);
   end loop;
 end $$;
+-- Branch-aware: Oke-Aro's finance person sees only Oke-Aro; Central sees both.
+drop policy if exists "finance reads" on public.fin_accounts;
+create policy "finance reads" on public.fin_accounts for select using (public.fin_viewer() and public.can_branch(branch));
+drop policy if exists "finance writes" on public.fin_accounts;
+create policy "finance writes" on public.fin_accounts for all using (public.fin_office() and public.can_branch(branch)) with check (public.fin_office() and public.can_branch(branch));
+drop policy if exists "finance reads" on public.fin_tx;
+create policy "finance reads" on public.fin_tx for select using (public.fin_viewer() and (public.can_branch(branch) or public.can_branch(coalesce(to_branch, branch))));
+drop policy if exists "finance writes" on public.fin_tx;
+create policy "finance writes" on public.fin_tx for all using (public.fin_office() and public.can_branch(branch)) with check (public.fin_office() and public.can_branch(branch));
+drop policy if exists "finance reads" on public.fin_payees;
+create policy "finance reads" on public.fin_payees for select using (public.fin_viewer() and public.can_branch(branch));
+drop policy if exists "finance writes" on public.fin_payees;
+create policy "finance writes" on public.fin_payees for all using (public.fin_office() and public.can_branch(branch)) with check (public.fin_office() and public.can_branch(branch));
+drop policy if exists "finance reads" on public.fin_recon;
+create policy "finance reads" on public.fin_recon for select using (public.fin_viewer() and exists (select 1 from public.fin_accounts a where a.id = account_id and public.can_branch(a.branch)));
+drop policy if exists "finance writes" on public.fin_recon;
+create policy "finance writes" on public.fin_recon for all
+  using (public.fin_office() and exists (select 1 from public.fin_accounts a where a.id = account_id and public.can_branch(a.branch)))
+  with check (public.fin_office() and exists (select 1 from public.fin_accounts a where a.id = account_id and public.can_branch(a.branch)));
+drop policy if exists "branch reports read" on public.fin_branch_reports;
+create policy "branch reports read" on public.fin_branch_reports for select using (public.fin_viewer() and public.can_branch(branch));
+drop policy if exists "branch reports write" on public.fin_branch_reports;
+create policy "branch reports write" on public.fin_branch_reports for all using (public.fin_office() and public.can_branch(branch)) with check (public.fin_office() and public.can_branch(branch));
+grant select, insert, update, delete on public.fin_branch_reports to authenticated;
+grant all on public.fin_branch_reports to service_role;
+
 -- Department heads need the list of units and funds to fill in a request.
 drop policy if exists "finance reads" on public.fin_units;
 create policy "finance reads" on public.fin_units for select using (public.fin_viewer() or public.has_access('requests'));
@@ -198,16 +268,16 @@ create policy "requesters read funds" on public.fin_funds for select using (publ
 
 -- Requests: department heads see their own; finance and the pastor see all.
 drop policy if exists "requests read" on public.fin_requests;
-create policy "requests read" on public.fin_requests for select using (requested_by = auth.uid() or public.fin_viewer());
+create policy "requests read" on public.fin_requests for select using (requested_by = auth.uid() or (public.fin_viewer() and public.can_branch(branch)));
 drop policy if exists "requests create" on public.fin_requests;
 create policy "requests create" on public.fin_requests for insert
-  with check ((public.has_access('requests') or public.fin_office()) and requested_by = auth.uid() and status = 'pending');
+  with check ((public.has_access('requests') or public.fin_office()) and requested_by = auth.uid() and status = 'pending' and public.can_branch(branch));
 drop policy if exists "requests edit own pending" on public.fin_requests;
 create policy "requests edit own pending" on public.fin_requests for update
   using (requested_by = auth.uid() and status = 'pending')
   with check (requested_by = auth.uid() and status in ('pending', 'cancelled'));
 drop policy if exists "finance edits requests" on public.fin_requests;
-create policy "finance edits requests" on public.fin_requests for update using (public.fin_office()) with check (public.fin_office());
+create policy "finance edits requests" on public.fin_requests for update using (public.fin_office() and public.can_branch(branch)) with check (public.fin_office() and public.can_branch(branch));
 
 drop policy if exists "retirements read" on public.fin_retirements;
 create policy "retirements read" on public.fin_retirements for select
@@ -257,6 +327,7 @@ returns void language plpgsql security definer set search_path = public as $$
 declare n text;
 begin
   if not public.fin_approver() then raise exception 'Only the Pastor (or full access) can approve requests.'; end if;
+  if not exists (select 1 from public.fin_requests where id = p_id and public.can_branch(branch)) then raise exception 'This request is for another branch.'; end if;
   select coalesce(nullif(name, ''), email) into n from public.admin_staff where user_id = auth.uid();
   update public.fin_requests
      set status = case when p_approve then 'approved' else 'rejected' end,
@@ -275,6 +346,7 @@ begin
   if not public.fin_office() then raise exception 'Only the finance office can pay out.'; end if;
   select * into r from public.fin_requests where id = p_id for update;
   if r.status <> 'approved' then raise exception 'Only approved requests can be paid.'; end if;
+  if not exists (select 1 from public.fin_accounts where id = p_account and public.can_branch(branch)) then raise exception 'You can’t pay from that account.'; end if;
   select coalesce(nullif(name, ''), email) into n from public.admin_staff where user_id = auth.uid();
   insert into public.fin_tx (day, kind, account_id, fund_id, unit_id, category, amount, who, description, reference, request_id)
   values (p_day, 'out', p_account, r.fund_id, r.unit_id, 'Department request', p_amount, r.requester, r.title, coalesce(p_reference, ''), r.id)
@@ -322,7 +394,17 @@ insert into public.fin_funds (name, kind, description, sort) values
   ('Missions & Outreach', 'project', 'Evangelism, outreaches and missions.', 5)
 on conflict (name) do nothing;
 
+-- The church's units (the request form also has "Other" with a box to type in).
+update public.fin_units set active = false
+ where name not in ('Sanitation', 'Decoration', 'Logistics', 'Technical', 'Media and Publicity', 'Creative Arts and Drama', 'Choir', 'Prayer',
+   'Evangelism and Bible Study', 'Follow-up and Discipleship', 'Secretariat / Admin', 'Diaspora', 'Welfare and Pastoral', 'Children',
+   'Elderly Care', 'Protocol', 'Oke-Aro Branch');
 insert into public.fin_units (name) values
-  ('Pastorate'), ('Media'), ('Music / Choir'), ('Protocol & Ushering'), ('Follow-up'), ('Welfare'), ('Children'),
-  ('Youth'), ('Prayer'), ('Evangelism'), ('Sanctuary & Maintenance'), ('Hospitality'), ('Education / Classes'), ('Administration')
-on conflict (name) do nothing;
+  ('Sanitation'), ('Decoration'), ('Logistics'), ('Technical'), ('Media and Publicity'), ('Creative Arts and Drama'), ('Choir'), ('Prayer'),
+  ('Evangelism and Bible Study'), ('Follow-up and Discipleship'), ('Secretariat / Admin'), ('Diaspora'), ('Welfare and Pastoral'), ('Children'),
+  ('Elderly Care'), ('Protocol'), ('Oke-Aro Branch')
+on conflict (name) do update set active = true;
+
+insert into public.fin_accounts (name, kind, receives, branch, sort)
+select 'Oke-Aro — Cash in hand', 'cash', 'cash', 'oke-aro', 10
+where not exists (select 1 from public.fin_accounts where branch = 'oke-aro');

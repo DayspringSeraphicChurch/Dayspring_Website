@@ -37,6 +37,7 @@ export const POST: APIRoute = async ({ request }) => {
     role,
     sections: role === 'owner' ? [] : list(b.sections, SECTION_IDS),
     branches: list(b.branches, BRANCH_IDS),
+    telegram_id: String(b.telegram_id ?? '').replace(/[^0-9-]/g, '').slice(0, 20),
   };
 
   switch (b.action) {

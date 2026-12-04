@@ -105,7 +105,7 @@ export const POST: APIRoute = async ({ request }) => {
   const text: string = m.text ?? '';
   if (isPrivate && text.startsWith('/')) {
     if (text.startsWith('/start')) {
-      await reply(`Hello! Your Telegram ID is ${m.from?.id}.${fromAdmin ? '\nYou are on the media team: forward any audio here and it will appear on the website.' : '\nAsk the website admin to add this number to TELEGRAM_ADMIN_IDS.'}`);
+      await reply(`Hello! Your Telegram ID is ${m.from?.id}.${fromAdmin ? '\nYou are on the media team: forward any audio here and it will appear on the website.' : '\nTo get finance alerts (requests to approve, money paid), give this number to the church office.'}`);
       return json({ ok: true });
     }
     if (!fromAdmin) return json({ ok: true });
