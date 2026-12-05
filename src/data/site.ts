@@ -55,6 +55,8 @@ export const branches = [
     name: 'Laibuga House',
     address: 'Laibuga House, Ilesha Garage, Akure South, Ondo State',
     mapsQuery: 'Laibuga House, Ilesha Garage, Akure, Ondo State, Nigeria',
+    // The church's exact pin (shared from Google Maps). Used for every "Get directions" button.
+    pin: 'https://goo.gl/maps/xQXtTrJnf2Q8YpeH7',
   },
   {
     name: 'Oke-Aro',
@@ -162,6 +164,17 @@ export function formatTime(hhmm: string) {
 
 export function mapsUrl(query: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+/** Directions to a branch: its exact pin when we have one, otherwise a search for the address. */
+export function directions(b: { mapsQuery: string; pin?: string }) {
+  return b.pin || mapsUrl(b.mapsQuery);
+}
+
+/** Directions for a venue written as text (events): uses the branch pin when the venue is one of ours. */
+export function venueDirections(venue: string) {
+  const b = branches.find((x) => venue.toLowerCase().includes(x.name.toLowerCase()));
+  return b ? directions(b) : mapsUrl(venue);
 }
 
 /** Phone & tablet menu (the slide-in drawer). Each item: label, one-line note, icon name. */

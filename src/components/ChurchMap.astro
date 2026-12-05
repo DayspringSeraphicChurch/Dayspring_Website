@@ -1,11 +1,13 @@
 ---
 // Full-width embedded Google Map with an info card (no API key needed).
 // The card has a tab per branch; picking one moves the map there.
-import { site, branches, services, formatTime, mapsUrl } from '../data/site';
+import { site, branches, services, formatTime, directions as placeLink } from '../data/site';
 
 const sunday = services.find((s) => s.day === 0) ?? services[0];
 const embed = (q: string) => `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed`;
-const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+// Directions: the branch's exact pin when we have one (Google Maps opens it with a Directions button),
+// otherwise a route to the address.
+const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.mapsQuery)}`;
 ---
 
 <section class="church-map" id="map" aria-label="Map and directions" data-church-map>
@@ -28,8 +30,8 @@ const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destin
             aria-selected={i === 0 ? 'true' : 'false'}
             data-i={i}
             data-embed={embed(b.mapsQuery)}
-            data-dir={directions(b.mapsQuery)}
-            data-open={mapsUrl(b.mapsQuery)}
+            data-dir={route(b)}
+            data-open={placeLink(b)}
             data-name={b.name}
             data-address={b.address}
           >{b.name}</button>
@@ -57,8 +59,8 @@ const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destin
     </ul>
 
     <div class="btns">
-      <a class="btn btn-primary" data-dir-link href={directions(branches[0].mapsQuery)} target="_blank" rel="noopener">Directions</a>
-      <a class="btn btn-ghost" data-open-link href={mapsUrl(branches[0].mapsQuery)} target="_blank" rel="noopener">Open in Google Maps</a>
+      <a class="btn btn-primary" data-dir-link href={route(branches[0])} target="_blank" rel="noopener">Directions</a>
+      <a class="btn btn-ghost" data-open-link href={placeLink(branches[0])} target="_blank" rel="noopener">Open in Google Maps</a>
     </div>
   </div>
 </section>

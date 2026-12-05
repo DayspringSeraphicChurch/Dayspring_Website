@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/logo-white.png';
-import { site, services, branches, giveHref, formatTime, mapsUrl } from '../data/site';
+import { site, services, branches, giveHref, formatTime, directions } from '../data/site';
 const year = new Date().getFullYear();
 const explore = [
   { label: 'About Us', href: '/about/' },
@@ -47,7 +47,7 @@ const explore = [
     <div>
       <h2 class="footer-h">Find us</h2>
       <ul class="footer-links plain">
-        {branches.map((b) => <li><a href={mapsUrl(b.mapsQuery)} target="_blank" rel="noopener">{b.address}</a></li>)}
+        {branches.map((b) => <li><a href={directions(b)} target="_blank" rel="noopener">{b.address}</a></li>)}
         {site.contact.phones.map((p) => <li><a href={`tel:${p.tel}`}>{p.display}</a></li>)}
         <li><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></li>
       </ul>

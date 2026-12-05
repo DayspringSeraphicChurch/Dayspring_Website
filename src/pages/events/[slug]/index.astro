@@ -8,7 +8,7 @@ import SermonCard from '../../../components/sermons/SermonCard.astro';
 import { events, sortedEvents, formatEventDates, firstDate, lastDate, type ChurchEvent } from '../../../data/events';
 import { flyerFor } from '../../../data/flyers';
 import { sermons } from '../../../data/sermons';
-import { mapsUrl } from '../../../data/site';
+import { venueDirections } from '../../../data/site';
 import BankAccount from '../../../components/BankAccount.astro';
 
 export function getStaticPaths() {
@@ -76,7 +76,7 @@ const others = [...sortedEvents.slice(idx + 1), ...sortedEvents.slice(0, idx)].s
               <div>
                 <dt>Venue</dt>
                 <dd>
-                  {e.venue} · <a href={mapsUrl(e.venue)} target="_blank" rel="noopener">Directions</a>
+                  {e.venue} · <a href={venueDirections(e.venue)} target="_blank" rel="noopener">Directions</a>
                 </dd>
               </div>
             )

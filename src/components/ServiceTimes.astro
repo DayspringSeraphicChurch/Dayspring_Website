@@ -1,5 +1,5 @@
 ---
-import { services, branches, formatTime, mapsUrl } from '../data/site';
+import { services, branches, formatTime, directions } from '../data/site';
 interface Props { id?: string; heading?: string }
 const { id = 'services', heading = 'Service times & locations' } = Astro.props;
 ---
@@ -32,7 +32,7 @@ const { id = 'services', heading = 'Service times & locations' } = Astro.props;
             <span class="eyebrow">Location {String(i + 1).padStart(2, '0')}</span>
             <h3>{b.name}</h3>
             <p>{b.address}</p>
-            <a class="link-arrow" href={mapsUrl(b.mapsQuery)} target="_blank" rel="noopener">
+            <a class="link-arrow" href={directions(b)} target="_blank" rel="noopener">
               Get directions
             </a>
           </li>

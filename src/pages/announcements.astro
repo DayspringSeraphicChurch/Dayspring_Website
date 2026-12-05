@@ -8,7 +8,7 @@ import NotifyButton from '../components/NotifyButton.astro';
 import hero from '../assets/photos/camp-worship.jpg';
 import { sortedEvents, formatEventDates, firstDate, lastDate, eventUrl } from '../data/events';
 import { flyerFor } from '../data/flyers';
-import { site, services, branches, dailyPrayer, formatTime, mapsUrl } from '../data/site';
+import { site, services, branches, dailyPrayer, formatTime, directions } from '../data/site';
 
 const weekly = [
   ...services.map((s) => ({ day: s.dayName, name: s.name, time: formatTime(s.start), note: 'note' in s ? (s as { note?: string }).note : '', where: s.day === 0 ? 'Laibuga House' : 'Laibuga House & Oke-Aro' })),
@@ -111,13 +111,13 @@ const follow = [
             <h3>Laibuga House <span>Main church</span></h3>
             <p>{branches[0].address}</p>
             <p class="small">All major programmes and events. Sunday services for all branches.</p>
-            <a class="link-arrow" href={mapsUrl(branches[0].mapsQuery)} target="_blank" rel="noopener">Directions</a>
+            <a class="link-arrow" href={directions(branches[0])} target="_blank" rel="noopener">Directions</a>
           </article>
           <article>
             <h3>Oke-Aro <span>Branch</span></h3>
             <p>{branches[1].address}</p>
             <p class="small">Tuesday Prayer Meeting and Thursday Bible Study, 5:00 PM. On Sundays we all meet at Laibuga House.</p>
-            <a class="link-arrow" href={mapsUrl(branches[1].mapsQuery)} target="_blank" rel="noopener">Directions</a>
+            <a class="link-arrow" href={directions(branches[1])} target="_blank" rel="noopener">Directions</a>
           </article>
         </div>
       </div>
