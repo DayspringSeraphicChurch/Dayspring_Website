@@ -9,7 +9,7 @@
  * Attendance) and adds one line to "Daily log" with each account's balance that day.
  * Google also keeps every older version (File → Version history).
  */
-var SITE = 'https://dayspring-website-chi.vercel.app';
+var SITE = 'https://www.dayspringseraphicchurch.org';
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Finance backup')

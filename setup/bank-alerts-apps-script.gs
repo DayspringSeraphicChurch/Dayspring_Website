@@ -11,7 +11,7 @@
  *    ("Advanced → Go to … (unsafe)" is normal for your own script). Paste the SHEETS_SYNC_SECRET when asked.
  *    (If no box appears, open Project Settings → Script properties and add SECRET = the secret.)
  */
-var SITE = 'https://dayspring-website-chi.vercel.app';
+var SITE = 'https://www.dayspringseraphicchurch.org';
 // Which e-mails to look at. Widen this if your bank alerts come from another address.
 var QUERY = '(from:providus OR from:globus OR from:providusbank OR from:globusbank OR subject:(credit alert) OR subject:(debit alert) OR subject:(transaction alert)) newer_than:3d -label:dayspring-sent-to-website';
 var LABEL = 'Dayspring/Sent to website';

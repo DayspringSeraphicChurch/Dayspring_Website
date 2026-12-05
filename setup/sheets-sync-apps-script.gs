@@ -15,7 +15,7 @@
  * After pasting: Save, reload the spreadsheet, then use the new menu "Dayspring website" → "Connect".
  */
 
-var SITE = 'https://dayspring-website-chi.vercel.app';
+var SITE = 'https://www.dayspringseraphicchurch.org';
 var SKIP_TABS = /dashboard|follow-?up$|from website|summary/i;   // tabs that are formulas / reports, not people
 
 function kind_() {
