@@ -13,6 +13,7 @@ const options = [
     chips: ['NGN'],
     href: giving.naira,
     cta: 'Give in Naira',
+    banks: true,
   },
   {
     title: 'Foreign currencies & crypto',
@@ -48,6 +49,15 @@ const options = [
               <ul class="chips" aria-label="Accepted">
                 {o.chips.map((c) => <li>{c}</li>)}
               </ul>
+              {o.banks && (
+                <div class="in-card-banks">
+                  <p class="ic-head">Transfer from your bank app <span>Tap the number to copy</span></p>
+                  <BankAccount tone="dark" label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
+                  <BankAccount tone="dark" label={giving.camp.for} bank={giving.camp.bank} number={giving.camp.number} name={giving.camp.name} />
+                  <p class="ic-note">Add a short note such as “Tithe” or “Offering” so we know what it’s for.</p>
+                  <p class="ic-or"><span>or pay online with a card</span></p>
+                </div>
+              )}
               <a class="btn btn-primary" href={o.href} target="_blank" rel="noopener">{o.cta}</a>
             </article>
           ))
@@ -97,4 +107,19 @@ const options = [
   .note { color: var(--muted); }
   .note a { color: var(--purple-text); font-weight: 600; }
   .closing { font-family: var(--font-serif); font-size: var(--step-1); }
+
+  /* Phones: the Naira bank accounts sit inside the Naira card (first thing you see), so nobody has to
+     scroll past the foreign-currency card to find them. Computers keep the layout below. */
+  .in-card-banks { display: none; }
+  @media (max-width: 719px) {
+    .banks { display: none; }
+    .option { padding: var(--space-l); }
+    .in-card-banks { display: grid; gap: 0.6rem; margin-top: var(--space-xs); }
+    .ic-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; font-weight: 700; color: #fff; }
+    .ic-head span { font-weight: 500; font-size: 0.8rem; color: var(--gold); }
+    .ic-note { font-size: 0.85rem; }
+    .ic-or { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.25rem; font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); }
+    .ic-or::before, .ic-or::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.2); }
+    .option .btn { justify-self: stretch; text-align: center; justify-content: center; }
+  }
 </style>
