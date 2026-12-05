@@ -1,5 +1,5 @@
 // Learning pathway: Foundational Class → Discipleship Class → Dayspring School of Ministry.
-// Fill in the details marked TODO (duration, day/time, start date) as the church confirms them.
+// Leave a fact's value empty to hide it on the page.
 export interface Course {
   slug: string;
   step: number;
@@ -31,8 +31,8 @@ export const courses: Course[] = [
     ],
     facts: [
       { label: 'Who it’s for', value: 'New believers and new members' },
-      { label: 'Duration', value: '' }, // TODO
-      { label: 'When', value: '' }, // TODO
+      { label: 'Duration', value: '12 weeks' },
+      { label: 'When', value: 'Sundays, 7:45 – 9 AM' },
       { label: 'Cost', value: 'Free' },
     ],
     modulesTitle: 'The 10 lessons',
@@ -64,8 +64,8 @@ export const courses: Course[] = [
     ],
     facts: [
       { label: 'Who it’s for', value: 'Foundational Class graduates' },
-      { label: 'Duration', value: '' }, // TODO
-      { label: 'When', value: '' }, // TODO
+      { label: 'Duration', value: '' }, // to be announced
+      { label: 'When', value: 'Details coming soon' },
       { label: 'Cost', value: 'Free' },
     ],
   },
@@ -84,9 +84,9 @@ export const courses: Course[] = [
     ],
     facts: [
       { label: 'Who it’s for', value: 'Workers and emerging leaders' },
-      { label: 'Duration', value: '' }, // TODO
-      { label: 'When', value: '' }, // TODO
-      { label: 'Admission', value: '' }, // TODO
+      { label: 'Starts', value: 'Friday 8 January 2027' },
+      { label: 'When', value: 'Fridays 5 – 7 PM & Saturdays 10 AM – 12 noon' },
+      { label: 'Cost', value: 'Free — admission by application' },
     ],
     modulesTitle: 'The 10 courses',
     modules: [
@@ -115,13 +115,22 @@ export const som = {
   session: 'January 2027 intake',
   duration: '', // e.g. '6 months'
   study: {
-    physical: { title: 'In person', where: 'Laibuga House, Ilesha Garage, Akure', when: 'Fridays 5 – 7 PM & Saturdays 10 AM – 12 noon', fee: '' }, // when: e.g. 'Saturdays, 9AM – 12PM'; fee: e.g. 'Free'
-    online: { title: 'Online', where: 'In the Dayspring student portal', when: 'At your own pace', fee: '' },
+    physical: { title: 'In person', where: 'Laibuga House, Ilesha Garage, Akure', when: 'Fridays 5 – 7 PM & Saturdays 10 AM – 12 noon', fee: 'Free' }, // when: e.g. 'Saturdays, 9AM – 12PM'; fee: e.g. 'Free'
+    online: { title: 'Online', where: 'In the Dayspring student portal', when: 'At your own pace', fee: 'Free' },
   },
-  requirements: [] as string[], // e.g. ['Completed the Foundational and Discipleship classes', 'A recommendation from your pastor']
+  // Tuition is free; admission is by application against these requirements.
+  requirements: [
+    'Be born again, with a clear testimony of salvation',
+    'Be an active member or worker in Dayspring (or a recognised local church)',
+    'Have completed the Dayspring Foundational Class, or its equivalent',
+    'Have a recommendation from your pastor or head of unit',
+    'Pass a short entrance interview with the faculty',
+    'Commit to attending at least 80% of classes and completing all assignments and exams',
+  ] as string[],
   codes: ['DSM 101', 'DSM 102', 'DSM 103', 'DSM 104', 'DSM 105', 'DSM 106', 'DSM 107', 'DSM 108', 'DSM 109', 'DSM 110'],
   faculty: [
-    { name: 'Pastor Sam Makanju', role: 'Lead Instructor', photo: 'sam' as const, bio: 'Founder and Lead Pastor of Dayspring Seraphic Church and convener of Camp Nehemiah — devoted to sound Bible teaching and to training believers for the work of ministry.' },
+    { name: 'Pastor Sam Makanju', role: 'Lead Instructor', photo: 'sam' as 'sam' | 'tife', bio: 'Founder and Lead Pastor of Dayspring Seraphic Church and convener of Camp Nehemiah — devoted to sound Bible teaching and to training believers for the work of ministry.' },
+    { name: 'Pastor ’Tife Makanju', role: 'Instructor', photo: 'tife' as 'sam' | 'tife', bio: 'Associate Pastor of Dayspring Seraphic Church — teaching and nurturing believers to grow and serve faithfully in the work of ministry.' },
   ],
   /** Class meetings. First class: the first Friday after New Year's Day (change if the start date differs). */
   startDate: '2027-01-08',

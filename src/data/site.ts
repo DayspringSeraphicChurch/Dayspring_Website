@@ -19,8 +19,8 @@ export const site = {
     ],
     phone: '+2348127681056',
     phoneDisplay: '+234 812 768 1056',
-    // TODO: confirm spelling — current site shows "dayspringingseraphs".
     email: 'dayspringingseraphs@gmail.com',
+    whatsapp: '+2348127681056',
   },
   socials: {
     youtube: 'https://www.youtube.com/@DayspringSeraphicChurch',
@@ -58,7 +58,6 @@ export const branches = [
   },
   {
     name: 'Oke-Aro',
-    // TODO: confirm wording — sent as "13/13 BUILDING, OPR OMOLUOROGBO GRAM, SCHOOL".
     address: '13/13 Building, opposite Omoluorogbo Grammar School, Akure, Ondo State',
     mapsQuery: 'Omoluorogbo Grammar School, Akure, Ondo State, Nigeria',
   },

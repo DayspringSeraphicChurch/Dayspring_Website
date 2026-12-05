@@ -6,13 +6,14 @@ import Base from '../../../layouts/Base.astro';
 import hero from '../../../assets/photos/preaching.jpg';
 import notes from '../../../assets/photos/taking-notes.jpg';
 import sam from '../../../assets/photos/pastor-sam.jpg';
+import tife from '../../../assets/photos/pastor-tife.jpg';
 import { courses, som } from '../../../data/learn';
 import { site } from '../../../data/site';
 
 const c = courses.find((x) => x.slug === 'school-of-ministry')!;
 const mods = c.modules ?? [];
-const photos = { sam };
-const wa = `https://wa.me/${site.contact.phones[0].tel.replace(/\D/g, '')}?text=${encodeURIComponent(som.whatsapp)}`;
+const photos = { sam, tife };
+const wa = `https://wa.me/${site.contact.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(som.whatsapp)}`;
 const apply = '/learn/portal/?apply=school-of-ministry';
 const ways = [som.study.physical, som.study.online];
 const why = [

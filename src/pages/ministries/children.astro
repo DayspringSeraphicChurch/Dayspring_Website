@@ -7,7 +7,6 @@ import { events } from '../../data/events';
 import { site } from '../../data/site';
 
 const childrensSunday = events.find((e) => e.slug.startsWith('childrens-sunday'));
-// TODO: add meeting time, age groups and the children's church leader once confirmed.
 ---
 
 <Base title="Children's Church" description="Children's Church at Dayspring Seraphic Church, Akure — teaching our children to know and love Jesus.">
@@ -22,6 +21,11 @@ const childrensSunday = events.find((e) => e.slug.startsWith('childrens-sunday')
           Our mission includes empowering families and nurturing the next generation of faithful leaders. Bring your children along on
           Sunday — there's a place for them here.
         </p>
+        <dl class="facts">
+          <div><dt>When</dt><dd>Every Sunday, during the Victory Service (8:00 AM)</dd></div>
+          <div><dt>Where</dt><dd>Laibuga House, Ilesha Garage, Akure</dd></div>
+          <div><dt>Led by</dt><dd>Mrs Adedoyin Akande</dd></div>
+        </dl>
         <div class="btn-row">
           <a class="btn btn-primary" href="/plan-a-visit/">Plan your visit</a>
           <a class="btn btn-ghost dark" href={`tel:${site.contact.phone}`}>Call {site.contact.phoneDisplay}</a>
@@ -46,6 +50,10 @@ const childrensSunday = events.find((e) => e.slug.startsWith('childrens-sunday')
   @media (max-width: 860px) {
     .kids { grid-template-columns: 1fr; }
   }
+  .facts { display: grid; gap: 0.5rem; margin: var(--space-m) 0; padding: var(--space-m); border-radius: var(--radius); background: var(--cream); }
+  .facts div { display: grid; grid-template-columns: 6rem 1fr; gap: 0.75rem; }
+  .facts dt { font-size: var(--step--1); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); }
+  .facts dd { margin: 0; font-weight: 600; }
 </style>
 
 <script>
