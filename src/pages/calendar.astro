@@ -65,7 +65,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
         <ul class="upcoming" data-upcoming><li class="muted">Loading…</li></ul>
         <a class="link-arrow" href="/events/">All special events</a>
       </div>
-      <aside class="sync">
+      <aside class="sync" id="sync">
         <h2 class="below-h">Never miss a date</h2>
         <p>Add the church calendar to your phone. New events and changes show up automatically.</p>
         <div class="btn-row">
@@ -77,22 +77,38 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
   </section>
 
   <!-- Phones: Google only offers "Add this calendar" on its desktop page; its phone page ignores the link. -->
+  <!-- Phones without the Google Calendar app: Google's phone web page ignores "add this calendar"
+       links, so explain the ways that do work. (With the app installed, the button opens the app.) -->
   <dialog class="ev-dialog" data-gdialog aria-labelledby="g-title">
     <form method="dialog" class="dlg-close-row"><button class="dlg-x" aria-label="Close">×</button></form>
     <div class="dlg">
       <h3 id="g-title">Add to Google Calendar</h3>
-      <p class="desc">On a phone, Google only lets you add a shared calendar from its desktop page. It takes a few seconds:</p>
-      <ol class="g-steps">
-        <li data-step-android>In Chrome, tap <b>⋮</b> (top right) and tick <b>Desktop site</b>.</li>
-        <li data-step-ios hidden>In Safari, tap <b>aA</b> (or <b>⋯</b>) in the address bar and choose <b>Request Desktop Website</b>.</li>
-        <li>Tap <b>Open Google Calendar</b> below. When Google asks <b>“Add calendar?”</b>, tap <b>Add</b>.</li>
-        <li>Turn Desktop site off again. In the Google Calendar app, the church calendar appears under your calendars. If not: <b>Menu → Settings → Dayspring</b> and turn on <b>Sync</b>.</li>
-      </ol>
+      <div data-g-android>
+        <p class="desc">Google Calendar isn’t installed on this phone, and Google’s phone website can’t add a shared calendar. Pick one:</p>
+        <p class="g-opt">1 · Easiest: get the free app</p>
+        <p class="desc">Install Google Calendar, then come back and tap <b>Add to Google Calendar</b> again. It opens straight in the app.</p>
+        <div class="btn-row"><a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.google.android.calendar" target="_blank" rel="noopener">Get Google Calendar</a></div>
+        <p class="g-opt">2 · Without the app</p>
+        <ol class="g-steps">
+          <li>Tap <b>Open Google Calendar</b> below. You’ll see “No events scheduled”.</li>
+          <li>On that page, tap <b>⋮</b> (top right) and tick <b>Desktop site</b>.</li>
+          <li>Come back to this page and tap <b>Open Google Calendar</b> again. When Google asks <b>“Add calendar?”</b>, tap <b>Add</b>.</li>
+        </ol>
+        <p class="desc small">Your phone’s own calendar (Samsung Calendar and others) shows it too if it syncs with your Google account.</p>
+      </div>
+      <div data-g-ios hidden>
+        <p class="desc">On iPhone, <b>Add to iPhone Calendar</b> is the one-tap way. To add it to Google Calendar instead:</p>
+        <ol class="g-steps">
+          <li>In Safari, tap <b>aA</b> (or <b>⋯</b>) in the address bar and choose <b>Request Desktop Website</b>.</li>
+          <li>Tap <b>Open Google Calendar</b> below. When Google asks <b>“Add calendar?”</b>, tap <b>Add</b>.</li>
+          <li>In the Google Calendar app: <b>Menu → Settings → Dayspring</b>, turn on <b>Sync</b> if it isn’t showing.</li>
+        </ol>
+      </div>
       <div class="btn-row">
-        <a class="btn btn-primary" href={GOOGLE_ADD_URL} target="_blank" rel="noopener">Open Google Calendar</a>
+        <a class="btn btn-ghost g-copy" href={GOOGLE_ADD_URL} target="_blank" rel="noopener">Open Google Calendar</a>
         <button type="button" class="btn btn-ghost g-copy" data-gcopy>Copy link</button>
       </div>
-      <p class="desc small">Or copy the link and open it on a computer. It syncs to your phone after.</p>
+      <p class="desc small">Or copy the link and open it on a computer. It shows on your phone after.</p>
     </div>
   </dialog>
 
@@ -169,7 +185,9 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 
   .ev-dialog { width: min(92vw, 30rem); padding: 0; border: 0; border-radius: var(--radius-lg); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.5); }
   .g-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; line-height: 1.55; }
-  .g-steps li[hidden] { display: none; }
+  .g-steps li[hidden], .dlg [hidden] { display: none; }
+  .g-opt { margin-top: 0.4rem; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); }
+  .dlg [data-g-android]:not([hidden]), .dlg [data-g-ios]:not([hidden]) { display: grid; gap: var(--space-s); }
   .g-copy { border-color: var(--line-dark); color: var(--text); }
   .dlg .small { font-size: var(--step--1); }
   .ev-dialog { background: var(--d-surface, #fff); color: var(--text); }
@@ -207,27 +225,40 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
   import { lagosToday } from '../scripts/schedule';
 
 
-  // "Add to Google Calendar": on phones, explain the desktop-site step instead of opening a page
-  // that just shows "No events scheduled". iPhones get the one-tap Apple Calendar link first.
+  // "Add to Google Calendar" on phones.
+  // Android: open the link in the Google Calendar app if it's installed (Chrome/Samsung Internet
+  // "intent:" link). If it isn't, the browser comes back here with ?gcal=help and we explain the
+  // options, because Google's phone website just shows "No events scheduled".
+  // iPhone: the one-tap Apple Calendar subscription comes first; Google gets a short guide.
   {
     const ua = navigator.userAgent;
     const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const phone = ios || /Android|Mobile/i.test(ua);
+    const android = /Android/i.test(ua);
     const gadd = document.querySelector<HTMLAnchorElement>('[data-gadd]');
     const gdlg = document.querySelector<HTMLDialogElement>('[data-gdialog]');
     const webcal = document.querySelector<HTMLAnchorElement>('[data-webcal]');
-    if (ios && webcal) webcal.textContent = 'Add to iPhone Calendar';
-    if (ios && webcal && gadd) { webcal.className = 'btn btn-primary'; gadd.className = 'btn btn-ghost dark'; gadd.before(webcal); }
-    if (ios && gdlg) {
-      gdlg.querySelector<HTMLElement>('[data-step-android]')!.hidden = true;
-      gdlg.querySelector<HTMLElement>('[data-step-ios]')!.hidden = false;
-    }
-    if (phone && gadd && gdlg) {
-      gadd.addEventListener('click', (ev) => { ev.preventDefault(); gdlg.showModal(); });
+    const plain = gadd?.href ?? '';
+    if (gdlg) {
+      gdlg.querySelector<HTMLElement>('[data-g-android]')!.hidden = ios;
+      gdlg.querySelector<HTMLElement>('[data-g-ios]')!.hidden = !ios;
       gdlg.querySelector('[data-gcopy]')?.addEventListener('click', async (ev) => {
         const b = ev.currentTarget as HTMLButtonElement;
-        try { await navigator.clipboard.writeText(gadd.href); b.textContent = 'Copied ✓'; } catch { prompt('Copy this link:', gadd.href); }
+        try { await navigator.clipboard.writeText(plain); b.textContent = 'Copied ✓'; } catch { prompt('Copy this link:', plain); }
       });
+    }
+    if (ios && webcal && gadd && gdlg) {
+      webcal.textContent = 'Add to iPhone Calendar';
+      webcal.className = 'btn btn-primary'; gadd.className = 'btn btn-ghost dark'; gadd.before(webcal);
+      gadd.addEventListener('click', (ev) => { ev.preventDefault(); gdlg.showModal(); });
+    } else if (android && gadd) {
+      const u = new URL(plain);
+      const back = `${location.origin}/calendar/?gcal=help#sync`;
+      gadd.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.google.android.calendar;S.browser_fallback_url=${encodeURIComponent(back)};end`;
+      gadd.removeAttribute('target');
+    }
+    if (gdlg && new URLSearchParams(location.search).get('gcal') === 'help') {
+      history.replaceState(null, '', location.pathname + location.hash);
+      gdlg.showModal();
     }
   }
 
