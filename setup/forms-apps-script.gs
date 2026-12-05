@@ -8,6 +8,9 @@
  *       Execute as: Me    ·    Who has access: Anyone
  *     Click Deploy, allow the permissions, and copy the Web app URL (ends in /exec).
  *  4. Give that URL to the website as PUBLIC_FORMS_URL (Vercel → Settings → Environment Variables).
+ *
+ * Updating this script later: paste the new version, Save, then Deploy → Manage deployments →
+ * ✏️ (edit) → Version: "New version" → Deploy. The URL stays the same, so the website needs no change.
  */
 const NOTIFY = 'dayspringingseraphs@gmail.com';
 
@@ -38,15 +41,38 @@ function doPost(e) {
     : [now, clip(p.name), clip(p.phone, 40), clip(p.email, 120), clip(p.course, 80), clip(p.message, 1000), clip(p.page)];
   sheet.appendRow(row);
 
-  const subject =
-    kind === 'prayer' ? `Prayer request from ${clip(p.name) || 'a visitor'}`
-    : kind === 'salvation' ? `🎉 Salvation response: ${clip(p.name) || 'a visitor'} (${clip(p.response, 120)})`
-    : kind === 'testimony' ? `🙌 Testimony (${p.visibility === 'public' ? 'public' : 'private'}): ${clip(p.category, 60)} — ${clip(p.name) || 'a member'}`
-    : kind === 'visit' ? `👋 Planned visit: ${clip(p.name) || 'a visitor'} — ${clip(p.date, 40)}`
-    : kind === 'book' ? `📕 Book order: ${clip(p.copies, 4) || 1} × Power For Exploit — ${clip(p.name) || 'a reader'}`
-    : `New registration: ${clip(p.course, 80)} — ${clip(p.name) || 'a visitor'}`;
-  const lines = conf.cols.map((c, i) => `${c}: ${row[i] instanceof Date ? row[i].toLocaleString('en-GB', { timeZone: 'Africa/Lagos' }) : row[i]}`);
-  const mail = { to: NOTIFY, subject, body: lines.join('\n') + `\n\nAll responses: ${SpreadsheetApp.getActive().getUrl()}` };
+  // Titles: what it is first, then who — easy to scan in the inbox.
+  const who = clip(p.name, 80) || (kind === 'testimony' ? 'a member' : 'a visitor');
+  const subject = String(
+    kind === 'prayer' ? `🙏 Prayer request: ${who}`
+    : kind === 'salvation' ? `🎉 Salvation response: ${who} — ${clip(p.response, 80)}`
+    : kind === 'testimony' ? `🙌 Testimony: ${who} — ${clip(p.category, 60) || 'General'} (${p.visibility === 'public' ? 'may be shared' : 'private'})`
+    : kind === 'visit' ? `👋 Planned visit: ${who} — ${clip(p.date, 40)}`
+    : kind === 'book' ? `📕 Book order: ${clip(p.copies, 4) || 1} × Power For Exploit — ${who}`
+    : `📝 Class registration: ${clip(p.course, 80)} — ${who}`
+  );
+  const fmt = (v) => (v instanceof Date ? Utilities.formatDate(v, 'Africa/Lagos', 'EEE d MMM yyyy, h:mm a') : String(v === undefined || v === null ? '' : v));
+  const esc = (t) => fmt(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+  const lines = conf.cols.map((c, i) => `${c}: ${fmt(row[i])}`);
+  const next = {
+    prayer: 'Pray, and if they asked, add them to the prayer team list.',
+    salvation: 'Call or WhatsApp them within 24 hours and invite them to the Foundational Class.',
+    testimony: 'Read it in Admin → Testimonies. Approve it there if it can be shared.',
+    visit: 'Let the welcome team know so someone meets them at the entrance.',
+    book: 'Confirm the order and delivery with them on WhatsApp.',
+    class: 'Approve the student in Admin → E-learning.',
+  }[kind];
+  const phone = clip(p.phone, 40).replace(/[^\d+]/g, '');
+  const wa = phone ? 'https://wa.me/' + phone.replace(/^0/, '234').replace(/\D/g, '') : '';
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:#141218">
+    <div style="background:#2b2842;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;font-size:16px"><b>${esc(subject)}</b></div>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #eee;border-top:0;font-size:14px">
+      ${conf.cols.map((c, i) => `<tr><td style="padding:8px 12px;color:#6b6878;width:38%;border-top:1px solid #eee;vertical-align:top">${esc(c)}</td><td style="padding:8px 12px;border-top:1px solid #eee">${esc(row[i]) || '—'}</td></tr>`).join('')}
+    </table>
+    <p style="font-size:14px;margin:14px 0">${wa ? `<a href="${wa}" style="background:#25d366;color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none;margin-right:6px">WhatsApp ${esc(clip(p.name, 40).split(' ')[0] || 'them')}</a>` : ''}<a href="${SpreadsheetApp.getActive().getUrl()}" style="color:#423e61">All responses</a></p>
+    <p style="font-size:13px;color:#6b6878;margin:0">Next step: ${next}</p>
+  </div>`;
+  const mail = { to: NOTIFY, subject, body: lines.join('\n') + `\n\nNext step: ${next}\n\nAll responses: ${SpreadsheetApp.getActive().getUrl()}`, htmlBody: html, name: 'Dayspring Website' };
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email || '')) mail.replyTo = p.email;
   MailApp.sendEmail(mail);
   return ok_();
