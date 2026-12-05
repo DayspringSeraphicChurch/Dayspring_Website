@@ -13,7 +13,7 @@ export async function all<T>(table: string, build?: (q: any) => any): Promise<T[
     let q = sb().from(table).select('*');
     if (build) q = build(q);
     const { data, error } = await q.range(i, i + 999);
-    if (error) throw error;
+    if (error) throw new Error(`${table}: ${error.message}`);
     out.push(...(data as T[]));
     if (!data || data.length < 1000) break;
   }

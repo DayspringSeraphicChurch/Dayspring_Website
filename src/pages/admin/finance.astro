@@ -344,7 +344,12 @@ import { periodOptions } from '../../scripts/stats';
       reports = await all<any>('fin_branch_reports', (q) => q.order('month', { ascending: false })).catch(() => []);
       ALL = { A, TX, SE, RQ, PY: payees };
     } catch (e) {
-      $('[data-accts]').innerHTML = `<p class="note-err">Couldn’t load the finance records. Has the finance setup (SQL) been run?</p>`;
+      const why = esc((e as Error)?.message ?? String(e));
+      $('[data-accts]').innerHTML = `<p class="note-err">Couldn’t load the finance records. Has the finance setup (SQL) been run?<br><small>${why}</small></p>`;
+      // show it on every tab, not just Overview
+      let bar = document.querySelector<HTMLElement>('[data-load-err]');
+      if (!bar) { bar = document.createElement('p'); bar.className = 'note-err'; bar.dataset.loadErr = ''; $('[data-as-tool]').prepend(bar); }
+      bar.innerHTML = `Finance records didn’t load, so lists and dropdowns are empty. Send this to the web team: <small>${why}</small>`;
       return false;
     }
     applyView();
@@ -370,8 +375,10 @@ import { periodOptions } from '../../scripts/stats';
     applyView(); views[tab]?.();
   }));
   function fillSelects() {
+    document.querySelector('[data-load-err]')?.remove();
     const live = A.filter((a) => a.active);
-    $$<HTMLSelectElement>('select[data-acct-select]').forEach((s) => { const v = s.value; s.innerHTML = opts(s.hasAttribute('data-bank-only') ? live : live); if (v) s.value = v; });
+    const none = `<option value="">${ALL.A.length ? 'No accounts for this branch — pick another branch above' : 'No accounts yet — add one under Settings'}</option>`;
+    $$<HTMLSelectElement>('select[data-acct-select]').forEach((s) => { const v = s.value; s.innerHTML = live.length ? opts(live) : none; if (v && live.some((a) => String(a.id) === v)) s.value = v; });
     $$<HTMLSelectElement>('select[data-fund-select]').forEach((s) => { const v = s.value; s.innerHTML = opts(F.filter((f) => f.active)); s.value = v || String(general(F) ?? ''); });
     $$<HTMLSelectElement>('select[data-unit-select]').forEach((s) => { const v = s.value; s.innerHTML = opts(U.filter((u) => u.active), '—'); s.value = v; });
     $$<HTMLSelectElement>('select[data-proj-select]').forEach((s) => { const v = s.value; s.innerHTML = opts(F.filter((f) => f.active && f.kind !== 'general')); if (v) s.value = v; });
