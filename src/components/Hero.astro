@@ -54,6 +54,11 @@ import { site } from '../data/site';
   .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(0.75rem, 0.4rem + 1.5vw, 1.5rem); margin-top: var(--space-s); }
   .scroll-cue { position: absolute; bottom: var(--space-m); left: 50%; translate: -50% 0; color: #fff; opacity: 0.8; animation: bob 2.2s infinite var(--ease); }
   @keyframes bob { 50% { transform: translateY(6px); } }
+  @media (max-width: 599px) {
+    .hero { min-height: min(78svh, 620px); padding-block: var(--space-2xl) calc(var(--space-2xl) + 1.5rem); }
+    .hero-content { gap: var(--space-m); }
+    .hero-logo { width: 150px; }
+  }
   @media (max-height: 640px) and (orientation: landscape) {
     .hero-logo { width: 150px; }
     .hero { min-height: 0; }

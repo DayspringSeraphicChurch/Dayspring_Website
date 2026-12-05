@@ -1,0 +1,39 @@
+---
+// Icon shortcuts under the top bar on phones & tablets (Elevation-style). Scrolls sideways.
+const links = [
+  { label: 'Sermons', href: '/sermons/', d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM10 8.5v7l5.5-3.5z' },
+  { label: 'Live', href: '/live/', d: 'M3 5h18v12H3zM8 21h8M10 8.5v5l4.5-2.5z' },
+  { label: 'Visit', href: '/plan-a-visit/', d: 'M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21ZM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z' },
+  { label: 'About', href: '/about/', d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v6M12 7.5v.5' },
+  { label: 'Giving', href: '/give/', d: 'M3 13h3l4 2h5a2 2 0 0 0 0-4h-3M6 13v7H3M10 20h6l6-4a1.8 1.8 0 0 0-2.4-2.6L16 15M15 3.5a2.2 2.2 0 0 1 3.5-.5 2.2 2.2 0 0 1 3.5.5c.8 1.6-1 3.2-3.5 5.2C16 6.7 14.2 5.1 15 3.5Z' },
+  { label: 'Listen', href: '/sermons/audio/', d: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z' },
+  { label: 'Events', href: '/events/', d: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
+  { label: 'Learn', href: '/learn/', d: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5' },
+  { label: 'Prayer', href: '/live/#respond', d: 'M12 3v6m0 0-4 5v6h3l1-4 1 4h3v-6l-4-5ZM8 14l-3 2m11-2 3 2' },
+];
+---
+
+<nav class="quick" aria-label="Shortcuts">
+  <ul>
+    {links.map((l) => (
+      <li>
+        <a href={l.href}>
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={l.d} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span>{l.label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  .quick { background: #141218; color: #fff; border-bottom: 1px solid var(--line); }
+  .quick ul { display: flex; gap: 0.25rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; list-style: none; margin: 0; padding: 0.6rem 0.5rem; }
+  .quick ul::-webkit-scrollbar { display: none; }
+  .quick li { flex: none; scroll-snap-align: start; }
+  .quick a { display: grid; justify-items: center; gap: 0.35rem; width: 4.6rem; padding: 0.45rem 0.2rem; border-radius: 12px; color: rgba(255, 255, 255, 0.9); text-decoration: none; font-size: 0.78rem; font-weight: 500; }
+  .quick a:hover, .quick a:focus-visible { background: rgba(255, 255, 255, 0.08); color: #fff; }
+  .quick svg { width: 26px; height: 26px; }
+  @media (min-width: 600px) { .quick ul { justify-content: center; } }
+  @media (min-width: 1080px) { .quick { display: none; } }
+</style>

@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
+import QuickLinks from '../components/QuickLinks.astro';
 import JoinWays from '../components/JoinWays.astro';
 import WatchLive from '../components/WatchLive.astro';
 import ServiceTimes from '../components/ServiceTimes.astro';
@@ -25,6 +26,7 @@ const giveWays = [
 ---
 
 <Base showBack={false}>
+  <QuickLinks />
   <Hero />
   <JoinWays />
   <WatchLive />

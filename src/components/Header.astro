@@ -243,11 +243,11 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   :global(html[data-theme='dark']) .theme-btn .i-moon, :global(html[data-theme='dark']) .d-theme .i-moon { display: none; }
   @media (max-width: 420px) { .theme-btn { display: none; } }
 
-  /* Phone & tablet menu: a panel that slides in from the left (Elevation-style) */
+  /* Phone & tablet menu: a panel that slides in from the right, next to the ☰ button */
   .drawer-wrap { position: fixed; inset: 0; z-index: 200; }
   .drawer-wrap[hidden] { display: none; }
   .drawer-backdrop { position: absolute; inset: 0; background: rgba(8, 6, 14, 0.55); opacity: 0; transition: opacity 0.25s var(--ease); }
-  .drawer { position: absolute; inset: 0 auto 0 0; width: min(88vw, 400px); display: flex; flex-direction: column; background: #1d1b26; color: #fff; box-shadow: 20px 0 60px -20px rgba(0, 0, 0, 0.7); transform: translateX(-102%); transition: transform 0.3s var(--ease); padding-top: env(safe-area-inset-top); }
+  .drawer { position: absolute; inset: 0 0 0 auto; width: min(88vw, 400px); display: flex; flex-direction: column; background: #1d1b26; color: #fff; box-shadow: -20px 0 60px -20px rgba(0, 0, 0, 0.7); transform: translateX(102%); transition: transform 0.3s var(--ease); padding-top: env(safe-area-inset-top); }
   .drawer-wrap.open .drawer { transform: none; }
   .drawer-wrap.open .drawer-backdrop { opacity: 1; }
   .d-top { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem 0.75rem 1.25rem; border-bottom: 1px solid var(--line); }
@@ -261,7 +261,7 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   .d-group ul { list-style: none; margin: 0; padding: 0; }
   .d-group a { display: flex; align-items: center; gap: 1rem; padding: 0.65rem 1.25rem; color: #fff; text-decoration: none; }
   .d-group a:hover, .d-group a:focus-visible { background: rgba(255, 255, 255, 0.06); }
-  .d-group a[aria-current='page'] { background: rgba(255, 102, 0, 0.14); box-shadow: inset 3px 0 0 var(--orange); }
+  .d-group a[aria-current='page'] { background: rgba(255, 102, 0, 0.14); box-shadow: inset -3px 0 0 var(--orange); }
   .d-ic { flex: none; width: 26px; height: 26px; color: var(--gold); }
   .d-txt { display: grid; gap: 0.1rem; min-width: 0; }
   .d-label { font-size: 1.05rem; font-weight: 600; }
@@ -286,6 +286,14 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   @media (max-width: 480px) {
     .bar:has(.back) .brand-text { display: none; }
   }
+  @media (max-width: 599px) {
+    .icon-btn { width: 40px; height: 40px; }
+    .brand-mark { width: 34px; }
+    .brand-name { font-size: 1rem; }
+    .give { min-height: 36px; padding: 0.4em 1.1em; font-size: 0.9rem; }
+    .announce-inner { padding-block: 0.4rem; }
+    .announce-cta { padding: 0.3rem 0.8rem; }
+  }
   @media (max-width: 420px) {
     .brand-sub { display: none; }
     .give { padding-inline: 1rem; }
@@ -301,7 +309,7 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
     .announce-inner { flex-wrap: nowrap; }
     .announce-inner span { display: none; }
   }
-  .announce-cta { flex: none; background: var(--text); color: var(--paper); padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 0.8rem; }
+  .announce-cta { flex: none; background: var(--ink); color: #fff; padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 0.8rem; }
 </style>
 
 <script>
@@ -368,10 +376,10 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setOpen(false); closeAll(); } });
   menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
   window.matchMedia('(min-width: 1080px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
-  // swipe left to close
+  // swipe right to close
   let sx = 0, sy = 0;
   drawerEl?.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  drawerEl?.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (dx < -70 && Math.abs(dy) < 60) setOpen(false); }, { passive: true });
+  drawerEl?.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (dx > 70 && Math.abs(dy) < 60) setOpen(false); }, { passive: true });
 
   // Light / dark
   const root = document.documentElement;

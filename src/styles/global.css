@@ -113,6 +113,19 @@
 .theme-light { color-scheme: light; --paper: #ffffff; --cream: #fbf6ee; --text: #141218; --muted: #6b6878; --line-dark: rgba(20, 18, 24, 0.12); --purple-text: #423e61; --shadow: 0 10px 30px -12px rgba(20, 18, 24, 0.35);
   --d-surface: initial; --d-surface2: initial; --d-tint: initial; --d-warm: initial; --d-green: initial; --d-red: initial; --d-blue: initial; --d-green-ink: initial; --d-red-ink: initial; --d-warm-ink: initial; --d-blue-ink: initial; --d-text-soft: initial; --d-glass: initial; color: var(--text); }
 
+/* Phones: a compact app-like scale (like Elevation's site) instead of a shrunken desktop page.
+   rem-based type and spacing shrink ~12%; form fields stay at 16px so phones don't zoom in. */
+@media (max-width: 599px) {
+  html { font-size: 87.5%; }
+  :root { --header-h: 56px; --gutter: 1rem; --radius: 12px; --radius-lg: 18px; }
+  .section { padding-block: var(--space-2xl); }
+  .section-intro { font-size: var(--step-0); }
+  .btn { min-height: 44px; padding: 0.65em 1.3em; }
+  input, select, textarea { font-size: max(16px, 1rem) !important; }
+}
+/* Tablets: a touch smaller than desktop. */
+@media (min-width: 600px) and (max-width: 1079px) { html { font-size: 93.75%; } }
+
 /* Scale everything up a little on very large screens so 2K/4K monitors don't look sparse. */
 @media (min-width: 1920px) { html { font-size: 112.5%; } }
 @media (min-width: 2400px) { html { font-size: 125%; } }
