@@ -119,6 +119,7 @@ const ICON = {
 <script>
   import { supabase } from '../../scripts/chat';
   import { myAccess, can } from '../../scripts/access';
+  import { shareLink } from '../../scripts/share';
 
   type Row = { id: number; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean };
   type Track = Row & { name: string; kind: 'Message' | 'Prayer'; series: string | null; speaker: string; spKey: string; q: string };
@@ -465,7 +466,7 @@ const ICON = {
     qShow(false);
   });
   $('[data-pdl]').addEventListener('click', (e) => current && download(current, e.currentTarget as HTMLButtonElement));
-  $('[data-pshare]').addEventListener('click', () => current && share(current));
+  $('[data-pshare]').addEventListener('click', (e) => { e.stopPropagation(); current && share(current, e.currentTarget as HTMLElement); });
 
   // ---- download & share ------------------------------------------------------
   async function download(t: Track, btn: HTMLButtonElement) {
@@ -524,13 +525,9 @@ const ICON = {
       btn.title = 'Download';
     }
   }
-  async function share(t: Track) {
+  async function share(t: Track, from?: HTMLElement) {
     const url = `${location.origin}/sermons/audio/?a=${t.id}`;
-    const data = { title: t.name, text: `${t.name}${t.speaker ? ' — ' + t.speaker : ''} · Dayspring Seraphic Church`, url };
-    try {
-      if (navigator.share) await navigator.share(data);
-      else { await navigator.clipboard.writeText(url); toast('Link copied.'); }
-    } catch {}
+    await shareLink(url, t.name, `${t.name}${t.speaker ? ' — ' + t.speaker : ''} · Dayspring Seraphic Church`, from, toast);
   }
 
   // ---- media team: hide / show -----------------------------------------------
