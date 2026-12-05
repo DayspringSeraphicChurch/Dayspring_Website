@@ -2,7 +2,7 @@
  * Dayspring — prayer requests & salvation responses → Google Sheet + church email. Free.
  *
  * Setup (5 minutes, signed in as dayspringingseraphs@gmail.com):
- *  1. Create a Google Sheet called "Dayspring Live Responses".
+ *  1. Create a Google Sheet called "Dayspring Website Responses".
  *  2. Extensions → Apps Script. Delete the sample code and paste this whole file. Save.
  *  3. Deploy → New deployment → type "Web app".
  *       Execute as: Me    ·    Who has access: Anyone
