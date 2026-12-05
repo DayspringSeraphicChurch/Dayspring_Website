@@ -22,6 +22,9 @@ const year = start.slice(0, 4);
 const messages = e.sermonLabel ? sermons.filter((s) => s.label.startsWith(e.sermonLabel!)).reverse() : [];
 const idx = sortedEvents.findIndex((x) => x.slug === e.slug);
 const others = [...sortedEvents.slice(idx + 1), ...sortedEvents.slice(0, idx)].slice(0, 4);
+const portraits = import.meta.glob<{ default: ImageMetadata }>('../../../assets/speakers/*', { eager: true });
+const portrait = (f?: string) => (f ? portraits[`../../../assets/speakers/${f}`]?.default : undefined);
+const withPhotos = (e.speakers ?? []).filter((s) => s.photo);
 ---
 
 <Base title={`${e.title} ${year}`} description={`${e.title}${e.theme ? ` — “${e.theme}”` : ''}. ${formatEventDates(e)}, ${year}${e.venue ? `, ${e.venue}` : ''}.`} ogImage={flyer?.src}>
@@ -120,6 +123,80 @@ const others = [...sortedEvents.slice(idx + 1), ...sortedEvents.slice(0, idx)].s
     </div>
 
     {
+      (e.about || e.pillars) && (
+        <section class="container ev-about">
+          {e.about && <div class="ev-about-text">{e.about.map((p) => <p>{p}</p>)}</div>}
+          {e.pillars && (
+            <ol class="pillars">
+              {e.pillars.map((pl, i) => (
+                <li>
+                  <span class="pnum">{String(i + 1).padStart(2, '0')}</span>
+                  <h3>{pl.title}</h3>
+                  <p>{pl.text}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )
+    }
+
+    {
+      e.schedule && (
+        <section class="container ev-sched" id="schedule" data-sched>
+          <h2 class="section-title">The programme</h2>
+          <div class="day-tabs" role="tablist">
+            {e.schedule.map((d, i) => (
+              <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-day={i}>
+                <strong>{d.day.split(' — ')[0]}</strong>
+                <span>{d.date}</span>
+              </button>
+            ))}
+          </div>
+          {e.schedule.map((d, i) => (
+            <div class="day" data-day-panel={i} hidden={i !== 0}>
+              <h3>{d.day} <span>{d.date}</span></h3>
+              <ol class="sessions">
+                {d.sessions.map((s) => (
+                  <li class={s.who ? 'has-who' : 'quiet'}>
+                    <time>{s.time}</time>
+                    <div>
+                      <strong>{s.title}</strong>
+                      {s.who && <span>{s.who}</span>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </section>
+      )
+    }
+
+    {
+      withPhotos.length > 0 && (
+        <section class="container ev-speakers">
+          <h2 class="section-title">Ministering</h2>
+          <ul class="sp-grid">
+            {withPhotos.map((s) => {
+              const img = portrait(s.photo);
+              return (
+                <li>
+                  {img && <Image src={img} alt={s.name} widths={[240, 400]} sizes="(max-width: 600px) 45vw, 220px" quality={75} />}
+                  <div class="sp-txt">
+                    <strong>{s.name}</strong>
+                    {s.role && <span class="sp-role">{s.role}</span>}
+                    {s.bio && <p>{s.bio}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
+
+    {
       messages.length > 0 && (
         <section id="messages" class="container msgs">
           <h2 class="section-title">Watch the messages</h2>
@@ -153,9 +230,55 @@ const others = [...sortedEvents.slice(idx + 1), ...sortedEvents.slice(0, idx)].s
   }
   const today = lagosToday();
   document.querySelectorAll<HTMLElement>('.more [data-event]').forEach((c) => { if ((c.dataset.end ?? '') < today) c.classList.add('is-past'); });
+
+  // Programme day tabs
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-sched] [data-day]');
+  tabs.forEach((t) => t.addEventListener('click', () => {
+    tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    document.querySelectorAll<HTMLElement>('[data-day-panel]').forEach((p) => (p.hidden = p.dataset.dayPanel !== t.dataset.day));
+  }));
 </script>
 
 <style>
+  .ev-about { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--space-xl); align-items: start; margin-top: var(--space-2xl); }
+  .ev-about-text { display: grid; gap: var(--space-s); font-size: var(--step-1); line-height: 1.6; }
+  .ev-about-text p:first-child::first-letter { font-family: var(--font-serif); font-size: 3.2em; float: left; line-height: 0.9; margin: 0.08em 0.1em 0 0; color: var(--orange); }
+  .pillars { display: grid; gap: var(--space-s); list-style: none; margin: 0; padding: 0; }
+  .pillars li { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; padding: var(--space-m); border-radius: var(--radius); background: var(--cream); }
+  .pnum { grid-row: span 2; font-family: var(--font-serif); font-size: var(--step-3); color: var(--orange); line-height: 1; }
+  .pillars h3 { font-size: var(--step-1); }
+  .pillars p { color: var(--muted); }
+  .ev-sched { margin-top: var(--space-2xl); display: grid; gap: var(--space-m); }
+  .day-tabs { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .day-tabs::-webkit-scrollbar { display: none; }
+  .day-tabs button { flex: 1 0 8.5rem; display: grid; gap: 0.1rem; padding: 0.75rem 1rem; border: 1.5px solid var(--line-dark); border-radius: 14px; background: var(--d-surface, #fff); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .day-tabs button span { font-size: 0.85rem; color: var(--muted); }
+  .day-tabs button[aria-selected='true'] { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .day-tabs button[aria-selected='true'] span { color: rgba(255, 255, 255, 0.75); }
+  .day h3 { font-size: var(--step-2); margin-bottom: var(--space-s); }
+  .day h3 span { font-family: var(--font-sans); font-size: var(--step-0); color: var(--muted); font-weight: 500; }
+  .sessions { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line-dark); }
+  .sessions li { position: relative; display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding: 0.7rem 0 0.7rem 1.25rem; }
+  .sessions li::before { content: ''; position: absolute; left: -7px; top: 1.05rem; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 2px solid var(--line-dark); }
+  .sessions li.has-who::before { background: var(--orange); border-color: var(--orange); }
+  .sessions time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--purple-text); }
+  .sessions div { display: grid; }
+  .sessions span { color: var(--muted); }
+  .sessions li.quiet strong { font-weight: 500; color: var(--muted); }
+  .ev-speakers { margin-top: var(--space-2xl); display: grid; gap: var(--space-m); }
+  .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); list-style: none; margin: 0; padding: 0; }
+  @media (min-width: 860px) { .sp-grid { grid-template-columns: repeat(3, 1fr); } .sp-grid img { aspect-ratio: 1; } }
+  .sp-grid li { display: grid; align-content: start; gap: 0.6rem; }
+  .sp-grid img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 15%; border-radius: var(--radius-lg); background: var(--cream); }
+  .sp-txt { display: grid; gap: 0.15rem; }
+  .sp-role { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--orange); }
+  .sp-txt p { color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem; }
+  @media (max-width: 860px) { .ev-about { grid-template-columns: 1fr; } }
+  @media (max-width: 599px) {
+    .sessions li { grid-template-columns: 1fr; gap: 0.1rem; }
+    .sp-grid { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .sp-txt p { display: none; }
+  }
   .ev-give { display: grid; gap: var(--space-xs); margin-top: var(--space-m); max-width: 30rem; }
   .ev { padding-block: var(--space-xl) var(--space-3xl); }
   .ev-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: start; }

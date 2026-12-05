@@ -77,6 +77,7 @@ export const nav: NavItem[] = [
       { label: 'What to Expect', href: '/visit/' },
       { label: 'Plan Your Visit', href: '/plan-a-visit/' },
       { label: 'Mission & Vision', href: '/about/mission-vision/' },
+      { label: 'Vision 2030', href: '/vision-2030/' },
       { label: 'Our Pledge', href: '/about/pledge/' },
       { label: 'Our History', href: '/about/history/' },
       { label: 'Statement of Faith', href: '/about/statement-of-faith/' },
@@ -185,6 +186,7 @@ export const drawer: { title: string; compact?: boolean; items: DrawerItem[] }[]
     items: [
       { label: 'Plan your visit', note: 'Find us in Akure — what to expect', href: '/plan-a-visit/', icon: 'home' },
       { label: 'Watch live', note: 'Join every service from anywhere', href: '/live/', icon: 'live' },
+      { label: 'Vision 2030', note: 'Pray at 9 PM, go and give towards 2030', href: '/vision-2030/', icon: 'target' },
       { label: 'Give', note: 'Tithes, offerings & partnership', href: '/give/', icon: 'give' },
       { label: 'Calendar', note: 'Services and what’s coming up', href: '/calendar/', icon: 'calendar' },
       { label: 'Special events', note: 'Conferences, camps & gatherings', href: '/events/', icon: 'star' },

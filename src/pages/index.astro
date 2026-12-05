@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import QuickLinks from '../components/QuickLinks.astro';
+import VisionBand from '../components/VisionBand.astro';
 import JoinWays from '../components/JoinWays.astro';
 import WatchLive from '../components/WatchLive.astro';
 import ServiceTimes from '../components/ServiceTimes.astro';
@@ -29,6 +30,7 @@ const giveWays = [
   <QuickLinks />
   <Hero />
   <JoinWays />
+  <VisionBand />
   <WatchLive />
   <ServiceTimes />
   <ComingUp />
@@ -67,7 +69,7 @@ const giveWays = [
     focus="50% 30%"
     eyebrow="Annual camp meeting"
     title="Camp Nehemiah"
-    buttons={[{ label: 'See Camp Nehemiah', href: '/Camp-Nehemiah26/' }, { label: 'All special events', href: '/events/' }]}
+    buttons={[{ label: 'See Camp Nehemiah', href: '/events/camp-nehemiah-2026/' }, { label: 'All special events', href: '/events/' }]}
   >
     <p>Days set apart to deepen faith, build community and experience God's presence. The 2026 edition — <em>Rooted and Built Up</em> — held November 4–7.</p>
   </FeatureBand>

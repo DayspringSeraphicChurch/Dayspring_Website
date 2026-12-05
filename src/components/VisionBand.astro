@@ -1,0 +1,66 @@
+---
+// Homepage band for Vision 2030: the seven goals at a glance and tonight's 9 PM prayer.
+import { goals, vision } from '../data/vision';
+const fmt = (n: number) => n.toLocaleString('en-GB');
+---
+
+<section class="vband" aria-labelledby="vband-title">
+  <div class="container vb-in">
+    <div class="vb-copy">
+      <p class="eyebrow">Vision 2030</p>
+      <h2 id="vband-title" class="section-title">Seven goals. One praying church.</h2>
+      <p>What God has told us to build by 2030 — and the nightly prayer that carries it.</p>
+      <p class="vb-live" data-vb-live><span class="dot"></span><span data-vb-text>Praying the Vision · every day, 9:00 – 9:30 PM (WAT)</span></p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="/vision-2030/">See the vision</a>
+        <a class="btn btn-ghost" href="/vision-2030/#pray">Pray with us at 9 PM</a>
+      </div>
+    </div>
+    <ul class="vb-goals" aria-label="The seven goals">
+      {goals.map((g) => (
+        <li style={`--c:${g.color};--ink:${g.ink}`}>
+          <a href={`/vision-2030/#goals`}><strong>{fmt(g.target)}</strong><span>{g.label}</span></a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  const m = (() => {
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    return Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value);
+  })();
+  const el = document.querySelector<HTMLElement>('[data-vb-live]');
+  if (el && m >= 21 * 60 && m < 21 * 60 + 30) {
+    el.classList.add('live');
+    el.querySelector('[data-vb-text]')!.textContent = 'Praying the Vision now — until 9:30 PM. Join us!';
+  }
+</script>
+
+<style>
+  .vband { padding-block: var(--space-2xl); color: #fff; background: radial-gradient(100% 120% at 0% 100%, #ff7a1a33, transparent 55%), linear-gradient(150deg, #13235a, #120f1f); }
+  .vb-in { display: grid; grid-template-columns: 1fr 1.1fr; gap: var(--space-xl); align-items: center; }
+  .vb-copy { display: grid; gap: var(--space-s); }
+  .vband .eyebrow { color: var(--gold); }
+  .vb-copy > p { color: rgba(255, 255, 255, 0.85); }
+  .vb-live { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; padding: 0.4rem 0.85rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-weight: 600; font-size: 0.9rem; }
+  .vb-live .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+  .vb-live.live { background: #e0313b; }
+  .vb-live.live .dot { background: #fff; animation: vb-pulse 1.2s infinite; }
+  @keyframes vb-pulse { 50% { opacity: 0.3; } }
+  .vband .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.45); }
+  .vb-goals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
+  .vb-goals li:first-child { grid-column: span 2; }
+  .vb-goals a { display: grid; align-content: end; gap: 0.1rem; min-height: 6.5rem; height: 100%; padding: 0.8rem; border-radius: 14px; background: var(--c); color: var(--ink); text-decoration: none; transition: transform 0.2s var(--ease); }
+  .vb-goals a:hover { transform: translateY(-3px); }
+  .vb-goals strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-3); line-height: 1; }
+  .vb-goals span { font-size: 0.8rem; font-weight: 600; }
+  @media (max-width: 860px) { .vb-in { grid-template-columns: 1fr; } }
+  @media (max-width: 599px) {
+    .vb-goals { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+    .vb-goals::-webkit-scrollbar { display: none; }
+    .vb-goals li { flex: 0 0 8.5rem; scroll-snap-align: start; }
+    .vb-goals li:first-child { flex-basis: 10rem; }
+  }
+</style>

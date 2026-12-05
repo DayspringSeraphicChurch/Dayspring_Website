@@ -1,0 +1,436 @@
+---
+// Vision 2030: the seven goals God gave Dayspring, live progress, the Global Intercessory Network
+// (9–9:30 PM daily) with tonight's prayer focus, and giving. Built around the banner's call:
+// "Groan with us · Go with us · Give to us".
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import BankAccount from '../../components/BankAccount.astro';
+import flyer from '../../assets/photos/praying-the-vision.jpg';
+import { vision, goals, prayers } from '../../data/vision';
+import { giving } from '../../data/site';
+import { googleLink, visionRec } from '../../lib/ics';
+
+const fmt = (n: number) => n.toLocaleString('en-GB');
+const gcal = googleLink(visionRec());
+---
+
+<Base title="Vision 2030" description="Seven kingdom goals God has given Dayspring Seraphic Church for 2030 — pray with us daily at 9 PM, go with us, and give towards the vision.">
+  <div class="v30">
+    <!-- ── Hero ── -->
+    <section class="hero">
+      <div class="glow" aria-hidden="true"></div>
+      <span class="big" aria-hidden="true">2030</span>
+      <div class="container hero-in">
+        <p class="eyebrow">Vision 2030 · Dayspring Seraphic Church</p>
+        <h1>What God has told us to build.</h1>
+        <p class="lede">Seven kingdom goals. One church — praying, going and giving — until every one of them is done.</p>
+        <blockquote class="verse">“{vision.verse.text}” <cite>{vision.verse.ref}</cite></blockquote>
+        <div class="hero-stats">
+          <div class="ring" data-ring style="--p: 0">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="track" /><circle cx="60" cy="60" r="52" class="bar" pathLength="100" /></svg>
+            <div><strong data-overall>—</strong><span>of the vision</span></div>
+          </div>
+          <div class="count">
+            <strong data-days>—</strong>
+            <span>days to the end of 2030</span>
+          </div>
+          <div class="count" data-praying-stat>
+            <strong data-prayed>—</strong>
+            <span>prayed for the vision today</span>
+          </div>
+        </div>
+        <nav class="verbs" aria-label="How to take part">
+          <a href="#pray"><b>Groan</b> with us<span>Pray every night, 9 PM</span></a>
+          <a href="#goals"><b>Go</b> with us<span>Serve where it’s needed</span></a>
+          <a href="#give"><b>Give</b> to us<span>Fund the vision</span></a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- ── The seven goals ── -->
+    <section class="section" id="goals">
+      <div class="container">
+        <header class="head">
+          <p class="eyebrow">The seven goals</p>
+          <h2 class="section-title">The vision, made plain</h2>
+          <p class="section-intro">Progress is updated by the church office as each goal moves forward. Tap a goal to pray for it, or find how you can help.</p>
+        </header>
+        <ul class="goals">
+          {goals.map((g, i) => (
+            <li class="goal" style={`--c:${g.color};--ink:${g.ink}`} data-goal={g.key} data-target={g.target}>
+              <div class="g-top">
+                <span class="g-num">{String(i + 1).padStart(2, '0')}</span>
+                <span class="g-pct" data-pct>0%</span>
+              </div>
+              <p class="g-target"><strong>{fmt(g.target)}</strong> {g.label}</p>
+              <p class="g-line">{g.line}</p>
+              <div class="g-bar" aria-hidden="true"><span data-bar></span></div>
+              <p class="g-now"><strong data-now>0</strong> so far · <span data-left>{fmt(g.target)} to go</span></p>
+              <p class="g-note" data-note hidden></p>
+              <div class="g-act">
+                <a href={`#p-${g.key}`} data-pray-goal={g.key}>Pray for this</a>
+                <a href={g.help.href}>{g.help.text} →</a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- ── Groan with us: the Global Intercessory Network ── -->
+    <section class="section net" id="pray">
+      <div class="container net-grid">
+        <div class="net-copy">
+          <p class="eyebrow">Groan with us</p>
+          <h2 class="section-title">{vision.network.name}</h2>
+          <div class="live-pill" data-net-status><span class="dot"></span><span data-net-text>Every day, 9:00 – 9:30 PM (WAT)</span></div>
+          <p class="local" data-local hidden></p>
+          {vision.network.call.map((p) => <p>{p}</p>)}
+          <div class="btn-row">
+            <a class="btn btn-primary" href={vision.network.whatsapp} target="_blank" rel="noopener">Join the WhatsApp group</a>
+            <a class="btn btn-ghost" href="/ics/praying-the-vision.ics">Daily reminder (calendar)</a>
+            <a class="btn btn-ghost" href={gcal} target="_blank" rel="noopener">Google Calendar</a>
+          </div>
+          <p class="small">{vision.network.welcome}</p>
+        </div>
+        <a class="net-flyer" href={flyer.src} target="_blank" rel="noopener" aria-label="Open the flyer">
+          <Image src={flyer} alt="Praying the Vision into Reality — Dayspring Global Intercessory Network, 9 PM to 9:30 PM daily" widths={[420, 720]} sizes="(max-width: 860px) 90vw, 420px" quality={78} />
+        </a>
+      </div>
+    </section>
+
+    <!-- ── Tonight's prayer focus ── -->
+    <section class="section focus-sec">
+      <div class="container focus-grid">
+        <article class="tonight" data-tonight>
+          <p class="eyebrow">Tonight’s prayer focus</p>
+          <h2 data-t-title>{prayers[0].title}</h2>
+          <ol data-t-points>{prayers[0].points.map((p) => <li>{p.text}{p.refs && <cite>{p.refs}</cite>}</li>)}</ol>
+          <button type="button" class="more-pts" data-more-pts hidden></button>
+          <p class="amen">Amen!</p>
+          <div class="prayed">
+            <button type="button" class="btn btn-primary" data-pray>🙏 I prayed tonight</button>
+            <span data-pray-note>Tap after you pray, and join the count.</span>
+          </div>
+        </article>
+
+        <aside class="manual">
+          <div class="book" aria-hidden="true">
+            <div class="b-cover">
+              <span class="b-t1">Praying</span>
+              <span class="b-t2">the Vision</span>
+              <span class="b-t3">into reality</span>
+              <span class="b-sub">{vision.book.subtitle}</span>
+              <span class="b-sun"></span>
+              <span class="b-author">{vision.book.author}</span>
+            </div>
+          </div>
+          <h3>{vision.book.title}</h3>
+          <p class="small">{vision.book.subtitle} — by {vision.book.author}. Every point below comes from it, with its scriptures.</p>
+          <a class="btn btn-outline" href={vision.book.pdf} download>Download the prayer focus (PDF)</a>
+          <div class="all" id="prayer">
+            <p class="all-h">All prayer focuses</p>
+            {prayers.map((f) => (
+              <details id={`p-${f.key}`} data-focus={f.key}>
+                <summary>{f.title}{f.intro && <span> · {f.intro}</span>}</summary>
+                <ol>{f.points.map((p) => <li>{p.text}{p.refs && <cite>{p.refs}</cite>}</li>)}</ol>
+              </details>
+            ))}
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ── Journey (milestones) ── -->
+    <section class="section journey" data-journey hidden>
+      <div class="container">
+        <header class="head">
+          <p class="eyebrow">The journey so far</p>
+          <h2 class="section-title">What God is doing</h2>
+        </header>
+        <ol class="timeline" data-timeline></ol>
+      </div>
+    </section>
+
+    <!-- ── Give to us ── -->
+    <section class="section give" id="give">
+      <div class="container give-grid">
+        <div>
+          <p class="eyebrow">Give to us</p>
+          <h2 class="section-title">Fund the vision</h2>
+          <p class="section-intro">Every goal — souls, the Bible school, welfare for the aged, a school for children, new branches and our own auditorium — needs resources. Choose <strong>Vision 2030</strong> as the purpose on the next page.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href={giving.naira} target="_blank" rel="noopener">Give in Naira</a>
+            <a class="btn btn-ghost" href={giving.foreign} target="_blank" rel="noopener">Foreign currency or crypto</a>
+          </div>
+        </div>
+        <div class="give-bank">
+          <BankAccount tone="dark" label="Or transfer — add “Vision 2030” as the note" bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../../scripts/share';
+  import { supabase } from '../../scripts/chat';
+  import { prayers, goals, vision, focusFor } from '../../data/vision';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const fmt = (n: number) => n.toLocaleString('en-GB');
+
+  // Days to the end of 2030
+  const days = Math.max(0, Math.ceil((Date.parse(vision.deadline + 'T23:59:59+01:00') - Date.now()) / 86400000));
+  $('[data-days]').textContent = fmt(days);
+
+  // Tonight's focus (rotates daily)
+  const f = focusFor(new Date());
+  $('[data-t-title]').textContent = f.title;
+  $('[data-t-points]').innerHTML = f.points.map((p) => `<li>${esc(p.text)}${p.refs ? `<cite>${esc(p.refs)}</cite>` : ''}</li>`).join('');
+  // On phones, show the first six points with a button for the rest
+  if (matchMedia('(max-width: 599px)').matches && f.points.length > 8) {
+    const t = $('[data-tonight]'), b = $<HTMLButtonElement>('[data-more-pts]');
+    t.classList.add('short'); b.hidden = false; b.textContent = `Show all ${f.points.length} prayer points ↓`;
+    b.addEventListener('click', () => { t.classList.remove('short'); b.hidden = true; });
+  }
+
+  // "Pray for this" opens that goal's focus in the manual
+  document.querySelectorAll<HTMLAnchorElement>('[data-pray-goal]').forEach((a) => a.addEventListener('click', () => {
+    const d = document.querySelector<HTMLDetailsElement>(`[data-focus="${a.dataset.prayGoal}"]`);
+    if (d) d.open = true;
+  }));
+
+  // Live status of the 9 PM prayer, in Lagos time, and the visitor's own time
+  const lagosMins = () => {
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    return Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value);
+  };
+  const START = 21 * 60, END = START + vision.network.mins;
+  function status() {
+    const m = lagosMins();
+    const el = $('[data-net-status]');
+    if (m >= START && m < END) {
+      el.classList.add('live');
+      $('[data-net-text]').textContent = `Praying now — until 9:30 PM (${END - m} min left)`;
+    } else {
+      el.classList.remove('live');
+      const until = (START - m + 1440) % 1440;
+      const h = Math.floor(until / 60), mm = until % 60;
+      $('[data-net-text]').textContent = `Tonight at 9:00 PM WAT — in ${h ? `${h}h ` : ''}${mm}m`;
+    }
+  }
+  status(); setInterval(status, 30000);
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const off = (z: string) => { const d = new Date(); const s = d.toLocaleString('en-US', { timeZone: z }); return (Date.parse(s) - Date.parse(d.toLocaleString('en-US', { timeZone: 'UTC' }))) / 60000; };
+    if (tz && off(tz) !== off('Africa/Lagos')) {
+      const at = new Date(); at.setUTCHours(20, 0, 0, 0); // 9 PM WAT = 20:00 UTC
+      const local = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const el = $('[data-local]'); el.hidden = false; el.textContent = `That’s ${local} where you are (${tz.replace(/_/g, ' ')}).`;
+    }
+  } catch {}
+
+  // Progress, milestones and today's prayer count from the database
+  const sb = supabase();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
+  async function load() {
+    if (!sb) return;
+    const [{ data: g }, { data: ms }, { data: pr }] = await Promise.all([
+      sb.from('vision_goals').select('key, current, note, updated_at'),
+      sb.from('vision_milestones').select('day, goal, title, body').eq('published', true).order('day', { ascending: false }).limit(20),
+      sb.from('vision_prayed').select('count').eq('day', today).maybeSingle(),
+    ]);
+    const rows = (g ?? []) as { key: string; current: number; note: string; updated_at: string }[];
+    let sum = 0;
+    for (const goal of goals) {
+      const r = rows.find((x) => x.key === goal.key);
+      const now = r?.current ?? 0;
+      const pct = Math.min(100, (now / goal.target) * 100);
+      sum += pct;
+      const card = $(`[data-goal="${goal.key}"]`);
+      card.querySelector<HTMLElement>('[data-now]')!.textContent = fmt(now);
+      card.querySelector<HTMLElement>('[data-left]')!.textContent = now >= goal.target ? 'achieved — glory to God!' : `${fmt(goal.target - now)} to go`;
+      card.querySelector<HTMLElement>('[data-pct]')!.textContent = `${pct < 1 && now > 0 ? '<1' : Math.round(pct)}%`;
+      requestAnimationFrame(() => (card.querySelector<HTMLElement>('[data-bar]')!.style.width = `${Math.max(pct, now > 0 ? 1.5 : 0)}%`));
+      if (r?.note) { const n = card.querySelector<HTMLElement>('[data-note]')!; n.hidden = false; n.textContent = r.note; }
+      card.classList.toggle('done', now >= goal.target);
+    }
+    const overall = sum / goals.length;
+    $('[data-overall]').textContent = `${overall < 1 && overall > 0 ? '<1' : Math.round(overall)}%`;
+    requestAnimationFrame(() => $('[data-ring]').style.setProperty('--p', String(overall)));
+    $('[data-prayed]').textContent = fmt((pr as { count: number } | null)?.count ?? 0);
+    const list = (ms ?? []) as { day: string; goal: string | null; title: string; body: string }[];
+    if (list.length) {
+      $('[data-journey]').hidden = false;
+      $('[data-timeline]').innerHTML = list.map((m) => {
+        const goal = goals.find((x) => x.key === m.goal);
+        const d = new Date(m.day + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        return `<li style="--c:${goal?.color ?? 'var(--orange)'}"><time>${d}</time><div><strong>${esc(m.title)}</strong>${goal ? `<span class="tag">${esc(goal.short)}</span>` : ''}${m.body ? `<p>${esc(m.body)}</p>` : ''}</div></li>`;
+      }).join('');
+    }
+  }
+  load().catch(() => {});
+
+  // "I prayed tonight" — once per phone per day
+  const KEY = 'ds-v30-prayed';
+  const btn = $<HTMLButtonElement>('[data-pray]');
+  const already = () => { try { return localStorage.getItem(KEY) === today; } catch { return false; } };
+  const mark = () => { btn.disabled = true; btn.textContent = '🙏 Prayed — thank you!'; $('[data-pray-note]').textContent = 'God bless you. See you tomorrow at 9 PM.'; };
+  if (already()) mark();
+  btn.addEventListener('click', async () => {
+    if (already() || !sb) return;
+    mark();
+    try { localStorage.setItem(KEY, today); } catch {}
+    const { data } = await sb.rpc('vision_pray');
+    if (typeof data === 'number') $('[data-prayed]').textContent = fmt(data);
+  });
+
+  // Count-up feel for targets as the goals scroll into view
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
+  document.querySelectorAll('.goal').forEach((g) => io.observe(g));
+  void prayers;
+</script>
+
+<style>
+  /* Hero */
+  .hero { position: relative; overflow: hidden; color: #fff; background: radial-gradient(120% 80% at 50% 120%, #ff7a1a55 0%, transparent 55%), linear-gradient(180deg, #120f1f 0%, #241d45 60%, #3a2a55 100%); padding: var(--space-3xl) 0 var(--space-2xl); }
+  .glow { position: absolute; left: 50%; bottom: -40%; width: 120vmax; height: 60vmax; transform: translateX(-50%); background: radial-gradient(closest-side, #ffb34766, transparent 70%); filter: blur(10px); pointer-events: none; }
+  .big { position: absolute; right: -2vw; top: 50%; transform: translateY(-50%); font-family: var(--font-serif); font-size: clamp(9rem, 30vw, 26rem); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.08); pointer-events: none; user-select: none; }
+  .hero-in { position: relative; display: grid; gap: var(--space-m); max-width: 60rem; }
+  .hero .eyebrow { color: var(--gold); }
+  .hero h1 { font-size: var(--step-6, clamp(2.6rem, 6vw, 5rem)); line-height: 1.02; }
+  .lede { font-size: var(--step-1); color: rgba(255, 255, 255, 0.85); max-width: 40ch; }
+  .verse { margin: 0; padding-left: 1rem; border-left: 3px solid var(--orange); font-family: var(--font-serif); font-style: italic; font-size: var(--step-1); color: rgba(255, 255, 255, 0.88); max-width: 48ch; }
+  .verse cite { display: block; margin-top: 0.3rem; font-family: var(--font-sans); font-style: normal; font-size: 0.85rem; color: var(--gold); }
+  .hero-stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-l); margin-top: var(--space-s); }
+  .ring { position: relative; width: 120px; height: 120px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 10; }
+  .ring .track { stroke: rgba(255, 255, 255, 0.12); }
+  .ring .bar { stroke: var(--orange); stroke-linecap: round; stroke-dasharray: calc(var(--p) * 1) 100; transition: stroke-dasharray 1.4s var(--ease); }
+  .ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring strong { font-size: 1.6rem; }
+  .ring span, .count span { font-size: 0.75rem; color: rgba(255, 255, 255, 0.7); }
+  .count { display: grid; }
+  .count strong { font-family: var(--font-serif); font-size: var(--step-4); line-height: 1; }
+  .verbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: var(--space-m); }
+  .verbs a { display: grid; gap: 0.15rem; padding: 0.9rem 1rem; border-radius: 16px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; text-decoration: none; font-size: var(--step-1); transition: background-color 0.2s var(--ease), transform 0.2s var(--ease); }
+  .verbs a:hover { background: rgba(255, 255, 255, 0.13); transform: translateY(-2px); }
+  .verbs b { color: var(--gold); font-family: var(--font-serif); font-weight: 400; font-size: 1.2em; }
+  .verbs span { font-size: 0.8rem; color: rgba(255, 255, 255, 0.7); }
+
+  /* Goals */
+  .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
+  .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-m); list-style: none; margin: 0; padding: 0; }
+  .goal { display: grid; gap: 0.5rem; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--c); color: var(--ink); box-shadow: 0 14px 30px -22px rgba(20, 18, 24, 0.6); opacity: 0; transform: translateY(14px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+  .goal.in { opacity: 1; transform: none; }
+  .goal:first-child { border: 1px solid var(--line-dark); }
+  .g-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.85rem; opacity: 0.85; }
+  .g-pct { padding: 0.15rem 0.55rem; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .g-target { margin: 0.25rem 0 0; font-size: var(--step-1); line-height: 1.15; }
+  .g-target strong { display: block; font-family: var(--font-serif); font-weight: 400; font-size: var(--step-5); line-height: 1; }
+  .g-line { font-size: 0.92rem; opacity: 0.85; }
+  .g-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 16%, transparent); overflow: hidden; }
+  .g-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--ink); transition: width 1.4s var(--ease); }
+  .g-now { font-size: 0.88rem; }
+  .g-note { font-size: 0.85rem; font-style: italic; opacity: 0.85; }
+  .g-act { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.25rem; }
+  .g-act a { color: inherit; font-weight: 700; font-size: 0.9rem; text-underline-offset: 3px; }
+  .goal.done { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  /* Network */
+  .net { background: linear-gradient(160deg, #13235a, #0d1638); color: #fff; }
+  .net-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: var(--space-2xl); align-items: center; }
+  .net-copy { display: grid; gap: var(--space-s); }
+  .net .eyebrow { color: var(--gold); }
+  .net p { color: rgba(255, 255, 255, 0.85); }
+  .net .small { font-size: 0.9rem; color: rgba(255, 255, 255, 0.7); }
+  .live-pill { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; padding: 0.45rem 0.9rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-weight: 700; }
+  .live-pill .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+  .live-pill.live { background: #e0313b; }
+  .live-pill.live .dot { background: #fff; animation: v30-pulse 1.2s infinite; }
+  @keyframes v30-pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
+  .local { font-size: 0.9rem; color: var(--gold) !important; }
+  .net-flyer img { width: 100%; height: auto; border-radius: var(--radius-lg); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8); transform: rotate(2deg); transition: transform 0.3s var(--ease); }
+  .net-flyer:hover img { transform: rotate(0); }
+
+  /* Tonight's focus + manual */
+  .focus-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-xl); align-items: start; }
+  .tonight { display: grid; gap: var(--space-s); padding: var(--space-xl); border-radius: var(--radius-lg); background: var(--cream); }
+  .tonight h2 { font-size: var(--step-3); }
+  .tonight ol, .all ol { display: grid; gap: 0.6rem; margin: 0; padding-left: 1.3rem; }
+  .tonight li, .all li { line-height: 1.55; }
+  .tonight li::marker { color: var(--orange); font-weight: 800; }
+  .v30 :global(cite) { display: block; font-style: normal; font-size: 0.82rem; font-weight: 600; color: var(--purple-text); margin-top: 0.15rem; }
+  .tonight :global(li::marker) { color: var(--orange); font-weight: 800; }
+  .tonight.short :global(li:nth-child(n + 7)) { display: none; }
+  .more-pts { justify-self: start; border: 0; background: none; color: var(--purple-text); font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
+  .manual .btn-outline { justify-self: start; border-color: var(--line-dark); color: var(--text); }
+  .amen { font-family: var(--font-serif); font-size: var(--step-2); color: var(--orange); }
+  .prayed { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .prayed span { color: var(--muted); font-size: 0.9rem; }
+  .manual { display: grid; gap: var(--space-s); position: sticky; top: calc(var(--header-h, 72px) + 1rem); }
+  .manual h3 { font-size: var(--step-2); }
+  .small { color: var(--muted); font-size: 0.92rem; }
+  .book { perspective: 900px; justify-self: start; }
+  .b-cover { position: relative; display: grid; justify-items: center; align-content: start; width: 170px; height: 240px; padding: 18px 10px 0; border-radius: 4px 10px 10px 4px; overflow: hidden; background: linear-gradient(180deg, #fbfaf7 0 52%, #f3b33d 70%, #d25a18 100%); color: #6b3a14; box-shadow: inset 6px 0 10px -6px rgba(0, 0, 0, 0.35), 14px 18px 30px -14px rgba(0, 0, 0, 0.55); transform: rotateY(-14deg); transition: transform 0.3s var(--ease); text-align: center; }
+  .book:hover .b-cover { transform: rotateY(-4deg); }
+  .b-t1, .b-t2 { font-family: 'Impact', 'Oswald', var(--font-sans); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; line-height: 0.95; }
+  .b-t1 { font-size: 1.55rem; color: #c86a1f; }
+  .b-t2 { font-size: 1.4rem; color: #5b2f10; }
+  .b-t3 { margin-top: 2px; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: #5b2f10; }
+  .b-sub { margin-top: 3px; font-size: 0.45rem; color: #333; }
+  .b-sun { position: absolute; bottom: 26px; width: 56px; height: 70px; border-radius: 40% 40% 8px 8px; background: #2a1e1a; }
+  .b-author { position: absolute; bottom: 6px; padding: 1px 10px; border-radius: 10px; background: #fff; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; color: #2a1e1a; text-transform: uppercase; }
+  .all { display: grid; gap: 0.4rem; margin-top: var(--space-s); }
+  .all-h { font-weight: 800; }
+  .all details { border-radius: 12px; background: var(--d-surface, #fff); border: 1px solid var(--line-dark); }
+  .all summary { cursor: pointer; padding: 0.75rem 1rem; font-weight: 700; list-style: none; }
+  .all summary::-webkit-details-marker { display: none; }
+  .all summary::after { content: '+'; float: right; color: var(--orange); font-weight: 800; }
+  .all details[open] summary::after { content: '–'; }
+  .all summary span { font-weight: 500; color: var(--muted); }
+  .all ol { padding: 0 1rem 1rem 2.2rem; font-size: 0.95rem; }
+
+  /* Journey */
+  .journey { background: var(--cream); }
+  .timeline { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line-dark); display: grid; gap: var(--space-m); }
+  .timeline :global(li) { position: relative; display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding-left: 1.5rem; }
+  .timeline :global(li::before) { content: ''; position: absolute; left: -8px; top: 0.3rem; width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid var(--paper); }
+  .timeline :global(time) { font-weight: 700; color: var(--muted); }
+  .timeline :global(.tag) { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--c); color: #fff; font-size: 0.75rem; font-weight: 700; vertical-align: middle; }
+  .timeline :global(p) { color: var(--muted); margin-top: 0.2rem; }
+
+  /* Give */
+  .give { background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; }
+  .give .eyebrow { color: var(--gold); }
+  .give .section-intro { color: rgba(255, 255, 255, 0.85); }
+  .give-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-xl); align-items: center; }
+  .give .btn-ghost, .net .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.45); }
+
+  @media (max-width: 860px) {
+    .net-grid, .focus-grid, .give-grid { grid-template-columns: 1fr; }
+    .manual { position: static; }
+    .net-flyer { max-width: 22rem; justify-self: center; }
+  }
+  @media (max-width: 599px) {
+    .hero { padding: var(--space-2xl) 0 var(--space-xl); }
+    .verbs { grid-template-columns: 1fr; }
+    .verbs a { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 0.5rem; padding: 0.7rem 0.9rem; font-size: var(--step-0); }
+    .verbs span { grid-column: 1 / -1; }
+    .ring { width: 96px; height: 96px; }
+    .hero-stats { gap: var(--space-m); }
+    .goals { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    .goal { padding: 0.9rem; gap: 0.35rem; }
+    .g-target strong { font-size: var(--step-3); }
+    .g-target { font-size: 0.9rem; }
+    .g-line, .g-note { display: none; }
+    .g-act { flex-direction: column; gap: 0.2rem; }
+    .g-act a { font-size: 0.8rem; }
+    .tonight { padding: var(--space-l); }
+    .timeline :global(li) { grid-template-columns: 1fr; gap: 0.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .goal { opacity: 1; transform: none; } }
+</style>

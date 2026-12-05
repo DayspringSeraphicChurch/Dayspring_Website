@@ -1,6 +1,7 @@
 // Repeating calendar events (.ics + Google Calendar links) for the daily prayer and weekly services.
 import { services, dailyPrayer, branches } from '../data/site';
 import { som } from '../data/learn';
+import { vision } from '../data/vision';
 import { siteUrl } from './notify';
 
 const DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
@@ -34,6 +35,18 @@ export function prayerRec(): Rec {
     mins: 30,
     path: '/live/#audio',
     location: `${siteUrl()}/live/#audio`,
+  };
+}
+export function visionRec(): Rec {
+  return {
+    uid: 'praying-the-vision@dayspringseraphicchurch.org',
+    title: 'Praying the Vision into Reality — Vision 2030',
+    desc: `${vision.network.name}: a daily convergence of prayer for Vision 2030. Tonight's prayer focus: ${siteUrl()}/vision-2030/#pray · WhatsApp group: ${vision.network.whatsapp}`,
+    days: [0, 1, 2, 3, 4, 5, 6],
+    start: vision.network.start,
+    mins: vision.network.mins,
+    path: '/vision-2030/#pray',
+    location: vision.network.whatsapp,
   };
 }
 export function serviceRecs(): Rec[] {

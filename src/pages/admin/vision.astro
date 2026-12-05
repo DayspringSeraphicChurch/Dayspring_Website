@@ -1,0 +1,117 @@
+---
+// Vision 2030 progress: update how far each goal has come, and post milestones for the public page.
+import Admin from '../../layouts/Admin.astro';
+import { goals } from '../../data/vision';
+---
+
+<Admin title="Vision 2030" section="vision" eyebrow="Dayspring admin · Vision 2030" lead="Update each goal’s progress and post milestones. Everything here shows on the public Vision 2030 page.">
+  <p class="muted small"><a href="/vision-2030/" target="_blank">Open the Vision 2030 page ↗</a></p>
+
+  <section class="panel">
+    <h2>Progress on the seven goals</h2>
+    <form class="vgoals" data-goals>
+      {goals.map((g) => (
+        <div class="vg" style={`--c:${g.color};--ink:${g.ink}`} data-row={g.key}>
+          <span class="sw" aria-hidden="true"></span>
+          <div class="vg-name"><strong>{g.target.toLocaleString('en-GB')} {g.label}</strong><small data-upd></small></div>
+          <label>So far<input type="number" min="0" inputmode="numeric" name={`n-${g.key}`} /></label>
+          <label class="grow">Short note (optional)<input name={`t-${g.key}`} maxlength="300" placeholder="e.g. 3 outreaches in November" /></label>
+        </div>
+      ))}
+      <div class="foot"><span data-gmsg></span><button class="btn btn-primary btn-sm" type="submit">Save progress</button></div>
+    </form>
+    <p class="muted small">Tip: souls won can follow the salvation responses in Follow-up; ministers raised can follow School of Ministry graduates.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Post a milestone</h2>
+    <form class="ms-form" data-ms>
+      <label>Date<input type="date" name="day" required /></label>
+      <label>Goal<select name="goal"><option value="">The whole vision</option>{goals.map((g) => <option value={g.key}>{g.short}</option>)}</select></label>
+      <label class="grow">Title<input name="title" required maxlength="160" placeholder="e.g. School of Ministry opens with 24 students" /></label>
+      <label class="full">Details (optional)<textarea name="body" rows="2" maxlength="1500"></textarea></label>
+      <div class="foot full"><span data-mmsg></span><button class="btn btn-primary btn-sm" type="submit">Post milestone</button></div>
+    </form>
+    <ul class="ms-list" data-ms-list></ul>
+  </section>
+</Admin>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { goals } from '../../data/vision';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const sb = () => supabase()!;
+  const goalsForm = $<HTMLFormElement>('[data-goals]');
+  const msForm = $<HTMLFormElement>('[data-ms]');
+
+  async function load() {
+    const { data, error } = await sb().from('vision_goals').select('*');
+    if (error) { $('[data-gmsg]').textContent = 'Vision 2030 isn’t set up yet — run supabase-vision.sql in Supabase.'; return; }
+    for (const r of data ?? []) {
+      const f = goalsForm.elements as any;
+      f[`n-${r.key}`].value = r.current;
+      f[`t-${r.key}`].value = r.note ?? '';
+      const row = document.querySelector<HTMLElement>(`[data-row="${r.key}"] [data-upd]`);
+      if (row && r.updated_by) row.textContent = `Updated ${new Date(r.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} by ${r.updated_by}`;
+    }
+    const { data: ms } = await sb().from('vision_milestones').select('*').order('day', { ascending: false });
+    $('[data-ms-list]').innerHTML = (ms ?? []).map((m: any) => `<li><span><time>${m.day}</time> <strong>${esc(m.title)}</strong> ${m.goal ? `· ${esc(goals.find((g) => g.key === m.goal)?.short ?? '')}` : ''}</span><span class="row"><button type="button" class="link" data-toggle="${m.id}" data-pub="${m.published}">${m.published ? 'Hide' : 'Show'}</button><button type="button" class="link danger" data-del="${m.id}">Delete</button></span></li>`).join('') || '<li class="muted">No milestones yet.</li>';
+    $('[data-ms-list]').querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach((b) => b.addEventListener('click', async () => { await sb().from('vision_milestones').update({ published: b.dataset.pub !== 'true' }).eq('id', b.dataset.toggle); load(); }));
+    $('[data-ms-list]').querySelectorAll<HTMLButtonElement>('[data-del]').forEach((b) => b.addEventListener('click', async () => { if (confirm('Delete this milestone?')) { await sb().from('vision_milestones').delete().eq('id', b.dataset.del); load(); } }));
+  }
+
+  goalsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = goalsForm.elements as any;
+    $('[data-gmsg]').textContent = 'Saving…';
+    for (const g of goals) {
+      const n = Math.max(0, Math.round(Number(f[`n-${g.key}`].value) || 0));
+      const { error } = await sb().from('vision_goals').update({ current: n, note: f[`t-${g.key}`].value.trim() }).eq('key', g.key);
+      if (error) { $('[data-gmsg]').textContent = 'Could not save: ' + error.message; return; }
+    }
+    $('[data-gmsg]').textContent = 'Saved ✓ — the public page shows it now.';
+    load();
+  });
+
+  msForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = msForm.elements as any;
+    const { error } = await sb().from('vision_milestones').insert({ day: f.day.value, goal: f.goal.value || null, title: f.title.value.trim(), body: f.body.value.trim() });
+    $('[data-mmsg]').textContent = error ? 'Could not post: ' + error.message : 'Posted ✓';
+    if (!error) { f.title.value = ''; f.body.value = ''; load(); }
+  });
+
+  document.addEventListener('ds-admin-ready', () => {
+    (msForm.elements as any).day.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
+    load();
+  });
+</script>
+
+<style is:global>
+  .adm-shell .panel { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); margin-top: var(--space-l); }
+  .adm-shell .panel h2 { font-size: var(--step-1); margin-bottom: var(--space-s); }
+  .adm-shell .vgoals { display: grid; gap: 0.6rem; }
+  .adm-shell .vg { display: grid; grid-template-columns: auto 14rem 9rem 1fr; gap: 0.75rem; align-items: end; padding: 0.6rem 0; border-bottom: 1px solid var(--line-dark); }
+  .adm-shell .vg .sw { width: 14px; height: 40px; border-radius: 6px; background: var(--c); border: 1px solid var(--line-dark); }
+  .adm-shell .vg-name { display: grid; align-self: center; }
+  .adm-shell .vg-name small { color: var(--muted); font-size: 0.78rem; }
+  .adm-shell .vg label, .adm-shell .ms-form label { display: grid; gap: 0.25rem; font-size: 0.85rem; font-weight: 600; }
+  .adm-shell .vg input, .adm-shell .ms-form input, .adm-shell .ms-form select, .adm-shell .ms-form textarea { width: 100%; min-height: 42px; padding: 0.5rem 0.7rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; background: var(--d-surface, #fff); color: var(--text); }
+  .adm-shell .foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 0.5rem; }
+  .adm-shell .foot span { color: var(--muted); font-size: 0.9rem; }
+  .adm-shell .ms-form { display: grid; grid-template-columns: 10rem 12rem 1fr; gap: 0.75rem; }
+  .adm-shell .ms-form .full { grid-column: 1 / -1; }
+  .adm-shell .ms-list { list-style: none; padding: 0; margin: var(--space-m) 0 0; display: grid; gap: 0.4rem; }
+  .adm-shell .ms-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.8rem; border-radius: 10px; background: var(--cream); }
+  .adm-shell .ms-list time { color: var(--muted); font-size: 0.85rem; }
+  .adm-shell .ms-list .row { display: flex; gap: 0.75rem; }
+  .adm-shell .link { border: 0; background: none; color: var(--purple-text); font: inherit; font-weight: 700; cursor: pointer; }
+  .adm-shell .link.danger { color: var(--d-red-ink, #b42318); }
+  @media (max-width: 760px) {
+    .adm-shell .vg { grid-template-columns: auto 1fr; }
+    .adm-shell .vg label { grid-column: 2; }
+    .adm-shell .ms-form { grid-template-columns: 1fr; }
+  }
+</style>

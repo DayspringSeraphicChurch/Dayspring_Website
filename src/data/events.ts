@@ -1,7 +1,13 @@
 import { giving } from './site';
 // 2026 church calendar. Dates are plain YYYY-MM-DD (Lagos). Add next year's events here.
 
-export interface Speaker { name: string; role?: string }
+export interface Speaker {
+  name: string;
+  role?: string;
+  /** File name in src/assets/speakers (with extension). Shown as a portrait on the event page. */
+  photo?: string;
+  bio?: string;
+}
 
 export interface ChurchEvent {
   slug: string;
@@ -27,6 +33,12 @@ export interface ChurchEvent {
   sermonLabel?: string;
   /** Optional link elsewhere on the site instead of the event page. */
   href?: string;
+  /** A few paragraphs introducing the event. */
+  about?: string[];
+  /** Short "what to expect" points. */
+  pillars?: { title: string; text: string }[];
+  /** Day-by-day programme. */
+  schedule?: { day: string; date: string; sessions: { time: string; title: string; who?: string }[] }[];
 }
 
 const LAIBUGA = 'Laibuga House, Ilesha Garage, Akure, Ondo State';
@@ -126,16 +138,73 @@ export const events: ChurchEvent[] = [
   {
     slug: 'camp-nehemiah-2026',
     title: 'Camp Nehemiah',
-    summary: 'Our annual camp meeting.',
+    summary: 'Our annual camp meeting — four days set apart for spiritual construction: to stop, rebuild, and go again stronger.',
     dates: [{ start: '2026-11-04', end: '2026-11-07' }],
     tag: 'Camp',
     theme: 'Rooted and Built Up',
+    scripture: 'Colossians 2:7',
     flyer: 'camp-nehemiah-2026',
-    speakers: [{ name: 'Prophet Abraham Adebayo' }, SAM, TIFE],
+    speakers: [
+      { ...SAM, role: 'Lead Pastor & Conference Host', photo: 'sam-makanju.png', bio: 'Lead Pastor of Dayspring Seraphic Church and president of Sam Makanju Apostolic Revival and Teaching Ministry; provost of Anatole Bible and Ministry Training School.' },
+      { name: 'Prophet Abraham Adebayo', role: 'Guest Minister', photo: 'abraham-adebayo.png', bio: 'Leads Grace for All Men International Ministry in Erin-Ile and convenes the 72-hour intercessory prayer for revival within the C&S.' },
+      { ...TIFE, role: 'Co-Host', photo: 'tife-makanju.jpg', bio: 'Serves alongside Pastor Sam Makanju in the pastoral oversight of Dayspring Seraphic Church, with a heart for discipleship and prayer.' },
+      { name: 'Prophet Cherub Obadare', role: 'Guest Minister', photo: 'cherub-obadare.png' },
+      { name: 'Pastor Ajose Odukoya', role: 'Guest Minister', photo: 'ajose-odukoya.png' },
+      { name: 'Pastor Judah Olorunmaiye', role: 'Guest Minister', photo: 'judah-olorunmaiye.png' },
+    ],
+    times: [{ label: 'Opens Wed 4 Nov', time: '5:00 PM' }],
     venue: LAIBUGA,
-    register: { href: 'https://bit.ly/CampNehemiah26' },
+    register: { href: 'https://bit.ly/CampNehemiah26', note: 'Registration is free.' },
     give: { ...giving.camp, label: 'Giving & partnership', online: giving.foreign },
     sermonLabel: 'Camp Nehemiah 2026',
+    about: [
+      'Nehemiah didn’t rebuild Jerusalem’s walls with a crowd of spectators — he built with people who picked up a trowel in one hand and stayed ready in the other. That’s the spirit behind this camp: four days set apart to lay something down in you that won’t shift when the season changes.',
+      'A wall without a foundation falls the first time it’s tested. So before we talk about building, we talk about roots — the quiet, unseen work of staying planted in the Word, in prayer, and in a community that holds you accountable long after November ends.',
+    ],
+    pillars: [
+      { title: 'Teaching that lays foundation', text: 'Sound, unhurried exposition from ministers who’ve walked this road.' },
+      { title: 'Prayer that goes deep', text: 'Extended intercession each morning and night — not performance, just persistence.' },
+      { title: 'People who’ll build alongside you', text: 'Fellowship that outlasts the closing session.' },
+    ],
+    schedule: [
+      { day: 'Day 1 — Groundbreaking', date: 'Wed 4 Nov', sessions: [
+        { time: '5:00 PM', title: 'Opening & welcome' },
+        { time: '7:00 – 8:30 PM', title: 'Plenary session', who: 'Pastor Sam Makanju' },
+        { time: '8:30 – 10:00 PM', title: 'Plenary session', who: 'Prophet Cherub Obadare' },
+        { time: '10:00 PM', title: 'Lights out' },
+      ] },
+      { day: 'Day 2 — Laying the Wall', date: 'Thu 5 Nov', sessions: [
+        { time: '7:00 – 8:00 AM', title: 'General intercession' },
+        { time: '8:00 – 10:00 AM', title: 'Plenary session', who: 'Pastor Sam Makanju' },
+        { time: '10:00 AM – 12:00 PM', title: 'Plenary session', who: 'Prophet Cherub Obadare' },
+        { time: '12:00 – 2:00 PM', title: 'Brunch & rest' },
+        { time: '2:00 – 4:00 PM', title: 'Plenary intercession' },
+        { time: '4:00 – 6:30 PM', title: 'Dinner & rest' },
+        { time: '6:30 – 8:30 PM', title: 'Plenary session', who: 'Prophet Cherub Obadare' },
+        { time: '8:30 – 10:00 PM', title: 'Plenary session', who: 'Prophet Abraham Adebayo' },
+        { time: '10:00 PM', title: 'Lights out' },
+      ] },
+      { day: 'Day 3 — Strengthening', date: 'Fri 6 Nov', sessions: [
+        { time: '6:00 – 7:00 AM', title: 'General intercession' },
+        { time: '8:00 – 10:00 AM', title: 'Plenary session', who: 'Pastor Ajose Odukoya' },
+        { time: '10:00 AM – 12:00 PM', title: 'Plenary session', who: 'Prophet Abraham Adebayo' },
+        { time: '12:00 – 2:00 PM', title: 'Brunch & rest' },
+        { time: '2:00 – 4:00 PM', title: 'Bible study' },
+        { time: '4:00 – 6:30 PM', title: 'Dinner & rest' },
+        { time: '6:30 – 8:30 PM', title: 'Plenary session', who: 'Pastor Judah Olorunmaiye' },
+        { time: '8:30 – 10:00 PM', title: 'Plenary session', who: 'Prophet Abraham Adebayo' },
+      ] },
+      { day: 'Day 4 — Dedication', date: 'Sat 7 Nov', sessions: [
+        { time: '6:00 – 7:00 AM', title: 'General intercession' },
+        { time: '8:00 – 10:00 AM', title: 'Plenary session', who: 'Pastor Ajose Odukoya' },
+        { time: '10:00 AM – 12:00 PM', title: 'Plenary session', who: 'Pastor Judah Olorunmaiye' },
+        { time: '12:00 – 2:00 PM', title: 'Break & rest' },
+        { time: '2:00 – 4:00 PM', title: 'Bible study' },
+        { time: '4:00 – 6:30 PM', title: 'Dinner & rest' },
+        { time: '6:30 – 8:30 PM', title: 'Plenary session', who: 'Pastor Judah Olorunmaiye' },
+        { time: '8:30 – 10:00 PM', title: 'Closing session', who: 'Pastor Ajose Odukoya' },
+      ] },
+    ],
   },
   { slug: 'christmas-outreach-2026', title: 'Christmas Outreach Program', dates: [{ start: '2026-12-04', end: '2026-12-05' }], tag: 'Outreach' },
   { slug: 'christmas-carol-2026', title: 'Christmas Carol', dates: [{ start: '2026-12-20' }], tag: 'Christmas' },

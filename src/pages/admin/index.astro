@@ -26,6 +26,9 @@ const tools = [
     { title: 'E-learning', text: 'Approve students, manage lessons, PDFs and quizzes, review assignments, post class announcements.', href: '/admin/learning/', icon: '🎓', stat: 'lms', section: 'learning' },
     { title: 'Exams', text: 'Set exams from the Pastor’s questions (Google Form, Word, PDF or photo), run them fairly, mark with AI help and release results.', href: '/admin/exams/', icon: '🧾', stat: '', section: 'learning' },
   ] },
+  { group: 'Vision 2030', items: [
+    { title: 'Vision 2030', text: 'Update progress on the seven goals and post milestones for the public Vision 2030 page.', href: '/admin/vision/', icon: '🎯', stat: '', section: 'vision' },
+  ] },
   { group: 'People', items: [
     { title: 'Testimonies', text: 'Review, edit, choose how names show, publish or delete.', href: '/testimonies/admin/', icon: '✨', stat: 'testimonies', section: 'testimonies' },
     ...(sheet ? [{ title: 'Prayer, salvation & visit forms', text: 'Every form response, in the Google Sheet.', href: sheet, icon: '📋', stat: '', external: true, section: 'followup' }] : []),
