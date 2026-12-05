@@ -1,4 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "astro"
+  "framework": "astro",
+  "redirects": [
+    { "source": "/Announcements/announcement.html", "destination": "/announcements/", "permanent": true },
+    { "source": "/Announcements/:path*", "destination": "/announcements/", "permanent": true },
+    { "source": "/Testimony/testimony.html", "destination": "/testimonies/", "permanent": true },
+    { "source": "/Testimony/:path*", "destination": "/testimonies/", "permanent": true },
+    { "source": "/powerforexploit/pfe.html", "destination": "/power-for-exploit/", "permanent": true },
+    { "source": "/powerforexploit/:path*", "destination": "/power-for-exploit/", "permanent": true },
+    { "source": "/index.html", "destination": "/", "permanent": true }
+  ]
 }
