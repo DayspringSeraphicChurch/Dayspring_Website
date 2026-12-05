@@ -24,6 +24,7 @@ const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_
         <p class="meta">{latest.speaker ?? latest.label} · {formatSermonDate(latest.published)}</p>
         <div class="btn-row">
           <a class="btn btn-primary" href={`/sermons/${latest.slug}/`}>Watch now</a>
+          <a class="btn btn-ghost" href="/sermons/audio/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1v-5zm16 0h-3v6h2a1 1 0 0 0 1-1v-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>Audio library</a>
           <a class="btn btn-ghost" href={subscribe} target="_blank" rel="noopener">Subscribe on YouTube</a>
         </div>
       </div>
