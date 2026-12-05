@@ -60,7 +60,8 @@ import { dailyPrayer, formatTime } from '../../data/site';
     if (!sb) { $('[data-empty]').hidden = false; return; }
     const { data } = await sb.from('prayer_excerpts').select('id,day,body,photo_file_id,posted_at,hidden').order('day', { ascending: false }).order('posted_at', { ascending: true }).range(from, from + PAGE - 1);
     const rows = (data ?? []) as Excerpt[];
-    rows.forEach((r) => $('[data-feed]').append(card(r)));
+    // Excerpts are Monday–Friday only; weekend posts are never shown.
+    rows.filter((r) => ![0, 6].includes(new Date(r.day + 'T12:00:00Z').getUTCDay())).forEach((r) => $('[data-feed]').append(card(r)));
     from += rows.length;
     $('[data-more]').hidden = rows.length < PAGE;
     $('[data-empty]').hidden = from > 0;
