@@ -13,7 +13,7 @@ export const OUT_CATS = [
   'Equipment & instruments', 'Media & publicity', 'Transport & logistics', 'Hospitality & refreshments', 'Welfare & benevolence',
   'Outreach & evangelism', 'Programmes & events', 'Office & admin', 'Bank charges', 'Building project', 'Missions & giving', 'Department request', 'Other',
 ];
-export const IN_CATS = ['Tithe', 'Offering', 'Thanksgiving', 'Seed', 'Donation / gift', 'Project donation', 'Pledge redemption', 'Rent received', 'Sales (books, media)', 'Bank interest', 'Refund / unspent money returned', 'Other income'];
+export const IN_CATS = ['Tithe', 'Offering', 'Thanksgiving', 'Seed', 'Donation / gift', 'Project donation', 'Pledge redemption', 'Rent received', 'Sales (books, media)', 'Bank interest', 'Refund / unspent money returned', 'Other'];
 /** Service income categories (from Treasury) shown in statements. */
 export const SERVICE_CAT: Record<string, string> = { tithe: 'Tithes', offering: 'Offerings', thanksgiving: 'Thanksgiving', seed: 'Seeds / special seeds', building: 'Building / project (service)', pledge: 'Pledge redemption (service)', welfare: 'Welfare (service)', special: 'Special offerings', other: 'Other service income' };
 

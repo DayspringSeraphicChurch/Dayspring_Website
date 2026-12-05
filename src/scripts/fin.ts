@@ -49,3 +49,38 @@ export async function notify(event: 'new' | 'decided' | 'paid' | 'retired', id: 
   } catch {}
 }
 export const parseAmt = (v: string) => Number(String(v).replace(/[₦,\s]/g, ''));
+
+/** "Other" in a category list: shows a box to type what it was, and gives back the typed name. */
+export const isOther = (v: string) => /^other( income)?$/i.test(v.trim());
+export function wireOther(sel: HTMLSelectElement) {
+  let box = sel.parentElement?.querySelector<HTMLInputElement>('input[data-other-box]');
+  if (!box) {
+    box = Object.assign(document.createElement('input'), { maxLength: 60, placeholder: 'Type what it was', className: 'other-box' });
+    box.dataset.otherBox = '';
+    sel.after(box);
+    sel.addEventListener('change', () => syncOther(sel));
+  }
+  syncOther(sel);
+  return box;
+}
+export function syncOther(sel: HTMLSelectElement) {
+  const box = sel.parentElement?.querySelector<HTMLInputElement>('input[data-other-box]');
+  if (!box) return;
+  const on = isOther(sel.value);
+  box.hidden = !on; box.required = on;
+  if (on) box.focus(); else box.value = '';
+}
+/** The category to save: the typed name when "Other" was chosen. Empty string if Other was chosen but nothing typed. */
+export function catValue(sel: HTMLSelectElement) {
+  if (!isOther(sel.value)) return sel.value;
+  const t = sel.parentElement?.querySelector<HTMLInputElement>('input[data-other-box]')?.value.trim() ?? '';
+  return t;
+}
+/** Show a saved category; one that isn't in the list is shown as Other + its name. */
+export function setCat(sel: HTMLSelectElement, v: string) {
+  const known = [...sel.options].some((o) => o.value === v);
+  const other = [...sel.options].find((o) => isOther(o.value));
+  sel.value = known || !other ? v : other.value;
+  const box = wireOther(sel);
+  if (!known && other) { box.hidden = false; box.required = true; box.value = v; }
+}

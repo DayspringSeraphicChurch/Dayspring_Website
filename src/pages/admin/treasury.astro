@@ -113,7 +113,7 @@ import { periodOptions } from '../../scripts/stats';
 
 <script>
   import { supabase } from '../../scripts/chat';
-  import { uploadReceipt, OUT_CATS } from '../../scripts/fin';
+  import { uploadReceipt, OUT_CATS, wireOther, catValue, syncOther } from '../../scripts/fin';
   import { myBranches, type Access } from '../../scripts/access';
   import { givingCategories, serviceOptions, branchOptions, branchName, serviceName, categoryName } from '../../data/admin';
   import { period, today, addDays, weekOf, monthOf, addMonths, lastWeeks, lastMonths, monthLabel, longMonth, shortDay, dayLabel, naira, sum, change, draw, downloadCsv, esc, PALETTE, BRANCH_COLOR, type Period } from '../../scripts/stats';
@@ -361,7 +361,7 @@ import { periodOptions } from '../../scripts/stats';
     const f = cashF.elements as any;
     const keepA = f.account_id.value;
     f.account_id.innerHTML = cashAccts.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join(''); if (keepA) f.account_id.value = keepA;
-    if (!f.category.options.length) f.category.innerHTML = OUT_CATS.filter((c) => c !== 'Department request' && c !== 'Bank charges').map((c) => `<option>${c}</option>`).join('');
+    if (!f.category.options.length) { f.category.innerHTML = OUT_CATS.filter((c) => c !== 'Department request' && c !== 'Bank charges').map((c) => `<option>${c}</option>`).join(''); wireOther(f.category); }
     if (f.unit_id.options.length <= 1) f.unit_id.innerHTML = '<option value="">—</option>' + cashUnits.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join('');
     if (!f.day.value) f.day.value = today();
     $('[data-cash-list]').innerHTML = cashTx.map((t) => `<tr><td>${dayLabel(t.day)}</td><td class="note-cell">${esc(t.category)}${t.description ? ' — ' + esc(t.description) : ''}</td><td>${esc(cashUnits.find((u) => u.id === t.unit_id)?.name ?? '')}</td><td class="num">${naira(Number(t.amount))}</td><td class="muted">${esc(t.entered_name)}</td><td>${Date.now() - new Date(t.created_at).getTime() < 7 * 864e5 ? `<button class="mini danger" data-cash-del="${t.id}">Delete</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Nothing recorded yet.</td></tr>';
@@ -375,10 +375,10 @@ import { periodOptions } from '../../scripts/stats';
     try {
       let receipt_path: string | null = null;
       if (f.receipt.files?.[0]) receipt_path = await uploadReceipt(f.receipt.files[0]);
-      const { error } = await supabase()!.from('fin_tx').insert({ day: f.day.value, kind: 'out', account_id: Number(f.account_id.value), amount, category: f.category.value, unit_id: Number(f.unit_id.value) || null, description: f.description.value.trim(), who: f.who.value.trim(), receipt_path });
+      const { error } = await supabase()!.from('fin_tx').insert({ day: f.day.value, kind: 'out', account_id: Number(f.account_id.value), amount, category: catValue(f.category), unit_id: Number(f.unit_id.value) || null, description: f.description.value.trim(), who: f.who.value.trim(), receipt_path });
       if (error) throw new Error(/closed/i.test(error.message) ? error.message : /row-level/.test(error.message) ? 'Not allowed — check the finance setup has been run.' : error.message);
       m.className = 'note-ok'; m.textContent = `Saved: ${naira(amount)} — ${f.description.value.trim()}.`;
-      const keep = f.account_id.value; cashF.reset(); f.account_id.value = keep; f.day.value = today();
+      const keep = f.account_id.value; cashF.reset(); syncOther(f.category); f.account_id.value = keep; f.day.value = today();
       cashTab();
     } catch (err) { m.className = 'note-err'; m.textContent = (err as Error).message; }
     finally { btn.disabled = false; }
