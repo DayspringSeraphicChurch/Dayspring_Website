@@ -36,7 +36,7 @@ const external = url.startsWith('http');
 </article>
 
 <style>
-  .event { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: var(--space-m); padding: var(--space-m); border-radius: var(--radius); background: #fff; border: 1px solid var(--line-dark); transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease); }
+  .event { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: var(--space-m); padding: var(--space-m); border-radius: var(--radius); background: var(--d-surface, #fff); border: 1px solid var(--line-dark); transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease); }
   .event[hidden] { display: none; }
   .event:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
   .event-date { display: grid; align-content: center; justify-items: center; align-self: start; min-height: 6.25rem; padding: var(--space-s); border-radius: calc(var(--radius) - 4px); background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; text-align: center; }
@@ -47,12 +47,12 @@ const external = url.startsWith('http');
   .event-body { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
   .tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); }
   .event h3 { font-size: var(--step-2); }
-  .when { font-weight: 600; color: var(--purple); }
+  .when { font-weight: 600; color: var(--purple-text); }
   .summary, .parts { color: var(--muted); font-size: 0.95rem; }
   .parts { margin: 0; padding-left: 1.1rem; }
   .event-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
   .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0.4rem 1rem; border-radius: 999px; background: var(--orange); color: var(--on-orange); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
-  .pill.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line-dark); }
+  .pill.ghost { background: transparent; color: var(--text); border: 1.5px solid var(--line-dark); }
   .pill:hover { filter: brightness(1.05); }
   .pill.ghost:hover { border-color: var(--orange); }
 

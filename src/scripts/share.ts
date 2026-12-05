@@ -9,9 +9,9 @@ function addCss() {
   if (css) return; css = true;
   const s = document.createElement('style');
   s.textContent = `
-  .sh-menu { position: absolute; z-index: 1000; min-width: 13rem; padding: 0.4rem; border-radius: 14px; background: #fff; box-shadow: 0 18px 40px -12px rgba(20,18,24,.45); display: grid; }
+  .sh-menu { position: absolute; z-index: 1000; min-width: 13rem; padding: 0.4rem; border-radius: 14px; background: var(--d-surface, #fff); box-shadow: 0 18px 40px -12px rgba(20,18,24,.45); display: grid; }
   .sh-menu a, .sh-menu button { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border: 0; border-radius: 10px; background: none; font: inherit; font-size: .95rem; color: #141218; text-decoration: none; cursor: pointer; text-align: left; }
-  .sh-menu a:hover, .sh-menu button:hover { background: #f6f1e7; }
+  .sh-menu a:hover, .sh-menu button:hover { background: var(--d-warm, #f6f1e7); }
   .sh-menu span { width: 1.4rem; text-align: center; }`;
   document.head.append(s);
 }

@@ -36,8 +36,8 @@ const { items, title = 'More sermons' } = Astro.props;
   .ctl { display: flex; align-items: center; gap: var(--space-xs); }
   .all { font-weight: 700; font-size: var(--step--1); text-decoration: none; margin-right: var(--space-xs); }
   .all:hover { color: var(--orange); }
-  .arr { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line-dark); background: #fff; color: var(--ink); }
-  .arr:hover { border-color: var(--ink); }
+  .arr { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
+  .arr:hover { border-color: var(--text); }
   .track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * var(--space-l)) / 4); gap: var(--space-l); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 1rem; overscroll-behavior-x: contain; }
   .track::-webkit-scrollbar { display: none; }
   .slide { scroll-snap-align: start; min-width: 0; }

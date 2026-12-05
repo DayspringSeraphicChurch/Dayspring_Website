@@ -52,27 +52,27 @@ const { title } = Astro.props;
   .portal .pwrap { padding-top: var(--space-xl); }
   .portal h1 { font-size: var(--step-4); line-height: 1.1; }
   .portal .lead { color: var(--muted); font-size: var(--step-1); }
-  .portal .pcard { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); align-content: start; }
+  .portal .pcard { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); align-content: start; }
   .portal .pcard[hidden], .portal [hidden] { display: none !important; }
   .portal label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
   .portal label small { font-weight: 400; color: var(--muted); }
-  .portal input:not([type=radio]):not([type=checkbox]):not([type=file]), .portal select, .portal textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  .portal input:not([type=radio]):not([type=checkbox]):not([type=file]), .portal select, .portal textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
   .portal textarea { line-height: 1.6; resize: vertical; }
   .portal input:focus, .portal select:focus, .portal textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
   .portal .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
-  .portal .msg { font-weight: 600; color: var(--purple); }
+  .portal .msg { font-weight: 600; color: var(--purple-text); }
   .portal .msg:empty { display: none; }
-  .portal .err { color: #b42318; font-weight: 600; }
+  .portal .err { color: var(--d-red-ink, #b42318); font-weight: 600; }
   .portal .err:empty { display: none; }
-  .portal .btn-ghost.dark, .portal .btn-outline { color: var(--ink); border-color: var(--line-dark); background: #fff; }
+  .portal .btn-ghost.dark, .portal .btn-outline { color: var(--text); border-color: var(--line-dark); background: var(--d-surface, #fff); }
   .portal .eyebrow { color: var(--orange); }
-  .portal .bar { height: 10px; border-radius: 999px; background: #eee6da; overflow: hidden; }
+  .portal .bar { height: 10px; border-radius: 999px; background: var(--d-warm, #eee6da); overflow: hidden; }
   .portal .bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--orange), var(--gold)); transition: width 0.6s var(--ease); }
   .portal .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
-  .portal .pill.wait { background: #fff4e5; color: #7a3d00; }
-  .portal .pill.ok { background: #e7f6ec; color: #13693a; }
-  .portal .pill.done { background: #ede9fe; color: var(--purple); }
-  .portal .pill.no { background: #fde8e8; color: #b42318; }
+  .portal .pill.wait { background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); }
+  .portal .pill.ok { background: var(--d-green, #e7f6ec); color: var(--d-green-ink, #13693a); }
+  .portal .pill.done { background: var(--d-tint, #ede9fe); color: var(--purple-text); }
+  .portal .pill.no { background: var(--d-red, #fde8e8); color: var(--d-red-ink, #b42318); }
   .portal .small { font-size: var(--step--1); color: var(--muted); }
   .portal .loading { color: var(--muted); padding: var(--space-xl) 0; }
 </style>

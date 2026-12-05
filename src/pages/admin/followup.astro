@@ -341,20 +341,20 @@ const statuses = [
 </script>
 
 <style is:global>
-  .adm-shell .old-new { margin-bottom: var(--space-s); padding: 0.6rem 1rem; border-radius: 12px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .adm-shell .old-new { margin-bottom: var(--space-s); padding: 0.6rem 1rem; border-radius: 12px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
   .adm-shell .people { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
-  .adm-shell .pc { background: #fff; border-radius: var(--radius-lg); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); border-left: 5px solid #d9d4de; overflow: hidden; }
+  .adm-shell .pc { background: var(--d-surface, #fff); border-radius: var(--radius-lg); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); border-left: 5px solid #d9d4de; overflow: hidden; }
   .adm-shell .pc.due { border-left-color: var(--orange); }
   .adm-shell .pc.st-member, .adm-shell .pc.st-returned { border-left-color: #1f9d8b; }
   .adm-shell .pc-head { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.8rem; padding: var(--space-s) var(--space-m); }
   .adm-shell .pc-head:focus-visible { outline: 2px solid var(--orange); }
   .adm-shell .pc-name { font-weight: 800; font-size: var(--step-1); }
-  .adm-shell .chip.src { vertical-align: middle; font-size: 0.68rem; background: #eef4ff; color: #2b5fb4; }
+  .adm-shell .chip.src { vertical-align: middle; font-size: 0.68rem; background: var(--d-blue, #eef4ff); color: var(--d-blue-ink, #2b5fb4); }
   .adm-shell .chip.st { align-self: center; }
   .adm-shell .pc-meta, .adm-shell .pc-last { grid-column: 1 / -1; font-size: var(--step--1); color: var(--muted); }
   .adm-shell .pc-body { padding: 0 var(--space-m) var(--space-m); display: grid; gap: var(--space-m); }
   .adm-shell .pc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .adm-shell .btn-ghost.dark { color: var(--ink); }
+  .adm-shell .btn-ghost.dark { color: var(--text); }
   .adm-shell .pc-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.5rem 1rem; margin: 0; }
   .adm-shell .pc-info .wide { grid-column: 1 / -1; }
   .adm-shell .pc-info dt { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }

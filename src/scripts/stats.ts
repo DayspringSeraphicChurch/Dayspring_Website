@@ -3,7 +3,16 @@ import { Chart, BarController, BarElement, LineController, LineElement, PointEle
 
 Chart.register(BarController, BarElement, LineController, LineElement, PointElement, DoughnutController, ArcElement, CategoryScale, LinearScale, Tooltip, Legend, Filler);
 Chart.defaults.font.family = 'inherit';
-Chart.defaults.color = '#6b6474';
+// Axis and legend text follow the light/dark theme.
+const themeColors = () => {
+  const cs = getComputedStyle(document.documentElement);
+  Chart.defaults.color = cs.getPropertyValue('--muted').trim() || '#6b6474';
+  Chart.defaults.borderColor = cs.getPropertyValue('--line-dark').trim() || 'rgba(0,0,0,0.1)';
+};
+if (typeof document !== 'undefined') {
+  themeColors();
+  new MutationObserver(() => { themeColors(); Object.values(Chart.instances).forEach((c) => c.update('none')); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
 
 export const PALETTE = ['#5b2a86', '#ff6600', '#f5b700', '#1f9d8b', '#d6457a', '#3b82c4', '#8a8a8a', '#7a3d00', '#2e7d32'];

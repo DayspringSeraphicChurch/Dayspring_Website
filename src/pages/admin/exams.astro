@@ -688,48 +688,48 @@ import { courses } from '../../data/learn';
   .exm [hidden] { display: none !important; }
   .exm .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); margin-bottom: var(--space-l); }
   .exm h1 { font-size: var(--step-5); line-height: 1; }
-  .exm h1 .cls-name { color: var(--purple); font-size: 0.55em; }
+  .exm h1 .cls-name { color: var(--purple-text); font-size: 0.55em; }
   .exm h2 { font-size: var(--step-2); }
-  .exm .note { padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; }
-  .exm .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
+  .exm .note { padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); }
+  .exm .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
   .exm .btn.sm { min-height: 38px; padding: 0 1rem; font-size: var(--step--1); }
-  .exm .btn.danger { color: #b42318; }
+  .exm .btn.danger { color: var(--d-red-ink, #b42318); }
   .exm .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .exm .classes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem; margin-bottom: var(--space-l); padding: 0.4rem; border-radius: 18px; background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); }
+  .exm .classes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem; margin-bottom: var(--space-l); padding: 0.4rem; border-radius: 18px; background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); }
   .exm .classes button { min-height: 52px; border: 0; border-radius: 14px; background: transparent; font: inherit; font-weight: 800; color: var(--muted); cursor: pointer; }
   .exm .classes button.on { background: var(--purple); color: #fff; }
-  .exm .msg { font-weight: 700; color: var(--purple); margin-bottom: var(--space-s); }
+  .exm .msg { font-weight: 700; color: var(--purple-text); margin-bottom: var(--space-s); }
   .exm .msg:empty { display: none; }
-  .exm .err { color: #b42318; font-weight: 600; }
+  .exm .err { color: var(--d-red-ink, #b42318); font-weight: 600; }
   .exm .err:empty { display: none; }
   .exm .small { font-size: var(--step--1); color: var(--muted); }
-  .exm .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); }
+  .exm .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); }
   .exm .list { display: grid; gap: var(--space-s); }
   .exm .row { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
   .exm label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
   .exm label small { font-weight: 400; color: var(--muted); }
-  .exm input:not([type=checkbox]):not([type=radio]):not([type=file]), .exm select, .exm textarea { width: 100%; min-height: 44px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+  .exm input:not([type=checkbox]):not([type=radio]):not([type=file]), .exm select, .exm textarea { width: 100%; min-height: 44px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); }
   .exm textarea { line-height: 1.55; resize: vertical; }
   .exm .chk { display: flex; align-items: center; gap: 0.5rem; }
   .exm .chk input { width: 20px; height: 20px; accent-color: var(--orange); }
-  .exm .back { border: 0; background: none; font: inherit; font-weight: 700; color: var(--purple); cursor: pointer; padding: 0; margin-bottom: var(--space-s); }
+  .exm .back { border: 0; background: none; font: inherit; font-weight: 700; color: var(--purple-text); cursor: pointer; padding: 0; margin-bottom: var(--space-s); }
   .exm .pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--cream); font-size: 0.78rem; font-weight: 700; margin-right: 0.3rem; }
-  .exm .pill.s-draft { background: #eee; color: #555; }
-  .exm .pill.s-published { background: #e8e1f5; color: var(--purple); }
-  .exm .pill.open { background: #d9f2e3; color: #11643a; }
-  .exm .pill.s-closed { background: #f3e9df; color: #7a3d00; }
-  .exm .pill.ok { background: #d9f2e3; color: #11643a; }
+  .exm .pill.s-draft { background: var(--d-surface2, #eee); color: var(--d-text-soft, #555); }
+  .exm .pill.s-published { background: var(--d-tint, #e8e1f5); color: var(--purple-text); }
+  .exm .pill.open { background: var(--d-green, #d9f2e3); color: var(--d-green-ink, #11643a); }
+  .exm .pill.s-closed { background: var(--d-warm, #f3e9df); color: var(--d-warm-ink, #7a3d00); }
+  .exm .pill.ok { background: var(--d-green, #d9f2e3); color: var(--d-green-ink, #11643a); }
   .exm .exam { grid-template-columns: 1fr auto; align-items: center; }
   .exm .exam.live { outline: 2px solid #2fae66; }
   .exm .exam h3 { font-size: var(--step-1); margin: 0.2rem 0; }
-  .exm .code { font-family: ui-monospace, monospace; letter-spacing: 0.1em; color: var(--ink); }
-  .exm .live-n { color: #11643a; }
+  .exm .code { font-family: ui-monospace, monospace; letter-spacing: 0.1em; color: var(--text); }
+  .exm .live-n { color: var(--d-green-ink, #11643a); }
   @media (max-width: 760px) { .exm .exam { grid-template-columns: 1fr; } }
 
   .exm .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.6rem; margin: var(--space-m) 0; }
-  .exm .way { display: grid; gap: 0.25rem; text-align: left; padding: 1rem; border: 2px solid var(--line-dark); border-radius: 14px; background: #fff; font: inherit; cursor: pointer; }
+  .exm .way { display: grid; gap: 0.25rem; text-align: left; padding: 1rem; border: 2px solid var(--line-dark); border-radius: 14px; background: var(--d-surface, #fff); font: inherit; cursor: pointer; }
   .exm .way span { font-size: var(--step--1); color: var(--muted); }
-  .exm .way.on { border-color: var(--purple); background: #f6f2fc; }
+  .exm .way.on { border-color: var(--purple); background: var(--d-tint, #f6f2fc); }
   .exm .drop { position: relative; display: grid; place-items: center; gap: 0.3rem; padding: 2rem 1rem; border: 2px dashed var(--line-dark); border-radius: 14px; text-align: center; cursor: pointer; }
   .exm .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .exm .drop span { font-weight: 400; color: var(--muted); }
@@ -739,17 +739,17 @@ import { courses } from '../../data/learn';
   .exm .files button, .exm .opt-row button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 1rem; }
   .exm .steps { display: grid; gap: 0.4rem; padding-left: 1.2rem; }
   .exm code { padding: 0.05rem 0.35rem; border-radius: 6px; background: var(--cream); }
-  .exm .working { display: flex; align-items: center; gap: 0.6rem; margin-top: var(--space-m); padding: 0.8rem 1rem; border-radius: 12px; background: #f6f2fc; font-weight: 700; color: var(--purple); }
+  .exm .working { display: flex; align-items: center; gap: 0.6rem; margin-top: var(--space-m); padding: 0.8rem 1rem; border-radius: 12px; background: var(--d-tint, #f6f2fc); font-weight: 700; color: var(--purple-text); }
   .exm .spin { width: 18px; height: 18px; border: 3px solid #d6c9ee; border-top-color: var(--purple); border-radius: 50%; animation: exm-spin 0.8s linear infinite; }
   @keyframes exm-spin { to { transform: rotate(360deg); } }
 
-  .exm .aibox { margin-bottom: var(--space-m); padding: 0.9rem 1.1rem; border-radius: 14px; background: #f6f2fc; border: 1.5px solid #d6c9ee; }
-  .exm .locked { margin-bottom: var(--space-m); padding: 0.8rem 1rem; border-radius: 12px; background: #fff4e5; color: #7a3d00; }
-  .exm .flag { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; background: #fff1c2; color: #7a5600; font-size: 0.75rem; font-weight: 800; }
+  .exm .aibox { margin-bottom: var(--space-m); padding: 0.9rem 1.1rem; border-radius: 14px; background: var(--d-tint, #f6f2fc); border: 1.5px solid #d6c9ee; }
+  .exm .locked { margin-bottom: var(--space-m); padding: 0.8rem 1rem; border-radius: 12px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); }
+  .exm .flag { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--d-warm, #fff1c2); color: var(--d-warm-ink, #7a5600); font-size: 0.75rem; font-weight: 800; }
   .exm .mode { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.5rem; border: 0; padding: 0; margin: 0; }
   .exm .mode legend { font-weight: 600; font-size: var(--step--1); margin-bottom: 0.35rem; }
   .exm .opt { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 12px; cursor: pointer; }
-  .exm .opt:has(input:checked) { border-color: var(--purple); background: #f6f2fc; }
+  .exm .opt:has(input:checked) { border-color: var(--purple); background: var(--d-tint, #f6f2fc); }
   .exm .opt input { margin-top: 0.2rem; accent-color: var(--purple); }
   .exm .opt span { display: grid; }
   .exm .opt small { font-weight: 400; }
@@ -758,49 +758,49 @@ import { courses } from '../../data/learn';
   .exm .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-s); align-items: end; }
   .exm .qhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin: var(--space-xl) 0 var(--space-s); }
   .exm .qs { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-s); }
-  .exm .q { display: grid; gap: 0.6rem; padding: var(--space-m) var(--space-l); border-radius: 16px; background: #fff; box-shadow: 0 6px 24px -18px rgba(20, 18, 24, 0.4); border-left: 5px solid var(--purple); }
+  .exm .q { display: grid; gap: 0.6rem; padding: var(--space-m) var(--space-l); border-radius: 16px; background: var(--d-surface, #fff); box-shadow: 0 6px 24px -18px rgba(20, 18, 24, 0.4); border-left: 5px solid var(--purple); }
   .exm .q.t-tf { border-left-color: #2f7fae; }
   .exm .q.t-short { border-left-color: var(--orange); }
   .exm .q.t-essay { border-left-color: #8a5a2b; }
   .exm .q.needs { box-shadow: 0 0 0 2px #f0c64a; }
-  .exm .sec-label { margin: 0 0 0.2rem; font-weight: 800; color: var(--purple); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem; }
+  .exm .sec-label { margin: 0 0 0.2rem; font-weight: 800; color: var(--purple-text); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem; }
   .exm .q-top { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .exm .q-top .num { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; }
+  .exm .q-top .num { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--text); color: var(--paper); font-weight: 800; }
   .exm .q-top select { width: auto !important; min-height: 38px !important; padding: 0.3rem 0.6rem !important; }
   .exm .q-top .mk { display: flex; align-items: center; gap: 0.35rem; }
   .exm .q-top .mk input { width: 5rem !important; min-height: 38px !important; padding: 0.3rem 0.5rem !important; }
   .exm .q-top .tools { margin-left: auto; display: flex; gap: 0.2rem; }
-  .exm .q-top .tools button { width: 36px; height: 36px; border: 1px solid var(--line-dark); border-radius: 8px; background: #fff; cursor: pointer; }
+  .exm .q-top .tools button { width: 36px; height: 36px; border: 1px solid var(--line-dark); border-radius: 8px; background: var(--d-surface, #fff); cursor: pointer; }
   .exm .q-top .tools button:disabled { opacity: 0.3; }
   .exm .hint { margin: 0; font-size: var(--step--1); color: var(--muted); }
   .exm .q-body { display: grid; gap: 0.4rem; }
   .exm .opt-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0.4rem; border-radius: 10px; }
-  .exm .opt-row.right { background: #e3f5ea; }
+  .exm .opt-row.right { background: var(--d-green, #e3f5ea); }
   .exm .opt-row input[type=radio] { width: 22px; height: 22px; accent-color: #11643a; flex: none; }
   .exm .opt-row input:not([type=radio]) { min-height: 40px !important; }
-  .exm .link { border: 0; background: none; color: var(--purple); font: inherit; font-weight: 700; cursor: pointer; padding: 0.2rem 0; justify-self: start; }
+  .exm .link { border: 0; background: none; color: var(--purple-text); font: inherit; font-weight: 700; cursor: pointer; padding: 0.2rem 0; justify-self: start; }
   .exm .more summary { cursor: pointer; font-size: var(--step--1); color: var(--muted); }
   .exm .more input { margin-top: 0.4rem; }
-  .exm .savebar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-top: var(--space-l); padding: 0.8rem 1rem; border-radius: 16px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 -6px 24px -16px rgba(20, 18, 24, 0.5); z-index: 5; }
-  .exm .savebar .small { margin-right: auto; color: #b42318; }
+  .exm .savebar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-top: var(--space-l); padding: 0.8rem 1rem; border-radius: 16px; background: var(--d-glass, rgba(255, 255, 255, 0.95)); box-shadow: 0 -6px 24px -16px rgba(20, 18, 24, 0.5); z-index: 5; }
+  .exm .savebar .small { margin-right: auto; color: var(--d-red-ink, #b42318); }
 
   .exm .rhead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-s); align-items: end; margin-bottom: var(--space-m); }
   .exm .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; margin-bottom: var(--space-m); }
-  .exm .stat { padding: 0.8rem 1rem; border-radius: 14px; background: #fff; }
+  .exm .stat { padding: 0.8rem 1rem; border-radius: 14px; background: var(--d-surface, #fff); }
   .exm .stat span { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 700; }
   .exm .stat strong { font-size: var(--step-2); }
   .exm .stat small { font-size: 0.8rem; color: var(--muted); }
-  .exm .tbl-wrap { overflow-x: auto; border-radius: 16px; background: #fff; }
+  .exm .tbl-wrap { overflow-x: auto; border-radius: 16px; background: var(--d-surface, #fff); }
   .exm .tbl { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
   .exm .tbl th, .exm .tbl td { padding: 0.65rem 0.8rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
   .exm .tbl th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-  .exm .warn { color: #b42318; }
-  .exm .pill.a-in_progress { background: #d9f2e3; color: #11643a; }
-  .exm .pill.a-auto_submitted { background: #fde2e1; color: #b42318; }
-  .exm .pill.a-timed_out { background: #fff1c2; color: #7a5600; }
+  .exm .warn { color: var(--d-red-ink, #b42318); }
+  .exm .pill.a-in_progress { background: var(--d-green, #d9f2e3); color: var(--d-green-ink, #11643a); }
+  .exm .pill.a-auto_submitted { background: var(--d-red, #fde2e1); color: var(--d-red-ink, #b42318); }
+  .exm .pill.a-timed_out { background: var(--d-warm, #fff1c2); color: var(--d-warm-ink, #7a5600); }
   .exm .pc { margin-left: 0.3rem; padding: 0.05rem 0.4rem; border-radius: 6px; font-weight: 800; }
-  .exm .pc.pass { background: #d9f2e3; color: #11643a; }
-  .exm .pc.fail { background: #fde2e1; color: #b42318; }
+  .exm .pc.pass { background: var(--d-green, #d9f2e3); color: var(--d-green-ink, #11643a); }
+  .exm .pc.fail { background: var(--d-red, #fde2e1); color: var(--d-red-ink, #b42318); }
   .exm .notyet { margin-top: var(--space-m); }
   .exm .notyet summary { cursor: pointer; font-weight: 700; }
 
@@ -811,18 +811,18 @@ import { courses } from '../../data/learn';
   .exm .sc-head h3 { margin: 0; }
   .exm .x { border: 0; background: var(--cream); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1rem; }
   .exm .sc-body { overflow-y: auto; padding: 1rem 1.25rem; display: grid; gap: 0.75rem; align-content: start; }
-  .exm .sc-foot { display: grid; gap: 0.5rem; padding: 0.9rem 1.25rem; border-top: 1px solid var(--line); background: #fbfaf7; }
+  .exm .sc-foot { display: grid; gap: 0.5rem; padding: 0.9rem 1.25rem; border-top: 1px solid var(--line); background: var(--d-surface2, #fbfaf7); }
   .exm .log summary { cursor: pointer; font-weight: 700; }
   .exm .log ul { list-style: none; padding: 0.5rem 0 0; margin: 0; display: grid; gap: 0.2rem; font-size: var(--step--1); }
-  .exm .log li.bad { color: #b42318; font-weight: 700; }
+  .exm .log li.bad { color: var(--d-red-ink, #b42318); font-weight: 700; }
   .exm .log time { display: inline-block; min-width: 5.5rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .exm .sq { display: grid; gap: 0.35rem; padding: 0.8rem 1rem; border-radius: 12px; background: #fbfaf7; border-left: 4px solid var(--line-dark); }
+  .exm .sq { display: grid; gap: 0.35rem; padding: 0.8rem 1rem; border-radius: 12px; background: var(--d-surface2, #fbfaf7); border-left: 4px solid var(--line-dark); }
   .exm .sq.ok { border-left-color: #2fae66; }
   .exm .sq.no { border-left-color: #d94a3d; }
   .exm .sq p { margin: 0; }
   .exm .sq-mark { font-weight: 800; }
-  .exm .sq blockquote { margin: 0; padding: 0.6rem 0.8rem; border-radius: 10px; background: #fff; white-space: pre-wrap; }
-  .exm .sq .ai { padding: 0.5rem 0.7rem; border-radius: 10px; background: #f6f2fc; font-size: var(--step--1); }
+  .exm .sq blockquote { margin: 0; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--d-surface, #fff); white-space: pre-wrap; }
+  .exm .sq .ai { padding: 0.5rem 0.7rem; border-radius: 10px; background: var(--d-tint, #f6f2fc); font-size: var(--step--1); }
   .exm .give { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
   .exm .give label { display: flex; align-items: center; gap: 0.4rem; }
   .exm .give input[data-m] { width: 5rem !important; }

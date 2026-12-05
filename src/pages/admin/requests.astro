@@ -215,7 +215,7 @@ import Admin from '../../layouts/Admin.astro';
 <style is:global>
   .adm-shell .approve-box { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple); color: #fff; margin-bottom: var(--space-l); }
   .adm-shell .approve-box h2 { font-size: var(--step-1); margin-bottom: var(--space-s); }
-  .adm-shell .approve-box .rq { background: #fff; color: var(--ink); }
+  .adm-shell .approve-box .rq { background: var(--d-surface, #fff); color: var(--text); }
   .adm-shell .req-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-m); margin-bottom: var(--space-l); }
   .adm-shell .how { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0; padding-left: 1.2rem; font-size: var(--step--1); color: var(--muted); }
   .adm-shell .newreq { display: grid; gap: var(--space-s); margin-bottom: var(--space-l); }
@@ -224,10 +224,10 @@ import Admin from '../../layouts/Admin.astro';
   .adm-shell .item { display: grid; grid-template-columns: 3fr 1fr 2fr auto; gap: 0.4rem; align-items: center; }
   .adm-shell .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; align-items: center; }
   .adm-shell .acts .note-err { margin-right: auto; }
-  .adm-shell .btn-ghost.dark { color: var(--ink); }
+  .adm-shell .btn-ghost.dark { color: var(--text); }
   .adm-shell .sec-h { font-size: var(--step-1); margin-bottom: var(--space-s); }
   .adm-shell .rq-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
-  .adm-shell .rq { padding: var(--space-m) var(--space-l); border-radius: 16px; background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); display: grid; gap: 0.35rem; border-left: 5px solid #d9d4de; }
+  .adm-shell .rq { padding: var(--space-m) var(--space-l); border-radius: 16px; background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); display: grid; gap: 0.35rem; border-left: 5px solid #d9d4de; }
   .adm-shell .rq.st-act { border-left-color: var(--orange); } .adm-shell .rq.st-go { border-left-color: #3b82c4; } .adm-shell .rq.st-done { border-left-color: #1f9d8b; } .adm-shell .rq.st-no { opacity: 0.7; }
   .adm-shell .rq-top { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
   .adm-shell .rq-amt { font-weight: 800; font-size: var(--step-1); font-variant-numeric: tabular-nums; }
@@ -238,7 +238,7 @@ import Admin from '../../layouts/Admin.astro';
   .adm-shell .rq-act input.amt { width: 9rem; min-height: 40px; } .adm-shell .rq-act input.note { width: 14rem; min-height: 40px; }
   .adm-shell label.inline { display: flex; align-items: center; gap: 0.3rem; }
   .adm-shell .steps { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0.2rem 0; padding: 0; font-size: 0.75rem; font-weight: 700; }
-  .adm-shell .steps li { padding: 0.15rem 0.6rem; border-radius: 999px; background: #eee9f2; color: var(--muted); }
+  .adm-shell .steps li { padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--d-tint, #eee9f2); color: var(--muted); }
   .adm-shell .steps li.on { background: var(--purple); color: #fff; }
   .adm-shell .ret { padding: var(--space-s) var(--space-m); border-radius: 12px; background: var(--cream); font-size: var(--step--1); }
   .adm-shell .ret ul { margin: 0 0 0.4rem; padding-left: 1.1rem; }
@@ -246,7 +246,7 @@ import Admin from '../../layouts/Admin.astro';
   .adm-shell .small { font-size: 0.82rem; }
   .adm-shell .file-big { position: relative; display: block; cursor: pointer; }
   .adm-shell .file-big input { position: absolute; inset: 0; opacity: 0; width: 100%; }
-  .adm-shell .file-big span { display: block; text-align: center; padding: 1.1rem; border: 2px dashed var(--orange); border-radius: 14px; font-weight: 800; color: #a34100; background: #fff7f0; }
+  .adm-shell .file-big span { display: block; text-align: center; padding: 1.1rem; border: 2px dashed var(--orange); border-radius: 14px; font-weight: 800; color: var(--d-warm-ink, #a34100); background: var(--d-warm, #fff7f0); }
   .fdlg { width: min(40rem, 96vw); border: 0; border-radius: 20px; padding: var(--space-l); box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55); }
   .fdlg::backdrop { background: rgba(20, 18, 24, 0.55); }
   .fdlg form { display: grid; gap: var(--space-s); }

@@ -165,23 +165,23 @@ const others = [...sortedEvents.slice(idx + 1), ...sortedEvents.slice(0, idx)].s
   .placeholder { aspect-ratio: 4 / 5; display: grid; place-items: center; padding: 10%; background: radial-gradient(120% 80% at 100% 0%, rgba(255, 201, 60, 0.35), transparent 60%), linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; font-family: var(--font-serif); font-size: var(--step-4); text-align: center; line-height: 1.1; }
   .info { display: grid; gap: var(--space-m); align-content: start; }
   h1 { font-size: var(--step-5); }
-  .theme { font-family: var(--font-serif); font-size: var(--step-2); font-style: italic; color: var(--purple); }
+  .theme { font-family: var(--font-serif); font-size: var(--step-2); font-style: italic; color: var(--purple-text); }
   .theme span { font-style: normal; font-family: var(--font-sans); font-size: var(--step-0); color: var(--muted); }
-  .summary { font-size: var(--step-1); color: #3c3a46; }
+  .summary { font-size: var(--step-1); color: var(--d-text-soft, #3c3a46); }
   .ended { padding: 0.75rem 1rem; border-radius: 10px; background: var(--cream); font-weight: 600; }
   .facts { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--line-dark); }
   .facts > div { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-m); padding-block: var(--space-s); border-bottom: 1px solid var(--line-dark); }
   dt { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); padding-top: 0.2rem; }
   dd { margin: 0; }
-  dd a { color: var(--purple); font-weight: 600; }
+  dd a { color: var(--purple-text); font-weight: 600; }
   dd ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
   .times li { display: flex; gap: 0.75rem; }
   .times span { min-width: 6.5rem; color: var(--muted); }
   .speakers li { display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; }
   .speakers span { color: var(--muted); font-size: var(--step--1); }
-  .notes { margin: 0; padding-left: 1.2rem; color: #3c3a46; }
-  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
-  .btn-outline:hover { border-color: var(--ink); }
+  .notes { margin: 0; padding-left: 1.2rem; color: var(--d-text-soft, #3c3a46); }
+  .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
+  .btn-outline:hover { border-color: var(--text); }
   .btn[hidden] { display: none; }
   .reg-note { font-size: var(--step--1); color: var(--muted); }
   .reg-note[hidden] { display: none; }

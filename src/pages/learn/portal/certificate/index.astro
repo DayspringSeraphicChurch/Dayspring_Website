@@ -12,7 +12,7 @@ import Portal from '../../../../layouts/Portal.astro';
         <a class="back" data-back href="/learn/portal/">← My classes</a>
         <button type="button" class="btn btn-primary" data-print>Print / save as PDF</button>
       </div>
-      <div class="cert" data-cert>
+      <div class="cert theme-light" data-cert>
         <div class="c-in">
           <img src="/icon-192.png" alt="" width="72" height="72" class="c-logo" />
           <p class="c-church">Dayspring Seraphic Church</p>
@@ -62,15 +62,15 @@ import Portal from '../../../../layouts/Portal.astro';
 
 <style>
   .tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-bottom: var(--space-m); }
-  .back { color: var(--purple); font-weight: 700; }
+  .back { color: var(--purple-text); font-weight: 700; }
   .cert { aspect-ratio: 1.414 / 1; width: 100%; max-width: 1000px; margin-inline: auto; padding: 14px; background: linear-gradient(135deg, var(--orange), var(--gold), var(--purple)); border-radius: 6px; box-shadow: var(--shadow); }
-  .c-in { height: 100%; display: grid; align-content: center; justify-items: center; gap: clamp(0.2rem, 1vw, 0.7rem); padding: 4%; text-align: center; background: #fffdf8; border: 2px solid rgba(66, 62, 97, 0.25); outline: 1px solid rgba(66, 62, 97, 0.15); outline-offset: -10px; }
+  .c-in { height: 100%; display: grid; align-content: center; justify-items: center; gap: clamp(0.2rem, 1vw, 0.7rem); padding: 4%; text-align: center; background: var(--d-surface2, #fffdf8); border: 2px solid rgba(66, 62, 97, 0.25); outline: 1px solid rgba(66, 62, 97, 0.15); outline-offset: -10px; }
   .c-logo { width: clamp(40px, 7vw, 72px); height: auto; }
-  .c-church { font-family: var(--font-serif); font-size: clamp(0.9rem, 2vw, 1.4rem); color: var(--purple); letter-spacing: 0.06em; text-transform: uppercase; }
+  .c-church { font-family: var(--font-serif); font-size: clamp(0.9rem, 2vw, 1.4rem); color: var(--purple-text); letter-spacing: 0.06em; text-transform: uppercase; }
   .c-kicker { font-size: clamp(0.6rem, 1.2vw, 0.85rem); font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; color: var(--orange); }
   .c-small { font-family: var(--font-serif); font-style: italic; color: var(--muted); font-size: clamp(0.7rem, 1.4vw, 1rem); }
   .c-name { font-family: var(--font-serif); font-size: clamp(1.4rem, 5vw, 3.4rem); color: var(--ink); line-height: 1.1; border-bottom: 2px solid var(--gold); padding: 0 1.5rem 0.2rem; }
-  .c-course { font-family: var(--font-serif); font-size: clamp(1rem, 3vw, 2rem); color: var(--purple); }
+  .c-course { font-family: var(--font-serif); font-size: clamp(1rem, 3vw, 2rem); color: var(--purple-text); }
   .c-date { color: var(--muted); font-size: clamp(0.7rem, 1.4vw, 1rem); }
   .c-sign { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6%; align-items: end; width: 80%; margin-top: 3%; }
   .c-sign p { font-weight: 700; font-size: clamp(0.65rem, 1.3vw, 0.95rem); }
@@ -81,7 +81,7 @@ import Portal from '../../../../layouts/Portal.astro';
   @media print {
     @page { size: A4 landscape; margin: 0; }
     :global(header), :global(footer), :global(.pbar), .tools, :global(.announce), :global(.site-header), :global(.site-footer) { display: none !important; }
-    :global(.portal) { background: #fff; padding: 0; }
+    :global(.portal) { background: var(--d-surface, #fff); padding: 0; }
     .pwrap { padding: 0; max-width: none; }
     .cert { box-shadow: none; max-width: none; width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }

@@ -81,8 +81,8 @@ import { dailyPrayer, formatTime } from '../../data/site';
 <style>
   .tp-wrap { max-width: 46rem; display: grid; gap: var(--space-l); }
   .tp-cta { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
-  .note { padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
+  .note { padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
   .note[hidden], .empty[hidden], .more[hidden] { display: none; }
   .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-l); }
   :global(.tp .ex) { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); border-left: 4px solid var(--orange); }
@@ -91,9 +91,9 @@ import { dailyPrayer, formatTime } from '../../data/site';
   :global(.tp .ex-img) { width: 100%; border-radius: var(--radius); }
   :global(.tp .ex-dl) { justify-self: start; display: inline-block; margin-top: 0.5rem; padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--orange); color: #fff; font-weight: 700; font-size: var(--step--1); text-decoration: none; }
   :global(.tp .ex-dl:hover) { filter: brightness(1.08); }
-  :global(.tp .ex-body) { display: grid; gap: 0.8rem; line-height: 1.75; color: #2f2d39; }
-  :global(.tp .ex-body a) { color: var(--purple); word-break: break-word; }
-  :global(.tp .adm) { justify-self: start; min-height: 34px; padding: 0 0.8rem; border-radius: 999px; border: 1px dashed #b4532a; background: none; color: #b4532a; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+  :global(.tp .ex-body) { display: grid; gap: 0.8rem; line-height: 1.75; color: var(--d-text-soft, #2f2d39); }
+  :global(.tp .ex-body a) { color: var(--purple-text); word-break: break-word; }
+  :global(.tp .adm) { justify-self: start; min-height: 34px; padding: 0 0.8rem; border-radius: 999px; border: 1px dashed #b4532a; background: none; color: var(--d-warm-ink, #b4532a); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
   .more { justify-self: center; }
   .empty { text-align: center; color: var(--muted); padding: var(--space-xl); }
 </style>

@@ -72,22 +72,22 @@ const parts = [
 
 <style>
   .more-lines { flex-basis: 100%; font-size: var(--step--1); color: var(--muted); }
-  .more-lines a { color: var(--ink); font-weight: 600; }
+  .more-lines a { color: var(--text); font-weight: 600; }
   .expect { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: start; }
   .intro { max-width: 58ch; margin-bottom: var(--space-xl); }
   .parts { list-style: none; margin: 0; padding: 0; counter-reset: p; display: grid; gap: var(--space-xl); }
   .parts li { counter-increment: p; position: relative; padding-left: 4rem; display: grid; gap: var(--space-xs); }
   .parts li::before { content: counter(p, decimal-leading-zero); position: absolute; left: 0; top: 0.2rem; font-family: var(--font-serif); font-size: var(--step-2); color: var(--orange); }
   .parts h2 { font-size: var(--step-3); }
-  .parts p { font-size: var(--step-1); color: #3c3a44; max-width: 60ch; }
-  .parts .link-arrow { color: var(--purple); }
+  .parts p { font-size: var(--step-1); color: var(--d-text-soft, #3c3a44); max-width: 60ch; }
+  .parts .link-arrow { color: var(--purple-text); }
   .media { position: sticky; top: calc(var(--header-h) + var(--space-l)); margin: 0; display: grid; gap: var(--space-s); }
   .media img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
   .media figcaption { color: var(--muted); }
-  .media a { color: var(--purple); font-weight: 600; }
+  .media a { color: var(--purple-text); font-weight: 600; }
   .contact { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-l); }
   .contact-actions { display: flex; flex-wrap: wrap; gap: var(--space-s); }
-  .btn-ghost.dark { color: var(--ink); }
+  .btn-ghost.dark { color: var(--text); }
   @media (max-width: 900px) {
     .expect { grid-template-columns: 1fr; }
     .media { position: static; order: -1; }

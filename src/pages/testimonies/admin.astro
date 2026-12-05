@@ -170,27 +170,27 @@ import Base from '../../layouts/Base.astro';
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); margin-bottom: var(--space-m); }
   h1 { font-size: var(--step-4); }
   .row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .btn-ghost.dark { color: var(--ink); }
+  .btn-ghost.dark { color: var(--text); }
   :global(.btn.sm) { min-height: 40px; padding: 0.4em 1em; font-size: var(--step--1); }
-  .note { padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); margin-bottom: var(--space-m); }
+  .note { padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); margin-bottom: var(--space-m); }
   .note[hidden], [data-tool][hidden], .login[hidden] { display: none; }
-  .msg { font-weight: 600; color: var(--purple); margin-bottom: var(--space-s); }
+  .msg { font-weight: 600; color: var(--purple-text); margin-bottom: var(--space-s); }
   .msg:empty { display: none; }
-  .card { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; max-width: 24rem; }
+  .card { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); max-width: 24rem; }
   label { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
   input, textarea { width: 100%; min-height: 44px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; }
   .tabs { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-m); }
-  .tabs button { min-height: 40px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font-weight: 700; font-size: var(--step--1); }
-  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tabs button { min-height: 40px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); font-weight: 700; font-size: var(--step--1); }
+  .tabs button.on { background: var(--text); color: var(--paper); border-color: var(--text); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-m); }
-  :global(.item) { display: grid; gap: var(--space-xs); padding: var(--space-m); border-radius: var(--radius); background: #fff; box-shadow: 0 6px 20px -14px rgba(0,0,0,.4); }
+  :global(.item) { display: grid; gap: var(--space-xs); padding: var(--space-m); border-radius: var(--radius); background: var(--d-surface, #fff); box-shadow: 0 6px 20px -14px rgba(0,0,0,.4); }
   :global(.item .meta) { display: flex; justify-content: space-between; font-size: var(--step--1); color: var(--muted); }
-  :global(.item .tag) { font-weight: 800; color: #b34700; text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; }
+  :global(.item .tag) { font-weight: 800; color: var(--d-warm-ink, #b34700); text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; }
   :global(.item .who) { font-weight: 600; font-size: var(--step--1); }
   :global(.item textarea) { font-family: var(--font-serif); line-height: 1.6; }
   :global(.item .acts) { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   :global(.empty) { color: var(--muted); padding: var(--space-l); text-align: center; }
-  :global(.danger) { color: #b42318 !important; border-color: rgba(180, 35, 24, 0.4) !important; }
+  :global(.danger) { color: var(--d-red-ink, #b42318) !important; border-color: rgba(180, 35, 24, 0.4) !important; }
   :global(.namepick) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: var(--step--1); font-weight: 600; }
-  :global(.namepick select) { min-height: 38px; padding: 0 0.6rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; background: #fff; }
+  :global(.namepick select) { min-height: 38px; padding: 0 0.6rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; background: var(--d-surface, #fff); }
 </style>

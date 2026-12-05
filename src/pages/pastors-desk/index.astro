@@ -103,12 +103,12 @@ const tags = [...new Set(letters.flatMap((l) => l.tags))];
   .go { font-weight: 700; color: var(--orange); }
   .meta { font-size: var(--step--1); font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-l); }
-  .chip { min-height: 40px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font-weight: 600; font-size: var(--step--1); color: var(--ink); }
-  .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chip { min-height: 40px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); font-weight: 600; font-size: var(--step--1); color: var(--text); }
+  .chip.on { background: var(--text); border-color: var(--text); color: var(--paper); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; }
   .list li[hidden] { display: none; }
   .list a { display: grid; gap: 0.3rem; padding-block: var(--space-l); border-bottom: 1px solid var(--line-dark); text-decoration: none; }
   .list h3 { font-size: var(--step-2); }
   .list a:hover h3 { color: var(--orange); }
-  .list .ex { color: #3c3a46; }
+  .list .ex { color: var(--d-text-soft, #3c3a46); }
 </style>

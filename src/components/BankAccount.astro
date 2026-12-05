@@ -24,7 +24,7 @@ const { bank, number, name, label, tone = 'light' } = Astro.props;
 
 <style>
   .acct { display: grid; gap: 0.2rem; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); }
-  .acct.light { background: #fff; border: 1px solid var(--line-dark); color: var(--ink); }
+  .acct.light { background: var(--d-surface, #fff); border: 1px solid var(--line-dark); color: var(--text); }
   .acct.dark { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; }
   .a-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
   .dark .a-label { color: var(--gold); }

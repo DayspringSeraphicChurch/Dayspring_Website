@@ -104,25 +104,25 @@
   .r-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: start; }
   .r-grid header { display: grid; gap: var(--space-m); position: sticky; top: calc(var(--header-h) + 1.5rem); }
   @media (max-width: 900px) { .r-grid { grid-template-columns: 1fr; gap: var(--space-xl); } .r-grid header { position: static; } }
-  .panel { background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
+  .panel { background: var(--d-surface, #fff); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
   .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line-dark); }
   .tabs button { min-height: 56px; padding: 0.5rem 1rem; border: 0; background: none; font-weight: 700; font-size: var(--step--1); color: var(--muted); border-bottom: 3px solid transparent; }
-  .tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--orange); }
+  .tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--orange); }
   .rform { display: grid; gap: var(--space-m); padding: var(--space-l); }
   .rform[hidden] { display: none; }
   .rform label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
   .opt { font-weight: 400; color: var(--muted); }
-  .rform input:not([type=radio]):not([type=checkbox]), .rform textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  .rform input:not([type=radio]):not([type=checkbox]), .rform textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
   .rform input:focus, .rform textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
   .choices { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
   .choices legend { font-family: var(--font-serif); font-size: var(--step-1); margin-bottom: var(--space-xs); }
   .choices label, .check { display: flex !important; align-items: center; gap: 0.6rem; font-weight: 500 !important; font-size: var(--step-0) !important; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; cursor: pointer; }
   .check { border: 0 !important; padding: 0 !important; font-size: var(--step--1) !important; }
-  .choices label:has(input:checked) { border-color: var(--orange); background: #fff6ef; }
+  .choices label:has(input:checked) { border-color: var(--orange); background: var(--d-warm, #fff6ef); }
   .choices input, .check input { accent-color: var(--orange); width: 20px; height: 20px; flex: none; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .rform .btn { justify-self: start; }
-  .status { font-weight: 600; color: var(--purple); }
+  .status { font-weight: 600; color: var(--purple-text); }
   .status:empty { display: none; }
 </style>

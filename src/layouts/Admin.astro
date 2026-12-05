@@ -63,7 +63,7 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
     $('[data-as-name]').textContent = a.name || a.email;
     if (data.session.user.user_metadata?.must_change_password && !document.querySelector('.as-nudge'))
       document.querySelector('.as-top')!.insertAdjacentHTML('afterend', '<p class="as-nudge">🔐 You are still using the password you were given. <a href="/account/">Choose your own password →</a></p>');
-    if (!ok) { section === 'owner' ? (document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<p class="ds-denied" style="margin:1.5rem auto;max-width:44rem;padding:1rem 1.25rem;border-radius:14px;background:#fff1e6;color:#7a3d00">Only people with full access can open this page. <a href="/admin/">← Admin home</a></p>')) : showDenied(section); return; }
+    if (!ok) { section === 'owner' ? (document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<p class="ds-denied" style="margin:1.5rem auto;max-width:44rem;padding:1rem 1.25rem;border-radius:14px;background:var(--d-warm, #fff1e6);color:var(--d-warm-ink, #7a3d00)">Only people with full access can open this page. <a href="/admin/">← Admin home</a></p>')) : showDenied(section); return; }
     $('[data-as-login]').hidden = true;
     tool.hidden = false;
     document.dispatchEvent(new CustomEvent('ds-admin-ready', { detail: a }));
@@ -92,35 +92,35 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
   .as-lead { color: var(--muted); max-width: 62ch; margin-top: 0.4rem; }
   .as-who { display: flex; align-items: center; gap: 0.6rem; font-size: var(--step--1); font-weight: 600; color: var(--muted); }
   .as-who[hidden], .as-login[hidden], .as-tool[hidden], .as-loading[hidden] { display: none; }
-  .as-pw { font-weight: 700; color: var(--purple); }
-  .as-nudge { margin: 0 0 var(--space-m); padding: 0.75rem 1rem; border-radius: 12px; background: #fff4e5; color: #7a3d00; font-weight: 600; }
-  .as-out { border: 1.5px solid var(--line-dark); background: #fff; border-radius: 999px; padding: 0.35rem 0.9rem; font: inherit; font-weight: 700; cursor: pointer; }
-  .as-login { display: grid; gap: var(--space-m); max-width: 24rem; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
-  .as-err { color: #b42318; font-weight: 600; }
+  .as-pw { font-weight: 700; color: var(--purple-text); }
+  .as-nudge { margin: 0 0 var(--space-m); padding: 0.75rem 1rem; border-radius: 12px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-weight: 600; }
+  .as-out { border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); border-radius: 999px; padding: 0.35rem 0.9rem; font: inherit; font-weight: 700; cursor: pointer; }
+  .as-login { display: grid; gap: var(--space-m); max-width: 24rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
+  .as-err { color: var(--d-red-ink, #b42318); font-weight: 600; }
   .as-loading { color: var(--muted); }
 
   /* Shared bits for the dashboards */
   .adm-shell label { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
   .adm-shell input[type=checkbox], .adm-shell input[type=radio] { accent-color: var(--orange); width: 1.1rem; height: 1.1rem; margin: 0; flex: none; }
-  .adm-shell input:not([type=checkbox]):not([type=radio]), .adm-shell select, .adm-shell textarea { width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  .adm-shell input:not([type=checkbox]):not([type=radio]), .adm-shell select, .adm-shell textarea { width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
   .adm-shell textarea { min-height: 5rem; resize: vertical; }
   .adm-shell input:not([type=checkbox]):not([type=radio]):focus, .adm-shell select:focus, .adm-shell textarea:focus { outline: 2px solid var(--orange); outline-offset: 1px; border-color: transparent; }
-  .panel { padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); }
+  .panel { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); }
   .panel h2 { font-size: var(--step-1); margin-bottom: var(--space-s); }
   .panel + .panel { margin-top: var(--space-l); }
   .row-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-s); align-items: end; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-l); }
-  .tabs button { border: 0; border-radius: 999px; padding: 0.5rem 1.1rem; font: inherit; font-weight: 700; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 2px 10px -6px rgba(20, 18, 24, 0.35); }
+  .tabs button { border: 0; border-radius: 999px; padding: 0.5rem 1.1rem; font: inherit; font-weight: 700; background: var(--d-surface, #fff); color: var(--text); cursor: pointer; box-shadow: 0 2px 10px -6px rgba(20, 18, 24, 0.35); }
   .tabs button[aria-selected='true'] { background: var(--purple); color: #fff; }
   .filters { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: end; margin-bottom: var(--space-m); }
   .filters label { min-width: 10rem; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: var(--space-m); margin-bottom: var(--space-l); }
-  .kpi { padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); display: grid; gap: 0.15rem; }
+  .kpi { padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); display: grid; gap: 0.15rem; }
   .kpi .k-l { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .kpi .k-v { font-size: var(--step-3); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .kpi .k-d { font-size: var(--step--1); font-weight: 700; color: var(--muted); }
-  .kpi .k-d.up { color: #127a3d; }
-  .kpi .k-d.down { color: #b42318; }
+  .kpi .k-d.up { color: var(--d-green-ink, #127a3d); }
+  .kpi .k-d.down { color: var(--d-red-ink, #b42318); }
   .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--space-l); margin-bottom: var(--space-l); }
   .chart-box { position: relative; height: 18rem; }
   .tbl-wrap { overflow-x: auto; }
@@ -129,12 +129,13 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
   table.data th { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   table.data td.num, table.data th.num { text-align: right; }
   table.data tfoot td { font-weight: 800; border-top: 2px solid var(--ink); }
-  .mini { border: 0; background: none; color: var(--purple); font: inherit; font-weight: 700; cursor: pointer; padding: 0.2rem 0.4rem; }
-  .mini.danger { color: #b42318; }
-  .note-ok { color: #127a3d; font-weight: 700; }
-  .note-err { color: #b42318; font-weight: 700; }
+  .mini { border: 0; background: none; color: var(--purple-text); font: inherit; font-weight: 700; cursor: pointer; padding: 0.2rem 0.4rem; }
+  .mini.danger { color: var(--d-red-ink, #b42318); }
+  .note-ok { color: var(--d-green-ink, #127a3d); font-weight: 700; }
+  .note-err { color: var(--d-red-ink, #b42318); font-weight: 700; }
   .muted { color: var(--muted); }
   .chip { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--cream); font-size: 0.75rem; font-weight: 700; }
+  .tabs .chip { margin-left: 0.3rem; background: var(--orange); color: var(--ink); }
   .btn-sm { min-height: 40px; padding: 0.4rem 1rem; font-size: var(--step--1); }
   [hidden] { display: none !important; }
 </style>

@@ -41,8 +41,8 @@ const url = `/sermons/${sermon.slug}/`;
   .more { position: relative; flex: none; }
   .more summary { list-style: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; fill: currentColor; color: var(--muted); }
   .more summary::-webkit-details-marker { display: none; }
-  .more summary:hover, .more[open] summary { background: rgba(20, 18, 24, 0.07); color: var(--ink); }
-  .more ul { position: absolute; right: 0; top: 40px; z-index: 5; min-width: 170px; list-style: none; margin: 0; padding: 0.4rem; background: #fff; border-radius: 12px; box-shadow: 0 14px 40px -10px rgba(20, 18, 24, 0.4); }
-  .more li a, .more li button { display: block; width: 100%; text-align: left; padding: 0.55rem 0.75rem; border: 0; background: none; border-radius: 8px; font-size: var(--step--1); font-weight: 600; text-decoration: none; color: var(--ink); }
+  .more summary:hover, .more[open] summary { background: rgba(20, 18, 24, 0.07); color: var(--text); }
+  .more ul { position: absolute; right: 0; top: 40px; z-index: 5; min-width: 170px; list-style: none; margin: 0; padding: 0.4rem; background: var(--d-surface, #fff); border-radius: 12px; box-shadow: 0 14px 40px -10px rgba(20, 18, 24, 0.4); }
+  .more li a, .more li button { display: block; width: 100%; text-align: left; padding: 0.55rem 0.75rem; border: 0; background: none; border-radius: 8px; font-size: var(--step--1); font-weight: 600; text-decoration: none; color: var(--text); }
   .more li a:hover, .more li button:hover { background: var(--cream); }
 </style>

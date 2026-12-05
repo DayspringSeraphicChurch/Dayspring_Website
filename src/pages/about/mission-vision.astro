@@ -66,7 +66,7 @@ import { vision, mission, streams, values } from '../../data/about';
   .bg-cream .section-intro { margin-top: var(--space-s); }
   /* 7 cards: balanced rows (4 + 3 on wide screens, 2 + 2 + 2 + 1 on tablets), short rows centred */
   .streams { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-m); }
-  .streams li { position: relative; flex: 0 1 calc((100% - 3 * var(--space-m)) / 4); padding: var(--space-l); border-radius: var(--radius); background: #fff; }
+  .streams li { position: relative; flex: 0 1 calc((100% - 3 * var(--space-m)) / 4); padding: var(--space-l); border-radius: var(--radius); background: var(--d-surface, #fff); }
   @media (max-width: 1100px) { .streams li { flex-basis: calc((100% - var(--space-m)) / 2); } }
   @media (max-width: 560px) { .streams li { flex-basis: 100%; } }
   .n { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); font-family: var(--font-serif); font-size: 1.1rem; margin-bottom: var(--space-s); }

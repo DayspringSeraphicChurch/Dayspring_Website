@@ -94,7 +94,7 @@ const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destin
   .church-map {
     position: relative;
     min-height: clamp(420px, 60vh, 620px);
-    background: #e8e6df;
+    background: var(--d-surface2, #e8e6df);
     scroll-margin-top: var(--header-h);
   }
   .frame {
@@ -113,7 +113,7 @@ const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destin
     display: grid;
     gap: var(--space-m);
     padding: var(--space-l);
-    background: #fff;
+    background: var(--d-surface, #fff);
     border-radius: var(--radius-lg);
     box-shadow: 0 18px 50px rgba(20, 18, 40, 0.22);
   }
@@ -140,11 +140,11 @@ const directions = (q: string) => `https://www.google.com/maps/dir/?api=1&destin
   .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
   .rows li { display: grid; grid-template-columns: 20px 1fr; gap: 0.8rem; align-items: start; line-height: 1.45; }
   .rows svg { width: 20px; height: 20px; fill: var(--purple); margin-top: 0.1rem; }
-  .rows a { color: #c44f00; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  .rows a { color: var(--d-warm-ink, #c44f00); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
   .rows a:hover { text-decoration: underline; }
   .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
   .btns .btn { min-height: 44px; padding-inline: 1.2rem; font-size: var(--step--1); }
-  .btns .btn-ghost { color: var(--purple); }
+  .btns .btn-ghost { color: var(--purple-text); }
   .btns .btn-ghost:hover { background: rgba(66, 62, 97, 0.08); }
 
   /* Phones: map on top, card underneath (not covering the map) */

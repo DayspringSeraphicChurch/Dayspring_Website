@@ -185,7 +185,7 @@ const steps = [
   .sn-in a:hover { color: #fff; }
   .sn-cta { margin-left: auto; padding: 0.4rem 1rem; border-radius: 999px; background: var(--orange); color: var(--ink) !important; }
   section[id] { scroll-margin-top: calc(var(--header-h) + 60px); }
-  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
+  .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
   .about { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
   @media (max-width: 900px) { .about { grid-template-columns: 1fr; } }
   .about > div { display: grid; gap: var(--space-m); }
@@ -193,7 +193,7 @@ const steps = [
   .why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-m); }
   @media (max-width: 560px) { .why { grid-template-columns: 1fr; } }
   .why li { display: grid; gap: 0.35rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
-  .why strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-1); color: var(--purple); }
+  .why strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-1); color: var(--purple-text); }
   .why span { color: var(--muted); font-size: var(--step--1); line-height: 1.6; }
   .courses-sec { background: var(--purple-ink); color: #fff; }
   .courses-sec .eyebrow { color: var(--gold); }
@@ -219,7 +219,7 @@ const steps = [
   .way.photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
   .journey { background: var(--cream); }
   .steps { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-m); counter-reset: none; }
-  .steps li { display: grid; gap: 0.4rem; padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; position: relative; }
+  .steps li { display: grid; gap: 0.4rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); position: relative; }
   .steps .n { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--purple); color: #fff; font-weight: 900; }
   .steps strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); }
   .steps p { color: var(--muted); font-size: var(--step--1); }
@@ -229,7 +229,7 @@ const steps = [
   .fac :global(img) { width: 160px; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 10%; border-radius: var(--radius); }
   .fac h3 { font-size: var(--step-2); }
   .role { font-weight: 800; color: var(--orange); font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.4rem; }
-  .fac p:not(.role) { color: #3c3a46; line-height: 1.6; }
+  .fac p:not(.role) { color: var(--d-text-soft, #3c3a46); line-height: 1.6; }
   .admissions { background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; }
   .admissions .eyebrow { color: var(--gold); }
   .admissions .lead { color: rgba(255, 255, 255, 0.8); }
@@ -238,10 +238,10 @@ const steps = [
   @media (max-width: 900px) { .adm { grid-template-columns: 1fr; } }
   .adm > div { display: grid; gap: var(--space-m); }
   .req { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; color: rgba(255, 255, 255, 0.85); }
-  .verify { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; color: var(--ink); }
+  .verify { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); color: var(--text); }
   .verify h3 { font-size: var(--step-2); }
   .verify p { color: var(--muted); font-size: var(--step--1); }
   .verify input { min-height: 48px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; text-transform: uppercase; }
   .verify .btn { justify-self: start; }
-  .kickoff { display: flex; flex-wrap: wrap; gap: var(--space-m); align-items: center; justify-content: space-between; margin-top: var(--space-l); padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: #fff; border-left: 5px solid var(--orange); }
+  .kickoff { display: flex; flex-wrap: wrap; gap: var(--space-m); align-items: center; justify-content: space-between; margin-top: var(--space-l); padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); border-left: 5px solid var(--orange); }
 </style>

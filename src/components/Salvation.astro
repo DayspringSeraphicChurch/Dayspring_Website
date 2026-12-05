@@ -76,7 +76,7 @@ const steps = [
   .salv-copy header { display: grid; gap: var(--space-s); }
 
   .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
-  details, .plain { border: 1px solid var(--line-dark); border-radius: var(--radius); background: #fff; }
+  details, .plain { border: 1px solid var(--line-dark); border-radius: var(--radius); background: var(--d-surface, #fff); }
   summary, .plain { display: flex; gap: var(--space-s); align-items: flex-start; padding: var(--space-m); font-weight: 600; }
   summary { cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
@@ -84,7 +84,7 @@ const steps = [
   details[open] summary::after { transform: rotate(45deg); }
   summary em { font-weight: 400; color: var(--muted); font-style: normal; }
   .num { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--purple); color: #fff; font-size: 0.9rem; }
-  .verse { padding: 0 var(--space-m) var(--space-m) calc(var(--space-m) + 2rem + var(--space-s)); font-family: var(--font-serif); font-style: italic; color: var(--purple); }
+  .verse { padding: 0 var(--space-m) var(--space-m) calc(var(--space-m) + 2rem + var(--space-s)); font-family: var(--font-serif); font-style: italic; color: var(--purple-text); }
 
   .prayer { display: grid; gap: var(--space-s); padding: var(--space-xl); border-radius: var(--radius-lg); background: var(--purple); color: #fff; }
   .prayer h3 { font-size: var(--step-3); color: var(--gold); }

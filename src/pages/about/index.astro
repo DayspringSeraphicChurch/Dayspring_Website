@@ -70,14 +70,14 @@ const cards = [
   .lead { font-size: var(--step-1); color: var(--muted); }
   blockquote { margin: 0; padding: var(--space-m) var(--space-l); border-left: 4px solid var(--orange); background: var(--cream); border-radius: 0 var(--radius) var(--radius) 0; }
   blockquote p { font-family: var(--font-serif); font-size: var(--step-2); }
-  cite { display: block; margin-top: 0.4rem; font-style: normal; font-size: 0.85rem; font-weight: 600; color: var(--purple); }
-  .btn-ghost.dark { color: var(--ink); }
+  cite { display: block; margin-top: 0.4rem; font-style: normal; font-size: 0.85rem; font-weight: 600; color: var(--purple-text); }
+  .btn-ghost.dark { color: var(--text); }
   .portrait { margin: 0; justify-self: center; display: grid; gap: var(--space-s); }
   .portrait img { width: min(100%, 300px); aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 15%; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
   .portrait figcaption { font-family: var(--font-serif); font-size: var(--step-1); }
   .portrait span { font-family: var(--font-sans); font-size: 0.85rem; color: var(--muted); }
   .values { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
-  .values li { padding: var(--space-l); border-radius: var(--radius); background: #fff; border-top: 4px solid var(--orange); }
+  .values li { padding: var(--space-l); border-radius: var(--radius); background: var(--d-surface, #fff); border-top: 4px solid var(--orange); }
   .values h3 { font-size: var(--step-2); margin-bottom: 0.3rem; }
   .values p { color: var(--muted); }
   .cards { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-m); }
@@ -85,6 +85,6 @@ const cards = [
   .cards a:hover { border-color: var(--orange); box-shadow: var(--shadow); }
   .cards h3 { font-size: var(--step-2); }
   .cards p { color: var(--muted); }
-  .cards .link-arrow { color: var(--purple); margin-top: auto; }
+  .cards .link-arrow { color: var(--purple-text); margin-top: auto; }
   @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
 </style>

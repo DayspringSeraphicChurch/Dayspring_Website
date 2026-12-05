@@ -164,3 +164,62 @@ export function formatTime(hhmm: string) {
 export function mapsUrl(query: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
+
+/** Phone & tablet menu (the slide-in drawer). Each item: label, one-line note, icon name. */
+export interface DrawerItem { label: string; href: string; note?: string; icon?: string; external?: boolean }
+export const drawer: { title: string; compact?: boolean; items: DrawerItem[] }[] = [
+  {
+    title: 'Get involved',
+    items: [
+      { label: 'Plan your visit', note: 'Find us in Akure — what to expect', href: '/plan-a-visit/', icon: 'home' },
+      { label: 'Watch live', note: 'Join every service from anywhere', href: '/live/', icon: 'live' },
+      { label: 'Give', note: 'Tithes, offerings & partnership', href: '/give/', icon: 'give' },
+      { label: 'Calendar', note: 'Services and what’s coming up', href: '/calendar/', icon: 'calendar' },
+      { label: 'Special events', note: 'Conferences, camps & gatherings', href: '/events/', icon: 'star' },
+      { label: 'Need prayer?', note: 'Send a prayer request', href: '/live/#respond', icon: 'pray' },
+      { label: 'Testimonies', note: 'Share what God has done', href: '/testimonies/', icon: 'spark' },
+    ],
+  },
+  {
+    title: 'Discover',
+    items: [
+      { label: 'Sermons', note: 'Watch the latest messages', href: '/sermons/', icon: 'play' },
+      { label: 'Listen', note: 'Audio messages and prayers', href: '/sermons/audio/', icon: 'audio' },
+      { label: 'From the Pastor’s Desk', note: 'Letters from Pastor Sam', href: '/pastors-desk/', icon: 'pen' },
+      { label: 'Sermon discussions', note: 'Study guides for small groups', href: '/sermon-discussions/', icon: 'chat' },
+      { label: 'Power For Exploit', note: 'The book by Pastor Sam Makanju', href: '/power-for-exploit/', icon: 'book' },
+    ],
+  },
+  {
+    title: 'Learn & grow',
+    items: [
+      { label: 'Foundational Class', note: 'Start here — the basics of the faith', href: '/learn/foundational-class/', icon: 'seed' },
+      { label: 'Discipleship Class', note: 'Grow as a follower of Jesus', href: '/learn/discipleship-class/', icon: 'steps' },
+      { label: 'School of Ministry', note: 'Training for service', href: '/learn/school-of-ministry/', icon: 'cap' },
+      { label: 'Student portal', note: 'Sign in to your classes', href: '/learn/portal/', icon: 'user' },
+    ],
+  },
+  {
+    title: 'Ministries',
+    compact: true,
+    items: [
+      { label: 'Children’s Church', href: '/ministries/children/' },
+      { label: 'Prayer Meeting', href: '/ministries/#prayer' },
+      { label: 'Bible Study', href: '/ministries/#bible-study' },
+    ],
+  },
+  {
+    title: 'About us',
+    compact: true,
+    items: [
+      { label: 'About us', href: '/about/' },
+      { label: 'Mission & vision', href: '/about/mission-vision/' },
+      { label: 'Leadership', href: '/about/leadership/' },
+      { label: 'Our history', href: '/about/history/' },
+      { label: 'Statement of faith', href: '/about/statement-of-faith/' },
+      { label: 'Our pledge', href: '/about/pledge/' },
+      { label: 'Announcements', href: '/announcements/' },
+      { label: 'Contact us', href: '/Contact_Us/contact.html' },
+    ],
+  },
+];

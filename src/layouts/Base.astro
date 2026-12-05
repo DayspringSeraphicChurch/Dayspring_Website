@@ -55,7 +55,7 @@ const jsonLd = {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogUrl} />
     <meta name="google-site-verification" content="SSxb82fmyT3kVg4fMVmAtuaxKvdraHVdjSDUeKi3L9o" />
-    <script is:inline>document.documentElement.classList.remove('no-js');</script>
+    <script is:inline>document.documentElement.classList.remove('no-js');try{var t=localStorage.getItem('ds-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <slot name="head" />
   </head>

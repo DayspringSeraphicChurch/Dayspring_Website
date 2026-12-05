@@ -466,26 +466,26 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
   .top { display: grid; gap: var(--space-xs); margin-bottom: var(--space-l); }
   h1 { font-size: var(--step-4); }
   .lead { color: var(--muted); font-size: var(--step-1); }
-  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
   .steps { display: grid; gap: var(--space-m); }
   .steps[hidden], .login[hidden] { display: none; }
-  .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
+  .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); }
   .card h2 { display: flex; align-items: center; gap: 0.7rem; font-size: var(--step-2); }
   .auto { border: 2px solid var(--orange); }
   .card h2 span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--orange); color: var(--ink); font-family: var(--font-sans); font-weight: 800; font-size: 1rem; }
   label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
   label small { font-weight: 400; color: var(--muted); }
   label[hidden] { display: none; }
-  input, textarea, select, output { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+  input, textarea, select, output { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
   output { display: flex; align-items: center; background: var(--cream); font-weight: 600; }
   textarea { line-height: 1.55; resize: vertical; }
   input:focus, textarea:focus, select:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
   .help { font-size: var(--step--1); color: var(--muted); }
-  .help a { color: var(--ink); font-weight: 600; }
+  .help a { color: var(--text); font-weight: 600; }
   .tabs { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .tabs button { min-height: 42px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font-weight: 700; font-size: var(--step--1); }
-  .tabs button[aria-selected='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tabs button { min-height: 42px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); font-weight: 700; font-size: var(--step--1); }
+  .tabs button[aria-selected='true'] { background: var(--text); border-color: var(--text); color: var(--paper); }
   [data-pane] { display: grid; gap: var(--space-s); }
   [data-pane][hidden] { display: none; }
   .check { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
@@ -496,10 +496,10 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
   .key summary small { font-weight: 400; color: var(--muted); }
   .key[open] > *:not(summary) { margin-top: var(--space-s); }
   .row, .actions { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; }
-  .btn-ghost.dark { color: var(--ink); }
-  .msg { font-weight: 600; color: var(--purple); }
+  .btn-ghost.dark { color: var(--text); }
+  .msg { font-weight: 600; color: var(--purple-text); }
   .msg:empty { display: none; }
   .actions .msg { flex-basis: 100%; }
-  .err { color: #b3261e; }
+  .err { color: var(--d-red-ink, #b3261e); }
   .login { max-width: 24rem; }
 </style>

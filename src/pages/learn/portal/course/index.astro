@@ -80,18 +80,18 @@ import Portal from '../../../../layouts/Portal.astro';
 </script>
 
 <style>
-  .back { display: inline-block; margin-bottom: var(--space-m); color: var(--purple); font-weight: 700; }
+  .back { display: inline-block; margin-bottom: var(--space-m); color: var(--purple-text); font-weight: 700; }
   .c-head { display: flex; flex-wrap: wrap; gap: var(--space-l); justify-content: space-between; align-items: center; margin-bottom: var(--space-l); }
   .ring { --p: 0%; display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(closest-side, var(--cream) 78%, transparent 80%), conic-gradient(var(--orange) var(--p), #eee6da 0); font-weight: 900; font-size: var(--step-1); color: var(--purple); }
-  .c-cta { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: center; padding: var(--space-m) var(--space-l); margin-bottom: var(--space-l); border-radius: 18px; background: #fff; border: 2px solid var(--orange); }
+  .c-cta { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: center; padding: var(--space-m) var(--space-l); margin-bottom: var(--space-l); border-radius: 18px; background: var(--d-surface, #fff); border: 2px solid var(--orange); }
   .c-cta[hidden] { display: none; }
-  :global(.ls .sm) { font-size: var(--step--1); color: #4a4656; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  :global(.ls .sm) { font-size: var(--step--1); color: var(--d-text-soft, #4a4656); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .finish { margin-bottom: var(--space-l); border: 2px solid var(--orange); }
   .lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
-  :global(.ls-in) { display: grid; grid-template-columns: 48px 1fr; gap: var(--space-m); align-items: center; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: #fff; color: var(--ink); text-decoration: none; border: 1px solid transparent; }
+  :global(.ls-in) { display: grid; grid-template-columns: 48px 1fr; gap: var(--space-m); align-items: center; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); color: var(--text); text-decoration: none; border: 1px solid transparent; }
   :global(a.ls-in:hover) { border-color: var(--orange); }
   :global(.ls .ic) { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cream); font-weight: 900; }
-  :global(.ls.done .ic) { background: #e7f6ec; color: #13693a; }
+  :global(.ls.done .ic) { background: var(--d-green, #e7f6ec); color: var(--d-green-ink, #13693a); }
   :global(.ls.open .ic) { background: var(--orange); color: var(--ink); }
   :global(.ls.locked) { opacity: 0.55; }
   :global(.ls .tx) { display: grid; gap: 0.1rem; }

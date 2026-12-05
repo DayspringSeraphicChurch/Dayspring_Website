@@ -139,14 +139,14 @@ const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${e
   .meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; color: var(--muted); font-size: var(--step--1); }
   .tag { color: var(--orange); font-weight: 700; }
   .top .btn-row { margin-top: var(--space-s); }
-  .btn-outline { border-color: var(--line-dark); background: #fff; color: var(--ink); }
-  .btn-outline:hover { border-color: var(--ink); }
-  .draft { margin-top: var(--space-s); padding: 0.7rem 1rem; border-radius: 10px; background: #fff4e5; color: #7a3d00; font-size: var(--step--1); }
+  .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
+  .btn-outline:hover { border-color: var(--text); }
+  .draft { margin-top: var(--space-s); padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
   .body { display: grid; gap: var(--space-2xl); padding-top: var(--space-2xl); }
   .body section { display: grid; gap: var(--space-s); }
   .body h2 { font-size: var(--step-3); margin-bottom: var(--space-2xs); }
   .body h3 { font-family: var(--font-sans); font-weight: 700; font-size: var(--step-0); letter-spacing: 0.04em; margin-top: var(--space-s); }
-  .body p, .body li { font-size: var(--step-0); line-height: 1.75; color: #2f2d39; }
+  .body p, .body li { font-size: var(--step-0); line-height: 1.75; color: var(--d-text-soft, #2f2d39); }
   blockquote { margin: 0; padding-left: var(--space-m); border-left: 4px solid var(--orange); font-family: var(--font-serif); font-size: var(--step-1); line-height: 1.5; }
   .hl { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-m); }
   .hl li { padding-left: var(--space-m); border-left: 3px solid var(--purple); }

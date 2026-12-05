@@ -86,7 +86,7 @@
   .praying { margin-top: var(--space-m); display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.6rem 0.7rem 0.6rem 0.6rem; border-radius: 999px; background: rgba(255, 201, 60, 0.1); border: 1px solid rgba(255, 201, 60, 0.35); width: fit-content; }
   .praying[hidden] { display: none; }
   .pray-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0 1.2rem; border-radius: 999px; border: 0; background: var(--gold); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
-  .pray-btn[aria-pressed='true'] { background: #fff; }
+  .pray-btn[aria-pressed='true'] { background: var(--d-surface, #fff); }
   .hands { font-size: 1.3rem; line-height: 1; }
   .pray-btn.pop .hands { animation: pop 0.5s ease; }
   @keyframes pop { 40% { transform: scale(1.5) rotate(-8deg); } }

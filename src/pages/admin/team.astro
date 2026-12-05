@@ -273,10 +273,10 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   .team td.wrap { white-space: normal; max-width: 26rem; }
   .team td.wrap .chip { margin: 0.1rem 0; }
   .team .chip.full { background: var(--purple); color: #fff; }
-  .team .chip.off { background: #fde2e1; color: #b42318; }
+  .team .chip.off { background: var(--d-red, #fde2e1); color: var(--d-red-ink, #b42318); }
   .team tr.paused td { opacity: 0.6; }
   .team .acts-cell { text-align: right; }
-  .team .btn-ghost.dark { color: var(--ink); }
+  .team .btn-ghost.dark { color: var(--text); }
   .team .small { font-size: 0.8rem; font-weight: 500; }
   .team .tm-foot { margin-top: var(--space-m); max-width: 70ch; }
 
@@ -300,25 +300,25 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   .adm-shell label.tm-opt { display: flex; gap: 0.7rem; align-items: center; padding: 0.8rem 1rem; border: 2px solid #e6e1ea; border-radius: 14px; cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
   .tm-opt span { display: grid; gap: 0.1rem; }
   .tm-opt small { color: var(--muted); font-size: 0.78rem; }
-  .tm-opt:has(input:checked) { border-color: var(--orange); background: #fff7f0; }
+  .tm-opt:has(input:checked) { border-color: var(--orange); background: var(--d-warm, #fff7f0); }
 
   .tm-pick { display: grid; gap: var(--space-s); }
   .tm-pick[hidden] { display: none; }
   .tm-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
   .tm-presets .tm-hint { margin-right: 0.3rem; }
-  .tm-preset { border: 1.5px solid #e6e1ea; background: #fff; border-radius: 999px; padding: 0.3rem 0.85rem; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .tm-preset { border: 1.5px solid #e6e1ea; background: var(--d-surface, #fff); border-radius: 999px; padding: 0.3rem 0.85rem; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
   .tm-preset:hover { border-color: var(--orange); color: var(--orange); }
   .tm-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem; }
-  .adm-shell label.tm-sec { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; padding: 0.75rem 2.4rem 0.75rem 0.85rem; border: 2px solid #ece8ef; border-radius: 14px; background: #fff; cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
+  .adm-shell label.tm-sec { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; padding: 0.75rem 2.4rem 0.75rem 0.85rem; border: 2px solid #ece8ef; border-radius: 14px; background: var(--d-surface, #fff); cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
   .tm-sec input { position: absolute; top: 0.7rem; right: 0.7rem; opacity: 0; pointer-events: none; margin: 0; }
   .tm-sec-ic { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 10px; background: var(--cream); font-size: 1.15rem; }
   .tm-sec-tx { display: grid; gap: 0.1rem; }
   .tm-sec-tx small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
   .tm-tick { position: absolute; top: 0.7rem; right: 0.7rem; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 6px; border: 2px solid #d6d0db; color: transparent; font-size: 0.8rem; font-weight: 900; }
-  .tm-sec:has(input:checked) { border-color: var(--orange); background: #fff7f0; }
+  .tm-sec:has(input:checked) { border-color: var(--orange); background: var(--d-warm, #fff7f0); }
   .tm-sec:has(input:checked) .tm-tick { background: var(--orange); border-color: var(--orange); color: #fff; }
   .tm-sec:has(input:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px; }
-  .tm-full-note { padding: 0.7rem 1rem; border-radius: 12px; background: #f3edf8; color: var(--purple); font-size: var(--step--1); font-weight: 600; }
+  .tm-full-note { padding: 0.7rem 1rem; border-radius: 12px; background: var(--d-tint, #f3edf8); color: var(--purple-text); font-size: var(--step--1); font-weight: 600; }
 
   .tm-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .adm-shell label.tm-pill { position: relative; display: inline-flex; cursor: pointer; }
@@ -332,10 +332,10 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   .adm-shell label.tm-active { display: flex; gap: 0.6rem; align-items: center; padding: 0.75rem 1rem; border-radius: 12px; background: var(--cream); font-weight: 500; }
   .tm-active small { display: block; color: var(--muted); font-size: 0.78rem; }
 
-  .tm-foot-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: var(--space-s) var(--space-l); border-top: 1px solid #eee; background: #fcfbfd; }
+  .tm-foot-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: var(--space-s) var(--space-l); border-top: 1px solid #eee; background: var(--d-surface2, #fcfbfd); }
   .tm-foot-bar .note-err { margin-right: auto; }
   .tm-foot-bar .note-err:empty { display: none; }
-  .tm-dlg .btn-ghost.dark { color: var(--ink); }
+  .tm-dlg .btn-ghost.dark { color: var(--text); }
 
   /* Share dialog */
   .tm-dlg[data-share] .tm-form { padding: var(--space-l); gap: var(--space-m); }

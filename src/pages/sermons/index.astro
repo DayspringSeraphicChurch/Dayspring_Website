@@ -82,7 +82,7 @@ const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_
 </script>
 
 <style>
-  .lib-hero { background: var(--ink); color: #fff; padding-block: var(--space-2xl); }
+  .lib-hero { background: var(--text); color: var(--paper); padding-block: var(--space-2xl); }
   .hero-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--space-2xl); align-items: center; }
   .feat { position: relative; display: block; border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 30px 60px -30px #000; }
   .feat :global(.thumb) { border-radius: 0; }
@@ -96,16 +96,16 @@ const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_
 
   .bar { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: center; margin-bottom: var(--space-m); }
   .search { display: flex; align-items: center; gap: 0.5rem; flex: 0 1 22rem; min-height: 48px; padding-inline: 1rem; border: 1.5px solid var(--line-dark); border-radius: 999px; color: var(--muted); }
-  .search:focus-within { border-color: var(--ink); }
-  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; background: none; color: var(--ink); }
+  .search:focus-within { border-color: var(--text); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; background: none; color: var(--text); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .chips { display: flex; gap: var(--space-xs); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--space-l); }
-  .chip { flex: none; min-height: 40px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: #fff; font-weight: 600; font-size: var(--step--1); color: var(--ink); }
-  .chip:hover { border-color: var(--ink); }
-  .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chip { flex: none; min-height: 40px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); font-weight: 600; font-size: var(--step--1); color: var(--text); }
+  .chip:hover { border-color: var(--text); }
+  .chip.on { background: var(--text); border-color: var(--text); color: var(--paper); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-xl) var(--space-l); }
   .cell[hidden] { display: none; }
   .empty { padding-block: var(--space-xl); color: var(--muted); text-align: center; }
   .older { margin-top: var(--space-2xl); text-align: center; color: var(--muted); }
-  .older a { color: var(--ink); font-weight: 600; }
+  .older a { color: var(--text); font-weight: 600; }
 </style>

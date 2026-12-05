@@ -832,3 +832,6 @@ footer {
         margin: 0 0.5rem;
     }
 }
+/* never scroll sideways on phones */
+html, body { overflow-x: clip; }
+@media (max-width: 600px) { .partner-giving-section { padding: 36px 20px; } }
