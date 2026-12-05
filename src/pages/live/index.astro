@@ -389,7 +389,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .also a { color: #fff; }
 
   .side-col { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-m); }
-  .chat-col { position: sticky; top: calc(var(--header-h) + 1rem); height: min(calc(100vh - var(--header-h) - 2rem), 46rem); }
+  .chat-col { position: sticky; top: calc(var(--header-h) + 1rem); height: min(calc(100vh - var(--header-h) - 2rem), 46rem); height: min(calc(100dvh - var(--header-h) - 2rem), 46rem); }
   @media (max-width: 1000px) {
     .lt-grid { grid-template-columns: 1fr; }
     .side-col { align-self: auto; }

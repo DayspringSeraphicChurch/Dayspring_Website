@@ -320,7 +320,7 @@ import { courses } from '../../data/learn';
     $('[data-e-err]').textContent = '';
     $('[data-e-head]').textContent = l ? `Edit lesson ${l.position}` : 'New lesson';
     const v = (k: string, val: string) => ((f.elements.namedItem(k) as HTMLInputElement).value = val);
-    v('position', String(l?.position ?? (lessons.at(-1)?.position ?? 0) + 1));
+    v('position', String(l?.position ?? (lessons[lessons.length - 1]?.position ?? 0) + 1));
     v('pass_mark', String(l?.pass_mark ?? 60));
     v('title', l?.title ?? ''); v('summary', l?.summary ?? ''); v('assignment', l?.assignment ?? '');
     (f.elements.namedItem('published') as HTMLInputElement).checked = l?.published ?? false;

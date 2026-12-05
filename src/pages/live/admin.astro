@@ -159,7 +159,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
 </script>
 
 <style>
-  .adm { background: var(--ink); color: #fff; min-height: calc(100vh - var(--header-h)); padding-block: var(--space-xl); }
+  .adm { background: var(--ink); color: #fff; min-height: calc(100vh - var(--header-h)); min-height: calc(100dvh - var(--header-h)); padding-block: var(--space-xl); }
   .top { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }
   h1 { font-size: var(--step-4); }
   .stats { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-m); align-items: center; color: rgba(255,255,255,.75); }
@@ -179,7 +179,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
   .nmsg { grid-column: 1 / -1; color: var(--gold) !important; }
   .nmsg:empty { display: none; }
   @media (max-width: 800px) { .notify-box { grid-template-columns: 1fr; } .notify-box form { grid-template-columns: 1fr; } }
-  .board { display: grid; grid-template-rows: 1fr auto; height: calc(100vh - var(--header-h) - 14rem); min-height: 24rem; border-radius: var(--radius-lg); background: #1d1b26; overflow: hidden; }
+  .board { display: grid; grid-template-rows: 1fr auto; height: calc(100vh - var(--header-h) - 14rem); height: calc(100dvh - var(--header-h) - 14rem); min-height: 24rem; border-radius: var(--radius-lg); background: #1d1b26; overflow: hidden; }
   .list { list-style: none; margin: 0; padding: 0.5rem; overflow-y: auto; }
   :global(.row) { display: grid; grid-template-columns: 5.5rem 10rem 1fr auto; gap: var(--space-s); align-items: center; padding: 0.55rem 0.7rem; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 0.92rem; }
   :global(.row time) { color: rgba(255,255,255,.5); font-size: 0.8rem; }

@@ -103,6 +103,9 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
     </div>
   </div>
 
+</header>
+<!-- The phone menu lives outside <header>: on iPhone (WebKit) the header's blur effect would
+     otherwise trap this fixed panel inside the 56px bar. -->
   <div class="drawer-wrap" id="mobile-menu" data-menu hidden>
     <div class="drawer-backdrop" data-menu-close></div>
     <nav class="drawer" aria-label="Menu" data-drawer>
@@ -145,7 +148,7 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
       </div>
     </nav>
   </div>
-</header>
+
 
 {
   showAnnouncement && announcement && (
@@ -172,6 +175,9 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
     -webkit-backdrop-filter: saturate(140%) blur(10px);
     color: #fff;
     border-bottom: 1px solid var(--line);
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   .bar {
     height: var(--header-h);
@@ -245,10 +251,11 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   @media (max-width: 420px) { .theme-btn { display: none; } }
 
   /* Phone & tablet menu: a panel that slides in from the right, next to the ☰ button */
-  .drawer-wrap { position: fixed; inset: 0; z-index: 200; }
+  .drawer-wrap { position: fixed; inset: 0; z-index: 200; touch-action: none; }
+  .drawer-wrap .d-scroll { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
   .drawer-wrap[hidden] { display: none; }
   .drawer-backdrop { position: absolute; inset: 0; background: rgba(8, 6, 14, 0.55); opacity: 0; transition: opacity 0.25s var(--ease); }
-  .drawer { position: absolute; inset: 0 0 0 auto; width: min(88vw, 400px); display: flex; flex-direction: column; background: #1d1b26; color: #fff; box-shadow: -20px 0 60px -20px rgba(0, 0, 0, 0.7); transform: translateX(102%); transition: transform 0.3s var(--ease); padding-top: env(safe-area-inset-top); }
+  .drawer { position: absolute; inset: 0 0 0 auto; width: min(88vw, 400px); display: flex; flex-direction: column; background: #1d1b26; color: #fff; box-shadow: -20px 0 60px -20px rgba(0, 0, 0, 0.7); transform: translateX(102%); transition: transform 0.3s var(--ease); padding-top: env(safe-area-inset-top); padding-right: env(safe-area-inset-right); }
   .drawer-wrap.open .drawer { transform: none; }
   .drawer-wrap.open .drawer-backdrop { opacity: 1; }
   .d-top { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem 0.75rem 1.25rem; border-bottom: 1px solid var(--line); }
@@ -358,25 +365,44 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const menu = document.querySelector<HTMLElement>('[data-menu]');
   const drawerEl = document.querySelector<HTMLElement>('[data-drawer]');
+  // iPhone Safari ignores overflow:hidden on <body>, so pin the page in place while the menu is open.
+  let savedY = 0;
+  const lockScroll = (on: boolean) => {
+    const b = document.body;
+    if (on && b.style.position !== 'fixed') {
+      savedY = window.scrollY;
+      Object.assign(b.style, { position: 'fixed', top: `-${savedY}px`, left: '0', right: '0', width: '100%' });
+    } else if (!on && b.style.position === 'fixed') {
+      Object.assign(b.style, { position: '', top: '', left: '', right: '', width: '' });
+      // jump straight back (the site's smooth scrolling would otherwise animate from the top)
+      const html = document.documentElement;
+      const prev = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, savedY);
+      html.style.scrollBehavior = prev;
+    }
+  };
   const setOpen = (open: boolean) => {
     if (!toggle || !menu) return;
     toggle.setAttribute('aria-expanded', String(open));
     toggle.querySelector('.visually-hidden')!.textContent = open ? 'Close menu' : 'Open menu';
-    document.body.style.overflow = open ? 'hidden' : '';
+    lockScroll(open);
     if (open) {
       menu.hidden = false;
       requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('open')));
-      setTimeout(() => menu.querySelector<HTMLElement>('.d-close')?.focus(), 50);
+      setTimeout(() => menu.querySelector<HTMLElement>('.d-close')?.focus({ preventScroll: true }), 50);
     } else if (!menu.hidden) {
       menu.classList.remove('open');
       setTimeout(() => { if (!menu.classList.contains('open')) menu.hidden = true; }, 300);
     }
   };
   toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
-  menu?.querySelectorAll('[data-menu-close]').forEach((b) => b.addEventListener('click', () => { setOpen(false); toggle?.focus(); }));
+  menu?.querySelectorAll('[data-menu-close]').forEach((b) => b.addEventListener('click', () => { setOpen(false); toggle?.focus({ preventScroll: true }); }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setOpen(false); closeAll(); } });
   menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
-  window.matchMedia('(min-width: 1080px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
+  const wide = window.matchMedia('(min-width: 1080px)');
+  const onWide = (e: MediaQueryListEvent) => { if (e.matches) setOpen(false); };
+  if (wide.addEventListener) wide.addEventListener('change', onWide); else (wide as any).addListener(onWide);
   // swipe right to close
   let sx = 0, sy = 0;
   drawerEl?.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });

@@ -306,7 +306,7 @@ const ICON = {
       map.set(k, [...(map.get(k) ?? []), t]);
     });
     const grid = $('[data-series]');
-    const items = [...map.entries()].sort((a, b) => b[1].map((t) => t.posted_at).sort().at(-1)!.localeCompare(a[1].map((t) => t.posted_at).sort().at(-1)!));
+    const items = [...map.entries()].sort((a, b) => b[1].map((t) => t.posted_at).sort().slice(-1)[0]!.localeCompare(a[1].map((t) => t.posted_at).sort().at(-1)!));
     grid.replaceChildren(
       ...items.map(([name, list]) => {
         const b = document.createElement('button');

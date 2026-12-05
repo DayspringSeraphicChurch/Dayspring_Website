@@ -274,7 +274,7 @@ import Base from '../../layouts/Base.astro';
   .msg:empty { display: none; }
   .actions .msg { flex-basis: 100%; }
   .err { color: var(--d-red-ink, #b3261e); }
-  .pv { position: sticky; top: calc(var(--header-h) + 1rem); max-height: calc(100vh - var(--header-h) - 2rem); overflow: auto; }
+  .pv { position: sticky; top: calc(var(--header-h) + 1rem); max-height: calc(100vh - var(--header-h) - 2rem); max-height: calc(100dvh - var(--header-h) - 2rem); overflow: auto; }
   .pv-title { font-size: var(--step-3); }
   .pv-scr { font-family: var(--font-serif); font-style: italic; color: var(--purple-text); }
   .prose { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.8; display: grid; gap: 1em; }

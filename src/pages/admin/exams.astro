@@ -307,7 +307,7 @@ import { courses } from '../../data/learn';
   let removed: number[] = [];
   let locked = false;
   let source = '';
-  const blankQ = (): Q => ({ section: qs.at(-1)?.section ?? '', type: 'mcq', prompt: '', options: ['', '', '', ''], correct: null, answer: '', guide: '', marks: 1 });
+  const blankQ = (): Q => ({ section: qs[qs.length - 1]?.section ?? '', type: 'mcq', prompt: '', options: ['', '', '', ''], correct: null, answer: '', guide: '', marks: 1 });
   const form = $<HTMLFormElement>('[data-setup]');
 
   async function openEditor(e: Exam | null, draft?: { title: string; instructions: string; duration_min: number; questions: Q[]; notes?: string }, src = '') {
