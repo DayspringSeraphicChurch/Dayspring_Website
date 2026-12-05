@@ -33,6 +33,13 @@ const follow = [
 <Base title="Announcements" description="What’s coming up at Dayspring Seraphic Church, Akure — special events, weekly services, prayer programmes and our locations.">
   <PageHeader title="Announcements" intro="The latest news, upcoming events and weekly programmes from the Dayspring family." image={hero} focus="50% 35%" crumbs={[{ label: 'Announcements' }]} />
 
+  <!-- This week's announcements, pasted by the media team and sorted into sections (admin → Announcements). -->
+  <section class="section wk" data-wk hidden>
+    <div class="container">
+      <div data-wk-list></div>
+    </div>
+  </section>
+
   <section class="section">
     <div class="container">
       <div class="head-row">
@@ -134,6 +141,63 @@ const follow = [
 </Base>
 
 <script>
+  import { supabase } from '../scripts/chat';
+  import { KIND_ICON, type Bulletin, type Item } from '../lib/announcements';
+
+  (async () => {
+    const sb = supabase();
+    if (!sb) return;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+    const { data } = await sb.from('church_announcements').select('id,title,for_date,sections').eq('published', true).gte('show_until', today).order('for_date', { ascending: false }).limit(3);
+    const rows = (data ?? []) as (Bulletin & { id: number })[];
+    if (!rows.length) return;
+    const esc = (t: string) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    const day = (d: string, o: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
+    const time = (t: string) => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+    // Phone numbers and links in the text become tappable.
+    const rich = (t: string) => esc(t)
+      .replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)
+      .replace(/(?<![\d/])(\+?234[\s-]?|0)([789][01]\d)[\s-]?(\d{3})[\s-]?(\d{4})(?!\d)/g, (m) => `<a href="tel:${m.replace(/[\s-]/g, '')}">${m}</a>`)
+      .split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+    const gcal = (it: Item) => {
+      const d = it.date.replace(/-/g, '');
+      let dates: string;
+      if (it.time) {
+        const st = `${d}T${it.time.replace(':', '')}00`;
+        const [h, m] = it.time.split(':').map(Number);
+        const end = `${(it.end_date || it.date).replace(/-/g, '')}T${String(Math.min(23, h + 2)).padStart(2, '0')}${String(m).padStart(2, '0')}00`;
+        dates = `${st}/${end}`;
+      } else {
+        const e = new Date((it.end_date || it.date) + 'T12:00:00Z'); e.setUTCDate(e.getUTCDate() + 1);
+        dates = `${d}/${e.toISOString().slice(0, 10).replace(/-/g, '')}`;
+      }
+      const q = new URLSearchParams({ action: 'TEMPLATE', text: it.title, dates, ctz: 'Africa/Lagos', details: it.details, location: it.venue });
+      return `https://calendar.google.com/calendar/render?${q}`;
+    };
+    const item = (it: Item) => {
+      const when = it.date ? (it.end_date ? `${day(it.date, { weekday: 'short', day: 'numeric', month: 'short' })} – ${day(it.end_date, { weekday: 'short', day: 'numeric', month: 'short' })}` : day(it.date)) : '';
+      const meta = [when && `<span>📅 ${when}</span>`, it.time && `<span>🕘 ${time(it.time)}</span>`, it.venue && `<span>📍 ${esc(it.venue)}</span>`].filter(Boolean).join('');
+      const acts = [
+        it.contact && `<span class="wk-contact">${rich(it.contact).replace(/^<p>|<\/p>$/g, '')}</span>`,
+        it.link && `<a class="wk-link" href="${esc(it.link)}" target="_blank" rel="noopener">Open link ↗</a>`,
+        it.date && it.date >= today && `<a class="wk-link" href="${gcal(it)}" target="_blank" rel="noopener">Add to calendar</a>`,
+      ].filter(Boolean).join('');
+      return `<li class="wk-item">${it.title ? `<h4>${esc(it.title)}</h4>` : ''}${meta ? `<p class="wk-meta">${meta}</p>` : ''}${it.details ? `<div class="wk-text">${rich(it.details)}</div>` : ''}${acts ? `<div class="wk-acts">${acts}</div>` : ''}</li>`;
+    };
+    document.querySelector('[data-wk-list]')!.innerHTML = rows.map((b, i) => `
+      <article class="wk-b">
+        <div class="wk-head"><p class="eyebrow">${i === 0 ? 'This week' : 'Also this week'}</p><h2 class="section-title">${esc(b.title)}</h2></div>
+        ${b.sections.length > 1 ? `<nav class="wk-jump" aria-label="Sections">${b.sections.map((s, j) => `<a href="#an-${b.id}-${j}">${KIND_ICON[s.kind] ?? '📌'} ${esc(s.heading)}</a>`).join('')}</nav>` : ''}
+        <div class="wk-grid">${b.sections.map((s, j) => `
+          <section class="wk-sec k-${s.kind}" id="an-${b.id}-${j}">
+            <h3><span aria-hidden="true">${KIND_ICON[s.kind] ?? '📌'}</span> ${esc(s.heading)}</h3>
+            <ul>${s.items.map(item).join('')}</ul>
+          </section>`).join('')}
+        </div>
+      </article>`).join('');
+    document.querySelector<HTMLElement>('[data-wk]')!.hidden = false;
+  })();
+
   // Hide events that are over; mark the next one.
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
   const items = [...document.querySelectorAll<HTMLElement>('[data-events] .ev')];
@@ -146,6 +210,31 @@ const follow = [
 </script>
 
 <style>
+  .wk[hidden] { display: none; }
+  .wk { padding-bottom: 0; }
+  :global(.wk-b + .wk-b) { margin-top: var(--space-2xl, 4rem); }
+  :global(.wk-head) { margin-bottom: var(--space-m); }
+  :global(.wk-jump) { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.4rem; margin-bottom: var(--space-l); scrollbar-width: none; }
+  :global(.wk-jump a) { flex: none; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid var(--line-dark); background: var(--d-surface, #fff); color: var(--text); font-weight: 600; font-size: var(--step--1); text-decoration: none; white-space: nowrap; }
+  :global(.wk-jump a:hover) { border-color: var(--orange); color: var(--orange); }
+  :global(.wk-grid) { columns: 2 22rem; column-gap: var(--space-l); }
+  :global(.wk-sec) { break-inside: avoid; margin-bottom: var(--space-l); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); border-top: 4px solid var(--orange); scroll-margin-top: 6rem; }
+  :global(.wk-sec.k-prayer), :global(.wk-sec.k-services) { border-top-color: var(--purple-text); }
+  :global(.wk-sec.k-celebrations), :global(.wk-sec.k-giving) { border-top-color: #d4a017; }
+  :global(.wk-sec.k-welfare), :global(.wk-sec.k-education) { border-top-color: #2f8f5b; }
+  :global(.wk-sec h3) { font-size: var(--step-2); margin-bottom: var(--space-s); }
+  :global(.wk-sec ul) { list-style: none; margin: 0; padding: 0; display: grid; }
+  :global(.wk-item) { display: grid; gap: 0.45rem; padding: var(--space-s) 0; }
+  :global(.wk-item + .wk-item) { border-top: 1px solid var(--line-dark); }
+  :global(.wk-item h4) { font-family: inherit; font-size: var(--step-1); font-weight: 700; }
+  :global(.wk-meta) { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: var(--step--1); font-weight: 600; color: var(--purple-text); }
+  :global(.wk-text) { display: grid; gap: 0.5rem; line-height: 1.65; color: var(--d-text-soft, #3c3a44); }
+  :global(.wk-text a), :global(.wk-contact a) { color: var(--purple-text); font-weight: 600; }
+  :global(.wk-acts) { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: var(--step--1); }
+  :global(.wk-contact) { color: var(--muted); }
+  :global(.wk-contact::before) { content: '☎ '; }
+  :global(.wk-link) { font-weight: 700; color: var(--orange); text-decoration: none; }
+  :global(.wk-link:hover) { text-decoration: underline; }
   .head-row { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }
   .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
   .ev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-m); }

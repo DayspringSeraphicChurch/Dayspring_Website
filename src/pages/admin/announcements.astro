@@ -1,0 +1,289 @@
+---
+// Announcements: paste the week's announcements (or add photos of the bulletin), the AI sorts them
+// into sections, the media team checks and publishes. Shows on /announcements/ until "Show until".
+import Admin from '../../layouts/Admin.astro';
+---
+
+<Admin title="Announcements" section="announcements" eyebrow="Dayspring admin · Announcements" lead="Paste the week’s announcements as they are. The AI sorts them into tidy sections; you check them, then publish to the Announcements page.">
+  <p class="muted small"><a href="/announcements/" target="_blank">Open the Announcements page ↗</a></p>
+
+  <section class="panel" data-new>
+    <h2>New announcements</h2>
+    <div class="an-top">
+      <label>For the service on<input type="date" data-for /></label>
+      <p class="muted small">Words like “this Friday” or “next Sunday” are worked out from this date.</p>
+    </div>
+    <label class="full">Paste the announcements
+      <textarea data-paste rows="10" placeholder="Paste straight from WhatsApp or the bulletin. No need to tidy it up."></textarea>
+    </label>
+    <div class="an-files">
+      <label class="btn btn-ghost btn-sm filebtn">📷 Add photos / PDF<input type="file" accept="image/*,application/pdf,.docx" multiple data-files hidden /></label>
+      <span class="muted small" data-file-names></span>
+    </div>
+    <div class="foot">
+      <span class="err" data-err></span>
+      <span class="muted small" data-working hidden>Sorting… this takes about 15–30 seconds.</span>
+      <button class="btn btn-primary btn-sm" type="button" data-arrange>✨ Sort with AI</button>
+    </div>
+  </section>
+
+  <section class="panel" data-editor hidden>
+    <div class="ed-head">
+      <h2 data-ed-title-h>Check and publish</h2>
+      <button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancel</button>
+    </div>
+    <p class="warn" data-notes hidden></p>
+    <div class="an-top">
+      <label class="grow">Title<input data-title maxlength="160" /></label>
+      <label>For<input type="date" data-ed-for /></label>
+      <label>Show until<input type="date" data-until /></label>
+    </div>
+    <p class="muted small">Edit anything below. Use ↑ ↓ to reorder, ✕ to remove. Empty fields are simply not shown.</p>
+    <div data-sections></div>
+    <button type="button" class="btn btn-ghost btn-sm" data-add-section>+ Add a section</button>
+    <div class="foot sticky">
+      <span class="err" data-ed-err></span>
+      <button type="button" class="btn btn-ghost btn-sm" data-save-draft>Save as draft</button>
+      <button type="button" class="btn btn-primary btn-sm" data-publish>Publish</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Published and drafts</h2>
+    <ul class="an-list" data-list><li class="muted">Loading…</li></ul>
+  </section>
+</Admin>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { KINDS, KIND_LABEL, KIND_ICON, cleanBulletin, addDays, type Bulletin, type Kind } from '../../lib/announcements';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const esc = (t: string) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const sb = () => supabase()!;
+  const token = async () => (await sb().auth.getSession()).data.session?.access_token ?? '';
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+  // Default "for" date: this Sunday (today if it's Sunday).
+  const dow = new Date(today + 'T12:00:00Z').getUTCDay();
+  $<HTMLInputElement>('[data-for]').value = addDays(today, (7 - dow) % 7);
+
+  let cur: { id: number | null; raw: string; b: Bulletin } | null = null;
+  let picked: File[] = [];
+
+  // ── Files ──
+  $<HTMLInputElement>('[data-files]').addEventListener('change', (e) => {
+    picked = [...((e.target as HTMLInputElement).files ?? [])].slice(0, 6);
+    $('[data-file-names]').textContent = picked.map((f) => f.name).join(', ');
+  });
+  async function prep(f: File): Promise<{ name: string; mime: string; data: string }> {
+    const b64 = (blob: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
+    if (f.type.startsWith('image/') && !/heic|heif/i.test(f.type)) {
+      const img = await createImageBitmap(f);
+      const s = Math.min(1, 1800 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), 'image/jpeg', 0.82));
+      return { name: f.name, mime: 'image/jpeg', data: await b64(blob) };
+    }
+    const mime = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    return { name: f.name, mime, data: await b64(f) };
+  }
+
+  // ── Sort with AI ──
+  $('[data-arrange]').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const err = $('[data-err]'); err.textContent = '';
+    const text = $<HTMLTextAreaElement>('[data-paste]').value.trim();
+    if (!text && !picked.length) { err.textContent = 'Paste the announcements or add a photo first.'; return; }
+    const body: Record<string, unknown> = { text, for_date: $<HTMLInputElement>('[data-for]').value };
+    if (picked.length) body.files = await Promise.all(picked.map(prep));
+    if (JSON.stringify(body).length > 4_200_000) { err.textContent = 'Those files are too big together. Add fewer photos at a time.'; return; }
+    $('[data-working]').hidden = false; btn.disabled = true;
+    try {
+      const r = await fetch('/api/announcements/arrange', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({ error: 'The website didn’t answer. Try again.' }));
+      if (!r.ok || j.error) { err.textContent = j.error ?? 'Something went wrong.'; return; }
+      open(null, text, j as Bulletin);
+    } finally { $('[data-working]').hidden = true; btn.disabled = false; }
+  });
+
+  // ── Editor ──
+  const kindOptions = (k: Kind) => KINDS.map((x) => `<option value="${x}"${x === k ? ' selected' : ''}>${KIND_ICON[x]} ${KIND_LABEL[x]}</option>`).join('');
+  function itemHtml(it: Bulletin['sections'][0]['items'][0], si: number, ii: number) {
+    return `<div class="it" data-it="${si}:${ii}">
+      <div class="it-tools"><button type="button" data-mv="-1" title="Move up">↑</button><button type="button" data-mv="1" title="Move down">↓</button><button type="button" data-del-it title="Remove">✕</button></div>
+      <label class="grow">Headline<input data-f="title" value="${esc(it.title)}" maxlength="140"></label>
+      <label class="full">Details<textarea data-f="details" rows="3" maxlength="3000">${esc(it.details)}</textarea></label>
+      <label>Date<input type="date" data-f="date" value="${esc(it.date)}"></label>
+      <label>To (optional)<input type="date" data-f="end_date" value="${esc(it.end_date)}"></label>
+      <label>Time<input type="time" data-f="time" value="${esc(it.time)}"></label>
+      <label class="grow">Venue<input data-f="venue" value="${esc(it.venue)}" maxlength="200"></label>
+      <label class="grow">Contact<input data-f="contact" value="${esc(it.contact)}" maxlength="200" placeholder="Name and phone"></label>
+      <label class="grow">Link<input data-f="link" value="${esc(it.link)}" maxlength="500" placeholder="https://…"></label>
+    </div>`;
+  }
+  function render() {
+    if (!cur) return;
+    const b = cur.b;
+    $<HTMLInputElement>('[data-title]').value = b.title;
+    $<HTMLInputElement>('[data-ed-for]').value = b.for_date;
+    $<HTMLInputElement>('[data-until]').value = b.show_until;
+    const n = $('[data-notes]'); n.hidden = !b.notes; n.textContent = b.notes ? `Please check: ${b.notes}` : '';
+    $('[data-sections]').innerHTML = b.sections.map((s, si) => `<fieldset class="sec" data-sec="${si}">
+      <div class="sec-head">
+        <select data-kind>${kindOptions(s.kind)}</select>
+        <input data-heading value="${esc(s.heading)}" maxlength="80" aria-label="Section heading">
+        <span class="it-tools"><button type="button" data-smv="-1" title="Move section up">↑</button><button type="button" data-smv="1" title="Move section down">↓</button><button type="button" data-del-sec title="Remove section">✕</button></span>
+      </div>
+      ${s.items.map((it, ii) => itemHtml(it, si, ii)).join('')}
+      <button type="button" class="btn btn-ghost btn-sm" data-add-it>+ Add an item</button>
+    </fieldset>`).join('');
+  }
+  /** Read the editor back into cur.b. */
+  function collect() {
+    if (!cur) return;
+    cur.b.title = $<HTMLInputElement>('[data-title]').value.trim();
+    cur.b.for_date = $<HTMLInputElement>('[data-ed-for]').value || cur.b.for_date;
+    cur.b.show_until = $<HTMLInputElement>('[data-until]').value || cur.b.show_until;
+    cur.b.sections = [...document.querySelectorAll<HTMLElement>('[data-sec]')].map((sec) => ({
+      kind: sec.querySelector<HTMLSelectElement>('[data-kind]')!.value as Kind,
+      heading: sec.querySelector<HTMLInputElement>('[data-heading]')!.value.trim(),
+      items: [...sec.querySelectorAll<HTMLElement>('[data-it]')].map((el) => {
+        const g = (f: string) => el.querySelector<HTMLInputElement>(`[data-f="${f}"]`)!.value.trim();
+        return { title: g('title'), details: g('details'), date: g('date'), end_date: g('end_date'), time: g('time'), venue: g('venue'), contact: g('contact'), link: g('link') };
+      }),
+    }));
+  }
+  const blank = () => ({ title: '', details: '', date: '', end_date: '', time: '', venue: '', contact: '', link: '' });
+  $('[data-sections]').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const btn = t.closest('button'); if (!btn || !cur) return;
+    collect();
+    const sec = btn.closest<HTMLElement>('[data-sec]'); const si = sec ? +sec.dataset.sec! : -1;
+    const itEl = btn.closest<HTMLElement>('[data-it]'); const ii = itEl ? +itEl.dataset.it!.split(':')[1] : -1;
+    const S = cur.b.sections;
+    const swap = <T,>(a: T[], i: number, j: number) => { if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; };
+    if (btn.matches('[data-mv]')) swap(S[si].items, ii, ii + +btn.dataset.mv!);
+    else if (btn.matches('[data-del-it]')) { S[si].items.splice(ii, 1); if (!S[si].items.length) S.splice(si, 1); }
+    else if (btn.matches('[data-smv]')) swap(S, si, si + +btn.dataset.smv!);
+    else if (btn.matches('[data-del-sec]')) { if (confirm('Remove this whole section?')) S.splice(si, 1); }
+    else if (btn.matches('[data-add-it]')) S[si].items.push(blank());
+    else return;
+    render();
+  });
+  $('[data-sections]').addEventListener('change', (e) => {
+    // Picking a kind fills in the heading if it was still the default one.
+    const t = e.target as HTMLSelectElement;
+    if (!t.matches('[data-kind]')) return;
+    const h = t.closest('[data-sec]')!.querySelector<HTMLInputElement>('[data-heading]')!;
+    if (!h.value || Object.values(KIND_LABEL).includes(h.value)) h.value = KIND_LABEL[t.value as Kind];
+  });
+  $('[data-add-section]').addEventListener('click', () => { if (!cur) return; collect(); cur.b.sections.push({ kind: 'notices', heading: KIND_LABEL.notices, items: [blank()] }); render(); });
+
+  function open(id: number | null, raw: string, b: Bulletin) {
+    cur = { id, raw, b };
+    render();
+    $('[data-ed-title-h]').textContent = id ? 'Edit announcements' : 'Check and publish';
+    $('[data-ed-err]').textContent = '';
+    $('[data-editor]').hidden = false;
+    $('[data-editor]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function close() { cur = null; $('[data-editor]').hidden = true; }
+  $('[data-cancel]').addEventListener('click', () => { if (confirm('Close without saving?')) close(); });
+
+  async function save(publish: boolean) {
+    if (!cur) return;
+    collect();
+    const err = $('[data-ed-err]'); err.textContent = '';
+    const until = cur.b.show_until;
+    const b = cleanBulletin(cur.b, cur.b.for_date);
+    if (!b.title || b.title.length < 2) { err.textContent = 'Give it a title.'; return; }
+    if (!b.sections.length) { err.textContent = 'There’s nothing to publish yet.'; return; }
+    if (until < cur.b.for_date) { err.textContent = '“Show until” is before the service date.'; return; }
+    const row = { title: b.title, for_date: b.for_date, show_until: until, sections: b.sections, raw: cur.raw.slice(0, 60000), published: publish };
+    const q = cur.id ? sb().from('church_announcements').update(row).eq('id', cur.id) : sb().from('church_announcements').insert(row);
+    const { error } = await q;
+    if (error) { err.textContent = /relation|does not exist/i.test(error.message) ? 'Announcements aren’t set up yet — run supabase-announcements.sql in Supabase.' : `Couldn’t save: ${error.message}`; return; }
+    const wasNew = !cur.id;
+    close();
+    if (wasNew) { $<HTMLTextAreaElement>('[data-paste]').value = ''; picked = []; $('[data-file-names]').textContent = ''; $<HTMLInputElement>('[data-files]').value = ''; }
+    load();
+  }
+  $('[data-save-draft]').addEventListener('click', () => save(false));
+  $('[data-publish]').addEventListener('click', () => save(true));
+
+  // ── List ──
+  type Row = { id: number; title: string; for_date: string; show_until: string; published: boolean; raw: string; sections: Bulletin['sections']; updated_by: string };
+  let rows: Row[] = [];
+  async function load() {
+    const { data, error } = await sb().from('church_announcements').select('id,title,for_date,show_until,published,raw,sections,updated_by').order('for_date', { ascending: false }).limit(30);
+    const ul = $('[data-list]');
+    if (error) { ul.innerHTML = `<li class="err">Announcements aren’t set up yet — run <b>supabase-announcements.sql</b> in Supabase.</li>`; return; }
+    rows = (data ?? []) as Row[];
+    if (!rows.length) { ul.innerHTML = '<li class="muted">Nothing yet. Paste this week’s announcements above.</li>'; return; }
+    ul.innerHTML = rows.map((r) => {
+      const n = r.sections.reduce((a, s) => a + s.items.length, 0);
+      const status = !r.published ? '<span class="pill draft">Draft</span>' : r.show_until < today ? '<span class="pill ended">Ended</span>' : `<span class="pill live">Live until ${fmt(r.show_until)}</span>`;
+      return `<li data-row="${r.id}">
+        <div><strong>${esc(r.title)}</strong><small class="muted">${fmt(r.for_date)} · ${n} item${n === 1 ? '' : 's'}${r.updated_by ? ` · ${esc(r.updated_by)}` : ''}</small></div>
+        ${status}
+        <span class="row-btns">
+          <button type="button" class="btn btn-ghost btn-sm" data-edit>Edit</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-toggle>${r.published ? 'Unpublish' : 'Publish'}</button>
+          <button type="button" class="btn btn-ghost btn-sm del" data-delete>Delete</button>
+        </span>
+      </li>`;
+    }).join('');
+  }
+  $('[data-list]').addEventListener('click', async (e) => {
+    const btn = (e.target as HTMLElement).closest('button'); if (!btn) return;
+    const id = +btn.closest<HTMLElement>('[data-row]')!.dataset.row!;
+    const r = rows.find((x) => x.id === id)!;
+    if (btn.matches('[data-edit]')) open(r.id, r.raw, { title: r.title, for_date: r.for_date, show_until: r.show_until, sections: structuredClone(r.sections) });
+    else if (btn.matches('[data-toggle]')) { await sb().from('church_announcements').update({ published: !r.published }).eq('id', id); load(); }
+    else if (btn.matches('[data-delete]')) { if (confirm(`Delete “${r.title}”? This can’t be undone.`)) { await sb().from('church_announcements').delete().eq('id', id); load(); } }
+  });
+
+  // Wait for sign-in (the Admin layout handles access), then load.
+  sb().auth.getSession().then(load);
+</script>
+
+<style>
+  .an-top { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: end; margin-bottom: var(--space-s); }
+  label { display: grid; gap: 0.3rem; font-size: var(--step--1); font-weight: 600; }
+  label.grow { flex: 1 1 14rem; }
+  label.full { grid-column: 1 / -1; }
+  input, textarea, select { font: inherit; font-weight: 400; font-size: max(16px, 1rem); padding: 0.55rem 0.7rem; border: 1px solid var(--line-dark); border-radius: 10px; background: var(--d-surface, #fff); color: var(--text); min-width: 0; }
+  textarea { resize: vertical; line-height: 1.5; }
+  .an-files { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; margin-top: var(--space-s); }
+  .filebtn { cursor: pointer; border-color: var(--line-dark); color: var(--text); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-s); margin-top: var(--space-m); }
+  .foot.sticky { position: sticky; bottom: 0; padding: var(--space-s) 0; background: var(--d-surface, #fff); border-top: 1px solid var(--line-dark); }
+  .err { color: var(--d-red, #b42318); font-size: var(--step--1); margin-right: auto; }
+  .warn { padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); margin-bottom: var(--space-s); }
+  .warn[hidden], [hidden] { display: none !important; }
+  .ed-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-s); }
+  .btn-ghost { border-color: var(--line-dark); color: var(--text); }
+  :global(.sec) { border: 1px solid var(--line-dark); border-radius: var(--radius-lg); padding: var(--space-s); margin: 0 0 var(--space-m); display: grid; gap: var(--space-s); }
+  :global(.sec-head) { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  :global(.sec-head input) { flex: 1 1 12rem; font-weight: 700; }
+  :global(.it) { position: relative; display: flex; flex-wrap: wrap; gap: 0.6rem; padding: var(--space-s); padding-top: 2.2rem; border-radius: 12px; background: var(--d-tint, #f7f5fb); }
+  :global(.it label) { flex: 1 1 9rem; }
+  :global(.it label.grow) { flex: 1 1 14rem; }
+  :global(.it label.full) { flex: 1 1 100%; }
+  :global(.it-tools) { display: inline-flex; gap: 0.25rem; }
+  :global(.it > .it-tools) { position: absolute; top: 0.4rem; right: 0.4rem; }
+  :global(.it-tools button) { width: 34px; height: 34px; border: 1px solid var(--line-dark); border-radius: 8px; background: var(--d-surface, #fff); color: var(--text); cursor: pointer; }
+  :global(.it-tools button:hover) { border-color: var(--orange); color: var(--orange); }
+  .an-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  :global(.an-list li) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line-dark); }
+  :global(.an-list li > div) { display: grid; flex: 1 1 14rem; }
+  :global(.an-list .row-btns) { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  :global(.an-list .del) { color: var(--d-red, #b42318); }
+  :global(.pill) { padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+  :global(.pill.live) { background: var(--d-green, #e7f6ec); color: var(--d-green-ink, #1b6b3a); }
+  :global(.pill.draft) { background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); }
+  :global(.pill.ended) { background: var(--d-surface2, #eee); color: var(--muted); }
+</style>

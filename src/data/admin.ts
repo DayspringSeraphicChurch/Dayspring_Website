@@ -1,13 +1,14 @@
 // The parts of the admin area, and who can be given each one.
 // Owners ("Full access") see everything; everyone else sees only the sections ticked for them.
 
-export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision';
+export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision' | 'announcements';
 
 export const sections: { id: SectionId; title: string; unit: string; text: string }[] = [
   { id: 'live', title: 'Live & prayer', unit: 'Media', text: 'Live chat and alerts, weekly prayer points, Travailing Prayer excerpts.' },
   { id: 'sermons', title: 'Sermons & audio', unit: 'Media', text: 'Audio library and sermon discussion guides.' },
   { id: 'pastors_desk', title: 'Pastor’s Desk', unit: 'Media', text: 'Write and publish letters.' },
   { id: 'testimonies', title: 'Testimonies', unit: 'Media', text: 'Review and publish testimonies.' },
+  { id: 'announcements', title: 'Announcements', unit: 'Media', text: 'Paste the weekly announcements; the AI sorts them into sections for the Announcements page.' },
   { id: 'learn_fc', title: 'Foundational Class', unit: 'Education', text: 'Applications, students, lessons, quizzes and assignments for this class only.' },
   { id: 'learn_dc', title: 'Discipleship Class', unit: 'Education', text: 'Applications, students, lessons, quizzes and assignments for this class only.' },
   { id: 'learn_som', title: 'School of Ministry', unit: 'Education', text: 'Applications, students, courses, quizzes and assignments for the school only.' },
@@ -22,10 +23,10 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
 
 /** Ready-made sets for common units, so adding a person is one tap. */
 export const presets: { name: string; sections: SectionId[] }[] = [
-  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies'] },
+  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements'] },
   { name: 'Treasury', sections: ['treasury'] },
   { name: 'Finance office', sections: ['finance'] },
-  { name: 'Pastor', sections: ['approve', 'vision'] },
+  { name: 'Pastor', sections: ['approve', 'vision', 'announcements'] },
   { name: 'Department head', sections: ['requests'] },
   { name: 'Protocol', sections: ['attendance'] },
   { name: 'Follow-up', sections: ['followup'] },
