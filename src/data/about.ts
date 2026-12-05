@@ -75,7 +75,7 @@ export const statementOfFaith = [
 export interface Leader {
   name: string;
   role: string;
-  photo?: 'sam' | 'tife';
+  photo?: 'sam' | 'tife' | 'collins';
   bio: string[];
 }
 
@@ -105,6 +105,7 @@ export const leaders: Leader[] = [
   {
     name: 'Pastor Collins Ademakinwa',
     role: 'Associate Pastor',
+    photo: 'collins',
     bio: [],
   },
 ];

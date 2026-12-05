@@ -5,9 +5,10 @@ import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
 import sam from '../../assets/photos/pastor-sam.jpg';
 import tife from '../../assets/photos/pastor-tife.jpg';
+import collins from '../../assets/photos/pastor-collins.jpg';
 import { leaders } from '../../data/about';
 
-const photos = { sam, tife };
+const photos = { sam, tife, collins };
 const initials = (n: string) => n.replace(/^Pastor\s+/i, '').split(/\s+/).map((w) => w.replace(/[^A-Za-z]/g, '')[0]).join('').slice(0, 2);
 import headerPhoto from '../../assets/photos/preaching.jpg';
 ---
@@ -26,7 +27,7 @@ import headerPhoto from '../../assets/photos/preaching.jpg';
       <div class="leaders">
         {
           leaders.map((l, i) => (
-            <article class:list={['leader', { flip: i % 2 === 1, short: !l.bio.length }]}>
+            <article class:list={['leader', { flip: i % 2 === 1, short: !l.bio.length && !l.photo, nobio: !l.bio.length }]}>
               <div class="photo">
                 {l.photo ? (
                   <Image src={photos[l.photo]} alt={l.name} widths={[310, 620]} sizes="310px" quality={85} />
@@ -37,7 +38,7 @@ import headerPhoto from '../../assets/photos/preaching.jpg';
               <div class="bio">
                 <p class="eyebrow">{l.role}</p>
                 <h2>{l.name}</h2>
-                {l.bio.length ? l.bio.map((p) => <p>{p}</p>) : <p class="muted">Full profile coming soon.</p>}
+                {l.bio.map((p) => <p>{p}</p>)}
               </div>
             </article>
           ))
@@ -57,6 +58,7 @@ import headerPhoto from '../../assets/photos/preaching.jpg';
   .photo img { object-fit: cover; object-position: 50% 12%; }
   .mono { display: grid; place-items: center; background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: var(--gold); font-family: var(--font-serif); font-size: 4rem; }
   .leader.short .mono { aspect-ratio: 1; max-width: 180px; font-size: 3rem; }
+  .leader.nobio { align-items: center; }
   .leader.short { grid-template-columns: minmax(0, 180px) minmax(0, 1fr); align-items: center; }
   .bio { display: grid; gap: var(--space-s); max-width: 62ch; }
   .bio h2 { font-size: var(--step-4); }
