@@ -12,16 +12,16 @@ const ways = [
   },
   {
     title: 'Live Stream',
-    text: 'Join every Sunday, Tuesday and Thursday service live from anywhere.',
+    text: 'Watch Sunday, Tuesday and Thursday services live, and join Travailing Prayer on live audio at 6 AM, Monday to Friday.',
     href: '/live/',
-    cta: 'Watch live',
+    cta: 'Join live',
     icon: 'M3 5h18v12H3zM8 21h8M10 8.5v5l4.5-2.5z',
   },
   {
     title: 'Listen',
-    text: 'Join our live audio — Travailing Prayer at 6 AM, Monday to Friday — or play past messages any time.',
-    href: '/live/#audio',
-    cta: 'Listen live',
+    text: 'Play messages, teachings and prayers from our Telegram group any time — even on low data.',
+    href: '/sermons/audio/',
+    cta: 'Listen now',
     icon: 'M12 3a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0V7a4 4 0 0 0-4-4ZM5 11a7 7 0 0 0 14 0M12 18v3',
   },
   {
@@ -61,6 +61,13 @@ const ways = [
 </section>
 
 <style>
+  /* The whole card is the link (easy to tap), not just the small text at the bottom. */
+  .way { position: relative; cursor: pointer; transition: background-color 0.2s var(--ease), transform 0.2s var(--ease); }
+  .way .link-arrow::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .way:hover { background: rgba(255, 255, 255, 0.05); }
+  .way:active { transform: scale(0.985); }
+  .way:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .way .link-arrow:focus-visible { outline: none; }
   .join-head { display: grid; gap: var(--space-s); margin-bottom: var(--space-2xl); }
   .ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
   .way { display: flex; flex-direction: column; gap: var(--space-s); padding: var(--space-m) var(--space-l); border-left: 1px solid var(--line); }
