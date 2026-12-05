@@ -92,6 +92,8 @@ export const POST: APIRoute = async ({ request }) => {
   const sources = list('TELEGRAM_SOURCE_CHATS');
   const fromSource = !isPrivate && (sources.includes(String(chat.id)) || (chat.username && sources.includes('@' + chat.username.toLowerCase())));
   const reply = (text: string) => telegram('sendMessage', { chat_id: chat.id, text, reply_parameters: { message_id: m.message_id } });
+  // Tidy up on any activity from the church's group, so week-old excerpts go even when none is posted.
+  if (fromSource) await purgeOldExcerpts(sb);
 
   // A live voice/video chat started in our group/channel. Only announce it if we are ALSO live on the
   // website (Seraphmedia audio or YouTube) — people in the group can already see the Telegram call,
@@ -173,7 +175,16 @@ export const POST: APIRoute = async ({ request }) => {
       tg_msg: m.forward_origin?.message_id ?? m.message_id,
       posted_at: new Date(at).toISOString(),
     };
-    const { error } = await sb.from('prayer_excerpts').upsert(row, { onConflict: 'tg_chat,tg_msg' });
+    // One excerpt per day. The first one picked up stands; a later post the same day is ignored,
+    // unless the media team sends it to the bot on purpose, which replaces that day's excerpt.
+    // (An edit of the same Telegram message just updates it.)
+    const { data: same } = await sb.from('prayer_excerpts').select('id,tg_chat,tg_msg').eq('day', day).limit(1);
+    const other = same?.[0] && !(Number(same[0].tg_chat) === Number(row.tg_chat) && Number(same[0].tg_msg) === Number(row.tg_msg)) ? same[0] : null;
+    if (other && !fromAdmin) return json({ ok: true });
+    const { error } = other
+      ? await sb.from('prayer_excerpts').update({ ...row, hidden: false }).eq('id', other.id)
+      : await sb.from('prayer_excerpts').upsert(row, { onConflict: 'tg_chat,tg_msg' });
+    await purgeOldExcerpts(sb);
     if (fromAdmin && !edited) await reply(error ? 'Sorry, that excerpt could not be saved.' : `✅ Prayer excerpt for ${day} is on the website: ${siteUrl(new URL(request.url).origin)}/live/travailing-prayer/`);
     return json({ ok: true });
   }
@@ -221,3 +232,15 @@ export const GET: APIRoute = async ({ url }) => {
   const info = await telegram('getWebhookInfo', {});
   return json({ ...(r ?? { error: 'TELEGRAM_BOT_TOKEN is missing' }), allowed_updates: info?.result?.allowed_updates, pending: info?.result?.pending_update_count, last_error: info?.result?.last_error_message });
 };
+
+/** Excerpts stay on the website for 7 days (today and the 6 days before), then are deleted. */
+function excerptCutoff(now = new Date()) {
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const d = new Date(today + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - 6);
+  return d.toISOString().slice(0, 10);
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function purgeOldExcerpts(sb: any) {
+  try { await sb.from('prayer_excerpts').delete().lt('day', excerptCutoff()); } catch { /* best effort */ }
+}

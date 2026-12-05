@@ -14,7 +14,6 @@ import { dailyPrayer, formatTime } from '../../data/site';
     <div class="container tp-wrap">
       <div class="tp-cta">
         <a class="btn btn-primary" href="/live/#audio">Join the next prayer</a>
-        <a class="btn btn-outline" href="/sermons/audio/?q=travailing">Listen to past prayers</a>
       </div>
       <p class="note" data-note hidden></p>
       <ol class="feed" data-feed aria-live="polite"></ol>
@@ -33,6 +32,7 @@ import { dailyPrayer, formatTime } from '../../data/site';
   const PAGE = 15;
   let from = 0;
   let admin = false;
+  const seen = new Set<string>();
 
   function card(e: Excerpt) {
     const li = document.createElement('li');
@@ -61,7 +61,14 @@ import { dailyPrayer, formatTime } from '../../data/site';
     const { data } = await sb.from('prayer_excerpts').select('id,day,body,photo_file_id,posted_at,hidden').order('day', { ascending: false }).order('posted_at', { ascending: true }).range(from, from + PAGE - 1);
     const rows = (data ?? []) as Excerpt[];
     // Excerpts are Monday–Friday only; weekend posts are never shown.
-    rows.filter((r) => ![0, 6].includes(new Date(r.day + 'T12:00:00Z').getUTCDay())).forEach((r) => $('[data-feed]').append(card(r)));
+    // One excerpt per day (the first posted), and only the last 7 days.
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+    const c = new Date(today + 'T12:00:00Z'); c.setUTCDate(c.getUTCDate() - 6);
+    const cutoff = c.toISOString().slice(0, 10);
+    rows
+      .filter((r) => r.day >= cutoff && ![0, 6].includes(new Date(r.day + 'T12:00:00Z').getUTCDay()))
+      .filter((r) => !seen.has(r.day) && seen.add(r.day))
+      .forEach((r) => $('[data-feed]').append(card(r)));
     from += rows.length;
     $('[data-more]').hidden = rows.length < PAGE;
     $('[data-empty]').hidden = from > 0;
