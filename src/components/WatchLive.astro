@@ -3,6 +3,10 @@ import { Image } from 'astro:assets';
 import poster from '../assets/photos/worship-live.jpg';
 import { site } from '../data/site';
 import NotifyButton from './NotifyButton.astro';
+import { sermons } from '../data/sermons';
+// The card shows the most recent message (its own YouTube thumbnail and title); the choir photo is only a fallback.
+const latest = sermons[0];
+const when = latest ? new Date(latest.published).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }) : '';
 // No YouTube API key needed:
 //  - live:  /embed/live_stream?channel=ID  (YouTube shows whatever is live on the channel)
 //  - other: /embed/videoseries?list=UU…    (channel uploads playlist = channel ID with UC → UU)
@@ -22,13 +26,23 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
       <NotifyButton tone="light" />
     </div>
 
-    <div class="player reveal" id="player" data-channel={site.youtubeChannelId} data-uploads={uploads}>
-      <button class="player-facade" type="button" data-player-btn aria-label="Play video">
-        <Image src={poster} alt="" widths={[480, 800, 1200]} sizes="(max-width: 900px) 100vw, 60vw" quality={65} />
+    <div class="player reveal" id="player" data-channel={site.youtubeChannelId} data-uploads={uploads} data-latest={latest?.id}>
+      <button class="player-facade" type="button" data-player-btn aria-label={latest ? `Play: ${latest.title}` : 'Play video'}>
+        {
+          latest ? (
+            <img src={`https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`} alt="" loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='https://i.ytimg.com/vi/${latest.id}/hqdefault.jpg'`} />
+          ) : (
+            <Image src={poster} alt="" widths={[480, 800, 1200]} sizes="(max-width: 900px) 100vw, 60vw" quality={65} />
+          )
+        }
         <span class="play" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
         </span>
-        <span class="player-note" data-player-note>Tap to load the latest message</span>
+        <span class="player-note">
+          <span class="pn-k" data-player-note>{latest ? 'Latest message' : 'Tap to load the latest message'}</span>
+          {latest && <strong class="pn-t">{latest.title}</strong>}
+          {latest && <span class="pn-m">{[latest.label, latest.speaker, when].filter(Boolean).join(' · ')}</span>}
+        </span>
       </button>
     </div>
   </div>
@@ -43,11 +57,15 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
   .player { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: var(--ink); box-shadow: var(--shadow); }
   .player :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .player-facade { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: #fff; }
-  .player-facade img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: brightness(0.6); transition: filter 0.3s var(--ease); }
+  .player-facade img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: brightness(0.75); transition: filter 0.3s var(--ease); }
   .player-facade:hover img { filter: brightness(0.75); }
   .play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: clamp(64px, 6vw + 40px, 92px); aspect-ratio: 1; border-radius: 50%; background: var(--orange); color: var(--on-orange); box-shadow: 0 0 0 10px rgba(255, 102, 0, 0.25); transition: transform 0.25s var(--ease); }
   .player-facade:hover .play { transform: scale(1.06); }
-  .player-note { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.8rem 1rem; font-size: var(--step--1); font-weight: 600; letter-spacing: 0.04em; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); text-align: left; }
+  .player-note { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.15rem; padding: 2.5rem 1.1rem 0.9rem; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)); text-align: left; }
+  .pn-k { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+  .pn-t { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); line-height: 1.15; }
+  .pn-m { font-size: var(--step--1); color: rgba(255, 255, 255, 0.8); }
+  @media (max-width: 599px) { .pn-t { font-size: var(--step-1); } .player-note { padding: 2rem 0.9rem 0.7rem; } }
 
   @media (max-width: 900px) {
     .watch-grid { grid-template-columns: 1fr; }
@@ -71,7 +89,7 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
     if (eyebrow) eyebrow.textContent = '● Live now';
     if (title) title.textContent = `${live.name} is live`;
     if (status) status.textContent = 'Join the congregation online right now.';
-    if (note) note.textContent = 'Tap to join the live service';
+    if (note) note.textContent = '● Live now — tap to join';
   } else {
     const next = nextService();
     if (status) status.textContent = `Next live service: ${next.dayName}, ${formatTime(next.start)} (WAT). Until then, catch up on recent messages.`;
@@ -81,7 +99,9 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
     if (!player || player.querySelector('iframe')) return;
     const src = live
       ? `https://www.youtube.com/embed/live_stream?channel=${player.dataset.channel}&autoplay=1`
-      : `https://www.youtube-nocookie.com/embed/videoseries?list=${player.dataset.uploads}&autoplay=1`;
+      : player.dataset.latest
+        ? `https://www.youtube-nocookie.com/embed/${player.dataset.latest}?autoplay=1&rel=0&playsinline=1&list=${player.dataset.uploads}`
+        : `https://www.youtube-nocookie.com/embed/videoseries?list=${player.dataset.uploads}&autoplay=1`;
     const iframe = document.createElement('iframe');
       iframe.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses to play (Error 153) without it
     iframe.src = src;

@@ -91,7 +91,13 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
             </div>
             <div class="screen" id="screen" data-channel={site.youtubeChannelId} data-latest={latest?.id} data-services={JSON.stringify(svc)}>
               <div class="offline" data-offline>
-                <Image src={poster} alt="" class="off-bg" widths={[480, 960, 1440]} sizes="(max-width: 1000px) 100vw, 70vw" loading="eager" quality={60} />
+                {
+                  latest ? (
+                    <img src={`https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`} alt="" class="off-bg" decoding="async" onerror={`this.onerror=null;this.src='https://i.ytimg.com/vi/${latest.id}/hqdefault.jpg'`} />
+                  ) : (
+                    <Image src={poster} alt="" class="off-bg" widths={[480, 960, 1440]} sizes="(max-width: 1000px) 100vw, 70vw" loading="eager" quality={60} />
+                  )
+                }
                 <div class="off-card">
                   <p class="pill"><span class="dot"></span><span data-vstate>Checking…</span></p>
                   <p class="next" data-next></p>
@@ -100,6 +106,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
                     <a class="btn btn-primary audio-cta" href="#audio" data-audio-cta hidden><span class="live-dot"></span> Audio is live — listen now</a>
                     <button type="button" class="btn btn-primary" data-play-latest>Watch the latest message</button>
                   </div>
+                  {latest && <p class="latest-t">Latest: <strong>{latest.title}</strong>{latest.label && <span> · {latest.label}</span>}</p>}
                 </div>
               </div>
             </div>
@@ -357,6 +364,9 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .next { font-family: var(--font-serif); font-size: var(--step-2); max-width: 28ch; }
   .cd { font-variant-numeric: tabular-nums; font-size: var(--step-1); color: var(--gold); font-weight: 700; letter-spacing: 0.05em; }
   .off-card .btn-row { margin-top: var(--space-xs); }
+  .latest-t { margin-top: 0.25rem; font-size: var(--step--1); color: rgba(255, 255, 255, 0.8); max-width: 36ch; }
+  .latest-t strong { color: #fff; }
+  @media (max-width: 560px) { .latest-t { display: none; } }
   @media (max-width: 560px) { .next { font-size: var(--step-0); } .cd { font-size: var(--step-0); } .off-card .btn { min-height: 40px; font-size: var(--step--1); padding: 0.5em 1em; } .pill { display: none; } }
 
   .intro { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; }
