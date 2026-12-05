@@ -72,7 +72,7 @@ export const LEARN_SECTIONS: SectionId[] = ['learn_fc', 'learn_dc', 'learn_som']
 /** The church's units (Team & access suggestions; Finance uses the same names). */
 export const churchUnits = [
   'Pastorate', 'Church office', 'Treasury', 'Finance office',
-  'Sanitation', 'Decoration', 'Logistics', 'Technical', 'Media and Publicity', 'Creative Arts and Drama', 'Choir', 'Prayer',
+  'Sanitation', 'Decoration', 'Logistics', 'Technical', 'Media and Publicity', 'Creative Arts and Content Creation', 'Choir', 'Prayer',
   'Evangelism and Bible Study', 'Follow-up and Discipleship', 'Secretariat / Admin', 'Diaspora', 'Welfare and Pastoral', 'Children',
   'Elderly Care', 'Protocol', 'Oke-Aro Branch', 'Education / Classes',
 ];
