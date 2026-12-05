@@ -40,10 +40,12 @@ export const POST: APIRoute = async ({ request }) => {
     branches: list(b.branches, BRANCH_IDS),
     telegram_id: String(b.telegram_id ?? '').replace(/[^0-9-]/g, '').slice(0, 20),
     alerts: list(b.alerts, ALERT_IDS),
+    // Full access gets every alert; remember only the ones they unticked.
+    alerts_muted: role === 'owner' ? [...ALERT_IDS].filter((k) => !list(b.alerts, ALERT_IDS).includes(k)) : [],
   };
   // Before supabase-office-alerts.sql has been run there's no "alerts" column: save the rest.
   const noAlerts = (e: { message?: string } | null) => !!e && /alerts/.test(e.message ?? '');
-  const { alerts: _a, ...withoutAlerts } = fields;
+  const { alerts: _a, alerts_muted: _m, ...withoutAlerts } = fields;
 
   switch (b.action) {
     case 'create': {

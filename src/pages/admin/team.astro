@@ -35,7 +35,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
             <label><span>Email address <span class="tm-hint">· they sign in with this</span></span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
             <label><span>Telegram ID <span class="tm-hint">· optional, for alerts on their phone. They send /start to the church bot and it replies with their ID.</span></span><input name="telegram_id" inputmode="numeric" maxlength="20" placeholder="e.g. 682182619" /></label>
             <fieldset class="tm-alerts">
-              <legend>Telegram alerts <span class="tm-hint">· sent to the Telegram ID above. Money-request alerts come automatically with their sections.</span></legend>
+              <legend>Telegram alerts <span class="tm-hint">· sent to the Telegram ID above. Full access gets all of them unless you untick some. Money-request alerts come automatically with their sections.</span></legend>
               {alertKinds.map((a) => <label class="tm-al"><input type="checkbox" name="alerts" value={a.id} /><span><strong>{a.title}</strong><small>{a.text}</small></span></label>)}
             </fieldset>
             
@@ -114,7 +114,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   import { esc } from '../../scripts/stats';
   import type { Access } from '../../scripts/access';
 
-  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; telegram_id?: string; alerts?: string[]; last_seen: string | null; created_at: string };
+  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; telegram_id?: string; alerts?: string[]; alerts_muted?: string[]; last_seen: string | null; created_at: string };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const dlg = $<HTMLDialogElement>('[data-dlg]');
   const form = $<HTMLFormElement>('[data-form]');
@@ -168,7 +168,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
       f.name.value = p.name; setUnit(p.unit); f.email.value = p.email; f.active.checked = p.active; f.telegram_id.value = p.telegram_id ?? '';
       form.querySelector<HTMLInputElement>(`input[name=role][value=${p.role}]`)!.checked = true;
       form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = c.disabled || p.sections.includes(c.value)));
-      form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = (p.alerts ?? []).includes(c.value)));
+      form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = p.role === 'owner' ? !(p.alerts_muted ?? []).includes(c.value) : (p.alerts ?? []).includes(c.value)));
       const mode = p.branches.length === 1 ? p.branches[0] : 'both';
       form.querySelector<HTMLInputElement>(`input[name=branchmode][value="${mode}"]`)!.checked = true;
     }
@@ -189,7 +189,11 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     const full = form.querySelector<HTMLInputElement>('input[name=role]:checked')!.value === 'owner';
     $('[data-pick]').hidden = full; $('[data-full-note]').hidden = !full; $('[data-branch-step]').hidden = full;
   };
-  form.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', syncRole));
+  form.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', () => {
+    syncRole();
+    // Switching someone to full access: they get every alert unless you untick some.
+    if ((r as HTMLInputElement).value === 'owner' && (r as HTMLInputElement).checked) form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = true));
+  }));
   form.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => {
     const want = b.dataset.preset!.split(',');
     form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = c.disabled || want.includes(c.value)));
