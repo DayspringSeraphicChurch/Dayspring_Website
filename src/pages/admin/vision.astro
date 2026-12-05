@@ -8,12 +8,23 @@ import { goals } from '../../data/vision';
   <p class="muted small"><a href="/vision-2030/" target="_blank">Open the Vision 2030 page ↗</a></p>
 
   <section class="panel">
+    <h2>At a glance <small class="muted">(only visible here)</small></h2>
+    <div class="vstats">
+      <div><span>Whole vision</span><strong data-overall>—</strong></div>
+      <div><span>Prayed today</span><strong data-p-today>—</strong></div>
+      <div><span>Last 7 days</span><strong data-p-week>—</strong></div>
+      <div><span>Last 30 days</span><strong data-p-month>—</strong></div>
+    </div>
+    <p class="muted small">“Prayed” counts taps on <em>I prayed tonight</em> on the Vision 2030 page (one per phone per day).</p>
+  </section>
+
+  <section class="panel">
     <h2>Progress on the seven goals</h2>
     <form class="vgoals" data-goals>
       {goals.map((g) => (
         <div class="vg" style={`--c:${g.color};--ink:${g.ink}`} data-row={g.key}>
           <span class="sw" aria-hidden="true"></span>
-          <div class="vg-name"><strong>{g.target.toLocaleString('en-GB')} {g.label}</strong><small data-upd></small></div>
+          <div class="vg-name"><strong>{g.target.toLocaleString('en-GB')} {g.label} <span class="pct" data-pct></span></strong><small data-upd></small></div>
           <label>So far<input type="number" min="0" inputmode="numeric" name={`n-${g.key}`} /></label>
           <label class="grow">Short note (optional)<input name={`t-${g.key}`} maxlength="300" placeholder="e.g. 3 outreaches in November" /></label>
         </div>
@@ -56,6 +67,22 @@ import { goals } from '../../data/vision';
       const row = document.querySelector<HTMLElement>(`[data-row="${r.key}"] [data-upd]`);
       if (row && r.updated_by) row.textContent = `Updated ${new Date(r.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} by ${r.updated_by}`;
     }
+    let sum = 0;
+    for (const g of goals) {
+      const r = (data ?? []).find((x: any) => x.key === g.key);
+      const pct = Math.min(100, ((r?.current ?? 0) / g.target) * 100);
+      sum += pct;
+      const el = document.querySelector<HTMLElement>(`[data-row="${g.key}"] [data-pct]`);
+      if (el) el.textContent = `${pct > 0 && pct < 1 ? '<1' : Math.round(pct)}%`;
+    }
+    const all = sum / goals.length;
+    $('[data-overall]').textContent = `${all > 0 && all < 1 ? '<1' : Math.round(all)}%`;
+    const day = (n: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date(Date.now() - n * 86400000));
+    const { data: pr } = await sb().from('vision_prayed').select('day, count').gte('day', day(29));
+    const total = (from: string) => (pr ?? []).filter((x: any) => x.day >= from).reduce((m: number, x: any) => m + x.count, 0);
+    $('[data-p-today]').textContent = String(total(day(0)));
+    $('[data-p-week]').textContent = String(total(day(6)));
+    $('[data-p-month]').textContent = String(total(day(29)));
     const { data: ms } = await sb().from('vision_milestones').select('*').order('day', { ascending: false });
     $('[data-ms-list]').innerHTML = (ms ?? []).map((m: any) => `<li><span><time>${m.day}</time> <strong>${esc(m.title)}</strong> ${m.goal ? `· ${esc(goals.find((g) => g.key === m.goal)?.short ?? '')}` : ''}</span><span class="row"><button type="button" class="link" data-toggle="${m.id}" data-pub="${m.published}">${m.published ? 'Hide' : 'Show'}</button><button type="button" class="link danger" data-del="${m.id}">Delete</button></span></li>`).join('') || '<li class="muted">No milestones yet.</li>';
     $('[data-ms-list]').querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach((b) => b.addEventListener('click', async () => { await sb().from('vision_milestones').update({ published: b.dataset.pub !== 'true' }).eq('id', b.dataset.toggle); load(); }));
@@ -93,6 +120,11 @@ import { goals } from '../../data/vision';
   .adm-shell .panel { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); margin-top: var(--space-l); }
   .adm-shell .panel h2 { font-size: var(--step-1); margin-bottom: var(--space-s); }
   .adm-shell .vgoals { display: grid; gap: 0.6rem; }
+  .adm-shell .vstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; }
+  .adm-shell .vstats div { display: grid; padding: 0.8rem 1rem; border-radius: 12px; background: var(--cream); }
+  .adm-shell .vstats span { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+  .adm-shell .vstats strong { font-size: var(--step-3); }
+  .adm-shell .vg-name .pct { margin-left: 0.35rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--cream); font-size: 0.78rem; color: var(--purple-text); }
   .adm-shell .vg { display: grid; grid-template-columns: auto 14rem 9rem 1fr; gap: 0.75rem; align-items: end; padding: 0.6rem 0; border-bottom: 1px solid var(--line-dark); }
   .adm-shell .vg .sw { width: 14px; height: 40px; border-radius: 6px; background: var(--c); border: 1px solid var(--line-dark); }
   .adm-shell .vg-name { display: grid; align-self: center; }

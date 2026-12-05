@@ -26,17 +26,13 @@ const gcal = googleLink(visionRec());
         <p class="lede">Seven kingdom goals. One church — praying, going and giving — until every one of them is done.</p>
         <blockquote class="verse">“{vision.verse.text}” <cite>{vision.verse.ref}</cite></blockquote>
         <div class="hero-stats">
-          <div class="ring" data-ring style="--p: 0">
-            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="track" /><circle cx="60" cy="60" r="52" class="bar" pathLength="100" /></svg>
-            <div><strong data-overall>—</strong><span>of the vision</span></div>
-          </div>
           <div class="count">
             <strong data-days>—</strong>
             <span>days to the end of 2030</span>
           </div>
-          <div class="count" data-praying-stat>
-            <strong data-prayed>—</strong>
-            <span>prayed for the vision today</span>
+          <div class="count">
+            <strong>9:00 PM</strong>
+            <span>we pray for the vision, every day</span>
           </div>
         </div>
         <nav class="verbs" aria-label="How to take part">
@@ -60,7 +56,6 @@ const gcal = googleLink(visionRec());
             <li class="goal" style={`--c:${g.color};--ink:${g.ink}`} data-goal={g.key} data-target={g.target}>
               <div class="g-top">
                 <span class="g-num">{String(i + 1).padStart(2, '0')}</span>
-                <span class="g-pct" data-pct>0%</span>
               </div>
               <p class="g-target"><strong>{fmt(g.target)}</strong> {g.label}</p>
               <p class="g-line">{g.line}</p>
@@ -110,7 +105,7 @@ const gcal = googleLink(visionRec());
           <p class="amen">Amen!</p>
           <div class="prayed">
             <button type="button" class="btn btn-primary" data-pray>🙏 I prayed tonight</button>
-            <span data-pray-note>Tap after you pray, and join the count.</span>
+            <span data-pray-note>Tap after you pray tonight.</span>
           </div>
         </article>
 
@@ -252,15 +247,11 @@ const gcal = googleLink(visionRec());
       const card = $(`[data-goal="${goal.key}"]`);
       card.querySelector<HTMLElement>('[data-now]')!.textContent = fmt(now);
       card.querySelector<HTMLElement>('[data-left]')!.textContent = now >= goal.target ? 'achieved — glory to God!' : `${fmt(goal.target - now)} to go`;
-      card.querySelector<HTMLElement>('[data-pct]')!.textContent = `${pct < 1 && now > 0 ? '<1' : Math.round(pct)}%`;
       requestAnimationFrame(() => (card.querySelector<HTMLElement>('[data-bar]')!.style.width = `${Math.max(pct, now > 0 ? 1.5 : 0)}%`));
       if (r?.note) { const n = card.querySelector<HTMLElement>('[data-note]')!; n.hidden = false; n.textContent = r.note; }
       card.classList.toggle('done', now >= goal.target);
     }
-    const overall = sum / goals.length;
-    $('[data-overall]').textContent = `${overall < 1 && overall > 0 ? '<1' : Math.round(overall)}%`;
-    requestAnimationFrame(() => $('[data-ring]').style.setProperty('--p', String(overall)));
-    $('[data-prayed]').textContent = fmt((pr as { count: number } | null)?.count ?? 0);
+    void sum; void pr;
     const list = (ms ?? []) as { day: string; goal: string | null; title: string; body: string }[];
     if (list.length) {
       $('[data-journey]').hidden = false;
@@ -283,8 +274,7 @@ const gcal = googleLink(visionRec());
     if (already() || !sb) return;
     mark();
     try { localStorage.setItem(KEY, today); } catch {}
-    const { data } = await sb.rpc('vision_pray');
-    if (typeof data === 'number') $('[data-prayed]').textContent = fmt(data);
+    await sb.rpc('vision_pray');
   });
 
   // Count-up feel for targets as the goals scroll into view
