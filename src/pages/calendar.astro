@@ -69,12 +69,32 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
         <h2 class="below-h">Never miss a date</h2>
         <p>Add the church calendar to your phone. New events and changes show up automatically.</p>
         <div class="btn-row">
-          <a class="btn btn-primary" href={GOOGLE_ADD_URL} target="_blank" rel="noopener">Add to Google Calendar</a>
-          <a class="btn btn-ghost dark" href={WEBCAL_URL}>Apple / Outlook</a>
+          <a class="btn btn-primary" href={GOOGLE_ADD_URL} target="_blank" rel="noopener" data-gadd>Add to Google Calendar</a>
+          <a class="btn btn-ghost dark" href={WEBCAL_URL} data-webcal>Apple / Outlook</a>
         </div>
       </aside>
     </div>
   </section>
+
+  <!-- Phones: Google only offers "Add this calendar" on its desktop page; its phone page ignores the link. -->
+  <dialog class="ev-dialog" data-gdialog aria-labelledby="g-title">
+    <form method="dialog" class="dlg-close-row"><button class="dlg-x" aria-label="Close">×</button></form>
+    <div class="dlg">
+      <h3 id="g-title">Add to Google Calendar</h3>
+      <p class="desc">On a phone, Google only lets you add a shared calendar from its desktop page. It takes a few seconds:</p>
+      <ol class="g-steps">
+        <li data-step-android>In Chrome, tap <b>⋮</b> (top right) and tick <b>Desktop site</b>.</li>
+        <li data-step-ios hidden>In Safari, tap <b>aA</b> (or <b>⋯</b>) in the address bar and choose <b>Request Desktop Website</b>.</li>
+        <li>Tap <b>Open Google Calendar</b> below. When Google asks <b>“Add calendar?”</b>, tap <b>Add</b>.</li>
+        <li>Turn Desktop site off again. In the Google Calendar app, the church calendar appears under your calendars. If not: <b>Menu → Settings → Dayspring</b> and turn on <b>Sync</b>.</li>
+      </ol>
+      <div class="btn-row">
+        <a class="btn btn-primary" href={GOOGLE_ADD_URL} target="_blank" rel="noopener">Open Google Calendar</a>
+        <button type="button" class="btn btn-ghost g-copy" data-gcopy>Copy link</button>
+      </div>
+      <p class="desc small">Or copy the link and open it on a computer. It syncs to your phone after.</p>
+    </div>
+  </dialog>
 
   <dialog class="ev-dialog" data-dialog aria-labelledby="dlg-title">
     <form method="dialog" class="dlg-close-row"><button class="dlg-x" aria-label="Close">×</button></form>
@@ -148,6 +168,11 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
   .btn-ghost.dark { color: var(--text); }
 
   .ev-dialog { width: min(92vw, 30rem); padding: 0; border: 0; border-radius: var(--radius-lg); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.5); }
+  .g-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; line-height: 1.55; }
+  .g-steps li[hidden] { display: none; }
+  .g-copy { border-color: var(--line-dark); color: var(--text); }
+  .dlg .small { font-size: var(--step--1); }
+  .ev-dialog { background: var(--d-surface, #fff); color: var(--text); }
   .ev-dialog::backdrop { background: rgba(20, 18, 24, 0.55); }
   .dlg-close-row { display: flex; justify-content: flex-end; padding: 0.5rem 0.5rem 0; }
   .dlg-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--cream); font-size: 1.4rem; line-height: 1; }
@@ -180,6 +205,31 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 
 <script>
   import { lagosToday } from '../scripts/schedule';
+
+
+  // "Add to Google Calendar": on phones, explain the desktop-site step instead of opening a page
+  // that just shows "No events scheduled". iPhones get the one-tap Apple Calendar link first.
+  {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const phone = ios || /Android|Mobile/i.test(ua);
+    const gadd = document.querySelector<HTMLAnchorElement>('[data-gadd]');
+    const gdlg = document.querySelector<HTMLDialogElement>('[data-gdialog]');
+    const webcal = document.querySelector<HTMLAnchorElement>('[data-webcal]');
+    if (ios && webcal) webcal.textContent = 'Add to iPhone Calendar';
+    if (ios && webcal && gadd) { webcal.className = 'btn btn-primary'; gadd.className = 'btn btn-ghost dark'; gadd.before(webcal); }
+    if (ios && gdlg) {
+      gdlg.querySelector<HTMLElement>('[data-step-android]')!.hidden = true;
+      gdlg.querySelector<HTMLElement>('[data-step-ios]')!.hidden = false;
+    }
+    if (phone && gadd && gdlg) {
+      gadd.addEventListener('click', (ev) => { ev.preventDefault(); gdlg.showModal(); });
+      gdlg.querySelector('[data-gcopy]')?.addEventListener('click', async (ev) => {
+        const b = ev.currentTarget as HTMLButtonElement;
+        try { await navigator.clipboard.writeText(gadd.href); b.textContent = 'Copied ✓'; } catch { prompt('Copy this link:', gadd.href); }
+      });
+    }
+  }
 
   interface CalEvent { id: string; title: string; start: string; end: string; allDay: boolean; description?: string }
 
