@@ -117,6 +117,7 @@ const sunday = services.find((s) => s.day === 0)!;
     btn.disabled = true;
     status.textContent = 'Sending…';
     try {
+      fetch('/api/alerts/form', { method: 'POST', body: data, keepalive: true }).catch(() => {}); // Telegram alert to the team
       if (FORMS) await fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data });
       const when = sel.selectedOptions[0]?.textContent ?? 'Sunday';
       f.reset();

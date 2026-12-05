@@ -27,7 +27,7 @@ export function myAccess(fresh = false): Promise<Access | null> {
 
 /** 'learning' = teaches at least one class (or has the old all-classes access). */
 export const can = (a: Access | null, section: SectionId) =>
-  !!a && (a.owner || a.sections.includes(section) || (section === 'learning' && a.sections.some((s) => LEARN_SECTIONS.includes(s))) || (LEARN_SECTIONS.includes(section) && a.sections.includes('learning')));
+  !!a && (a.owner || section === 'requests' || a.sections.includes(section) || (section === 'learning' && a.sections.some((s) => LEARN_SECTIONS.includes(s))) || (LEARN_SECTIONS.includes(section) && a.sections.includes('learning')));
 /** May look after this class (slug like 'school-of-ministry')? */
 export const teaches = (a: Access | null, course: string) => can(a, classSection[course] ?? 'learning');
 

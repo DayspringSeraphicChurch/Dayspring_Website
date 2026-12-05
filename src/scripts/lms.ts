@@ -49,9 +49,10 @@ export async function apply(userId: string, course: string, me: Student | null) 
   const { error } = await sb().from('lms_enrollments').insert({ user_id: userId, course });
   if (error && !/duplicate/i.test(error.message)) throw error;
   const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
-  if (FORMS && !error) {
+  if (!error) {
     const data = new URLSearchParams({ kind: 'class', name: me?.full_name ?? '', phone: me?.phone ?? '', email: '', course: courseTitle(course), message: 'Applied in the student portal — approve at /admin/learning/', page: '/learn/portal/' });
-    fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data }).catch(() => {});
+    if (FORMS) fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data }).catch(() => {});
+    fetch('/api/alerts/form', { method: 'POST', body: data, keepalive: true }).catch(() => {}); // Telegram alert to the team
   }
 }
 

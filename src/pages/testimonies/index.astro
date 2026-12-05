@@ -185,6 +185,7 @@ const usedCats = [...new Set(testimonies.map((t) => t.category))];
     status.textContent = 'Sending…';
     try {
       // 1) Sheet + church email
+      fetch('/api/alerts/form', { method: 'POST', body: data, keepalive: true }).catch(() => {}); // Telegram alert to the team
       if (FORMS) await fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data });
       // 2) The website's own list (for review and, if public, the wall)
       const sb = supabase();

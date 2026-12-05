@@ -6,6 +6,8 @@ import type { APIRoute } from 'astro';
 import { db, json, sameSecret } from '../../../lib/server';
 import { env } from '../../../lib/env';
 import { firstTimer, application, type SheetRow } from '../../../lib/sync';
+import { alertTeam, waLink } from '../../../lib/alerts';
+import { siteUrl } from '../../../lib/notify';
 
 export const prerender = false;
 
@@ -57,6 +59,15 @@ export const POST: APIRoute = async ({ request }) => {
       const { error, count } = await sb.from('followup_people').upsert(fresh, { onConflict: 'external_id', ignoreDuplicates: true, count: 'exact' });
       if (error) return json({ error: error.message }, 400);
       added = count ?? fresh.length;
+      // New first timers → Telegram alert to whoever chose it (not for a one-off import of old rows).
+      if (fresh.length <= 5) {
+        const site = siteUrl(new URL(request.url).origin);
+        for (const f of fresh) {
+          const bits = [f.phone && `Phone: ${f.phone}`, f.residency && `Lives: ${f.residency}`, f.heard_via && `Heard via: ${f.heard_via}`, f.faith_stage && `Faith: ${f.faith_stage}`, f.prayer && `Prayer: ${String(f.prayer).slice(0, 300)}`].filter(Boolean);
+          const wa = waLink(f.phone ?? '');
+          await alertTeam('firsttimer', `🆕 First timer: ${f.name}\n\n${bits.join('\n')}\n\n➡️ Call or WhatsApp to welcome them.\n${site}/admin/followup/`, wa ? { text: `💬 WhatsApp ${String(f.name).split(' ')[0]}`, url: wa } : undefined);
+        }
+      }
     }
     return json({ ok: true, added, linked, skipped: rows.length - added - linked });
   }

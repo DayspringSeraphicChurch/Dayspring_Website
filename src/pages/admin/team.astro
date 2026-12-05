@@ -1,7 +1,7 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { sections, presets, branchOptions, churchUnits } from '../../data/admin';
-const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimonies: '✨', learn_fc: '🌱', learn_dc: '📘', learn_som: '🎓', treasury: '💰', finance: '🏦', approve: '✅', requests: '📝', attendance: '👥', followup: '🤝' };
+import { sections, presets, branchOptions, churchUnits, alertKinds } from '../../data/admin';
+const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimonies: '✨', learn_fc: '🌱', learn_dc: '📘', learn_som: '🎓', treasury: '💰', finance: '🏦', approve: '✅', requests: '📝', attendance: '👥', followup: '🤝', vision: '🎯', announcements: '📣' };
 ---
 
 <Admin title="Team & access" section="owner" lead="Add the people who help run the website and church records, and choose exactly what each person can open. People with full access can see and change everything, including this page." wide>
@@ -33,7 +33,11 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
               <label data-unit-other hidden>Which unit?<input name="unit" maxlength="60" placeholder="Type the unit" /></label>
             </div>
             <label><span>Email address <span class="tm-hint">· they sign in with this</span></span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
-            <label><span>Telegram ID <span class="tm-hint">· optional, for alerts (requests to approve, money paid…). They send /start to the church bot and it replies with their ID.</span></span><input name="telegram_id" inputmode="numeric" maxlength="20" placeholder="e.g. 682182619" /></label>
+            <label><span>Telegram ID <span class="tm-hint">· optional, for alerts on their phone. They send /start to the church bot and it replies with their ID.</span></span><input name="telegram_id" inputmode="numeric" maxlength="20" placeholder="e.g. 682182619" /></label>
+            <fieldset class="tm-alerts">
+              <legend>Telegram alerts <span class="tm-hint">· sent to the Telegram ID above. Money-request alerts come automatically with their sections.</span></legend>
+              {alertKinds.map((a) => <label class="tm-al"><input type="checkbox" name="alerts" value={a.id} /><span><strong>{a.title}</strong><small>{a.text}</small></span></label>)}
+            </fieldset>
             
           </section>
 
@@ -44,11 +48,11 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
               <label class="tm-opt"><input type="radio" name="role" value="owner" /><span><strong>Full access</strong><small>Everything, including this page</small></span></label>
             </div>
             <div class="tm-pick" data-pick>
-              <div class="tm-presets"><span class="tm-hint">Quick pick</span>{presets.map((p) => <button type="button" class="tm-preset" data-preset={p.sections.join(',')}>{p.name}</button>)}</div>
+              <div class="tm-presets"><span class="tm-hint">Quick pick</span>{presets.map((p) => <button type="button" class="tm-preset" data-preset={p.sections.join(',')} data-preset-alerts={(p.alerts ?? []).join(',')}>{p.name}</button>)}</div>
               <div class="tm-secs">
                 {sections.map((s) => (
                   <label class="tm-sec">
-                    <input type="checkbox" name="sections" value={s.id} />
+                    <input type="checkbox" name="sections" value={s.id} checked={s.id === 'requests'} disabled={s.id === 'requests'} />
                     <span class="tm-sec-ic" aria-hidden="true">{icons[s.id as keyof typeof icons]}</span>
                     <span class="tm-sec-tx"><strong>{s.title}</strong><small>{s.text}</small></span>
                     <span class="tm-tick" aria-hidden="true">✓</span>
@@ -110,7 +114,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   import { esc } from '../../scripts/stats';
   import type { Access } from '../../scripts/access';
 
-  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; telegram_id?: string; last_seen: string | null; created_at: string };
+  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; telegram_id?: string; alerts?: string[]; last_seen: string | null; created_at: string };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const dlg = $<HTMLDialogElement>('[data-dlg]');
   const form = $<HTMLFormElement>('[data-form]');
@@ -163,7 +167,8 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     if (p) {
       f.name.value = p.name; setUnit(p.unit); f.email.value = p.email; f.active.checked = p.active; f.telegram_id.value = p.telegram_id ?? '';
       form.querySelector<HTMLInputElement>(`input[name=role][value=${p.role}]`)!.checked = true;
-      form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = p.sections.includes(c.value)));
+      form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = c.disabled || p.sections.includes(c.value)));
+      form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = (p.alerts ?? []).includes(c.value)));
       const mode = p.branches.length === 1 ? p.branches[0] : 'both';
       form.querySelector<HTMLInputElement>(`input[name=branchmode][value="${mode}"]`)!.checked = true;
     }
@@ -187,7 +192,9 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   form.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', syncRole));
   form.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => {
     const want = b.dataset.preset!.split(',');
-    form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = want.includes(c.value)));
+    form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = c.disabled || want.includes(c.value)));
+    const al = (b.dataset.presetAlerts ?? '').split(',').filter(Boolean);
+    if (al.length) form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = al.includes(c.value)));
   }));
   const makePassword = () => {
     const words = ['Grace', 'Light', 'Zion', 'Faith', 'Glory', 'Dayspring', 'Seraph', 'Hope', 'Mercy', 'Shalom'];
@@ -214,7 +221,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     const role = String(fd.get('role'));
     const body = {
       name: String(fd.get('name')).trim(), unit: fd.get('unitpick') === '__other' ? String(fd.get('unit')).trim() : String(fd.get('unitpick') ?? ''), role, telegram_id: String(fd.get('telegram_id') ?? '').trim(),
-      sections: fd.getAll('sections').map(String), branches: fd.get('branchmode') === 'both' ? [] : [String(fd.get('branchmode'))],
+      sections: [...new Set([...fd.getAll('sections').map(String), 'requests'])], alerts: fd.getAll('alerts').map(String), branches: fd.get('branchmode') === 'both' ? [] : [String(fd.get('branchmode'))],
     };
     const btn = $<HTMLButtonElement>('[data-save]');
     btn.disabled = true;
@@ -304,6 +311,12 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
 
   .tm-pick { display: grid; gap: var(--space-s); }
   .tm-pick[hidden] { display: none; }
+  .tm-alerts { border: 1px solid var(--line-dark); border-radius: 12px; padding: 0.6rem 0.8rem; display: grid; gap: 0.35rem; margin: 0; }
+  .tm-alerts legend { font-weight: 700; font-size: 0.9rem; padding: 0 0.3rem; }
+  .tm-alerts .tm-al { display: flex; flex-direction: row; gap: 0.55rem; align-items: flex-start; font-weight: 400; cursor: pointer; }
+  .tm-alerts .tm-al input { flex: none; margin-top: 0.25rem; width: 18px; height: 18px; accent-color: var(--orange); }
+  .tm-al span { display: grid; }
+  .tm-al small { color: var(--muted); font-size: 0.78rem; }
   .tm-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
   .tm-presets .tm-hint { margin-right: 0.3rem; }
   .tm-preset { border: 1.5px solid #e6e1ea; background: var(--d-surface, #fff); border-radius: 999px; padding: 0.3rem 0.85rem; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }

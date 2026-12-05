@@ -2,12 +2,13 @@
 // Runs on the server because creating a sign-in needs the private (service) key.
 import type { APIRoute } from 'astro';
 import { db, isAdmin, json } from '../../../lib/server';
-import { sections as allSections, branchOptions } from '../../../data/admin';
+import { sections as allSections, branchOptions, alertKinds } from '../../../data/admin';
 
 export const prerender = false;
 
 const SECTION_IDS = new Set(allSections.map((s) => s.id));
 const BRANCH_IDS = new Set(branchOptions.map((b) => b.id));
+const ALERT_IDS = new Set<string>(alertKinds.map((a) => a.id));
 const clean = (v: unknown, max = 120) => String(v ?? '').trim().slice(0, max);
 const list = (v: unknown, ok: Set<string>) => (Array.isArray(v) ? [...new Set(v.map(String).filter((x) => ok.has(x)))] : []);
 const okPassword = (p: string) => p.length >= 8 && p.length <= 72;
@@ -38,7 +39,11 @@ export const POST: APIRoute = async ({ request }) => {
     sections: role === 'owner' ? [] : list(b.sections, SECTION_IDS),
     branches: list(b.branches, BRANCH_IDS),
     telegram_id: String(b.telegram_id ?? '').replace(/[^0-9-]/g, '').slice(0, 20),
+    alerts: list(b.alerts, ALERT_IDS),
   };
+  // Before supabase-office-alerts.sql has been run there's no "alerts" column: save the rest.
+  const noAlerts = (e: { message?: string } | null) => !!e && /alerts/.test(e.message ?? '');
+  const { alerts: _a, ...withoutAlerts } = fields;
 
   switch (b.action) {
     case 'create': {
@@ -65,13 +70,15 @@ export const POST: APIRoute = async ({ request }) => {
         userId = made.data.user.id;
       }
       const { data: { user: me } } = await sb.auth.getUser(request.headers.get('authorization')!.replace(/^Bearer\s+/i, ''));
-      const { error } = await sb.from('admin_staff').upsert({ user_id: userId, email, ...fields, active: true, created_by: me?.id ?? null });
+      let { error } = await sb.from('admin_staff').upsert({ user_id: userId, email, ...fields, active: true, created_by: me?.id ?? null });
+      if (noAlerts(error)) ({ error } = await sb.from('admin_staff').upsert({ user_id: userId, email, ...withoutAlerts, active: true, created_by: me?.id ?? null }));
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true, existed, passwordChanged: !existed || !!password });
     }
     case 'update': {
       const id = clean(b.user_id, 64);
-      const { error } = await sb.from('admin_staff').update({ ...fields, active: b.active !== false }).eq('user_id', id);
+      let { error } = await sb.from('admin_staff').update({ ...fields, active: b.active !== false }).eq('user_id', id);
+      if (noAlerts(error)) ({ error } = await sb.from('admin_staff').update({ ...withoutAlerts, active: b.active !== false }).eq('user_id', id));
       if (error) return json({ error: /full access/.test(error.message) ? 'At least one person must keep full access.' : error.message }, 400);
       return json({ ok: true });
     }

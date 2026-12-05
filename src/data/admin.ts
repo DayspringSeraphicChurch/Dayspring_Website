@@ -15,21 +15,35 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
   { id: 'treasury', title: 'Treasury (service income)', unit: 'Treasury', text: 'Record tithes, offerings and thanksgiving at each service; giving reports.' },
   { id: 'finance', title: 'Finance office', unit: 'Treasury', text: 'All church money: bank accounts, spending, paying approved requests, budgets, payroll, statements.' },
   { id: 'approve', title: 'Approve spending', unit: 'Pastorate', text: 'For the Pastor: approve or decline department requests; see finance overview and statements.' },
-  { id: 'requests', title: 'Ask for money', unit: 'Department heads', text: 'Ask for money for a department and account for it with receipts.' },
+  { id: 'requests', title: 'Ask for money', unit: 'Everyone', text: 'Ask for money for a department and account for it with receipts. Everyone on the team has this.' },
   { id: 'attendance', title: 'Attendance', unit: 'Protocol', text: 'Record how many came to each service; attendance reports.' },
   { id: 'followup', title: 'Follow-up', unit: 'Follow-up / Welfare', text: 'First timers and new converts: calls, visits and progress.' },
   { id: 'vision', title: 'Vision 2030', unit: 'Pastorate', text: 'Update progress on the seven Vision 2030 goals and post milestones on the public page.' },
 ];
 
+/** Telegram alerts a team member can choose to get (as well as the money-request alerts that follow
+ * their sections). Saved per person in Team & access; needs their Telegram ID. */
+export const alertKinds = [
+  { id: 'firsttimer', title: 'First timers', text: 'Each new first-timer card (Google Form), with their phone.' },
+  { id: 'visit', title: 'Planned visits', text: 'Someone booked a visit on the website.' },
+  { id: 'salvation', title: 'Salvation responses', text: 'Gave their life to Christ / rededicated on the website.' },
+  { id: 'prayer', title: 'Prayer requests', text: 'New prayer requests from the website.' },
+  { id: 'testimony', title: 'Testimonies', text: 'New testimonies waiting to be read.' },
+  { id: 'class', title: 'Class registrations', text: 'Sign-ups for Foundational, Discipleship and School of Ministry.' },
+  { id: 'book', title: 'Book orders', text: 'Orders for Power For Exploit.' },
+] as const;
+export type AlertKind = (typeof alertKinds)[number]['id'];
+
 /** Ready-made sets for common units, so adding a person is one tap. */
-export const presets: { name: string; sections: SectionId[] }[] = [
+export const presets: { name: string; sections: SectionId[]; alerts?: AlertKind[] }[] = [
+  { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book'] },
   { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements'] },
   { name: 'Treasury', sections: ['treasury'] },
   { name: 'Finance office', sections: ['finance'] },
   { name: 'Pastor', sections: ['approve', 'vision', 'announcements'] },
   { name: 'Department head', sections: ['requests'] },
   { name: 'Protocol', sections: ['attendance'] },
-  { name: 'Follow-up', sections: ['followup'] },
+  { name: 'Follow-up', sections: ['followup'], alerts: ['firsttimer', 'visit', 'salvation'] },
   { name: 'Protocol + Follow-up', sections: ['attendance', 'followup'] },
   { name: 'Foundational Class', sections: ['learn_fc'] },
   { name: 'Discipleship Class', sections: ['learn_dc'] },
