@@ -12,7 +12,7 @@ export const unit = (c: string) => (c === 'school-of-ministry' ? 'Course' : 'Les
 export const courseTitle = (c: string | null | undefined) => (c && COURSES[c]?.title) || 'All classes';
 
 export type Lesson = { id: number; course: string; position: number; title: string; summary: string | null; pdf_path: string | null; assignment: string | null; pass_mark: number; published: boolean };
-export type Enrollment = { id: number; user_id: string; course: string; status: 'pending' | 'approved' | 'rejected' | 'completed'; created_at: string; completed_at: string | null; certificate_no: string | null };
+export type Enrollment = { id: number; user_id: string; course: string; status: 'pending' | 'approved' | 'rejected' | 'completed' | 'removed'; created_at: string; removed_at?: string | null; removed_by?: string; removed_from?: string; completed_at: string | null; certificate_no: string | null };
 export type Student = { user_id: string; full_name: string; phone: string | null };
 
 export const sb = () => supabase()!;
@@ -39,7 +39,7 @@ export async function ensureProfile(user: { id: string; user_metadata?: Record<s
   if (!me && meta.full_name) {
     await client.from('lms_students').insert({ user_id: user.id, full_name: meta.full_name, phone: meta.phone ?? null });
     me = { user_id: user.id, full_name: meta.full_name, phone: meta.phone ?? null };
-    if (meta.course && COURSES[meta.course]) await apply(user.id, meta.course, me as Student);
+    if (meta.course && COURSES[meta.course]) await apply(user.id, meta.course, me as Student).catch(() => {}); // old self-sign-up accounts only
   }
   return me as Student | null;
 }

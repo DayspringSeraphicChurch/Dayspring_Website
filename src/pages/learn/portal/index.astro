@@ -100,7 +100,8 @@ import { courses } from '../../../data/learn';
           </div>
 
           <div data-join-wrap hidden>
-            <h2 class="h2">Join another class</h2>
+            <h2 class="h2">Other classes</h2>
+            <p class="small join-how">Want to join one of these? Speak to the class coordinator or the church office — they’ll add it to your account, and it appears here with the same login.</p>
             <div class="join" data-join></div>
             <p class="msg" data-apply-msg></p>
           </div>
@@ -135,7 +136,7 @@ import { courses } from '../../../data/learn';
 
 <script>
   import { supabase, chatConfigured } from '../../../scripts/chat';
-  import { $, sb, esc, param, fmtDate, firstName, COURSES, courseTitle, unit, ensureProfile, apply, courseState, type Enrollment, type Student } from '../../../scripts/lms';
+  import { $, sb, esc, param, fmtDate, firstName, COURSES, courseTitle, unit, ensureProfile, courseState, type Enrollment, type Student } from '../../../scripts/lms';
   import { courses, som } from '../../../data/learn';
 
   const show = (k: 'auth' | 'dash') => { $('[data-loading]').hidden = true; $('[data-auth]').hidden = k !== 'auth'; $('[data-dash]').hidden = k !== 'dash'; };
@@ -231,7 +232,7 @@ import { courses } from '../../../data/learn';
       sb().from('lms_submissions').select('id, lesson_id, feedback, reviewed_at, created_at').eq('user_id', user.id).order('created_at', { ascending: false }),
       sb().from('lms_announcements').select('*').order('created_at', { ascending: false }).limit(6),
     ]);
-    const list = (ens ?? []) as Enrollment[];
+    const list = ((ens ?? []) as Enrollment[]).filter((e) => e.status !== 'removed');
     const active = list.filter((e) => e.status === 'approved' || e.status === 'completed');
     const states = new Map<string, Awaited<ReturnType<typeof courseState>>>();
     for (const e of active) states.set(e.course, await courseState(e.course, user.id));
@@ -267,7 +268,7 @@ import { courses } from '../../../data/learn';
 
     // Class cards
     const box = $('[data-classes]');
-    box.innerHTML = list.length ? '' : '<div class="pcard empty-c"><p><strong>You haven’t joined a class yet.</strong></p><p class="small">Pick a class below to apply — the coordinator approves your place, usually within a day.</p></div>';
+    box.innerHTML = list.length ? '' : '<div class="pcard empty-c"><p><strong>You haven’t joined a class yet.</strong></p><p class="small">Once the coordinator approves your place, your class appears here.</p></div>';
     for (const en of list) {
       const title = courseTitle(en.course);
       const card = document.createElement('article');
@@ -360,16 +361,11 @@ import { courses } from '../../../data/learn';
     $('[data-certs-wrap]').hidden = !certs.length;
     $('[data-certs]').innerHTML = certs.map((e) => `<a class="cert" href="/learn/portal/certificate/?c=${e.course}"><span>🎓</span><span><strong>${esc(courseTitle(e.course))}</strong><br><small>${e.certificate_no ?? ''}${e.completed_at ? ' · ' + fmtDate(e.completed_at) : ''}</small></span></a>`).join('');
 
-    // Join another class
-    const taken = new Set(list.map((e) => e.course));
+    // Other classes: students don't apply from here — the coordinator adds them.
+    const taken = new Set(list.filter((e) => e.status !== 'removed').map((e) => e.course));
     const left = courses.filter((c) => !taken.has(c.slug));
     $('[data-join-wrap]').hidden = !left.length;
-    $('[data-join]').innerHTML = left.map((c) => `<div class="jc"><span class="kc-ic">${CLASS_ICON[c.slug] ?? '📖'}</span><div><h3>${esc(c.title)}</h3><p class="small">${esc(c.short)}</p></div><div class="jc-act"><a class="linkish" href="/learn/${c.slug}/" target="_blank">About</a><button type="button" class="btn btn-primary btn-sm" data-apply="${c.slug}">Apply</button></div></div>`).join('');
-    document.querySelectorAll<HTMLButtonElement>('[data-apply]').forEach((b) => (b.onclick = async () => {
-      b.disabled = true;
-      try { await apply(user.id, b.dataset.apply!, me); $('[data-apply-msg]').textContent = 'Applied! It now shows under My classes.'; dashboard(user); }
-      catch { b.disabled = false; $('[data-apply-msg]').textContent = 'Could not apply. Please try again.'; }
-    }));
+    $('[data-join]').innerHTML = left.map((c) => `<div class="jc"><span class="kc-ic">${CLASS_ICON[c.slug] ?? '📖'}</span><div><h3>${esc(c.title)}</h3><p class="small">${esc(c.short)}</p></div><div class="jc-act"><a class="linkish" href="/learn/${c.slug}/" target="_blank">About this class</a></div></div>`).join('');
     show('dash');
   }
 

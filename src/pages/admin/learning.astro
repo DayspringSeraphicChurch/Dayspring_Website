@@ -56,9 +56,25 @@ import { courses } from '../../data/learn';
 
         <!-- Students -->
         <section data-p="students" hidden>
+          <div class="s-bar">
+            <div class="s-views" role="tablist">
+              <button type="button" class="on" data-sview="active">Students</button>
+              <button type="button" data-sview="trash">🗑 Trash <span data-trash-n></span></button>
+            </div>
+            <button type="button" class="btn btn-primary sm" data-add-existing>+ Add an existing student</button>
+          </div>
           <div class="filters"><select data-s-course hidden><option value="">All classes</option>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select><input type="search" data-s-q placeholder="Search name or phone" /></div>
+          <p class="small trash-note" data-trash-note hidden>Removed students can’t open this class. Restore puts them back exactly as they were, with their progress.</p>
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Student</th><th>Phone</th><th>Class</th><th>Status</th><th>Progress</th><th></th></tr></thead><tbody data-students></tbody></table></div>
         </section>
+
+        <dialog class="add-ex" data-add-dlg>
+          <h3>Add an existing student to <span data-add-cls></span></h3>
+          <p class="small">For someone who already has a student login (e.g. from another class). They’ll use the same email and password.</p>
+          <input type="search" data-add-q placeholder="Search name or phone" />
+          <ul class="add-list" data-add-list></ul>
+          <div class="row"><button type="button" class="btn btn-outline sm" data-add-close>Close</button></div>
+        </dialog>
 
         <!-- Lessons -->
         <section data-p="lessons" hidden>
@@ -220,6 +236,7 @@ import { courses } from '../../data/learn';
           }
           if (!r.ok) { b.disabled = false; b.textContent = 'Approve & create login'; return msg(j.error || 'Could not approve.'); }
           const text = `Hello ${a.full_name.split(' ')[0]}, congratulations! 🎉\n\nYour application for the ${courseTitle(a.course)} at Dayspring Seraphic Church has been approved. Your admission number is ${j.admission}.\n\nYour lessons are in the student portal: ${location.origin}/learn/portal/\nEmail: ${j.email}\nPassword: ${j.newAccount ? j.password + '\n(You will be asked to choose your own password after signing in.)' : '(use the password you already have for this email — or tap “Forgot your password?” on the sign-in page)'}\n\nStart with Lesson 1 — each lesson opens after the one before. God bless you.`;
+          $('[data-fa-share] h3').textContent = 'Approved ✓ — send them their sign-in';
           $('[data-fa-text]').textContent = text;
           $<HTMLAnchorElement>('[data-fa-wa]').href = `https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(text)}`;
           $<HTMLDialogElement>('[data-fa-share]').showModal();
@@ -260,7 +277,9 @@ import { courses } from '../../data/learn';
     }
   }
 
-  // ── Students & progress
+  // ── Students & progress (with a Trash: removed students can be restored)
+  let sView: 'active' | 'trash' = 'active';
+  const who = async () => { const { data: me } = await sb().rpc('my_access'); return (me as any)?.name || (me as any)?.email || ''; };
   async function studentsTab() {
     await loadStudents();
     const [{ data: ens }, { data: prog }, { data: les }] = await Promise.all([
@@ -273,21 +292,92 @@ import { courses } from '../../data/learn';
     (les ?? []).filter((l) => l.published).forEach((l) => totals.set(l.course, (totals.get(l.course) ?? 0) + 1));
     const done = new Map<string, number>();
     (prog ?? []).forEach((p) => { const k = `${p.user_id}|${lessonCourse.get(p.lesson_id)}`; done.set(k, (done.get(k) ?? 0) + 1); });
+    const all = (ens ?? []) as Enrollment[];
     const render = () => {
       const c = $<HTMLSelectElement>('[data-s-course]').value;
       const q = $<HTMLInputElement>('[data-s-q]').value.trim().toLowerCase();
-      const rows = ((ens ?? []) as Enrollment[]).filter((e) => (!c || e.course === c) && (!q || `${nameOf(e.user_id)} ${students.get(e.user_id)?.phone ?? ''}`.toLowerCase().includes(q)));
+      const inClass = all.filter((e) => !c || e.course === c);
+      const trashN = inClass.filter((e) => e.status === 'removed').length;
+      $('[data-trash-n]').textContent = trashN ? `(${trashN})` : '';
+      document.querySelectorAll<HTMLButtonElement>('[data-sview]').forEach((b) => b.classList.toggle('on', b.dataset.sview === sView));
+      $('[data-trash-note]').hidden = sView !== 'trash';
+      const rows = inClass.filter((e) => (sView === 'trash') === (e.status === 'removed') && (!q || `${nameOf(e.user_id)} ${students.get(e.user_id)?.phone ?? ''}`.toLowerCase().includes(q)));
       $('[data-students]').innerHTML = rows.map((e) => {
         const d = done.get(`${e.user_id}|${e.course}`) ?? 0, t = totals.get(e.course) ?? 0;
         const pct = t ? Math.round((d / t) * 100) : 0;
-        return `<tr><td><strong>${esc(nameOf(e.user_id))}</strong></td><td>${esc(students.get(e.user_id)?.phone ?? '')}</td><td>${esc(courseTitle(e.course))}</td><td><span class="st ${e.status}">${e.status}</span>${e.certificate_no ? `<br><small>${e.certificate_no}</small>` : ''}</td><td><div class="mini"><span style="width:${pct}%"></span></div><small>${d}/${t}</small></td><td>${e.status === 'rejected' ? `<button class="linkish" data-re="${e.id}">Approve</button>` : ''}</td></tr>`;
-      }).join('') || '<tr><td colspan="6" class="small">No students yet.</td></tr>';
-      document.querySelectorAll<HTMLButtonElement>('[data-re]').forEach((b) => b.addEventListener('click', async () => { await sb().from('lms_enrollments').update({ status: 'approved' }).eq('id', Number(b.dataset.re)); studentsTab(); }));
+        const acts = sView === 'trash'
+          ? `<button class="linkish" data-restore="${e.id}">Restore</button> <button class="linkish danger" data-purge="${e.id}">Delete forever</button>`
+          : `${e.status === 'rejected' ? `<button class="linkish" data-re="${e.id}">Approve</button> ` : ''}<button class="linkish danger" data-remove="${e.id}">Remove</button>`;
+        const status = e.status === 'removed'
+          ? `<span class="st rejected">removed</span><br><small>${e.removed_at ? fmtDate(e.removed_at) : ''}${e.removed_by ? ` · ${esc(e.removed_by)}` : ''}</small>`
+          : `<span class="st ${e.status}">${e.status}</span>${e.certificate_no ? `<br><small>${e.certificate_no}</small>` : ''}`;
+        return `<tr><td><strong>${esc(nameOf(e.user_id))}</strong></td><td>${esc(students.get(e.user_id)?.phone ?? '')}</td><td>${esc(courseTitle(e.course))}</td><td>${status}</td><td><div class="mini"><span style="width:${pct}%"></span></div><small>${d}/${t}</small></td><td class="acts">${acts}</td></tr>`;
+      }).join('') || `<tr><td colspan="6" class="small">${sView === 'trash' ? 'The Trash is empty.' : 'No students yet.'}</td></tr>`;
+      const byId = (id: string) => all.find((e) => e.id === Number(id))!;
+      document.querySelectorAll<HTMLButtonElement>('[data-re]').forEach((b) => (b.onclick = async () => { await sb().from('lms_enrollments').update({ status: 'approved' }).eq('id', Number(b.dataset.re)); studentsTab(); }));
+      document.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach((b) => (b.onclick = async () => {
+        const e = byId(b.dataset.remove!);
+        if (!confirm(`Remove ${nameOf(e.user_id)} from the ${courseTitle(e.course)}?\n\nThey won’t be able to open this class. You can restore them from the Trash.`)) return;
+        const { error } = await sb().from('lms_enrollments').update({ status: 'removed', removed_from: e.status, removed_at: new Date().toISOString(), removed_by: await who() }).eq('id', e.id);
+        if (error) return msg(/check constraint|removed/.test(error.message) ? 'Run supabase-learning-trash.sql in Supabase first.' : error.message);
+        msg(`${nameOf(e.user_id)} moved to the Trash.`);
+        studentsTab();
+      }));
+      document.querySelectorAll<HTMLButtonElement>('[data-restore]').forEach((b) => (b.onclick = async () => {
+        const e = byId(b.dataset.restore!);
+        await sb().from('lms_enrollments').update({ status: e.removed_from || 'approved', removed_from: '', removed_at: null, removed_by: '' }).eq('id', e.id);
+        msg(`${nameOf(e.user_id)} restored.`);
+        studentsTab();
+      }));
+      document.querySelectorAll<HTMLButtonElement>('[data-purge]').forEach((b) => (b.onclick = async () => {
+        const e = byId(b.dataset.purge!);
+        if (!confirm(`Delete ${nameOf(e.user_id)}’s place in the ${courseTitle(e.course)} for good?\n\nThis can’t be undone. (Their login and their other classes stay.)`)) return;
+        await sb().from('lms_enrollments').delete().eq('id', e.id);
+        msg('Deleted.');
+        studentsTab();
+      }));
     };
+    document.querySelectorAll<HTMLButtonElement>('[data-sview]').forEach((b) => (b.onclick = () => { sView = b.dataset.sview as typeof sView; render(); }));
     $('[data-s-course]').onchange = render;
     $('[data-s-q]').oninput = render;
     render();
   }
+
+  // Add someone who already has a student login to this class, then send them a WhatsApp note.
+  $('[data-add-existing]').addEventListener('click', async () => {
+    await loadStudents();
+    const { data: mine } = await sb().from('lms_enrollments').select('user_id,status').eq('course', cls);
+    const here = new Map((mine ?? []).map((e) => [e.user_id as string, e.status as string]));
+    $('[data-add-cls]').textContent = courseTitle(cls);
+    const list = () => {
+      const q = $<HTMLInputElement>('[data-add-q]').value.trim().toLowerCase();
+      const people = [...students.values()].filter((p) => !q || `${p.full_name} ${p.phone ?? ''}`.toLowerCase().includes(q)).sort((a, b) => a.full_name.localeCompare(b.full_name)).slice(0, 40);
+      $('[data-add-list]').innerHTML = people.map((p) => {
+        const st = here.get(p.user_id);
+        const tag = st && st !== 'removed' && st !== 'rejected' ? '<span class="small">Already in this class</span>' : `<button type="button" class="btn btn-primary sm" data-add-id="${p.user_id}">${st === 'removed' ? 'Restore' : 'Add'}</button>`;
+        return `<li><span><strong>${esc(p.full_name)}</strong><br><small>${esc(p.phone ?? '')}</small></span>${tag}</li>`;
+      }).join('') || '<li class="small">No student matches. New people apply on the student portal instead.</li>';
+      document.querySelectorAll<HTMLButtonElement>('[data-add-id]').forEach((b) => (b.onclick = async () => {
+        const id = b.dataset.addId!;
+        b.disabled = true;
+        const { error } = await sb().from('lms_enrollments').upsert({ user_id: id, course: cls, status: 'approved', decided_at: new Date().toISOString(), removed_from: '', removed_at: null, removed_by: '' }, { onConflict: 'user_id,course' });
+        if (error) { b.disabled = false; alert(/policy|permission|column/.test(error.message) ? 'Run supabase-learning-trash.sql in Supabase first.' : error.message); return; }
+        const p = students.get(id)!;
+        const text = `Hello ${p.full_name.split(' ')[0]}, good news! 🎉\n\nYou’ve been added to the ${courseTitle(cls)} at Dayspring Seraphic Church.\n\nSign in to the student portal with the same email and password you already use: ${location.origin}/learn/portal/\nAll your classes are on your dashboard. Forgot your password? Tap “Forgot your password?” on the sign-in page.\n\nGod bless you.`;
+        $<HTMLDialogElement>('[data-add-dlg]').close();
+        $('[data-fa-share] h3').textContent = 'Added ✓ — let them know';
+        $('[data-fa-text]').textContent = text;
+        $<HTMLAnchorElement>('[data-fa-wa]').href = `https://wa.me/${intl(p.phone ?? '')}?text=${encodeURIComponent(text)}`;
+        $<HTMLDialogElement>('[data-fa-share]').showModal();
+        studentsTab();
+      }));
+    };
+    $<HTMLInputElement>('[data-add-q]').value = '';
+    $('[data-add-q]').oninput = list;
+    list();
+    $<HTMLDialogElement>('[data-add-dlg]').showModal();
+  });
+  $('[data-add-close]').addEventListener('click', () => $<HTMLDialogElement>('[data-add-dlg]').close());
 
   // ── Lessons
   let lessons: Lesson[] = [];
@@ -502,6 +592,21 @@ import { courses } from '../../data/learn';
 </script>
 
 <style is:global>
+  .s-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; }
+  .s-views { display: inline-flex; gap: 0.3rem; padding: 0.25rem; border-radius: 999px; background: var(--d-surface2, #efeaf3); }
+  .s-views button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.88rem; padding: 0.45rem 1rem; border-radius: 999px; cursor: pointer; color: var(--muted); }
+  .s-views button.on { background: var(--d-surface, #fff); color: var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+  .trash-note { margin: 0 0 0.6rem; }
+  td.acts { white-space: nowrap; text-align: right; }
+  td.acts .linkish + .linkish { margin-left: 1rem; }
+  .linkish.danger { color: var(--d-red, #b42318); }
+  .add-ex { max-width: 30rem; width: calc(100% - 2rem); border: 0; border-radius: 18px; padding: 1.2rem; background: var(--d-surface, #fff); color: var(--text); }
+  .add-ex::backdrop { background: rgba(10, 8, 20, 0.5); }
+  .add-ex h3 { margin-bottom: 0.3rem; }
+  .add-ex input { width: 100%; margin: 0.8rem 0 0.5rem; font: inherit; font-size: max(16px, 1rem); padding: 0.6rem 0.8rem; border: 1px solid var(--line-dark); border-radius: 10px; background: var(--d-surface, #fff); color: var(--text); }
+  .add-list { list-style: none; margin: 0 0 0.8rem; padding: 0; max-height: 50vh; overflow: auto; }
+  .add-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line-dark); }
+
   .lms-adm { background: var(--cream); padding-block: var(--space-xl) var(--space-3xl); min-height: 80vh; }
   .lms-adm .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); margin-bottom: var(--space-l); }
   .lms-adm h1 { font-size: var(--step-5); line-height: 1; }
