@@ -33,6 +33,8 @@ export const site = {
   seraph: {
     slug: 'p-2a039723e4',
     embed: 'https://www.seraphmedia.com.ng/embed/live/p-2a039723e4',
+    /** The live audio itself (what Seraphmedia's own player plays). Our player on /live/ uses it. */
+    stream: 'https://live.seraphmedia.com.ng/p-2a039723e4',
     page: 'https://www.seraphmedia.com.ng/live/c/p-2a039723e4',
     profile: 'https://www.seraphmedia.com.ng/u/dayspringseraphicchurch/live',
   },
