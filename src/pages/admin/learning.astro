@@ -63,7 +63,7 @@ import { courses } from '../../data/learn';
             </div>
             <button type="button" class="btn btn-primary sm" data-add-existing>+ Add an existing student</button>
           </div>
-          <div class="filters"><select data-s-course hidden><option value="">All classes</option>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select><input type="search" data-s-q placeholder="Search name or phone" /></div>
+          <div class="filters"><select data-s-course hidden><option value="">All classes</option>{courses.map((c) => <option value={c.slug}>{c.title}</option>)}</select><input type="search" autocomplete="off" data-lpignore="true" data-s-q placeholder="Search name or phone" /></div>
           <p class="small trash-note" data-trash-note hidden>Removed students can’t open this class. Restore puts them back exactly as they were, with their progress.</p>
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Student</th><th>Phone</th><th>Class</th><th>Status</th><th>Progress</th><th></th></tr></thead><tbody data-students></tbody></table></div>
         </section>
@@ -71,7 +71,7 @@ import { courses } from '../../data/learn';
         <dialog class="add-ex" data-add-dlg>
           <h3>Add an existing student to <span data-add-cls></span></h3>
           <p class="small">For someone who already has a student login (e.g. from another class). They’ll use the same email and password.</p>
-          <input type="search" data-add-q placeholder="Search name or phone" />
+          <input type="search" autocomplete="off" data-lpignore="true" data-add-q placeholder="Search name or phone" />
           <ul class="add-list" data-add-list></ul>
           <div class="row"><button type="button" class="btn btn-outline sm" data-add-close>Close</button></div>
         </dialog>

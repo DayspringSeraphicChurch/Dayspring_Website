@@ -74,5 +74,18 @@ const jsonLd = {
       );
       document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
     </script>
+  
+    <script>
+      // Browsers sometimes autofill a saved email into search boxes, which then filters every list
+      // to nothing. Clear an email that appears in a search box without the person typing it.
+      {
+        const typed = new WeakSet<Element>();
+        document.addEventListener('keydown', (e) => { if ((e.target as Element)?.matches?.('input[type=search]')) typed.add(e.target as Element); }, true);
+        const clean = () => document.querySelectorAll<HTMLInputElement>('input[type=search]').forEach((i) => {
+          if (!typed.has(i) && /@/.test(i.value)) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }
+        });
+        [300, 1000, 2500, 5000].forEach((t) => setTimeout(clean, t));
+      }
+    </script>
   </body>
 </html>

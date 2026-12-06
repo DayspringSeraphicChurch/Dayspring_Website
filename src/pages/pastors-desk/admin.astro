@@ -25,7 +25,7 @@ import Base from '../../layouts/Base.astro';
       <div class="layout" data-tool hidden>
         <aside class="card side">
           <button type="button" class="btn btn-primary" data-new>+ New letter</button>
-          <input type="search" class="pd-search" data-q placeholder="Search letters…" aria-label="Search letters" />
+          <input type="search" autocomplete="off" data-lpignore="true" class="pd-search" data-q placeholder="Search letters…" aria-label="Search letters" />
           <div class="pd-filter" role="radiogroup" aria-label="Show">
             <button type="button" class="on" data-show="all">All</button><button type="button" data-show="draft">Drafts</button><button type="button" data-show="published">Published</button>
           </div>
