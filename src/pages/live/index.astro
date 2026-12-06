@@ -8,7 +8,6 @@ import { Image } from 'astro:assets';
 import poster from '../../assets/photos/worship-live.jpg';
 import MoreSermons from '../../components/sermons/MoreSermons.astro';
 import NotifyButton from '../../components/NotifyButton.astro';
-import PrayingCount from '../../components/live/PrayingCount.astro';
 import { googleLink, prayerRec, serviceRecs } from '../../lib/ics';
 import { sermons } from '../../data/sermons';
 import { site, services, giveHref, formatTime, dailyPrayer, giving } from '../../data/site';
@@ -35,7 +34,6 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
             <button type="button" class="btn btn-ghost icon" data-share="/live/" data-title="Join Dayspring live" aria-label="Share"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z" fill="currentColor" /></svg></button>
           </div>
         </header>
-        <PrayingCount />
         <details class="give-bank">
           <summary>💳 Give by bank transfer</summary>
           <BankAccount tone="dark" label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
@@ -50,7 +48,6 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
             </div>
             <div class="audio-grid">
               <div class="al-main">
-                <p class="al-status" data-audio-status><span class="dot"></span><span data-audio-label>Checking…</span></p>
                 <div class="al-player">
                   <iframe src={site.seraph.embed} title="Dayspring Seraphic Church — live audio on Seraphmedia" loading="eager" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
                 </div>
@@ -63,18 +60,19 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
                 </div>
                 <p class="al-note">Seraphmedia is free and needs no account. If the player doesn’t start, use “Open in Seraphmedia”.</p>
               </div>
-              <div class="prayer-card">
-                <p class="pc-day">{dailyPrayer.when} · {formatTime(dailyPrayer.start)} – {formatTime(dailyPrayer.end)}</p>
-                <h3>{dailyPrayer.name}</h3>
-                <p class="pc-tag">{dailyPrayer.tagline}</p>
-                <p class="pc-cd" data-prayer-cd aria-live="off"></p>
-                <details class="cal">
-                  <summary>📅 Remind me every weekday</summary>
-                  <div class="cal-menu">
-                    <a href={gPrayer} target="_blank" rel="noopener">Google Calendar (Android)</a>
-                    <a href="/ics/travailing-prayer.ics">iPhone / Outlook / other</a>
-                  </div>
-                </details>
+              <!-- Our on-air monitor: Seraphmedia's player can't be restyled (it's their page), so this
+                   panel shows at a glance whether we're broadcasting, for how long and to how many. -->
+              <div class="onair" data-audio-status aria-live="polite">
+                <div class="oa-top">
+                  <span class="oa-badge"><span class="oa-rec"></span><span data-audio-label>Checking…</span></span>
+                  <span class="oa-time" data-oa-time></span>
+                </div>
+                <div class="oa-wave" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i style={`--d:${((i * 37) % 23) / 23}s;--h:${0.35 + (((i * 53) % 17) / 17) * 0.65}`}></i>)}</div>
+                <div class="oa-foot">
+                  <span class="oa-stat"><strong data-oa-listen>–</strong><small>listening</small></span>
+                  <span class="oa-stat" data-oa-started-wrap hidden><strong data-oa-started></strong><small>started</small></span>
+                </div>
+                <p class="oa-off" data-oa-off>We’re not broadcasting right now. Tap <b>Notify me when we go live</b> above and we’ll alert you.</p>
               </div>
             </div>
             <div class="points" data-points hidden>
@@ -248,42 +246,34 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   }
 
   // ---- live audio (Seraphmedia) + daily prayer countdown
-  const PRAYER = { start: 6 * 60, end: 6 * 60 + 30 };
   let videoOn = false, audioOn = false;
   const inPrayer = () => { const { day, minutes } = lagosNow(); return day >= 1 && day <= 5 && minutes >= 6 * 60 - 5 && minutes < 6 * 60 + 35; };
   const announce = () => window.dispatchEvent(new CustomEvent('ds-live', { detail: videoOn || audioOn || inPrayer() || upcoming()[0].inWindow }));
-  function setAudio(a?: { live: boolean; listeners?: number }) {
+  let since: number | null = null;
+  function setAudio(a?: { live: boolean; listeners?: number; since?: string }) {
     if (!a) return;
     audioOn = a.live;
     announce();
     const box = $('[data-audio-status]');
     box.classList.toggle('on', a.live);
-    $('[data-audio-label]').textContent = a.live ? `On air now${a.listeners ? ` · ${a.listeners} listening` : ''}` : 'Off air';
+    $('[data-audio-label]').textContent = a.live ? 'On air' : 'Off air';
+    $('[data-oa-listen]').textContent = a.live ? String(a.listeners ?? 0) : '–';
+    since = a.live && a.since ? Date.parse(a.since.replace(/\+0000$/, 'Z')) || null : null;
+    $('[data-oa-started-wrap]').hidden = !since;
+    if (since) $('[data-oa-started]').textContent = new Date(since).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+    tickOnAir();
     const cta = document.querySelector<HTMLElement>('[data-audio-cta]');
     if (cta) cta.hidden = !a.live || document.documentElement.classList.contains('is-live');
   }
-  const PRAYER_DAYS = [1, 2, 3, 4, 5]; // Monday – Friday
-  function prayerTick() {
-    const { day, minutes: now } = lagosNow();
-    const el = $('[data-prayer-cd]');
-    if (PRAYER_DAYS.includes(day) && now >= PRAYER.start && now < PRAYER.end) {
-      el.innerHTML = '<span class="live-dot"></span> Praying now — join in';
-      el.classList.add('now');
-      return;
-    }
-    el.classList.remove('now');
-    // next Monday–Friday at 6:00
-    let diff = 0, k = 0;
-    for (; k <= 7; k++) {
-      const t = k * 1440 + PRAYER.start - now;
-      if (PRAYER_DAYS.includes((day + k) % 7) && t > 0) { diff = t; break; }
-    }
-    const h = Math.floor(diff / 60), m = diff % 60;
-    const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    el.textContent = diff >= 18 * 60 && k >= 1 ? `Next: ${k === 1 ? 'tomorrow' : names[(day + k) % 7]}, 6:00 AM` : `Starts in ${h ? `${h}h ` : ''}${m}m`;
+  // "Live for 1:24:05" clock while on air.
+  function tickOnAir() {
+    const el = $('[data-oa-time]');
+    if (!audioOn || !since) { el.textContent = ''; return; }
+    const s = Math.max(0, Math.floor((Date.now() - since) / 1000));
+    const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+    el.textContent = `${hh ? hh + ':' : ''}${String(mm).padStart(hh ? 2 : 1, '0')}:${String(ss).padStart(2, '0')}`;
   }
-  prayerTick();
-  setInterval(prayerTick, 30_000);
+  setInterval(tickOnAir, 1000);
 
   // Today's prayer points (or the next prayer day's), typed by the media team.
   async function loadPoints() {
@@ -407,12 +397,30 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .al-btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
   .al-btns .btn-ghost { color: #fff; display: inline-flex; gap: 0.5rem; align-items: center; }
   .al-note, .al-small { font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); }
-  .prayer-card { display: grid; gap: 0.3rem; padding: var(--space-l); border-radius: var(--radius-lg); background: linear-gradient(150deg, var(--orange), #ff9a3c); color: var(--ink); }
-  .pc-day { font-size: var(--step--1); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-  .prayer-card h3 { font-size: var(--step-2); line-height: 1.15; }
-  .pc-tag { font-family: var(--font-serif); font-style: italic; font-size: var(--step-1); }
-  .pc-cd { margin-top: var(--space-xs); font-weight: 800; font-variant-numeric: tabular-nums; }
-  .pc-cd.now { display: inline-flex; align-items: center; gap: 0.3rem; }
+  /* On-air monitor */
+  .onair { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: linear-gradient(160deg, #1d1a24, #121016); border: 1px solid rgba(255, 255, 255, 0.08); color: #f3f1f7; transition: border-color 0.4s, box-shadow 0.4s; }
+  .onair.on { border-color: rgba(255, 59, 48, 0.45); box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.15), 0 18px 50px -20px rgba(255, 59, 48, 0.55); }
+  .oa-top { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+  .oa-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: var(--step--1); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+  .oa-rec { width: 10px; height: 10px; border-radius: 50%; background: #8d8a99; }
+  .onair.on .oa-badge { background: #ff3b30; color: #fff; }
+  .onair.on .oa-rec { background: #fff; animation: rec 1.2s ease-in-out infinite; }
+  @keyframes rec { 50% { opacity: 0.25; } }
+  .oa-time { font-variant-numeric: tabular-nums; font-weight: 800; font-size: var(--step-1); letter-spacing: 0.04em; color: #ffd7d4; }
+  .oa-wave { display: flex; align-items: center; gap: 3px; height: 84px; padding: 0 2px; }
+  .oa-wave i { flex: 1; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); transition: height 0.5s, background 0.5s; }
+  .onair.on .oa-wave i { background: linear-gradient(to top, #ff6a1a, #ffb14a); height: calc(var(--h) * 100%); animation: wave 1.1s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); transform-origin: center; }
+  @keyframes wave { 0% { transform: scaleY(0.18); } 40% { transform: scaleY(0.9); } 70% { transform: scaleY(0.45); } 100% { transform: scaleY(1); } }
+  .oa-foot { display: flex; gap: var(--space-l); }
+  .oa-stat { display: grid; }
+  .oa-stat strong { font-size: var(--step-2); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .oa-stat small { font-size: var(--step--1); color: rgba(243, 241, 247, 0.65); }
+  @media (max-width: 700px) { .onair { order: -1; } }
+  .oa-stat[hidden] { display: none; }
+  .oa-off { font-size: var(--step--1); color: rgba(243, 241, 247, 0.72); line-height: 1.5; }
+  .onair.on .oa-off { display: none; }
+  .onair:not(.on) .oa-foot { display: none; }
+  @media (prefers-reduced-motion: reduce) { .onair.on .oa-wave i, .onair.on .oa-rec { animation: none; } }
   .al-also { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); }
   .al-also p { color: rgba(255, 255, 255, 0.82); }
   .audio-cta { gap: 0.4rem; }
