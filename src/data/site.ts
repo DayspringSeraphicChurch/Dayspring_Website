@@ -59,6 +59,8 @@ export const branches = [
     mapsQuery: 'Laibuga House, Ilesha Garage, Akure, Ondo State, Nigeria',
     // The church's exact pin (shared from Google Maps). Used for every "Get directions" button.
     pin: 'https://goo.gl/maps/xQXtTrJnf2Q8YpeH7',
+    // Exact spot of that pin, for the map shown on the website.
+    coords: '7.273015,5.165366',
   },
   {
     name: 'Oke-Aro',

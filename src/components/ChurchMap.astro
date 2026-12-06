@@ -14,7 +14,7 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
   <iframe
     class="frame"
     title={`Map to ${branches[0].name}`}
-    src={embed(branches[0].mapsQuery)}
+    src={embed((branches[0] as { coords?: string }).coords ?? branches[0].mapsQuery)}
     loading="lazy"
     referrerpolicy="no-referrer-when-downgrade"
     allowfullscreen
@@ -29,7 +29,7 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
             role="tab"
             aria-selected={i === 0 ? 'true' : 'false'}
             data-i={i}
-            data-embed={embed(b.mapsQuery)}
+            data-embed={embed((b as { coords?: string }).coords ?? b.mapsQuery)}
             data-dir={route(b)}
             data-open={placeLink(b)}
             data-name={b.name}
