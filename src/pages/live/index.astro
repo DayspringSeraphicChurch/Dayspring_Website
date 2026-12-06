@@ -142,8 +142,8 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
         </details>
       </div>
       <ul class="t-grid">
-        <li class="daily">
-          <span class="d">{dailyPrayer.when} · Audio</span>
+        <li>
+          <span class="d">Mon – Fri · Audio</span>
           <strong>{dailyPrayer.name}</strong>
           <span>{formatTime(dailyPrayer.start)} – {formatTime(dailyPrayer.end)}</span>
           <small>{dailyPrayer.tagline}</small>
@@ -426,7 +426,6 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .al-also p { color: rgba(255, 255, 255, 0.82); }
   .audio-cta { gap: 0.4rem; }
   .audio-cta[hidden] { display: none; }
-  .t-grid li.daily { background: var(--d-warm, #fff1e6); box-shadow: inset 0 0 0 2px rgba(255, 102, 0, 0.35); }
   .last-ex { display: grid; gap: 0.4rem; padding: var(--space-s) var(--space-m); border-radius: var(--radius); background: rgba(255, 255, 255, 0.07); border-left: 4px solid var(--orange); color: #fff; text-decoration: none; }
   .last-ex[hidden] { display: none; }
   .le-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
@@ -461,8 +460,8 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
   .give-bank[open] summary { margin-bottom: var(--space-xs); }
   .times .section-title { margin-bottom: var(--space-l); }
   .t-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
-  .t-grid li { display: grid; gap: 0.2rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
+  .t-grid li { display: grid; align-content: start; gap: 0.35rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
   .t-grid .d { font-size: var(--step--1); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); }
-  .t-grid strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); }
+  .t-grid strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); line-height: 1.15; }
   .t-grid small { color: var(--muted); }
 </style>
