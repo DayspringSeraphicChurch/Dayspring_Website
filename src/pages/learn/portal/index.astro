@@ -1,5 +1,5 @@
 ---
-// Student portal home: sign in / create account, then the dashboard (classes, progress, announcements).
+// Student portal home: sign in / apply for a class (no account until approved), then the dashboard (classes, progress, announcements).
 import Portal from '../../../layouts/Portal.astro';
 import { courses } from '../../../data/learn';
 ---
@@ -25,7 +25,7 @@ import { courses } from '../../../data/learn';
       <div class="pcard auth-card">
         <div class="tabs" role="tablist">
           <button type="button" role="tab" aria-selected="true" data-tab="in">Sign in</button>
-          <button type="button" role="tab" aria-selected="false" data-tab="up">Create account</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="up">Apply for a class</button>
         </div>
 
         <form data-in>
@@ -37,21 +37,33 @@ import { courses } from '../../../data/learn';
         </form>
 
         <form data-up hidden>
-          <label>Full name<input name="full_name" required maxlength="80" autocomplete="name" /></label>
-          <div class="two">
-            <label>Phone / WhatsApp<input name="phone" required type="tel" maxlength="30" autocomplete="tel" /></label>
-            <label>Email<input type="email" name="email" required autocomplete="email" /></label>
-          </div>
-          <label>Choose a password <small>(at least 6 characters)</small><input type="password" name="password" required minlength="6" autocomplete="new-password" /></label>
-          <label>Which class are you joining?
+          <p class="small apply-how">Apply below — no password needed. When the coordinator approves you, we send your login details on WhatsApp.</p>
+          <label>Which class are you applying for?
             <select name="course" data-course-pick>
               {courses.map((c) => <option value={c.slug}>{c.title}</option>)}
             </select>
           </label>
-          <button class="btn btn-primary" type="submit">Create my account</button>
-          <p class="small">After you sign up, the class coordinator approves your place — usually within a day.</p>
+          <label>Full name<input name="full_name" required maxlength="80" autocomplete="name" /></label>
+          <div class="two">
+            <label>Phone / WhatsApp<input name="phone" required type="tel" maxlength="30" autocomplete="tel" /></label>
+            <label>Email <small>(you’ll sign in with it)</small><input type="email" name="email" required autocomplete="email" /></label>
+          </div>
+          <div class="two">
+            <label>Gender<select name="gender"><option value="">—</option><option>Male</option><option>Female</option></select></label>
+            <label>Area you live in <small>(optional)</small><input name="area" maxlength="80" /></label>
+          </div>
+          <label>Why do you want to join? <small>(optional)</small><textarea name="message" rows="3" maxlength="1500"></textarea></label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button class="btn btn-primary" type="submit">Send my application</button>
           <p class="err" data-up-err></p>
         </form>
+
+        <div class="applied" data-applied hidden>
+          <p class="ap-ic" aria-hidden="true">✅</p>
+          <h2 data-ap-title>Application received</h2>
+          <p data-ap-text>The class coordinator will review it — usually within a day. When you’re approved, we’ll send your login details to your WhatsApp.</p>
+          <button type="button" class="btn btn-ghost" data-ap-signin>I already have my login — sign in</button>
+        </div>
 
         <form data-reset hidden>
           <p><strong>Set a new password</strong></p>
@@ -136,6 +148,7 @@ import { courses } from '../../../data/learn';
     $('[data-in]').hidden = t !== 'in';
     $('[data-up]').hidden = t !== 'up';
     $('[data-reset]').hidden = t !== 'reset';
+    $('[data-applied]').hidden = true;
     msg('');
   };
   tabs.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab!)));
@@ -157,14 +170,22 @@ import { courses } from '../../../data/learn';
     const f = new FormData(form);
     const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     $('[data-up-err]').textContent = '';
-    btn.disabled = true;
-    const meta = { full_name: String(f.get('full_name')).trim(), phone: String(f.get('phone')).trim(), course: String(f.get('course')) };
-    const { data, error } = await sb().auth.signUp({ email: String(f.get('email')).trim(), password: String(f.get('password')), options: { data: meta, emailRedirectTo: `${location.origin}/learn/portal/` } });
-    btn.disabled = false;
-    if (error) { $('[data-up-err]').textContent = /registered|exists/i.test(error.message) ? 'That email already has an account — sign in instead.' : error.message; return; }
-    if (!data.session) { setTab('in'); msg('Almost done! We’ve sent you an email — tap the link in it to confirm your account, then sign in.'); return; }
-    start();
+    btn.disabled = true; btn.textContent = 'Sending…';
+    const body = Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)]));
+    try {
+      const r = await fetch('/api/learn/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({ error: 'Something went wrong. Please try again.' }));
+      if (!r.ok || j.error) { $('[data-up-err]').textContent = j.error ?? 'Something went wrong. Please try again.'; return; }
+      // Also to the church email/Sheet, like the other website forms.
+      const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
+      if (FORMS && !j.already && !j.approved) fetch(FORMS, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ kind: 'class', name: body.full_name, phone: body.phone, email: body.email, course: COURSES[body.course]?.title ?? body.course, message: `Applied in the student portal — approve at /admin/learning/ (Applications).${body.message ? `\n\n${body.message}` : ''}`, page: '/learn/portal/' }) }).catch(() => {});
+      form.hidden = true;
+      $('[data-applied]').hidden = false;
+      if (j.already) { $('[data-ap-title]').textContent = 'You’ve already applied'; $('[data-ap-text]').textContent = 'We have your application for this class and the coordinator will be in touch soon.'; }
+      if (j.approved) { $('[data-ap-title]').textContent = 'You’re already approved'; $('[data-ap-text]').textContent = 'Sign in with the login details we sent you. Forgot them? Tap “Forgot your password?” on the sign-in page.'; }
+    } finally { btn.disabled = false; btn.textContent = 'Send my application'; }
   });
+  $('[data-ap-signin]').addEventListener('click', () => { $('[data-applied]').hidden = true; $<HTMLFormElement>('[data-up]').hidden = false; setTab('in'); });
 
   $('[data-forgot]').addEventListener('click', async () => {
     const email = $<HTMLInputElement>('[data-in] input[name=email]').value.trim();
@@ -367,6 +388,14 @@ import { courses } from '../../../data/learn';
 </script>
 
 <style>
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .apply-how { margin: 0 0 0.4rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); line-height: 1.5; }
+  .applied { display: grid; gap: 0.6rem; justify-items: center; text-align: center; padding: 1rem 0.5rem; }
+  .applied[hidden] { display: none; }
+  .ap-ic { font-size: 2.4rem; line-height: 1; }
+  .applied h2 { font-size: var(--step-2); }
+  .applied p { color: var(--muted); line-height: 1.6; }
+
   .auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: var(--space-2xl); align-items: start; }
   @media (max-width: 900px) { .auth { grid-template-columns: 1fr; } }
   .auth-copy { display: grid; gap: var(--space-m); }
