@@ -35,17 +35,18 @@ import Base from '../../layouts/Base.astro';
 
         <div class="main">
           <section class="card">
-            <details class="paste" data-paste>
-              <summary>Paste from Facebook (AI tidies it up)</summary>
-              <p class="help">Copy the whole post from Facebook and paste it here. The AI only fixes formatting, spacing and typos — the pastor’s words stay the same. Check it in the preview before publishing.</p>
+            <details class="paste" data-paste open>
+              <summary>Paste from Facebook — grammar &amp; punctuation checked</summary>
+              <p class="help">Paste the whole post here. As soon as you paste, the AI corrects <b>only</b> grammar, spelling and punctuation — the pastor’s words, style and Bible quotes stay exactly as written. Every correction is listed below so you can undo any you don’t want.</p>
               <textarea data-raw rows="6" placeholder="Paste the Facebook post here…"></textarea>
               <div class="row">
-                <button type="button" class="btn btn-ghost dark" data-tidy>Tidy with AI</button>
+                <button type="button" class="btn btn-ghost dark" data-tidy>Check again</button>
                 <p class="msg" data-tidy-msg role="status"></p>
               </div>
-              <div class="two">
-                <label>Gemini key <small>(same free key as the discussion tool)</small><input type="password" data-key autocomplete="off" /></label>
-                <label>Model<input data-model value="gemini-3.8-flash" /></label>
+              <div class="fixes" data-fixes hidden>
+                <p class="fx-head" data-fx-head></p>
+                <p class="fx-warn" data-fx-warn hidden></p>
+                <ol data-fx-list></ol>
               </div>
             </details>
 
@@ -87,7 +88,6 @@ import Base from '../../layouts/Base.astro';
 <script>
   import { supabase, chatConfigured } from '../../scripts/chat';
   import { canUse } from '../../scripts/access';
-  import { tidyLetter } from '../../scripts/ai-guide';
   import { renderProse, slugify, autoExcerpt } from '../../lib/prose';
 
   type Row = { id?: number; slug: string; title: string; author: string; published_on: string; scripture: string | null; excerpt: string | null; body: string; tags: string[]; facebook_url: string | null; status?: string };
@@ -166,27 +166,45 @@ import Base from '../../layouts/Base.astro';
   }
   $('[data-new]').addEventListener('click', () => { current = null; fill({}); renderList(); f('title').focus(); });
 
-  // AI tidy-up
-  const keyIn = $<HTMLInputElement>('[data-key]');
-  const modelIn = $<HTMLInputElement>('[data-model]');
-  keyIn.value = store('ds-gemini-key');
-  modelIn.value = store('ds-gemini-model') || modelIn.value;
-  keyIn.addEventListener('change', () => store('ds-gemini-key', keyIn.value.trim()));
-  modelIn.addEventListener('change', () => store('ds-gemini-model', modelIn.value.trim()));
-  $('[data-tidy]').addEventListener('click', async () => {
+  // Proofread on paste: grammar, spelling and punctuation only; each correction listed with Undo.
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  async function proofread() {
     const msg = $('[data-tidy-msg]');
     const raw = $<HTMLTextAreaElement>('[data-raw]').value.trim();
-    if (!raw) { msg.textContent = 'Paste the post first.'; return; }
-    if (!keyIn.value.trim()) { msg.textContent = 'Add your free Gemini key below first.'; return; }
-    msg.textContent = 'Tidying…';
+    if (raw.length < 20) { msg.textContent = 'Paste the whole post first.'; return; }
+    const sb = supabase();
+    const token = sb ? (await sb.auth.getSession()).data.session?.access_token : '';
+    if (!token) { msg.textContent = 'Sign in first.'; return; }
+    msg.textContent = 'Checking grammar and punctuation…';
+    $('[data-fixes]').hidden = true;
     try {
-      const r = await tidyLetter({ key: keyIn.value.trim(), model: modelIn.value.trim(), raw });
-      fill({ ...read(), title: r.title, scripture: r.scripture || null, excerpt: r.excerpt || null, tags: r.tags ?? [], body: r.body });
-      msg.textContent = 'Done. Compare it with the original before publishing.';
-    } catch (e) {
-      msg.textContent = (e as Error).message;
-    }
-  });
+      const res = await fetch('/api/letters/tidy', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ raw }) });
+      const r = await res.json().catch(() => ({ error: 'The website didn’t answer. Try again.' }));
+      if (!res.ok || r.error) { msg.textContent = r.error ?? 'Something went wrong.'; return; }
+      const cur = read();
+      fill({ ...cur, title: cur.title || r.title, scripture: cur.scripture || r.scripture || null, excerpt: cur.excerpt || r.excerpt || null, tags: cur.tags?.length ? cur.tags : r.tags ?? [], body: r.body });
+      preview();
+      msg.textContent = 'Done — the letter is filled in below.';
+      showFixes(r.changes ?? [], r.warning ?? '');
+    } catch { msg.textContent = 'Couldn’t reach the AI. Check your connection and try again.'; }
+  }
+  function showFixes(changes: { before: string; after: string; why: string }[], warning: string) {
+    $('[data-fixes]').hidden = false;
+    $('[data-fx-head]').textContent = changes.length ? `${changes.length} correction${changes.length === 1 ? '' : 's'} made — tap Undo on any you want to keep as written:` : 'No grammar or punctuation errors found. ✓';
+    const w = $('[data-fx-warn]'); w.hidden = !warning; w.textContent = warning;
+    $('[data-fx-list]').innerHTML = changes.map((c, i) => `<li data-fx="${i}"><span class="fx-b">${esc(c.before)}</span> → <span class="fx-a">${esc(c.after)}</span> <small>${esc(c.why)}</small> <button type="button" class="linkish" data-undo="${i}">Undo</button></li>`).join('');
+    document.querySelectorAll<HTMLButtonElement>('[data-undo]').forEach((btn) => (btn.onclick = () => {
+      const c = changes[+btn.dataset.undo!];
+      const body = f('body');
+      if (!body.value.includes(c.after)) { btn.textContent = 'Already changed'; btn.disabled = true; return; }
+      body.value = body.value.replace(c.after, c.before);
+      preview();
+      btn.closest('li')!.classList.add('undone');
+      btn.textContent = 'Undone'; btn.disabled = true;
+    }));
+  }
+  $<HTMLTextAreaElement>('[data-raw]').addEventListener('paste', () => setTimeout(proofread, 50));
+  $('[data-tidy]').addEventListener('click', proofread);
 
   // Save / publish
   document.querySelectorAll<HTMLButtonElement>('[data-save]').forEach((b) =>
@@ -229,6 +247,18 @@ import Base from '../../layouts/Base.astro';
 </script>
 
 <style>
+  .fixes { display: grid; gap: 0.4rem; margin-top: 0.6rem; padding: 0.8rem 0.9rem; border-radius: 12px; background: var(--d-surface, #fff); border: 1px solid var(--line-dark); }
+  .fixes[hidden] { display: none; }
+  .fx-head { font-weight: 700; font-size: 0.9rem; }
+  .fx-warn { padding: 0.5rem 0.7rem; border-radius: 8px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: 0.85rem; }
+  .fixes ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; max-height: 16rem; overflow: auto; font-size: 0.88rem; line-height: 1.5; }
+  .fixes :global(.fx-b) { text-decoration: line-through; color: var(--d-red, #b42318); }
+  .fixes :global(.fx-a) { color: var(--d-green-ink, #1b6b3a); font-weight: 700; }
+  .fixes :global(small) { color: var(--muted); margin-left: 0.2rem; }
+  .fixes :global(li.undone) { opacity: 0.55; }
+  .fixes :global(button[data-undo]) { margin-left: 0.4rem; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--purple-text); text-decoration: underline; cursor: pointer; }
+  .fixes :global(button[data-undo]:disabled) { color: var(--muted); text-decoration: none; cursor: default; }
+
   .ed { background: var(--cream); padding-block: var(--space-xl) var(--space-3xl); min-height: 80vh; }
   .wide { max-width: 90rem; }
   .top { display: grid; gap: var(--space-xs); margin-bottom: var(--space-l); }
