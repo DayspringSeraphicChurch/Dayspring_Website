@@ -73,32 +73,35 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
 </style>
 
 <script>
-  import { liveService, nextService } from '../scripts/schedule';
+  import { nextService } from '../scripts/schedule';
+  import { onAir } from '../scripts/onair';
   import { formatTime } from '../data/site';
 
   const player = document.querySelector<HTMLElement>('#player');
   const btn = document.querySelector<HTMLButtonElement>('[data-player-btn]');
-  const live = liveService();
+  // Live only when YouTube says the stream is on — not because it's service time.
+  let live: { videoId?: string } | null = null;
 
   const eyebrow = document.querySelector('[data-watch-eyebrow]');
   const title = document.querySelector('[data-watch-title]');
   const status = document.querySelector('[data-watch-status]');
   const note = document.querySelector('[data-player-note]');
 
-  if (live) {
+  const next = nextService();
+  if (status) status.textContent = `Next live service: ${next.dayName}, ${formatTime(next.start)} (WAT). Until then, catch up on recent messages.`;
+  onAir().then((s) => {
+    if (!s.video || player?.querySelector('iframe')) return;
+    live = { videoId: s.videoId };
     if (eyebrow) eyebrow.textContent = '● Live now';
-    if (title) title.textContent = `${live.name} is live`;
+    if (title) title.textContent = s.title ? s.title : 'We’re live';
     if (status) status.textContent = 'Join the congregation online right now.';
     if (note) note.textContent = '● Live now — tap to join';
-  } else {
-    const next = nextService();
-    if (status) status.textContent = `Next live service: ${next.dayName}, ${formatTime(next.start)} (WAT). Until then, catch up on recent messages.`;
-  }
+  });
 
   const load = () => {
     if (!player || player.querySelector('iframe')) return;
     const src = live
-      ? `https://www.youtube.com/embed/live_stream?channel=${player.dataset.channel}&autoplay=1`
+      ? live.videoId ? `https://www.youtube.com/embed/${live.videoId}?autoplay=1&playsinline=1` : `https://www.youtube.com/embed/live_stream?channel=${player.dataset.channel}&autoplay=1`
       : player.dataset.latest
         ? `https://www.youtube-nocookie.com/embed/${player.dataset.latest}?autoplay=1&rel=0&playsinline=1&list=${player.dataset.uploads}`
         : `https://www.youtube-nocookie.com/embed/videoseries?list=${player.dataset.uploads}&autoplay=1`;

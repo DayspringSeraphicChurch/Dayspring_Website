@@ -321,7 +321,7 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
 </style>
 
 <script>
-  import { liveService } from '../scripts/schedule';
+  import { watchOnAir } from '../scripts/onair';
 
   // ← Back: previous page on this site if there is one, otherwise home.
   document.querySelectorAll<HTMLAnchorElement>('[data-back]').forEach((el) => {
@@ -355,11 +355,13 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
   });
   document.addEventListener('click', () => closeAll());
 
-  // LIVE badge during service windows (Lagos time).
+  // LIVE badge: only when we're really on air (YouTube video or Seraphmedia audio), never by the clock.
   const live = document.querySelector<HTMLElement>('[data-live]');
-  const updateLive = () => { if (live) live.hidden = !liveService(); };
-  updateLive();
-  setInterval(updateLive, 60_000);
+  if (live) watchOnAir((s) => {
+    live.hidden = !(s.video || s.audio);
+    live.title = s.video ? 'Watch live now' : 'Listen live now';
+    live.setAttribute('href', s.video ? '/live/' : '/live/#audio');
+  });
 
   // Phone & tablet menu (slide-in drawer)
   const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
