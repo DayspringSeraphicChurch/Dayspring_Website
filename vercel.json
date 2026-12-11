@@ -48,13 +48,28 @@
       "permanent": true
     },
     {
-      "source": "/partner_with_us",
+      "source": "/partner_with_us(/.*)?",
       "destination": "/give/",
       "permanent": true
     },
     {
-      "source": "/partner_with_us/:path*",
-      "destination": "/give/",
+      "source": "/About_Us(/.*)?",
+      "destination": "/about/",
+      "permanent": true
+    },
+    {
+      "source": "/Testimony(/.*)?",
+      "destination": "/testimonies/",
+      "permanent": true
+    },
+    {
+      "source": "/powerforexploit(/.*)?",
+      "destination": "/power-for-exploit/",
+      "permanent": true
+    },
+    {
+      "source": "/Announcements(/.*)?",
+      "destination": "/announcements/",
       "permanent": true
     }
   ]

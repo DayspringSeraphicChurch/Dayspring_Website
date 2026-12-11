@@ -1,0 +1,38 @@
+---
+// Shown for any address that doesn't exist on the site.
+import Base from '../layouts/Base.astro';
+
+const links = [
+  { href: '/', label: 'Home', icon: '🏠' },
+  { href: '/live/', label: 'Watch & listen live', icon: '📺' },
+  { href: '/sermons/', label: 'Sermons', icon: '🎧' },
+  { href: '/give/', label: 'Give', icon: '💛' },
+  { href: '/plan-a-visit/', label: 'Plan your visit', icon: '📍' },
+  { href: '/calendar/', label: 'Calendar', icon: '📅' },
+];
+---
+
+<Base title="Page not found" description="This page doesn't exist on the Dayspring Seraphic Church website.">
+  <section class="section nf">
+    <div class="container nf-in">
+      <p class="eyebrow">404 · Page not found</p>
+      <h1>We couldn’t find that page.</h1>
+      <p class="lead">It may have moved when we updated the website, or the link may have a typo. These will get you where you’re going:</p>
+      <ul class="nf-links">
+        {links.map((l) => <li><a href={l.href}><span aria-hidden="true">{l.icon}</span>{l.label}</a></li>)}
+      </ul>
+      <p class="nf-note">Still stuck? Call or WhatsApp the church office and we’ll point you the right way.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { min-height: 60vh; display: grid; align-items: center; }
+  .nf-in { max-width: 42rem; display: grid; gap: var(--space-s); }
+  .nf h1 { font-size: var(--step-4); line-height: 1.1; }
+  .lead { color: var(--muted); font-size: var(--step-1); line-height: 1.55; }
+  .nf-links { list-style: none; margin: var(--space-s) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; }
+  .nf-links a { display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border-radius: 14px; background: var(--cream); color: var(--text); font-weight: 700; text-decoration: none; border: 1px solid transparent; transition: border-color 0.15s, transform 0.15s; }
+  .nf-links a:hover { border-color: var(--orange); transform: translateY(-1px); }
+  .nf-note { color: var(--muted); font-size: var(--step--1); margin-top: var(--space-s); }
+</style>
