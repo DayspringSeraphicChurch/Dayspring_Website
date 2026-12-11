@@ -71,6 +71,11 @@
       "source": "/Announcements(/.*)?",
       "destination": "/announcements/",
       "permanent": true
+    },
+    {
+      "source": "/Camp-Nehemiah26(/.*)?",
+      "destination": "/events/camp-nehemiah-2026/",
+      "permanent": true
     }
   ]
 }
