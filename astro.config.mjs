@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 
 export default defineConfig({
-  site: 'https://www.dayspringseraphicchurch.org',
+  site: 'https://www.dayspringsc.org',
   // Legacy pages live in /public and are served unchanged at their old URLs.
   trailingSlash: 'ignore',
   build: { format: 'directory' },

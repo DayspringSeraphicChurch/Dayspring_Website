@@ -11,7 +11,7 @@ Use the church Gmail (dayspringingseraphs@gmail.com) for every account below, so
 |---|---|
 | **GitHub** (where the code lives) | Create a free GitHub account with the church Gmail. If the current repository belongs to someone else, they can transfer it: repository → Settings → Danger Zone → Transfer ownership → the church account. Or the church account simply receives the new code from scratch. |
 | **Vercel** (what runs the website) | Create a free (Hobby) Vercel account with the church Gmail and choose *Continue with GitHub* using the church GitHub. Then **Add New → Project → Import** the church repository. Moving a project between two free Vercel accounts usually needs a paid plan, so starting a fresh project is the simple, free route. |
-| **The domain** (dayspringseraphicchurch.org) | Find out where it was bought (the registrar, e.g. Whogohost, Namecheap, GoDaddy, or Vercel itself). The church must hold that login. Then add the domain to the new Vercel project (Settings → Domains). If Vercel says it belongs to another account, either the previous person removes it from their project (or uses Domains → ⋯ → Move), or Vercel asks you to prove ownership by adding a TXT record at the registrar. |
+| **The domain** (dayspringsc.org) | Find out where it was bought (the registrar, e.g. Whogohost, Namecheap, GoDaddy, or Vercel itself). The church must hold that login. Then add the domain to the new Vercel project (Settings → Domains). If Vercel says it belongs to another account, either the previous person removes it from their project (or uses Domains → ⋯ → Move), or Vercel asks you to prove ownership by adding a TXT record at the registrar. |
 | **Supabase** (chat, audio list, letters) | Create it new with the church Gmail (step 1). |
 | **Telegram bot, Google Sheet, Gemini key, cron-job.org** | Create them with the church Gmail or church Telegram. |
 
@@ -59,7 +59,7 @@ Then **Deployments → Redeploy**.
 1. On any computer with Node: `npx web-push generate-vapid-keys`. Put the Public Key in `PUBLIC_VAPID_PUBLIC_KEY` and the Private Key in `VAPID_PRIVATE_KEY`.
 2. Make up a long random `CRON_SECRET`.
 3. At cron-job.org (free) create a job that opens
-   `https://www.dayspringseraphicchurch.org/api/notify.json?key=YOUR_CRON_SECRET`
+   `https://www.dayspringsc.org/api/notify.json?key=YOUR_CRON_SECRET`
    every 2 minutes on Sundays 7:30–10:00 and Tuesdays/Thursdays 16:45–18:00 (Africa/Lagos).
    It only sends when YouTube says you're live, and only once per stream.
 4. The **Notify everyone** button on /live/admin/ sends one by hand at any time.
@@ -72,7 +72,7 @@ iPhone users must first add the site to their home screen (Share → Add to Home
 2. Add the bot to the Dayspring Telegram group (and Pastor Sam's channel if wanted) **as an admin**.
 3. `TELEGRAM_SOURCE_CHATS` = `@dayspringSC` (comma-separate more). `TELEGRAM_NOTIFY_CHATS` = where the "we're live" post should go, e.g. `@dayspringSC`.
 4. Make up a long random `TELEGRAM_WEBHOOK_SECRET`.
-5. After redeploying, open once in a browser: `https://www.dayspringseraphicchurch.org/api/telegram?setup=YOUR_TELEGRAM_WEBHOOK_SECRET` → it should say `"ok":true`.
+5. After redeploying, open once in a browser: `https://www.dayspringsc.org/api/telegram?setup=YOUR_TELEGRAM_WEBHOOK_SECRET` → it should say `"ok":true`.
 6. Each media-team member sends `/start` to the bot privately; it replies with their Telegram ID. Put the IDs in `TELEGRAM_ADMIN_IDS` (comma-separated) and redeploy.
 
 From then on every audio or voice message posted in the group appears on **/sermons/audio/**. Old ones: forward them to the bot privately. Bot commands: `/list`, `/title 12 New title`, `/hide 12`, `/show 12`.

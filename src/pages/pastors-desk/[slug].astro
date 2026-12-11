@@ -38,7 +38,7 @@ const isPastorSam = /\bsam\b/i.test(l.author) && /makanju/i.test(l.author);
       {l.tags.length > 0 && <ul class="tags">{l.tags.map((t) => <li>{t}</li>)}</ul>}
       <div class="btn-row">
         <button type="button" class="btn btn-primary" data-share={`/pastors-desk/${l.slug}/`} data-title={l.title}>Share this letter</button>
-        <a class="btn btn-outline" href={`https://wa.me/?text=${encodeURIComponent(`${l.title} — https://www.dayspringseraphicchurch.org/pastors-desk/${l.slug}/`)}`} target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn btn-outline" href={`https://wa.me/?text=${encodeURIComponent(`${l.title} — https://www.dayspringsc.org/pastors-desk/${l.slug}/`)}`} target="_blank" rel="noopener">WhatsApp</a>
         {l.facebook_url && <a class="btn btn-outline" href={l.facebook_url} target="_blank" rel="noopener">Comment on Facebook</a>}
       </div>
     </footer>

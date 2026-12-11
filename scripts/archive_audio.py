@@ -112,7 +112,7 @@ async def main():
                         'title': row['title'],
                         'creator': row.get('performer') or 'Dayspring Seraphic Church',
                         'date': date,
-                        'description': (row.get('caption') or '') + '\n\nDayspring Seraphic Church, Akure. https://www.dayspringseraphicchurch.org',
+                        'description': (row.get('caption') or '') + '\n\nDayspring Seraphic Church, Akure. https://www.dayspringsc.org',
                         'subject': ['sermon', 'Dayspring Seraphic Church', 'Akure'],
                         'language': 'eng',
                     }

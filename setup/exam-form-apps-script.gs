@@ -13,7 +13,7 @@
  * The examiner checks it under Admin → Exams before students can see it.
  * Run it again after editing the Form and it arrives as a new draft (delete the old one there).
  */
-const SITE = 'https://www.dayspringseraphicchurch.org';
+const SITE = 'https://www.dayspringsc.org';
 
 function sendToWebsite() {
   const props = PropertiesService.getScriptProperties();

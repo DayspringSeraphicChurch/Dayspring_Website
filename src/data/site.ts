@@ -7,7 +7,7 @@ export const site = {
   tagline: 'Heralds of the New Dawn',
   description:
     'Dayspring Seraphic Church is a Christ-centred Cherubim & Seraphim church in Akure, Ondo State. Join us for worship, the Word, prayer and a welcoming church family.',
-  url: 'https://www.dayspringseraphicchurch.org',
+  url: 'https://www.dayspringsc.org',
   timezone: 'Africa/Lagos',
   pastor: 'Pastor Sam Makanju',
   contact: {
