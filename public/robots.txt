@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /learn/portal/
+Disallow: /api/
+Sitemap: https://www.dayspringsc.org/sitemap-index.xml
