@@ -46,6 +46,16 @@
       "source": "/index.html",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/partner_with_us",
+      "destination": "/give/",
+      "permanent": true
+    },
+    {
+      "source": "/partner_with_us/:path*",
+      "destination": "/give/",
+      "permanent": true
     }
   ]
 }
