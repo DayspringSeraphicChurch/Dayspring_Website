@@ -189,6 +189,7 @@ Newest first. One line per major change.
 ### 2026-12-13 (sign-in security)
 - **All staff sign-ins go through the website's server** (`/api/auth/signin`, `src/scripts/signin.ts`): 5 wrong passwords in 15 minutes lock the account for 15 minutes (enforced in the database too, so a locked account's open sessions also stop working); every sign-in and wrong password is logged (Team & access → Sign-in log); Telegram **Security** alert for a lockout and for a sign-in from a new device (quiet the first time after go-live).
 - **Two-step sign-in** (authenticator-app code) on the password page (`/account/#two-step`). Once someone turns it on, the database refuses their admin access until the code is entered. Full-access accounts see a reminder until it's on.
+- **Stronger staff passwords:** at least 10 characters with letters and a number, checked by the website (password page and Team & access), since the free Supabase plan doesn't offer password rules or leaked-password checks.
 - **Automatic sign-out** after 30 minutes without activity on admin pages (activity in any open tab counts).
 - Database: `setup/supabase-signin-security.sql` (`auth_events`, `signin_locked()`, `staff_gate()` used by `has_access`, `can_branch`, `is_chat_admin`, `my_access`).
 

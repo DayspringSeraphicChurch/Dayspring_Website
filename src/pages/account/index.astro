@@ -16,7 +16,7 @@ import Base from '../../layouts/Base.astro';
         <label class="tw:grid tw:gap-[0.3rem] tw:text-step--1 tw:font-semibold">New password<input class="tw:min-h-[48px] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.8rem] tw:py-[0.6rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold" type="password" name="pw" minlength="8" maxlength="72" required autocomplete="new-password" /></label>
         <label class="tw:grid tw:gap-[0.3rem] tw:text-step--1 tw:font-semibold">Type it again<input class="tw:min-h-[48px] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.8rem] tw:py-[0.6rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold" type="password" name="pw2" minlength="8" maxlength="72" required autocomplete="new-password" /></label>
         <label class="tw:flex tw:items-center tw:gap-2 tw:text-step--1 tw:font-medium"><input type="checkbox" data-show /> Show what I typed</label>
-        <p class="tw:text-step--1 tw:text-muted">At least 8 characters. Something you’ll remember but others can’t guess — e.g. three words and a number.</p>
+        <p class="tw:text-step--1 tw:text-muted">At least 10 characters, with letters and a number. Something you’ll remember but others can’t guess — e.g. three words and a number.</p>
         <button class="btn btn-primary" type="submit">Save my new password</button>
         <p data-msg role="status"></p>
       </form>
@@ -109,7 +109,7 @@ import Base from '../../layouts/Base.astro';
     const f = e.target as HTMLFormElement; const pw = (f.elements as any).pw.value, pw2 = (f.elements as any).pw2.value;
     const m = $('[data-msg]');
     if (pw !== pw2) { m.className = 'note-err'; m.textContent = 'The two passwords are not the same.'; return; }
-    if (pw.length < 8) { m.className = 'note-err'; m.textContent = 'Use at least 8 characters.'; return; }
+    if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) { m.className = 'note-err'; m.textContent = 'Use at least 10 characters, with letters and at least one number.'; return; }
     const { error } = await sb!.auth.updateUser({ password: pw, data: { must_change_password: false } });
     if (error) { m.className = 'note-err'; m.textContent = /same/i.test(error.message) ? 'That is your current password — choose a new one.' : 'Could not change it: ' + error.message; return; }
     f.reset(); $('[data-must]').hidden = true;

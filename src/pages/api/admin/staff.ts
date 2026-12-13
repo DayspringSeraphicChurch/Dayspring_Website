@@ -11,7 +11,8 @@ const BRANCH_IDS = new Set(branchOptions.map((b) => b.id));
 const ALERT_IDS = new Set<string>(alertKinds.map((a) => a.id));
 const clean = (v: unknown, max = 120) => String(v ?? '').trim().slice(0, max);
 const list = (v: unknown, ok: Set<string>) => (Array.isArray(v) ? [...new Set(v.map(String).filter((x) => ok.has(x)))] : []);
-const okPassword = (p: string) => p.length >= 8 && p.length <= 72;
+// Staff passwords: 10–72 characters with at least one letter and one number (the free Supabase plan can't enforce this itself).
+const okPassword = (p: string) => p.length >= 10 && p.length <= 72 && /[A-Za-z]/.test(p) && /\d/.test(p);
 
 async function findUserByEmail(sb: NonNullable<ReturnType<typeof db>>, email: string) {
   for (let page = 1; page <= 20; page++) {
@@ -55,7 +56,7 @@ export const POST: APIRoute = async ({ request }) => {
       if (!fields.name) return json({ error: 'Enter the person’s name.' }, 400);
       if (role === 'staff' && !fields.sections.length) return json({ error: 'Tick at least one section they can open.' }, 400);
 
-      if (password && !okPassword(password)) return json({ error: 'The password must be 8–72 characters.' }, 400);
+      if (password && !okPassword(password)) return json({ error: 'The password must be at least 10 characters, with letters and at least one number.' }, 400);
       let userId: string | undefined;
       let existed = false;
       const found = await findUserByEmail(sb, email);
@@ -66,7 +67,7 @@ export const POST: APIRoute = async ({ request }) => {
         existed = true;
         if (password) await sb.auth.admin.updateUserById(found.id, { password, email_confirm: true, user_metadata: { ...(found.user_metadata ?? {}), must_change_password: true } });
       } else {
-        if (!password) return json({ error: 'Type a password for the new account (at least 8 characters).' }, 400);
+        if (!password) return json({ error: 'Type a password for the new account (at least 10 characters, letters and a number).' }, 400);
         const made = await sb.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name: fields.name, must_change_password: true } });
         if (!made.data.user) return json({ error: made.error?.message ?? 'Could not create the account.' }, 400);
         userId = made.data.user.id;
@@ -87,7 +88,7 @@ export const POST: APIRoute = async ({ request }) => {
     case 'password': {
       const id = clean(b.user_id, 64);
       const password = String(b.password ?? '');
-      if (!okPassword(password)) return json({ error: 'The password must be 8–72 characters.' }, 400);
+      if (!okPassword(password)) return json({ error: 'The password must be at least 10 characters, with letters and at least one number.' }, 400);
       const { data: cur } = await sb.auth.admin.getUserById(id);
       const { error } = await sb.auth.admin.updateUserById(id, { password, user_metadata: { ...(cur?.user?.user_metadata ?? {}), must_change_password: true } });
       if (error) return json({ error: error.message }, 400);

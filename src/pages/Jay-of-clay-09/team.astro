@@ -75,7 +75,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
           <section class="tm-step" data-pw-wrap>
             <h3><span>4</span> Password</h3>
             <div class="tm-pw">
-              <input name="password" type="text" autocomplete="new-password" minlength="8" maxlength="72" placeholder="At least 8 characters" />
+              <input name="password" type="text" autocomplete="new-password" minlength="10" maxlength="72" placeholder="At least 10 characters, letters and a number" />
               <button type="button" class="btn btn-ghost dark btn-sm" data-gen>Make one</button>
             </div>
             <p class="tm-hint">You’ll send this to them after saving. If they already have a sign-in (e.g. the church email or a student), leave it empty and they keep their current password.</p>
@@ -278,7 +278,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
       if (t.dataset.edit) open(p);
       if (t.dataset.pw) {
         const suggestion = makePassword();
-        const pw = prompt(`New password for ${p.name || p.email} (at least 8 characters):`, suggestion);
+        const pw = prompt(`New password for ${p.name || p.email} (at least 10 characters, letters and a number):`, suggestion);
         if (!pw) return;
         await call({ action: 'password', user_id: p.user_id, password: pw });
         share(p.name || p.email, p.email, pw, p.role === 'owner' ? 'full access' : p.sections.map(secTitle).join(', '));
