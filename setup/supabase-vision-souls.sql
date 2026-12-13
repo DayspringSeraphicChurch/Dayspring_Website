@@ -70,3 +70,6 @@ returns json language sql stable security definer set search_path = public as $$
   );
 $$;
 grant execute on function public.vision_soul_stats(date) to anon, authenticated;
+
+-- 4. Convert details are never readable by the public (row rules already block it; this removes the permission too).
+revoke all on public.vision_souls from anon;
