@@ -39,20 +39,22 @@ export const alertKinds = [
 ] as const;
 export type AlertKind = (typeof alertKinds)[number]['id'];
 
-/** Ready-made sets for common units, so adding a person is one tap. */
+/** Ready-made sets for common units, so adding a person is one tap. Each one ticks its admin sections
+ * AND the Telegram alerts that go with that work (money-request alerts follow the sections anyway).
+ * Several can be picked together: the person gets everything the picked roles have. */
 export const presets: { name: string; sections: SectionId[]; alerts?: AlertKind[] }[] = [
   { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book', 'forms'] },
-  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements', 'content', 'forms', 'events'] },
-  { name: 'Treasury', sections: ['treasury'] },
-  { name: 'Finance office', sections: ['finance'] },
-  { name: 'Pastor', sections: ['approve', 'vision', 'announcements'] },
-  { name: 'Department head', sections: ['requests'] },
-  { name: 'Protocol', sections: ['attendance'] },
+  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements', 'content', 'forms', 'events'], alerts: ['testimony', 'prayer', 'forms'] },
+  { name: 'Treasury', sections: ['treasury'], alerts: [] },
+  { name: 'Finance office', sections: ['finance'], alerts: [] },
+  { name: 'Pastor', sections: ['approve', 'vision', 'announcements'], alerts: ['salvation', 'prayer', 'testimony'] },
+  { name: 'Department head', sections: ['requests'], alerts: [] },
+  { name: 'Protocol', sections: ['attendance'], alerts: ['firsttimer'] },
   { name: 'Follow-up', sections: ['followup'], alerts: ['firsttimer', 'visit', 'salvation'] },
-  { name: 'Protocol + Follow-up', sections: ['attendance', 'followup'] },
-  { name: 'Foundational Class', sections: ['learn_fc'] },
-  { name: 'Discipleship Class', sections: ['learn_dc'] },
-  { name: 'School of Ministry', sections: ['learn_som'] },
+  { name: 'Protocol + Follow-up', sections: ['attendance', 'followup'], alerts: ['firsttimer', 'visit', 'salvation'] },
+  { name: 'Foundational Class', sections: ['learn_fc'], alerts: ['class'] },
+  { name: 'Discipleship Class', sections: ['learn_dc'], alerts: ['class'] },
+  { name: 'School of Ministry', sections: ['learn_som'], alerts: ['class'] },
 ];
 
 export const branchOptions = [

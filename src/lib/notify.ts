@@ -16,6 +16,24 @@ export function siteUrl(origin?: string) {
   return own.replace(/\/$/, '');
 }
 
+/**
+ * Seraphmedia sometimes drops for a few minutes mid-service. Every check that finds us live records
+ * the time here; if the last time we were seen live is within `minutes`, a "we're live" now is just
+ * the same service coming back, so no new alert goes out.
+ */
+export async function resumedWithin(minutes: number, mark = true) {
+  const sb = db();
+  if (!sb) return false;
+  const { data } = await sb.from('live_seen').select('seen_at, started_at').eq('id', 'stream').maybeSingle();
+  const same = !!data?.seen_at && Date.now() - new Date(data.seen_at).getTime() < minutes * 60_000;
+  if (mark) {
+    const now = new Date().toISOString();
+    // started_at marks a new stream; live chat shows viewers only that stream's messages (chat_cutoff()).
+    await sb.from('live_seen').upsert({ id: 'stream', seen_at: now, started_at: same ? (data?.started_at ?? now) : now });
+  }
+  return same;
+}
+
 /** True when any automatic "we're live" went out in the last `minutes` (so people get one alert per service). */
 export async function sentRecently(minutes: number) {
   const sb = db();

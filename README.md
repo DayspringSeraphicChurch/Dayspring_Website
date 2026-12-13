@@ -186,6 +186,13 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 
 Newest first. One line per major change.
 
+### 2026-12-13 (forms limits, live fixes, quick pick, security pass 1)
+- **Forms:** new switch "One answer per person": each phone number can answer once (0803…, +234 803… count as the same); checked on the server and locked in the database (`setup/supabase-forms-once.sql`). New question type **Nominee (one name only)**: rejects lists like "John, Mary", "Tolu & Seun", "Ade and Bisi".
+- **Live alerts:** if Seraphmedia comes back within 20 minutes of a break, no new "we're live" alert goes to Telegram or phones (table `live_seen`).
+- **Live chat starts fresh each stream:** viewers see messages from 1 hour before the stream began; 30 minutes after it ends the room is clear. Admins still see everything; messages older than 30 days are deleted (`setup/supabase-chat-fresh.sql`).
+- **Team & access quick pick:** roles can be combined; each role ticks its admin parts **and** its Telegram alerts, with a line saying how many were ticked and a reminder to add the Telegram ID.
+- **Security pass 1:** security headers on every page (HSTS, no framing by other sites, no sniffing, strict referrer, camera/mic/location off); admin pages sent with no-store and noindex; the admin address removed from every public page and script — public pages ask `/api/admin/home` with the person's sign-in and only team members get it; rate limit on push sign-ups; database hardening script (`setup/supabase-security-hardening.sql`): internal functions can't be called from outside, sign-in-only actions closed to visitors, fixed search paths. No source maps are published and the site writes nothing to the browser console.
+
 ### 2026-12-13 (admin address moved)
 - **The admin area moved from `/admin/` to `/Jay-of-clay-09/`** (capital J — the address is case-sensitive). `/admin/` now shows "page not found". Every link that pointed to it was updated: the admin menus, the "Back to Admin" links on the Pastor's Desk, Live, Testimonies, Sermon Discussions and prayer-points pages, the student portal, the password page, and the links in Telegram/email alerts (money requests, follow-up, forms, classes, first timers). The robots.txt line naming the admin folder was removed so the address isn't advertised. Sign-in is still what protects the admin; the new address only keeps it out of casual sight. Links in alerts sent before this change still point to `/admin/` and won't open.
 - Fixed while doing this: the new-testimony alert linked to a page that didn't exist; it now opens `/testimonies/admin/`.

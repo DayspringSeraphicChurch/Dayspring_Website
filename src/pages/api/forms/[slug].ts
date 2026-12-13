@@ -6,7 +6,7 @@ import { db, json } from '../../../lib/server';
 import { env } from '../../../lib/env';
 import { alertTeam, waLink } from '../../../lib/alerts';
 import { siteUrl } from '../../../lib/notify';
-import { checkAnswers, firstOf, isOpen, takesAnswer, type CmsForm } from '../../../lib/forms';
+import { checkAnswers, firstOf, isOpen, phoneKey, takesAnswer, type CmsForm } from '../../../lib/forms';
 
 export const prerender = false;
 
@@ -43,7 +43,18 @@ export const POST: APIRoute = async ({ params, request, clientAddress, url }) =>
   const phone = firstOf(form, data, 'phone');
   const email = firstOf(form, data, 'email');
   const page = String(body.page ?? '').slice(0, 200);
-  const { error } = await sb.from('form_responses').insert({ form_id: form.id, data, name, phone, email, page });
+  // "One answer per person": the same phone number (written any way) can answer once. The database
+  // enforces it too (unique form_id + phone_key), so two quick submits can't both get in.
+  const once = settings.one_per_phone === true;
+  const key = once ? phoneKey(phone) : '';
+  if (once && !key) return json({ ok: false, error: 'Please enter your phone number.' }, 422);
+  const already = 'This phone number has already answered this form. Each person can answer once.';
+  if (key) {
+    const { count: dup } = await sb.from('form_responses').select('id', { count: 'exact', head: true }).eq('form_id', form.id).eq('phone_key', key);
+    if (dup) return json({ ok: false, error: already, already: true }, 409);
+  }
+  const { error } = await sb.from('form_responses').insert({ form_id: form.id, data, name, phone, email, page, ...(key ? { phone_key: key } : {}) });
+  if (error?.code === '23505') return json({ ok: false, error: already, already: true }, 409);
   if (error) return json({ ok: false, error: 'Couldn’t save your answers. Please try again.' }, 500);
 
   // Readable lines for the alert and the copies, in the form's order.

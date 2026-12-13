@@ -83,3 +83,29 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
 
 export const timeLabel = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
+
+/**
+ * Fills links marked data-admin-home with the admin address, for signed-in team members only.
+ * The address is never written into public pages, so it can't be read from their source or console.
+ */
+export async function adminHome(): Promise<string | null> {
+  const sb = supabase();
+  const token = sb ? (await sb.auth.getSession()).data.session?.access_token : null;
+  if (!token) return null;
+  try {
+    const r = await fetch('/api/admin/home', { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+    return r.ok ? ((await r.json()).href as string | null) : null;
+  } catch { return null; }
+}
+export async function fillAdminLinks(root: ParentNode = document) {
+  const links = root.querySelectorAll<HTMLAnchorElement>('a[data-admin-home]');
+  if (!links.length) return;
+  const href = await adminHome();
+  // data-keep-hidden: the page decides when to show it (e.g. Teacher tools only for teachers).
+  links.forEach((a) => { if (href) { a.href = href + (a.dataset.adminHome || ''); if (!a.hasAttribute('data-keep-hidden')) a.hidden = false; } else a.hidden = true; });
+}
+if (typeof document !== 'undefined') {
+  const run = () => void fillAdminLinks();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  supabase()?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN') run(); });
+}

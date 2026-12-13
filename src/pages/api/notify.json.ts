@@ -6,18 +6,23 @@
 //  • The Telegram bot also triggers it the moment a live voice/video chat starts in the group.
 //  • Manual: the "Notify everyone" button on /live/admin/ (POST, signed in as media team).
 import type { APIRoute } from 'astro';
-import { isAdmin, json, sameSecret } from '../../lib/server';
+import { db, isAdmin, json, sameSecret } from '../../lib/server';
 import { youtubeLive } from '../../lib/youtube';
 import { seraphLive } from '../../lib/seraph';
-import { sendLive, sentRecently, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
+import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
 import { env } from '../../lib/env';
 
 export const prerender = false;
 const ONE_ALERT_PER = 90; // minutes
+// A break shorter than this is the same service coming back: no new alert. (20 min + one check.)
+const SAME_STREAM = 22; // minutes
 
 export const GET: APIRoute = async ({ url }) => {
   if (!sameSecret(url.searchParams.get('key'), env('CRON_SECRET'))) return json({ error: 'Not allowed' }, 401);
   const [video, audio] = await Promise.all([youtubeLive(), seraphLive()]);
+  // Keep live chat tidy: messages older than 30 days are deleted (viewers only ever see the current stream's).
+  await db()?.from('chat_messages').delete().lt('created_at', new Date(Date.now() - 30 * 864e5).toISOString());
+  if ((video.live || audio.live) && (await resumedWithin(SAME_STREAM))) return json({ sent: false, reason: 'Back after a short break — same service, no new alert.', video: video.live, audio: audio.live });
   if (video.live && video.videoId) {
     if (await sentRecently(ONE_ALERT_PER)) return json({ sent: false, reason: 'An alert already went out for this service.', video: true, audio: audio.live });
     return json(await sendLive({ origin: url.origin, key: video.videoId, title: 'We’re live now!', body: video.title ? `${video.title} — join us on the Dayspring website.` : 'Join us on the Dayspring website.' }));

@@ -21,13 +21,13 @@ import Base from '../../layouts/Base.astro';
         <p data-msg role="status"></p>
       </form>
       <p class="tw:mt-space-m tw:font-bold" data-acct-back hidden></p>
-      <p data-signin hidden>Please <a href="/Jay-of-clay-09/">sign in on the admin page</a> or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
+      <p data-signin hidden>Please sign in on the admin page or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
     </div>
   </section>
 </Base>
 
 <script>
-  import { supabase } from '../../scripts/chat';
+  import { supabase, fillAdminLinks } from '../../scripts/chat';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const sb = supabase();
   (async () => {
@@ -38,7 +38,8 @@ import Base from '../../layouts/Base.astro';
     $('[data-must]').hidden = !u.user_metadata?.must_change_password;
     $('[data-form]').hidden = false;
     const staff = (await sb!.rpc('my_access')).data;
-    $('[data-acct-back]').innerHTML = staff ? '<a href="/Jay-of-clay-09/">← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';
+    $('[data-acct-back]').innerHTML = staff ? '<a data-admin-home hidden>← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';
+    if (staff) void fillAdminLinks($('[data-acct-back]'));
     $('[data-acct-back]').hidden = false;
   })();
   $<HTMLInputElement>('[data-show]').addEventListener('change', (e) => {

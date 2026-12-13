@@ -15,7 +15,7 @@ import { youtubeLive } from '../../lib/youtube';
 import { seraphLive } from '../../lib/seraph';
 import { db, json, sameSecret, telegram } from '../../lib/server';
 import { env } from '../../lib/env';
-import { sendLive, sentRecently, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
+import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
 
 export const prerender = false;
 
@@ -100,7 +100,8 @@ export const POST: APIRoute = async ({ request }) => {
   // and a "join on the website" message when nothing is playing there just confuses them.
   if (fromSource && m.video_chat_started) {
     const [video, audio] = await Promise.all([youtubeLive(), seraphLive()]);
-    if ((video.live || audio.live) && !(await sentRecently(90))) {
+    // A restart within 20 minutes of the last break is the same service: say nothing.
+    if ((video.live || audio.live) && !(await resumedWithin(22, false)) && !(await sentRecently(90))) {
       const { date, hour } = lagosClock();
       const a = await audioMessage();
       await sendLive({ origin: new URL(request.url).origin, key: `tg-${date}-${hour}`, title: a.title.replace('on audio', 'on Telegram & the website'), body: a.body, path: '/live/#audio' });

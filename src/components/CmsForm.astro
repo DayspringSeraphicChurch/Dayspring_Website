@@ -68,7 +68,7 @@ const pill = 'tw:inline-flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:ga
                 </fieldset>
               );
             return (
-              <div class="tw:grid tw:gap-1.5" data-field={f.id} data-required={f.required ? '' : undefined}>
+              <div class="tw:grid tw:gap-1.5" data-field={f.id} data-type={f.type} data-required={f.required ? '' : undefined}>
                 <label for={id} class="tw:font-semibold">{label}</label>
                 {help}
                 {f.type === 'textarea' ? (
@@ -112,6 +112,7 @@ const pill = 'tw:inline-flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:ga
 }
 
 <script>
+  import { isOneName } from '../lib/forms';
   // Send each builder form to /api/forms/<slug> and show answers' problems next to the questions.
   document.querySelectorAll<HTMLFormElement>('form[data-cms-form]').forEach((form) => {
     const wrap = form.closest<HTMLElement>('[data-cms-form-wrap]')!;
@@ -139,6 +140,7 @@ const pill = 'tw:inline-flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:ga
         const has = els.some((el) => ((el.type === 'radio' || el.type === 'checkbox') ? el.checked : el.value.trim()));
         if (req && !has) missing[id] = 'This is required.';
         else if (els[0]?.type === 'email' && els[0].value && !els[0].checkValidity()) missing[id] = 'That email doesn’t look right.';
+        else if (box.dataset.type === 'nominee' && els[0]?.value.trim() && !isOneName(els[0].value)) missing[id] = 'Please write only one person’s name here.';
       });
       if (Object.keys(missing).length) { showErrors(missing); formErr.textContent = 'Please check the highlighted answers.'; return; }
       showErrors({});

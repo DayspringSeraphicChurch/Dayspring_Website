@@ -154,7 +154,7 @@ function FieldCard({ f, i, n, onChange, onMove, onRemove, onCopy }: {
           <Input id={`${id}-h`} value={f.help ?? ''} onChange={(e) => onChange({ ...f, help: e.target.value })} placeholder="A short hint under the question" />
         </div>
         {hasOptions(f.type) && <div className="sm:col-span-2"><OptionsEditor value={f.options ?? []} onChange={(options) => onChange({ ...f, options })} /></div>}
-        {['text', 'textarea', 'name', 'phone', 'email', 'number'].includes(f.type) && (
+        {['text', 'textarea', 'name', 'nominee', 'phone', 'email', 'number'].includes(f.type) && (
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor={`${id}-p`}>Example inside the box <span className="font-normal text-muted-foreground">(optional)</span></Label>
             <Input id={`${id}-p`} value={f.placeholder ?? ''} onChange={(e) => onChange({ ...f, placeholder: e.target.value })} />
@@ -282,6 +282,14 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
               <span className="grid gap-0.5"><span className="text-sm font-semibold">{l}</span><span className="text-xs text-muted-foreground">{d}</span></span>
             </label>
           ))}
+          <label className="flex items-start gap-3 rounded-lg border p-3 sm:col-span-2">
+            <Switch checked={f.settings.one_per_phone === true} onCheckedChange={(v) => setS({ one_per_phone: v || undefined })} className="mt-0.5" />
+            <span className="grid gap-0.5">
+              <span className="text-sm font-semibold">One answer per person</span>
+              <span className="text-xs text-muted-foreground">Each phone number can answer once (0803…, +234 803… count as the same). Needs a Phone question set to required.</span>
+              {f.settings.one_per_phone && !f.fields.some((x) => x.type === 'phone' && x.required) && <span className="text-xs font-semibold text-destructive">Add a required Phone / WhatsApp question, or this can’t work.</span>}
+            </span>
+          </label>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="ff-notify">Also e-mail <span className="font-normal text-muted-foreground">(optional, separate with commas)</span></Label>
             <Input id="ff-notify" value={f.settings.notify ?? ''} onChange={(e) => setS({ notify: e.target.value })} placeholder="youth@example.com, coordinator@example.com" />

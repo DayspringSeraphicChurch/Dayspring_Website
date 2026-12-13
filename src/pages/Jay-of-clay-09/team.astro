@@ -48,7 +48,8 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
               <label class="tm-opt"><input type="radio" name="role" value="owner" /><span><strong>Full access</strong><small>Everything, including this page</small></span></label>
             </div>
             <div class="tm-pick" data-pick>
-              <div class="tm-presets"><span class="tm-hint">Quick pick</span>{presets.map((p) => <button type="button" class="tm-preset" data-preset={p.sections.join(',')} data-preset-alerts={(p.alerts ?? []).join(',')}>{p.name}</button>)}</div>
+              <div class="tm-presets"><span class="tm-hint">Quick pick · tap one or more roles; each ticks its parts and its Telegram alerts</span>{presets.map((p) => <button type="button" class="tm-preset" aria-pressed="false" data-preset={p.sections.join(',')} data-preset-alerts={(p.alerts ?? []).join(',')} title={`${p.sections.map((id) => sections.find((x) => x.id === id)?.title).join(', ')}${p.alerts?.length ? ' · Alerts: ' + p.alerts.map((id) => alertKinds.find((x) => x.id === id)?.title).join(', ') : ''}`}>{p.name}</button>)}</div>
+              <p class="tm-hint" data-preset-sum hidden></p>
               <div class="tm-secs">
                 {sections.map((s) => (
                   <label class="tm-sec">
@@ -158,6 +159,8 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     editing = p;
     form.reset();
     $('[data-form-err]').textContent = '';
+    form.querySelectorAll('[data-preset]').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+    $('[data-preset-sum]').hidden = true;
     $('[data-form-title]').textContent = p ? `Edit ${p.name || p.email}` : 'Add a person';
     const f = form.elements as any;
     f.email.readOnly = !!p;
@@ -194,11 +197,23 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     // Switching someone to full access: they get every alert unless you untick some.
     if ((r as HTMLInputElement).value === 'owner' && (r as HTMLInputElement).checked) form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = true));
   }));
-  form.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => {
-    const want = b.dataset.preset!.split(',');
-    form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = c.disabled || want.includes(c.value)));
-    const al = (b.dataset.presetAlerts ?? '').split(',').filter(Boolean);
-    if (al.length) form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = al.includes(c.value)));
+  // Quick pick: roles can be combined. The ticks (sections) and Telegram alerts become everything the
+  // pressed roles have; untick or tick by hand afterwards if someone needs a little more or less.
+  const chips = [...form.querySelectorAll<HTMLButtonElement>('[data-preset]')];
+  const applyPresets = () => {
+    const on = chips.filter((c) => c.getAttribute('aria-pressed') === 'true');
+    const secs = new Set(on.flatMap((c) => c.dataset.preset!.split(',')));
+    const al = new Set(on.flatMap((c) => (c.dataset.presetAlerts ?? '').split(',').filter(Boolean)));
+    form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = c.disabled || secs.has(c.value)));
+    form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = al.has(c.value)));
+    const sum = $('[data-preset-sum]');
+    sum.hidden = !on.length;
+    const tg = String((form.elements as any).telegram_id.value || '').trim();
+    sum.textContent = on.length ? `Ticked ${secs.size} part${secs.size === 1 ? '' : 's'} and ${al.size} Telegram alert${al.size === 1 ? '' : 's'}.${al.size && !tg ? ' Add their Telegram ID above so the alerts reach them.' : ''}` : '';
+  };
+  chips.forEach((b) => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    applyPresets();
   }));
   const makePassword = () => {
     const words = ['Grace', 'Light', 'Zion', 'Faith', 'Glory', 'Dayspring', 'Seraph', 'Hope', 'Mercy', 'Shalom'];
@@ -325,6 +340,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   .tm-presets .tm-hint { margin-right: 0.3rem; }
   .tm-preset { border: 1.5px solid #e6e1ea; background: var(--d-surface, #fff); border-radius: 999px; padding: 0.3rem 0.85rem; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
   .tm-preset:hover { border-color: var(--orange); color: var(--orange); }
+  .tm-preset[aria-pressed='true'] { background: var(--orange); border-color: var(--orange); color: #1a1208; }
   .tm-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem; }
   .adm-shell label.tm-sec { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; padding: 0.75rem 2.4rem 0.75rem 0.85rem; border: 2px solid #ece8ef; border-radius: 14px; background: var(--d-surface, #fff); cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
   .tm-sec input { position: absolute; top: 0.7rem; right: 0.7rem; opacity: 0; pointer-events: none; margin: 0; }

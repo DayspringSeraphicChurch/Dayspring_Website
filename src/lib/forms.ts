@@ -5,6 +5,7 @@ export const FIELD_TYPES = [
   { id: 'text', label: 'Short answer' },
   { id: 'textarea', label: 'Long answer' },
   { id: 'name', label: 'Name' },
+  { id: 'nominee', label: 'Nominee (one name only)' },
   { id: 'phone', label: 'Phone / WhatsApp' },
   { id: 'email', label: 'Email' },
   { id: 'number', label: 'Number' },
@@ -44,6 +45,8 @@ export interface FormSettings {
   closes_at?: string;
   /** Stop taking answers after this many. */
   max_responses?: number;
+  /** One answer per phone number (needs a Phone question). Checked on the server. */
+  one_per_phone?: boolean;
 }
 
 export interface CmsForm {
@@ -65,7 +68,7 @@ export const newFieldId = () => Math.random().toString(36).slice(2, 9);
 
 export const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 58);
 
-const MAX: Partial<Record<FieldType, number>> = { text: 300, name: 120, phone: 40, email: 160, textarea: 5000, number: 30, date: 10 };
+const MAX: Partial<Record<FieldType, number>> = { text: 300, name: 120, nominee: 80, phone: 40, email: 160, textarea: 5000, number: 30, date: 10 };
 
 /** Clean and check answers against the form. Returns the cleaned answers and any problems (field id → message). */
 export function checkAnswers(form: Pick<CmsForm, 'fields'>, raw: Record<string, unknown>) {
@@ -86,6 +89,7 @@ export function checkAnswers(form: Pick<CmsForm, 'fields'>, raw: Record<string, 
       continue;
     }
     if (f.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)) errors[f.id] = 'That email doesn’t look right.';
+    else if (f.type === 'nominee' && !isOneName(s)) errors[f.id] = 'Please write only one person’s name here.';
     else if (f.type === 'phone' && s.replace(/\D/g, '').length < 7) errors[f.id] = 'That number looks too short.';
     else if (f.type === 'number' && !/^-?\d+(\.\d+)?$/.test(s.replace(/,/g, ''))) errors[f.id] = 'Please enter a number.';
     else if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(s)) errors[f.id] = 'Please choose a date.';
@@ -103,7 +107,7 @@ export function firstOf(form: Pick<CmsForm, 'fields'>, data: Record<string, stri
 }
 
 /** Problems with the form itself (before saving it in admin). */
-export function checkForm(form: Pick<CmsForm, 'title' | 'slug' | 'fields'>) {
+export function checkForm(form: Pick<CmsForm, 'title' | 'slug' | 'fields'> & { settings?: FormSettings }) {
   const p: string[] = [];
   if (form.title.trim().length < 2) p.push('Give the form a title.');
   if (!/^[a-z0-9][a-z0-9-]{1,58}$/.test(form.slug)) p.push('The web address can only use small letters, numbers and dashes.');
@@ -112,6 +116,7 @@ export function checkForm(form: Pick<CmsForm, 'title' | 'slug' | 'fields'>) {
     if (!f.label.trim()) p.push(`Question ${i + 1} needs a label.`);
     if (hasOptions(f.type) && (f.options ?? []).filter((o) => o.trim()).length < 2) p.push(`“${f.label || `Question ${i + 1}`}” needs at least two options.`);
   });
+  if (form.settings?.one_per_phone && !form.fields.some((f) => f.type === 'phone' && f.required)) p.push('“One answer per person” needs a required Phone / WhatsApp question.');
   return p;
 }
 
@@ -121,4 +126,24 @@ export function isOpen(form: Pick<CmsForm, 'published' | 'settings'>, count = 0,
   if (form.settings.closes_at && today > form.settings.closes_at) return false;
   if (form.settings.max_responses && count >= form.settings.max_responses) return false;
   return true;
+}
+
+/**
+ * A nominee box takes one person: no lists ("John, Mary", "Tolu & Seun", "Ade and Bisi", "A/B"),
+ * no line breaks, and at most five words (names with titles like "Deacon Ade Bisi Olu" still fit).
+ */
+export function isOneName(s: string) {
+  const t = s.trim();
+  if (t.length < 2 || /[,;&/+\n|]/.test(t)) return false;
+  const words = t.split(/\s+/);
+  if (words.length > 5) return false;
+  return !words.some((w, i) => i > 0 && i < words.length - 1 && /^(and|or|n)$/i.test(w));
+}
+
+/** The same phone number written any way (0803…, +234 803…, 234-803…) → one key. */
+export function phoneKey(s: string) {
+  let d = s.replace(/\D/g, '');
+  if (d.startsWith('234')) d = d.slice(3);
+  if (d.startsWith('0')) d = d.slice(1);
+  return d.length >= 7 ? d : '';
 }
