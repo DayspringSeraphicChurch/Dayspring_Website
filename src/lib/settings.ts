@@ -5,6 +5,7 @@
 // Server only.
 import { site, services, branches, announcement, giving, dailyPrayer, seo, geo, nav, drawer, menuOptions } from '../data/site';
 import { courses, courseDefaults, som, somDefaults, type Course } from '../data/learn';
+import { goals } from '../data/vision';
 import { events, sortedEvents, firstDate, type ChurchEvent } from '../data/events';
 
 export interface PageSeo { title: string; description: string; og_image: string; noindex: boolean }
@@ -34,6 +35,8 @@ export const settingsDefaults = () => clone({ ...defaults.objects, ...defaults.a
 
 let cache: { at: number; rows: { key: string; value: unknown }[]; pages: Map<string, PageSeo>; content: Map<string, unknown> } | null = null;
 
+const goalDefaults = clone(goals);
+
 // ── Courses (Admin → Page content → Learn: <course>) ──
 function applyCourses(saved: Map<string, unknown>) {
   const list = clone(courseDefaults) as Course[];
@@ -51,6 +54,16 @@ function applyCourses(saved: Map<string, unknown>) {
     c.modules = arr<{ title: string; text: string; tag?: string }>('modules.items')?.map((m) => ({ title: m.title, text: m.text, ...(m.tag ? { tag: m.tag } : {}) })) ?? c.modules;
   }
   courses.splice(0, courses.length, ...list);
+
+  // Vision 2030 goal wording (Admin → Page content → Vision 2030 → Wording of each goal)
+  const vt = ((saved.get('vision2030') ?? {}) as { text?: Record<string, unknown> }).text ?? {};
+  const vs = (k: string) => (typeof vt[k] === 'string' && (vt[k] as string).trim() ? (vt[k] as string).trim() : undefined);
+  goals.forEach((g, i) => {
+    const d = goalDefaults[i];
+    g.line = vs(`goalText.${d.key}Line`) ?? d.line;
+    g.label = vs(`goalText.${d.key}Label`) ?? d.label;
+    g.short = vs(`goalText.${d.key}Short`) ?? d.short;
+  });
 
   // School of Ministry details (Admin → Page content → School of Ministry)
   const t = ((saved.get('som') ?? {}) as { text?: Record<string, unknown> }).text ?? {};

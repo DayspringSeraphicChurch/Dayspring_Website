@@ -1,10 +1,12 @@
 ---
 // Student portal home: sign in / apply for a class (no account until approved), then the dashboard (classes, progress, announcements).
 import Portal from '../../../layouts/Portal.astro';
-import { courses } from '../../../data/learn';
+import { courses, som as somLive } from '../../../data/learn';
 ---
 
 <Portal title="Student portal">
+  <!-- School of Ministry dates as saved in Admin → Page content (the browser copy of the data has the built-in ones). -->
+  <script id="som-live" type="application/json" set:html={JSON.stringify({ startDate: somLive.startDate, classes: somLive.classes, study: somLive.study })} />
   <section class="container pwrap">
     <p class="loading" data-loading>Loading…</p>
 
@@ -138,6 +140,7 @@ import { courses } from '../../../data/learn';
   import { supabase, chatConfigured } from '../../../scripts/chat';
   import { $, sb, esc, param, fmtDate, firstName, COURSES, courseTitle, unit, ensureProfile, courseState, type Enrollment, type Student } from '../../../scripts/lms';
   import { courses, som } from '../../../data/learn';
+  try { Object.assign(som, JSON.parse(document.getElementById('som-live')?.textContent || '{}')); } catch { /* keep built-in */ }
 
   const show = (k: 'auth' | 'dash') => { $('[data-loading]').hidden = true; $('[data-auth]').hidden = k !== 'auth'; $('[data-dash]').hidden = k !== 'dash'; };
   const msg = (t: string) => ($('[data-auth-msg]').textContent = t);

@@ -6,7 +6,7 @@
 // Images: the default is the photo built into the site; an uploaded photo replaces it.
 // Plain data only (no imports from astro:assets) so the admin editor can use it in the browser.
 import { intro as aboutIntro, vision, mission, streams, values, statementOfFaith, leaders, history } from './about';
-import { vision as v2030 } from './vision';
+import { vision as v2030, goals as v2030goals } from './vision';
 import { courseDefaults, somDefaults } from './learn';
 import { categories as testimonyCategories } from './testimonies';
 
@@ -211,6 +211,11 @@ export const cmsPages: CmsPage[] = [
         { key: 'title', label: 'Heading', default: 'The vision, made plain' },
         { key: 'intro', label: 'Text', type: 'textarea', default: 'Progress is updated by the church office as each goal moves forward. Tap a goal to pray for it, or find how you can help.' },
       ] },
+      { id: 'goalText', title: 'Wording of each goal', fields: v2030goals.flatMap((g) => [
+        { key: `${g.key}Line`, label: `${g.short} — goal sentence`, type: 'textarea' as const, default: g.line },
+        { key: `${g.key}Label`, label: `${g.short} — after the number (e.g. “${g.label}”)`, default: g.label },
+        { key: `${g.key}Short`, label: `${g.short} — short name`, default: g.short, help: 'Used on the homepage band and small cards. Targets and progress: Admin → Vision 2030.' },
+      ]) },
       { id: 'network', title: 'Intercessory network', fields: [
         { key: 'eyebrow', label: 'Small heading', default: 'Groan with us' },
         { key: 'name', label: 'Heading', default: v2030.network.name },
