@@ -33,88 +33,55 @@ const plain = c.list('explore.small').filter((t) => t.title).map((t, i) => {
   return { ...t, url: t.image, img: t.image ? undefined : d.img, focus: d.focus, book: !t.image && d.book, icon: d.icon ?? arrow };
 });
 void giveHref;
+// Tailwind class sets shared by the tiles.
+const tile = 'tw:flex tw:overflow-hidden tw:rounded-site-lg tw:text-inherit tw:no-underline tw:transition-[transform,box-shadow] tw:duration-200 tw:ease-site tw:hover:-translate-y-[3px] tw:hover:shadow-[0_16px_36px_-22px_rgba(20,10,40,0.5)] tw:focus-visible:outline-3 tw:focus-visible:outline-offset-3 tw:focus-visible:outline-orange';
+const photoImg = 'tw:absolute tw:inset-0 tw:size-full tw:object-cover tw:transition-transform tw:duration-500 tw:ease-site tw:group-hover:scale-[1.04]';
+const thumb = 'tw:size-[48px] tw:flex-none tw:rounded-[14px] tw:object-cover';
+const bookThumb = 'tw:h-[56px] tw:w-[40px] tw:flex-none tw:rounded-[4px] tw:object-cover tw:shadow-[0_4px_10px_-4px_rgba(0,0,0,0.5)]';
 ---
 
 <section id="explore" class="explore section" aria-labelledby="explore-title">
   <div class="container">
-    <header class="ex-head">
+    <header class="tw:mb-space-l tw:max-sm:mb-space-m">
       <p class="eyebrow">Explore</p>
       <h2 id="explore-title" class="section-title">{c.t('explore.title')}</h2>
     </header>
-    <ul class="tiles">
+    <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-4 tw:gap-space-s tw:p-0 tw:max-md:grid-cols-2 tw:max-sm:gap-[0.6rem] tw:max-sm:[&>li:nth-child(n+5)]:col-span-full">
       {photo.map((t) => (
         <li>
-          <a class="tile photo" href={t.href}>
+          <a class={`${tile} tw:group tw:relative tw:aspect-[4/5] tw:items-end tw:bg-[#1a1625] tw:text-white tw:max-sm:aspect-[1/1.05] tw:after:absolute tw:after:inset-0 tw:after:bg-[linear-gradient(180deg,transparent_35%,rgba(12,8,22,0.88)_100%)] tw:after:content-['']`} href={t.href}>
             {t.url ? (
-              <img src={t.url} alt="" loading="lazy" decoding="async" />
+              <img class={photoImg} src={t.url} alt="" loading="lazy" decoding="async" />
             ) : t.img ? (
-              <Image src={t.img} alt="" widths={[320, 480, 640]} sizes="(max-width: 700px) 50vw, 25vw" quality={65} style={`object-position:${t.focus}`} />
+              <Image class={photoImg} src={t.img} alt="" widths={[320, 480, 640]} sizes="(max-width: 700px) 50vw, 25vw" quality={65} style={`object-position:${t.focus}`} />
             ) : (
-              <span class="t-fill" aria-hidden="true" />
+              <span class="tw:absolute tw:inset-0 tw:bg-linear-135 tw:from-purple tw:to-purple-deep" aria-hidden="true" />
             )}
-            <span class="t-text"><strong>{t.title}</strong><small>{t.text}</small></span>
+            <span class="tw:relative tw:z-1 tw:grid tw:min-w-0 tw:gap-[0.2rem] tw:p-space-m tw:max-sm:p-[0.8rem]">
+              <strong class="tw:font-serif tw:text-step-2 tw:leading-[1.1] tw:font-normal tw:max-sm:text-step-1">{t.title}</strong>
+              <small class="tw:text-step--1 tw:leading-[1.4] tw:opacity-85 tw:max-sm:hidden">{t.text}</small>
+            </span>
           </a>
         </li>
       ))}
       {plain.map((t, i) => (
-        <li class:list={{ 'row-start': i === 0 }}>
-          <a class:list={['tile', 'small', { withimg: !!(t.img || t.url), book: t.book }]} href={t.href}>
+        <li class:list={{ 'tw:col-start-1': i === 0 }}>
+          <a class={`${tile} tw:group tw:h-full tw:items-center tw:gap-[0.85rem] tw:border tw:border-line tw:bg-cream tw:px-4 tw:py-[0.9rem] tw:max-sm:px-[0.9rem] tw:max-sm:py-3`} href={t.href}>
             {t.url ? (
-              <img src={t.url} alt="" loading="lazy" decoding="async" class="t-thumb" />
+              <img src={t.url} alt="" loading="lazy" decoding="async" class={t.book ? bookThumb : thumb} />
             ) : t.img ? (
-              <Image src={t.img} alt="" widths={[160, 240]} sizes="80px" quality={65} class="t-thumb" style={`object-position:${t.focus}`} />
+              <Image src={t.img} alt="" widths={[160, 240]} sizes="80px" quality={65} class={t.book ? bookThumb : thumb} style={`object-position:${t.focus}`} />
             ) : (
-              <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d={t.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+              <span class="tw:grid tw:size-[48px] tw:flex-none tw:place-items-center tw:rounded-[14px] tw:bg-orange tw:text-[#1a1208]" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d={t.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
             )}
-            <span class="t-text"><strong>{t.title}</strong><small>{t.text}</small></span>
-            <span class="t-go" aria-hidden="true">→</span>
+            <span class="tw:grid tw:min-w-0 tw:gap-[0.2rem]">
+              <strong class="tw:font-serif tw:text-step-1 tw:leading-[1.1] tw:font-normal">{t.title}</strong>
+              <small class="tw:text-step--1 tw:leading-[1.4] tw:text-muted">{t.text}</small>
+            </span>
+            <span class="tw:ml-auto tw:font-extrabold tw:text-orange tw:transition-transform tw:duration-200 tw:ease-site tw:group-hover:translate-x-[3px]" aria-hidden="true">→</span>
           </a>
         </li>
       ))}
     </ul>
   </div>
 </section>
-
-<style>
-  .ex-head { margin-bottom: var(--space-l); }
-  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-s); }
-  .tile { display: flex; text-decoration: none; color: inherit; border-radius: var(--radius-lg); overflow: hidden; transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
-  .tile:hover { transform: translateY(-3px); box-shadow: 0 16px 36px -22px rgba(20, 10, 40, 0.5); }
-  .tile:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
-
-  /* Photo tiles */
-  .photo { position: relative; aspect-ratio: 4 / 5; align-items: flex-end; color: #fff; background: #1a1625; }
-  .photo :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s var(--ease); }
-  .photo:hover :global(img) { transform: scale(1.04); }
-  .photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(12, 8, 22, 0.88) 100%); }
-  .photo .t-text { position: relative; z-index: 1; padding: var(--space-m); }
-  .t-text { display: grid; gap: 0.2rem; min-width: 0; }
-  .t-text strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); line-height: 1.1; }
-  .t-text small { font-size: var(--step--1); line-height: 1.4; opacity: 0.85; }
-
-  /* Small tiles always start on a new row, however many photo tiles there are. */
-  .row-start { grid-column-start: 1; }
-  .photo .t-fill { position: absolute; inset: 0; background: linear-gradient(135deg, var(--purple), var(--purple-deep)); }
-
-  /* Small tiles */
-  .small { align-items: center; gap: 0.85rem; padding: 0.9rem 1rem; background: var(--cream); border: 1px solid var(--line-dark); height: 100%; }
-  .small .t-text strong { font-size: var(--step-1); }
-  .small .t-text small { color: var(--muted); opacity: 1; }
-  .t-ic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--orange); color: #1a1208; }
-  .small :global(.t-thumb) { flex: none; width: 48px; height: 48px; border-radius: 14px; object-fit: cover; }
-  .book :global(.t-thumb) { width: 40px; height: 56px; border-radius: 4px; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.5); }
-  .t-go { margin-left: auto; color: var(--orange); font-weight: 800; transition: transform 0.2s var(--ease); }
-  .small:hover .t-go { transform: translateX(3px); }
-
-  @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 600px) {
-    .ex-head { margin-bottom: var(--space-m); }
-    .tiles { gap: 0.6rem; }
-    .photo { aspect-ratio: 1 / 1.05; }
-    .photo .t-text { padding: 0.8rem; }
-    .photo .t-text strong { font-size: var(--step-1); }
-    .photo .t-text small { display: none; }
-    .tiles li:nth-child(n + 5) { grid-column: 1 / -1; }
-    .small { padding: 0.75rem 0.9rem; }
-  }
-</style>

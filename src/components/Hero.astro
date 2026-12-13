@@ -8,31 +8,31 @@ const c = pageContent('home');
 const photo = c.img('hero.photo');
 ---
 
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero tw:relative tw:isolate tw:grid tw:place-items-center tw:overflow-hidden tw:text-center tw:text-white tw:min-h-[max(560px,calc(100svh-var(--header-h)-2.6rem))] tw:pt-space-3xl tw:pb-[calc(var(--space-3xl)+1rem)] tw:max-sm:min-h-[min(78svh,620px)] tw:max-sm:pt-space-2xl tw:max-sm:pb-[calc(var(--space-2xl)+1.5rem)] tw:[@media(max-height:640px)_and_(orientation:landscape)]:min-h-0" aria-labelledby="hero-title">
   {photo ? (
-    <img src={photo} alt="" class="hero-bg" loading="eager" fetchpriority="high" decoding="async" />
+    <img src={photo} alt="" class="hero-bg tw:absolute tw:inset-0 tw:-z-2 tw:size-full tw:scale-[1.04] tw:object-cover tw:object-[50%_30%]" loading="eager" fetchpriority="high" decoding="async" />
   ) : (
-    <Image src={heroImg} alt="" class="hero-bg" widths={[640, 960, 1280, 1920, 2400]} sizes="100vw" loading="eager" fetchpriority="high" quality={70} />
+    <Image src={heroImg} alt="" class="hero-bg tw:absolute tw:inset-0 tw:-z-2 tw:size-full tw:scale-[1.04] tw:object-cover tw:object-[50%_30%]" widths={[640, 960, 1280, 1920, 2400]} sizes="100vw" loading="eager" fetchpriority="high" quality={70} />
   )}
-  <div class="hero-overlay" aria-hidden="true"></div>
+  <div class="tw:absolute tw:inset-0 tw:-z-1 tw:bg-[radial-gradient(ellipse_at_50%_40%,rgba(28,26,44,0.45),rgba(28,26,44,0.8)_72%),linear-gradient(180deg,rgba(20,18,24,0.25)_0%,rgba(20,18,24,0.8)_100%)]" aria-hidden="true"></div>
 
-  <div class="hero-content container">
+  <div class="container tw:grid tw:justify-items-center tw:gap-space-l tw:max-sm:gap-space-m">
     <h1 id="hero-title" class="visually-hidden">{site.name} — {site.tagline}</h1>
-    <Image src={logo} alt="" class="hero-logo" widths={[220, 340, 440, 700]} sizes="(max-width: 600px) 220px, (min-width: 1920px) 440px, 340px" loading="eager" />
-    <p class="hero-line" set:html={c.html('hero.line')} />
-    <div class="hero-actions">
+    <Image src={logo} alt="" class="tw:h-auto tw:w-[clamp(190px,12vw+140px,22rem)] tw:drop-shadow-[0_6px_24px_rgba(0,0,0,0.45)] tw:max-sm:w-[150px] tw:[@media(max-height:640px)_and_(orientation:landscape)]:w-[150px]" widths={[220, 340, 440, 700]} sizes="(max-width: 600px) 220px, (min-width: 1920px) 440px, 340px" loading="eager" />
+    <p class="tw:max-w-[34ch] tw:text-step-1 tw:text-white/90" set:html={c.html('hero.line')} />
+    <div class="tw:mt-space-s tw:flex tw:flex-wrap tw:justify-center tw:gap-[clamp(0.75rem,0.4rem+1.5vw,1.5rem)]">
       <a class="btn-circle" href="/visit/#times">Service<br />times</a>
       <a class="btn-circle" href="/plan-a-visit/">Plan your<br />visit</a>
       <a class="btn-circle" href="/about/">About<br />us</a>
     </div>
-    <a class="next" href="/visit/#times" data-next>
-      <span class="n-dot" aria-hidden="true"></span>
-      <span class="n-lbl" data-next-lbl>Next service</span>
+    <a class="tw:mt-space-m tw:inline-flex tw:items-center tw:gap-[0.55rem] tw:rounded-full tw:border tw:border-white/22 tw:bg-[rgba(12,8,22,0.55)] tw:px-[1.1rem] tw:py-[0.55rem] tw:text-step--1 tw:text-white tw:no-underline tw:backdrop-blur-[6px] tw:hover:bg-[rgba(12,8,22,0.7)]" href="/visit/#times" data-next>
+      <span class="tw:size-[8px] tw:rounded-full tw:bg-orange tw:shadow-[0_0_0_4px_rgba(255,102,0,0.25)]" aria-hidden="true"></span>
+      <span class="tw:text-[0.72rem] tw:font-bold tw:tracking-[0.12em] tw:uppercase tw:opacity-80" data-next-lbl>Next service</span>
       <strong data-next-text>Sunday · Victory Service · 8:00 AM</strong>
     </a>
   </div>
 
-  <a class="scroll-cue" href="#watch" aria-label="Scroll to the next section">
+  <a class="tw:absolute tw:bottom-space-m tw:left-1/2 tw:-translate-x-1/2 tw:text-white tw:opacity-80 tw:motion-safe:animate-[bob_2.2s_var(--ease)_infinite]" href="#watch" aria-label="Scroll to the next section">
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
   </a>
 </section>
@@ -50,36 +50,6 @@ const photo = c.img('hero.photo');
 </script>
 
 <style>
-  .hero {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    place-items: center;
-    min-height: max(560px, calc(100svh - var(--header-h) - 2.6rem));
-    padding-block: var(--space-3xl) calc(var(--space-3xl) + 1rem);
-    color: #fff;
-    text-align: center;
-    overflow: hidden;
-  }
-  .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; z-index: -2; transform: scale(1.04); }
-  .hero-overlay { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 40%, rgba(28, 26, 44, 0.45), rgba(28, 26, 44, 0.8) 72%), linear-gradient(180deg, rgba(20, 18, 24, 0.25) 0%, rgba(20, 18, 24, 0.8) 100%); }
-  .hero-content { display: grid; justify-items: center; gap: var(--space-l); }
-  .hero-logo { width: clamp(190px, 12vw + 140px, 22rem); height: auto; filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.45)); }
-  .hero-line { font-size: var(--step-1); max-width: 34ch; color: rgba(255, 255, 255, 0.9); }
-  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(0.75rem, 0.4rem + 1.5vw, 1.5rem); margin-top: var(--space-s); }
-  .next { display: inline-flex; align-items: center; gap: 0.55rem; margin-top: var(--space-m); padding: 0.55rem 1.1rem; border-radius: 999px; background: rgba(12, 8, 22, 0.55); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; text-decoration: none; font-size: var(--step--1); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  .next:hover { background: rgba(12, 8, 22, 0.7); }
-  .n-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px rgba(255, 102, 0, 0.25); }
-  .n-lbl { text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; font-size: 0.72rem; opacity: 0.8; }
-  .scroll-cue { position: absolute; bottom: var(--space-m); left: 50%; translate: -50% 0; color: #fff; opacity: 0.8; animation: bob 2.2s infinite var(--ease); }
+  /* The bobbing scroll arrow (used by tw:animate-[bob_…]). */
   @keyframes bob { 50% { transform: translateY(6px); } }
-  @media (max-width: 599px) {
-    .hero { min-height: min(78svh, 620px); padding-block: var(--space-2xl) calc(var(--space-2xl) + 1.5rem); }
-    .hero-content { gap: var(--space-m); }
-    .hero-logo { width: 150px; }
-  }
-  @media (max-height: 640px) and (orientation: landscape) {
-    .hero-logo { width: 150px; }
-    .hero { min-height: 0; }
-  }
 </style>

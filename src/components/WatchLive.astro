@@ -16,34 +16,34 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
 ---
 
 <section id="watch" class="watch section bg-cream" aria-labelledby="watch-title">
-  <div class="container watch-grid">
-    <div class="watch-copy reveal">
+  <div class="container tw:grid tw:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] tw:items-center tw:gap-space-2xl tw:max-md:grid-cols-1">
+    <div class="reveal tw:grid tw:gap-space-m">
       <p class="eyebrow" data-watch-eyebrow>{c.t('watch.eyebrow')}</p>
       <h2 id="watch-title" class="section-title" data-watch-title>{c.t('watch.title')}</h2>
       <p class="section-intro"><span data-watch-intro set:html={c.html('watch.intro')} /> <span data-watch-status></span></p>
       <div class="btn-row">
         <a class="btn btn-primary" href="#player" data-watch-play>Watch now</a>
-        <a class="btn btn-ghost dark" href="/live/">Open the live page</a>
+        <a class="btn btn-ghost tw:text-text tw:hover:bg-[rgba(20,18,24,0.06)]" href="/live/">Open the live page</a>
       </div>
       <NotifyButton tone="light" />
     </div>
 
-    <div class="player reveal" id="player" data-channel={site.youtubeChannelId} data-uploads={uploads} data-latest={latest?.id}>
-      <button class="player-facade" type="button" data-player-btn aria-label={latest ? `Play: ${latest.title}` : 'Play video'}>
+    <div class="player reveal tw:relative tw:aspect-video tw:overflow-hidden tw:rounded-site-lg tw:bg-ink tw:shadow-site" id="player" data-channel={site.youtubeChannelId} data-uploads={uploads} data-latest={latest?.id}>
+      <button class="tw:group tw:absolute tw:inset-0 tw:border-0 tw:bg-transparent tw:p-0 tw:text-white" type="button" data-player-btn aria-label={latest ? `Play: ${latest.title}` : 'Play video'}>
         {
           latest ? (
-            <img src={`https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`} alt="" loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='https://i.ytimg.com/vi/${latest.id}/hqdefault.jpg'`} />
+            <img class="tw:size-full tw:object-cover tw:object-[50%_30%] tw:brightness-75" src={`https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`} alt="" loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='https://i.ytimg.com/vi/${latest.id}/hqdefault.jpg'`} />
           ) : (
-            <Image src={poster} alt="" widths={[480, 800, 1200]} sizes="(max-width: 900px) 100vw, 60vw" quality={65} />
+            <Image class="tw:size-full tw:object-cover tw:object-[50%_30%] tw:brightness-75" src={poster} alt="" widths={[480, 800, 1200]} sizes="(max-width: 900px) 100vw, 60vw" quality={65} />
           )
         }
-        <span class="play" aria-hidden="true">
+        <span class="tw:absolute tw:top-1/2 tw:left-1/2 tw:grid tw:aspect-square tw:w-[clamp(64px,6vw+40px,92px)] tw:-translate-1/2 tw:place-items-center tw:rounded-full tw:bg-orange tw:text-on-orange tw:shadow-[0_0_0_10px_rgba(255,102,0,0.25)] tw:transition-transform tw:duration-250 tw:ease-site tw:group-hover:scale-[1.06]" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
         </span>
-        <span class="player-note">
-          <span class="pn-k" data-player-note>{latest ? 'Latest message' : 'Tap to load the latest message'}</span>
-          {latest && <strong class="pn-t">{latest.title}</strong>}
-          {latest && <span class="pn-m">{[latest.label, latest.speaker, when].filter(Boolean).join(' · ')}</span>}
+        <span class="tw:absolute tw:inset-x-0 tw:bottom-0 tw:grid tw:gap-[0.15rem] tw:bg-linear-to-b tw:from-transparent tw:to-black/85 tw:px-[1.1rem] tw:pt-10 tw:pb-[0.9rem] tw:text-left tw:max-sm:px-[0.9rem] tw:max-sm:pt-8 tw:max-sm:pb-[0.7rem]">
+          <span class="tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.16em] tw:text-gold tw:uppercase" data-player-note>{latest ? 'Latest message' : 'Tap to load the latest message'}</span>
+          {latest && <strong class="tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal tw:max-sm:text-step-1">{latest.title}</strong>}
+          {latest && <span class="tw:text-step--1 tw:text-white/80">{[latest.label, latest.speaker, when].filter(Boolean).join(' · ')}</span>}
         </span>
       </button>
     </div>
@@ -51,27 +51,8 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
 </section>
 
 <style>
-  .watch-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
-  .watch-copy { display: grid; gap: var(--space-m); }
-  .btn-ghost.dark { color: var(--text); }
-  .btn-ghost.dark:hover { background: rgba(20, 18, 24, 0.06); }
-
-  .player { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: var(--ink); box-shadow: var(--shadow); }
+  /* The YouTube player is added by the script below, so it can't carry classes. */
   .player :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .player-facade { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: #fff; }
-  .player-facade img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: brightness(0.75); transition: filter 0.3s var(--ease); }
-  .player-facade:hover img { filter: brightness(0.75); }
-  .play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: clamp(64px, 6vw + 40px, 92px); aspect-ratio: 1; border-radius: 50%; background: var(--orange); color: var(--on-orange); box-shadow: 0 0 0 10px rgba(255, 102, 0, 0.25); transition: transform 0.25s var(--ease); }
-  .player-facade:hover .play { transform: scale(1.06); }
-  .player-note { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.15rem; padding: 2.5rem 1.1rem 0.9rem; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)); text-align: left; }
-  .pn-k { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
-  .pn-t { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); line-height: 1.15; }
-  .pn-m { font-size: var(--step--1); color: rgba(255, 255, 255, 0.8); }
-  @media (max-width: 599px) { .pn-t { font-size: var(--step-1); } .player-note { padding: 2rem 0.9rem 0.7rem; } }
-
-  @media (max-width: 900px) {
-    .watch-grid { grid-template-columns: 1fr; }
-  }
 </style>
 
 <script>

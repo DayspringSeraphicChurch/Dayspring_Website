@@ -14,27 +14,15 @@ const links = [
 ];
 ---
 
-<nav class="quick" aria-label="Shortcuts">
-  <ul>
+<nav class="quick tw:border-b tw:border-line-light tw:bg-[#141218] tw:text-white tw:lg:hidden" aria-label="Shortcuts">
+  <ul class="tw:m-0 tw:flex tw:list-none tw:snap-x tw:snap-proximity tw:gap-1 tw:overflow-x-auto tw:px-2 tw:py-[0.6rem] tw:[scrollbar-width:none] tw:sm:justify-center tw:[&::-webkit-scrollbar]:hidden">
     {links.map((l) => (
-      <li>
-        <a href={l.href}>
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={l.d} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <li class="tw:flex-none tw:snap-start">
+        <a class="tw:grid tw:w-[4.6rem] tw:justify-items-center tw:gap-[0.35rem] tw:rounded-[12px] tw:px-[0.2rem] tw:py-[0.45rem] tw:text-[0.78rem] tw:font-medium tw:text-white/90 tw:no-underline tw:hover:bg-white/8 tw:hover:text-white tw:focus-visible:bg-white/8 tw:focus-visible:text-white" href={l.href}>
+          <svg class="tw:size-[26px]" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={l.d} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <span>{l.label}</span>
         </a>
       </li>
     ))}
   </ul>
 </nav>
-
-<style>
-  .quick { background: #141218; color: #fff; border-bottom: 1px solid var(--line); }
-  .quick ul { display: flex; gap: 0.25rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; list-style: none; margin: 0; padding: 0.6rem 0.5rem; }
-  .quick ul::-webkit-scrollbar { display: none; }
-  .quick li { flex: none; scroll-snap-align: start; }
-  .quick a { display: grid; justify-items: center; gap: 0.35rem; width: 4.6rem; padding: 0.45rem 0.2rem; border-radius: 12px; color: rgba(255, 255, 255, 0.9); text-decoration: none; font-size: 0.78rem; font-weight: 500; }
-  .quick a:hover, .quick a:focus-visible { background: rgba(255, 255, 255, 0.08); color: #fff; }
-  .quick svg { width: 26px; height: 26px; }
-  @media (min-width: 600px) { .quick ul { justify-content: center; } }
-  @media (min-width: 1080px) { .quick { display: none; } }
-</style>

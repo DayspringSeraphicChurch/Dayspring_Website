@@ -6,22 +6,22 @@ const c = pageContent('home');
 const fmt = (n: number) => n.toLocaleString('en-GB');
 ---
 
-<section class="vband" aria-labelledby="vband-title">
-  <div class="container vb-in">
-    <div class="vb-copy">
-      <p class="eyebrow">Vision 2030</p>
+<section class="vband tw:bg-[radial-gradient(100%_120%_at_0%_100%,#ff7a1a33,transparent_55%),linear-gradient(150deg,#13235a,#120f1f)] tw:py-space-2xl tw:text-white" aria-labelledby="vband-title">
+  <div class="container tw:grid tw:grid-cols-[1fr_1.1fr] tw:items-center tw:gap-space-xl tw:max-[860px]:grid-cols-1">
+    <div class="tw:grid tw:gap-space-s tw:[&>p]:text-white/85">
+      <p class="eyebrow tw:text-gold">Vision 2030</p>
       <h2 id="vband-title" class="section-title">{c.t('vision.title')}</h2>
       <p set:html={c.html('vision.intro')} />
-      <p class="vb-live" data-vb-live><span class="dot"></span><span data-vb-text>Praying the Vision · every day, 9:00 – 9:30 PM (WAT)</span></p>
+      <p class="tw:inline-flex tw:items-center tw:gap-2 tw:justify-self-start tw:rounded-full tw:bg-white/10 tw:px-[0.85rem] tw:py-[0.4rem] tw:text-[0.9rem] tw:font-semibold tw:[&.live]:bg-[#e0313b]" data-vb-live><span class="tw:size-[9px] tw:rounded-full tw:bg-gold tw:[.live_&]:animate-[vb-pulse_1.2s_infinite] tw:[.live_&]:bg-white"></span><span data-vb-text>Praying the Vision · every day, 9:00 – 9:30 PM (WAT)</span></p>
       <div class="btn-row">
         <a class="btn btn-primary" href="/vision-2030/">See the vision</a>
-        <a class="btn btn-ghost" href="/vision-2030/#pray">Pray with us at 9 PM</a>
+        <a class="btn btn-ghost tw:border-white/45 tw:text-white" href="/vision-2030/#pray">Pray with us at 9 PM</a>
       </div>
     </div>
-    <ul class="vb-goals" aria-label="The seven goals">
+    <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-4 tw:gap-2 tw:p-0 tw:max-sm:-mx-gutter tw:max-sm:flex tw:max-sm:snap-x tw:max-sm:snap-mandatory tw:max-sm:overflow-x-auto tw:max-sm:px-gutter tw:max-sm:[scrollbar-width:none]" aria-label="The seven goals">
       {goals.map((g) => (
-        <li style={`--c:${g.color};--ink:${g.ink}`}>
-          <a href={`/vision-2030/#goals`}><strong>{fmt(g.target)}</strong><span>{g.label}</span></a>
+        <li class="tw:first:col-span-2 tw:max-sm:shrink-0 tw:max-sm:grow-0 tw:max-sm:basis-[8.5rem] tw:max-sm:snap-start tw:max-sm:first:basis-[10rem]" style={`--c:${g.color};--ink:${g.ink}`}>
+          <a class="tw:grid tw:h-full tw:min-h-[6.5rem] tw:content-end tw:gap-[0.1rem] tw:rounded-[14px] tw:bg-(--c) tw:p-[0.8rem] tw:text-(--ink) tw:no-underline tw:transition-transform tw:duration-200 tw:ease-site tw:hover:-translate-y-[3px]" href={`/vision-2030/#goals`}><strong class="tw:font-serif tw:text-step-3 tw:leading-none tw:font-normal">{fmt(g.target)}</strong><span class="tw:text-[0.8rem] tw:font-semibold">{g.label}</span></a>
         </li>
       ))}
     </ul>
@@ -41,28 +41,5 @@ const fmt = (n: number) => n.toLocaleString('en-GB');
 </script>
 
 <style>
-  .vband { padding-block: var(--space-2xl); color: #fff; background: radial-gradient(100% 120% at 0% 100%, #ff7a1a33, transparent 55%), linear-gradient(150deg, #13235a, #120f1f); }
-  .vb-in { display: grid; grid-template-columns: 1fr 1.1fr; gap: var(--space-xl); align-items: center; }
-  .vb-copy { display: grid; gap: var(--space-s); }
-  .vband .eyebrow { color: var(--gold); }
-  .vb-copy > p { color: rgba(255, 255, 255, 0.85); }
-  .vb-live { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; padding: 0.4rem 0.85rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-weight: 600; font-size: 0.9rem; }
-  .vb-live .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
-  .vb-live.live { background: #e0313b; }
-  .vb-live.live .dot { background: #fff; animation: vb-pulse 1.2s infinite; }
   @keyframes vb-pulse { 50% { opacity: 0.3; } }
-  .vband .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.45); }
-  .vb-goals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
-  .vb-goals li:first-child { grid-column: span 2; }
-  .vb-goals a { display: grid; align-content: end; gap: 0.1rem; min-height: 6.5rem; height: 100%; padding: 0.8rem; border-radius: 14px; background: var(--c); color: var(--ink); text-decoration: none; transition: transform 0.2s var(--ease); }
-  .vb-goals a:hover { transform: translateY(-3px); }
-  .vb-goals strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-3); line-height: 1; }
-  .vb-goals span { font-size: 0.8rem; font-weight: 600; }
-  @media (max-width: 860px) { .vb-in { grid-template-columns: 1fr; } }
-  @media (max-width: 599px) {
-    .vb-goals { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
-    .vb-goals::-webkit-scrollbar { display: none; }
-    .vb-goals li { flex: 0 0 8.5rem; scroll-snap-align: start; }
-    .vb-goals li:first-child { flex-basis: 10rem; }
-  }
 </style>
