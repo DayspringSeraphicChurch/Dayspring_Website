@@ -6,101 +6,105 @@ import Base from '../../layouts/Base.astro';
 import { pageContent } from '../../lib/content';
 // Wording: Admin → Page content → Souls won report.
 const c = pageContent('soulsform');
+const mRow = 'tw:grid tw:grid-cols-[6.5rem_1fr_auto] tw:items-center tw:gap-[0.8rem] tw:max-[601px]:grid-cols-[5.2rem_1fr_auto] tw:max-[601px]:gap-2';
+const mLbl = 'tw:text-step--1 tw:text-white/75';
+const mBar = 'tw:h-[10px] tw:overflow-hidden tw:rounded-[99px] tw:bg-white/14';
+const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
 ---
 
 <Base title="Report souls won · Vision 2030" description="After each evangelism outing, record the souls you won for Christ — Vision 2030, Dayspring Seraphic Church.">
-  <section class="rp-hero">
-    <div class="container rp-hero-in">
-      <a class="back" href="/vision-2030/">← Vision 2030</a>
-      <p class="eyebrow">{c.t('head.eyebrow')}</p>
-      <h1>{c.t('head.title')}</h1>
-      <p class="lede" set:html={c.html('head.lede')} />
-      <div class="month" data-month hidden>
-        <p class="m-title" data-m-title></p>
-        <div class="m-rows">
-          <div class="m-row"><span class="m-lbl">Souls won</span><div class="m-bar"><span data-m-bar-s></span></div><strong data-m-s></strong></div>
-          <div class="m-row"><span class="m-lbl">Churched</span><div class="m-bar ch"><span data-m-bar-c></span></div><strong data-m-c></strong></div>
+  <section class="tw:bg-[radial-gradient(120%_90%_at_50%_130%,#ff7a1a55_0%,transparent_55%),linear-gradient(180deg,#120f1f_0%,#241d45_70%,#3a2a55_100%)] tw:pt-space-2xl tw:pb-space-xl tw:text-white">
+    <div class="container tw:grid tw:max-w-[44rem] tw:gap-space-s">
+      <a class="tw:text-step--1 tw:font-semibold tw:text-white/75 tw:no-underline tw:hover:text-white" href="/vision-2030/">← Vision 2030</a>
+      <p class="eyebrow tw:text-[#ffb14a]">{c.t('head.eyebrow')}</p>
+      <h1 class="tw:text-step-4 tw:leading-[1.05]">{c.t('head.title')}</h1>
+      <p class="tw:text-step-1 tw:leading-[1.5] tw:text-white/82" set:html={c.html('head.lede')} />
+      <div class="tw:mt-space-xs tw:grid tw:gap-[0.6rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-[1.1rem] tw:py-4" data-month hidden>
+        <p class="tw:text-step--1 tw:font-extrabold tw:tracking-[0.08em] tw:text-[#ffd9a8] tw:uppercase" data-m-title></p>
+        <div class="tw:grid tw:gap-2">
+          <div class={mRow}><span class={mLbl}>Souls won</span><div class={mBar}><span style="width:0" class="tw:block tw:h-full tw:rounded-[inherit] tw:bg-linear-90 tw:from-[#ff6a1a] tw:to-[#ffb14a] tw:transition-[width] tw:duration-800 tw:ease-site" data-m-bar-s></span></div><strong class={mNum} data-m-s></strong></div>
+          <div class={mRow}><span class={mLbl}>Churched</span><div class={mBar}><span style="width:0" class="tw:block tw:h-full tw:rounded-[inherit] tw:bg-linear-90 tw:from-[#2f9a55] tw:to-[#7fd69b] tw:transition-[width] tw:duration-800 tw:ease-site" data-m-bar-c></span></div><strong class={mNum} data-m-c></strong></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section rp">
-    <div class="container rp-in">
-      <form class="card" data-form novalidate>
-        <fieldset>
-          <h2 class="lg"><span class="n">1</span> About you</h2>
-          <div class="grid2">
-            <label>Full name<input name="reporter_name" required maxlength="80" autocomplete="name" /></label>
-            <label>Phone number<input name="reporter_phone" required type="tel" maxlength="30" autocomplete="tel" /></label>
+  <section class="section tw:pt-space-l">
+    <div class="container tw:max-w-[44rem]">
+      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-[0_20px_50px_-30px_rgba(20,10,40,0.35)] tw:max-[601px]:p-space-m" data-form novalidate>
+        <fieldset class="tw:m-0 tw:grid tw:gap-space-s tw:border-0 tw:p-0 tw:[fieldset+&]:border-t tw:[fieldset+&]:border-line tw:[fieldset+&]:pt-space-l">
+          <h2 class="tw:mx-0 tw:mt-0 tw:mb-[0.2rem] tw:flex tw:items-center tw:gap-[0.6rem] tw:font-serif tw:text-step-2 tw:leading-[1.2] tw:font-normal"><span class="tw:inline-grid tw:size-[1.8rem] tw:place-items-center tw:rounded-full tw:bg-orange tw:font-sans tw:text-[0.95rem] tw:font-extrabold tw:text-[#1a1208]">1</span> About you</h2>
+          <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-s">
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Full name<input class="tw:w-full tw:min-w-0 tw:rounded-[12px] tw:border tw:border-line tw:bg-surface tw:px-[0.8rem] tw:py-[0.65rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[max(16px,1rem)] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange tw:focus-visible:outline-solid" name="reporter_name" required maxlength="80" autocomplete="name" /></label>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Phone number<input class="tw:w-full tw:min-w-0 tw:rounded-[12px] tw:border tw:border-line tw:bg-surface tw:px-[0.8rem] tw:py-[0.65rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[max(16px,1rem)] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange tw:focus-visible:outline-solid" name="reporter_phone" required type="tel" maxlength="30" autocomplete="tel" /></label>
           </div>
-          <div class="q">
-            <span class="ql">Your branch</span>
-            <div class="pills">
-              <label><input type="radio" name="branch" value="laibuga" checked /><span>Laibuga House</span></label>
-              <label><input type="radio" name="branch" value="oke-aro" /><span>Oke-Aro</span></label>
+          <div class="tw:grid tw:gap-[0.4rem]">
+            <span class="tw:text-step--1 tw:font-semibold">Your branch</span>
+            <div class="tw:flex tw:flex-wrap tw:gap-[0.4rem]">
+              <label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="branch" value="laibuga" checked /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Laibuga House</span></label>
+              <label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="branch" value="oke-aro" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Oke-Aro</span></label>
             </div>
           </div>
-          <label class="check"><input type="checkbox" name="remember" checked /> Remember my details on this phone</label>
+          <label class="tw:flex tw:items-center tw:gap-2 tw:text-step--1 tw:font-medium"><input class="tw:size-[18px] tw:accent-orange" type="checkbox" name="remember" checked /> Remember my details on this phone</label>
         </fieldset>
 
-        <fieldset>
-          <h2 class="lg"><span class="n">2</span> The outing</h2>
-          <div class="grid2">
-            <label>Date of evangelism<input type="date" name="outing_date" required /></label>
-            <label>Location<input name="location" required maxlength="120" placeholder="e.g. Oba-Ile market, FUTA south gate" /></label>
+        <fieldset class="tw:m-0 tw:grid tw:gap-space-s tw:border-0 tw:p-0 tw:[fieldset+&]:border-t tw:[fieldset+&]:border-line tw:[fieldset+&]:pt-space-l">
+          <h2 class="tw:mx-0 tw:mt-0 tw:mb-[0.2rem] tw:flex tw:items-center tw:gap-[0.6rem] tw:font-serif tw:text-step-2 tw:leading-[1.2] tw:font-normal"><span class="tw:inline-grid tw:size-[1.8rem] tw:place-items-center tw:rounded-full tw:bg-orange tw:font-sans tw:text-[0.95rem] tw:font-extrabold tw:text-[#1a1208]">2</span> The outing</h2>
+          <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-s">
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Date of evangelism<input class="tw:w-full tw:min-w-0 tw:rounded-[12px] tw:border tw:border-line tw:bg-surface tw:px-[0.8rem] tw:py-[0.65rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[max(16px,1rem)] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange tw:focus-visible:outline-solid" type="date" name="outing_date" required /></label>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Location<input class="tw:w-full tw:min-w-0 tw:rounded-[12px] tw:border tw:border-line tw:bg-surface tw:px-[0.8rem] tw:py-[0.65rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[max(16px,1rem)] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange tw:focus-visible:outline-solid" name="location" required maxlength="120" placeholder="e.g. Oba-Ile market, FUTA south gate" /></label>
           </div>
-          <div class="q">
-            <span class="ql">Did you go alone or with others?</span>
-            <div class="pills">
-              <label><input type="radio" name="mode" value="alone" checked /><span>Alone</span></label>
-              <label><input type="radio" name="mode" value="partner" /><span>With a partner</span></label>
-              <label><input type="radio" name="mode" value="team" /><span>With a team</span></label>
+          <div class="tw:grid tw:gap-[0.4rem]">
+            <span class="tw:text-step--1 tw:font-semibold">Did you go alone or with others?</span>
+            <div class="tw:flex tw:flex-wrap tw:gap-[0.4rem]">
+              <label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="mode" value="alone" checked /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Alone</span></label>
+              <label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="mode" value="partner" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">With a partner</span></label>
+              <label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="mode" value="team" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">With a team</span></label>
             </div>
           </div>
         </fieldset>
 
-        <fieldset>
-          <h2 class="lg"><span class="n">3</span> Souls won <small data-soul-count></small></h2>
+        <fieldset class="tw:m-0 tw:grid tw:gap-space-s tw:border-0 tw:p-0 tw:[fieldset+&]:border-t tw:[fieldset+&]:border-line tw:[fieldset+&]:pt-space-l">
+          <h2 class="tw:mx-0 tw:mt-0 tw:mb-[0.2rem] tw:flex tw:items-center tw:gap-[0.6rem] tw:font-serif tw:text-step-2 tw:leading-[1.2] tw:font-normal"><span class="tw:inline-grid tw:size-[1.8rem] tw:place-items-center tw:rounded-full tw:bg-orange tw:font-sans tw:text-[0.95rem] tw:font-extrabold tw:text-[#1a1208]">3</span> Souls won <small class="tw:font-[inherit] tw:text-step-0 tw:text-muted" data-soul-count></small></h2>
           <div data-souls></div>
-          <button type="button" class="add" data-add>+ Add another soul</button>
+          <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:rounded-full tw:border-[1.5px] tw:border-dashed tw:border-orange tw:bg-transparent tw:px-[1.2rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-orange tw:hover:bg-[rgba(255,102,0,0.08)]" data-add>+ Add another soul</button>
         </fieldset>
 
-        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <p class="err" data-err role="alert"></p>
-        <button class="btn btn-primary submit" type="submit" data-submit>{c.t('end.button')}</button>
-        <p class="small privacy">{c.t('end.privacy')}</p>
+        <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <p class="tw:min-h-[1.2em] tw:font-semibold tw:text-(--d-red,#b42318)" data-err role="alert"></p>
+        <button class="btn btn-primary tw:justify-self-stretch tw:p-[0.95rem] tw:text-step-1" type="submit" data-submit>{c.t('end.button')}</button>
+        <p class="small tw:text-center tw:text-muted">{c.t('end.privacy')}</p>
       </form>
 
-      <div class="card done" data-done hidden>
-        <p class="d-ic" aria-hidden="true">🔥</p>
-        <h2 data-d-title>Thank you!</h2>
-        <p data-d-text></p>
-        <div class="d-btns">
+      <div class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-[0_20px_50px_-30px_rgba(20,10,40,0.35)] tw:max-[601px]:p-space-m tw:justify-items-center tw:text-center" data-done hidden>
+        <p class="tw:max-w-[32rem] tw:text-[3rem] tw:leading-[1.6] tw:text-muted" aria-hidden="true">🔥</p>
+        <h2 class="tw:text-step-3" data-d-title>Thank you!</h2>
+        <p class="tw:max-w-[32rem] tw:leading-[1.6] tw:text-muted" data-d-text></p>
+        <div class="tw:flex tw:flex-wrap tw:justify-center tw:gap-[0.6rem]">
           <button type="button" class="btn btn-primary" data-again>Report another outing</button>
-          <a class="btn btn-ghost" href="/vision-2030/">Back to Vision 2030</a>
+          <a class="btn btn-ghost tw:border-line tw:text-text" href="/vision-2030/">Back to Vision 2030</a>
         </div>
       </div>
     </div>
   </section>
 
   <template data-soul-tpl>
-    <div class="soul">
-      <div class="s-head"><strong class="s-n"></strong><button type="button" class="s-del" data-del aria-label="Remove this soul">Remove</button></div>
-      <div class="grid2">
-        <label><span>Name of convert <small>(optional)</small></span><input data-f="name" maxlength="80" /></label>
-        <label><span>Phone of convert <small>(optional)</small></span><input data-f="phone" type="tel" maxlength="30" /></label>
+    <div class="soul tw:grid tw:gap-space-s tw:rounded-[16px] tw:border tw:border-line tw:bg-(--d-tint,#faf6f0) tw:p-space-m tw:[.soul+&]:mt-space-s">
+      <div class="tw:flex tw:items-center tw:justify-between"><strong class="s-n tw:text-step-1"></strong><button type="button" class="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:font-[inherit] tw:leading-[inherit] tw:text-step--1 tw:font-bold tw:text-(--d-red,#b42318)" data-del aria-label="Remove this soul">Remove</button></div>
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-s">
+        <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>Name of convert <small class="tw:font-normal tw:text-muted">(optional)</small></span><input class="tw:w-full tw:min-w-0 tw:rounded-[12px] tw:border tw:border-line tw:bg-surface tw:px-[0.8rem] tw:py-[0.65rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[max(16px,1rem)] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange tw:focus-visible:outline-solid" data-f="name" maxlength="80" /></label>
+        <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>Phone of convert <small class="tw:font-normal tw:text-muted">(optional)</small></span><input class="tw:w-full tw:min-w-0 tw:rounded-[12px] tw:border tw:border-line tw:bg-surface tw:px-[0.8rem] tw:py-[0.65rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[max(16px,1rem)] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange tw:focus-visible:outline-solid" data-f="phone" type="tel" maxlength="30" /></label>
       </div>
-      <div class="grid2">
-        <div class="q"><span class="ql">Gender</span><div class="pills" data-g="gender"><label><input type="radio" value="male" /><span>Male</span></label><label><input type="radio" value="female" /><span>Female</span></label></div></div>
-        <div class="q"><span class="ql">Age group</span><div class="pills" data-g="age_group"><label><input type="radio" value="teenager" /><span>Teenager</span></label><label><input type="radio" value="young_adult" /><span>Young adult</span></label><label><input type="radio" value="adult" /><span>Adult</span></label></div></div>
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-s">
+        <div class="tw:grid tw:gap-[0.4rem]"><span class="tw:text-step--1 tw:font-semibold">Gender</span><div class="tw:flex tw:flex-wrap tw:gap-[0.4rem]" data-g="gender"><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="male" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Male</span></label><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="female" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Female</span></label></div></div>
+        <div class="tw:grid tw:gap-[0.4rem]"><span class="tw:text-step--1 tw:font-semibold">Age group</span><div class="tw:flex tw:flex-wrap tw:gap-[0.4rem]" data-g="age_group"><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="teenager" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Teenager</span></label><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="young_adult" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Young adult</span></label><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="adult" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Adult</span></label></div></div>
       </div>
-      <div class="grid2">
-        <div class="q"><span class="ql">Agreed to follow-up?</span><div class="pills" data-g="follow_up"><label><input type="radio" value="yes" /><span>Yes</span></label><label><input type="radio" value="no" /><span>No</span></label></div></div>
-        <div class="q"><span class="ql">Agreed to attend our church?</span><div class="pills" data-g="will_attend"><label><input type="radio" value="yes" /><span>Yes</span></label><label><input type="radio" value="no" /><span>No</span></label></div></div>
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-s">
+        <div class="tw:grid tw:gap-[0.4rem]"><span class="tw:text-step--1 tw:font-semibold">Agreed to follow-up?</span><div class="tw:flex tw:flex-wrap tw:gap-[0.4rem]" data-g="follow_up"><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="yes" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Yes</span></label><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="no" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">No</span></label></div></div>
+        <div class="tw:grid tw:gap-[0.4rem]"><span class="tw:text-step--1 tw:font-semibold">Agreed to attend our church?</span><div class="tw:flex tw:flex-wrap tw:gap-[0.4rem]" data-g="will_attend"><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="yes" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">Yes</span></label><label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" value="no" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">No</span></label></div></div>
       </div>
-      <label class="svc" hidden>Service they were invited to
-        <select data-f="service">
+      <label class="svc tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold" hidden>Service they were invited to
+        <select class="tw:w-full tw:min-w-0 tw:rounded-[12px] tw:border tw:border-line tw:bg-surface tw:px-[0.8rem] tw:py-[0.65rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[max(16px,1rem)] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange tw:focus-visible:outline-solid" data-f="service">
           <option value="">Choose…</option>
           <option value="sunday">Sunday service</option>
           <option value="tuesday">Tuesday prayer meeting</option>
@@ -224,67 +228,3 @@ const c = pageContent('soulsform');
   }
   loadMonth().catch(() => {});
 </script>
-
-<style>
-  .rp-hero { color: #fff; background: radial-gradient(120% 90% at 50% 130%, #ff7a1a55 0%, transparent 55%), linear-gradient(180deg, #120f1f 0%, #241d45 70%, #3a2a55 100%); padding: var(--space-2xl) 0 var(--space-xl); }
-  .rp-hero-in { display: grid; gap: var(--space-s); max-width: 44rem; }
-  .back { color: rgba(255, 255, 255, 0.75); font-weight: 600; font-size: var(--step--1); text-decoration: none; }
-  .back:hover { color: #fff; }
-  .rp-hero .eyebrow { color: #ffb14a; }
-  .rp-hero h1 { font-size: var(--step-4); line-height: 1.05; }
-  .lede { color: rgba(255, 255, 255, 0.82); font-size: var(--step-1); line-height: 1.5; }
-  .month { margin-top: var(--space-xs); padding: 1rem 1.1rem; border-radius: 16px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); display: grid; gap: 0.6rem; }
-  .month[hidden] { display: none; }
-  .m-title { font-weight: 800; font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; color: #ffd9a8; }
-  .m-rows { display: grid; gap: 0.5rem; }
-  .m-row { display: grid; grid-template-columns: 6.5rem 1fr auto; align-items: center; gap: 0.8rem; }
-  .m-lbl { font-size: var(--step--1); color: rgba(255, 255, 255, 0.75); }
-  .m-bar { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
-  .m-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #ff6a1a, #ffb14a); transition: width 0.8s var(--ease); }
-  .m-bar.ch span { background: linear-gradient(90deg, #2f9a55, #7fd69b); }
-  .m-row strong { font-variant-numeric: tabular-nums; min-width: 5.5rem; text-align: right; }
-
-  .rp { padding-top: var(--space-l); }
-  .rp-in { max-width: 44rem; }
-  .card { background: var(--d-surface, #fff); border-radius: var(--radius-lg); padding: var(--space-l); box-shadow: 0 20px 50px -30px rgba(20, 10, 40, 0.35); display: grid; gap: var(--space-m); }
-  fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-s); }
-  fieldset + fieldset { border-top: 1px solid var(--line-dark); padding-top: var(--space-l); }
-  .lg { display: flex; margin: 0 0 0.2rem; align-items: center; gap: 0.6rem; font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); line-height: 1.2; }
-  .lg small { font-family: inherit; font-size: var(--step-0); color: var(--muted); }
-  .n { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--orange); color: #1a1208; font-family: var(--font-sans, inherit); font-size: 0.95rem; font-weight: 800; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-s); }
-  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
-  label small { color: var(--muted); font-weight: 400; }
-  input:not([type=radio]):not([type=checkbox]), select { font: inherit; font-weight: 400; font-size: max(16px, 1rem); padding: 0.65rem 0.8rem; border: 1px solid var(--line-dark); border-radius: 12px; background: var(--d-surface, #fff); color: var(--text); min-width: 0; width: 100%; }
-  input:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
-  .q { display: grid; gap: 0.4rem; }
-  .ql { font-weight: 600; font-size: var(--step--1); }
-  .pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .pills label { display: block; font-weight: 600; }
-  .pills input { position: absolute; opacity: 0; pointer-events: none; }
-  .pills span { display: inline-block; padding: 0.55rem 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
-  .pills input:checked + span { background: var(--orange); border-color: var(--orange); color: #1a1208; }
-  .pills input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 2px; }
-  .check { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
-  .check input { width: 18px; height: 18px; accent-color: var(--orange); }
-  :global(.soul) { display: grid; gap: var(--space-s); padding: var(--space-m); border-radius: 16px; background: var(--d-tint, #faf6f0); border: 1px solid var(--line-dark); }
-  :global(.soul + .soul) { margin-top: var(--space-s); }
-  .s-head { display: flex; justify-content: space-between; align-items: center; }
-  .s-n { font-size: var(--step-1); }
-  .s-del { border: 0; background: none; color: var(--d-red, #b42318); font: inherit; font-weight: 700; font-size: var(--step--1); cursor: pointer; }
-  .s-del[hidden], .svc[hidden] { display: none; }
-  .add { justify-self: start; border: 1.5px dashed var(--orange); background: none; color: var(--orange); font: inherit; font-weight: 700; padding: 0.7rem 1.2rem; border-radius: 999px; cursor: pointer; }
-  .add:hover { background: rgba(255, 102, 0, 0.08); }
-  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  .err { color: var(--d-red, #b42318); font-weight: 600; min-height: 1.2em; }
-  .submit { justify-self: stretch; font-size: var(--step-1); padding: 0.95rem; }
-  .privacy { color: var(--muted); text-align: center; }
-  .done { justify-items: center; text-align: center; }
-  .card[hidden], .done[hidden] { display: none; }
-  .d-ic { font-size: 3rem; line-height: 1; }
-  .done h2 { font-size: var(--step-3); }
-  .done p { color: var(--muted); line-height: 1.6; max-width: 32rem; }
-  .d-btns { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
-  .btn-ghost { border-color: var(--line-dark); color: var(--text); }
-  @media (max-width: 600px) { .card { padding: var(--space-m); } .m-row { grid-template-columns: 5.2rem 1fr auto; gap: 0.5rem; } }
-</style>
