@@ -5,22 +5,22 @@ import Base from '../../layouts/Base.astro';
 
 <Base title="My password" description="Change your Dayspring password.">
   <meta slot="head" name="robots" content="noindex, nofollow" />
-  <section class="acct-pg">
-    <div class="container narrow">
+  <section class="tw:min-h-[70vh] tw:bg-cream tw:pt-space-2xl tw:pb-space-3xl">
+    <div class="container tw:max-w-[30rem]">
       <p class="eyebrow">Dayspring account</p>
-      <h1>Change my password</h1>
-      <p class="lead" data-who>Checking your sign-in…</p>
-      <p class="must" data-must hidden>👋 Welcome! Please choose your own password now — the one you were given was only to get you in.</p>
+      <h1 class="tw:text-step-4">Change my password</h1>
+      <p class="tw:mt-[0.4rem] tw:mb-space-l tw:text-muted" data-who>Checking your sign-in…</p>
+      <p class="tw:mb-space-m tw:rounded-[12px] tw:bg-(--d-warm,#fff4e5) tw:px-4 tw:py-[0.9rem] tw:font-semibold tw:text-(--d-warm-ink,#7a3d00)" data-must hidden>👋 Welcome! Please choose your own password now — the one you were given was only to get you in.</p>
 
-      <form class="card" data-form hidden>
-        <label>New password<input type="password" name="pw" minlength="8" maxlength="72" required autocomplete="new-password" /></label>
-        <label>Type it again<input type="password" name="pw2" minlength="8" maxlength="72" required autocomplete="new-password" /></label>
-        <label class="show"><input type="checkbox" data-show /> Show what I typed</label>
-        <p class="tips">At least 8 characters. Something you’ll remember but others can’t guess — e.g. three words and a number.</p>
+      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-[0_6px_24px_-16px_rgba(20,18,24,0.35)]" data-form hidden>
+        <label class="tw:grid tw:gap-[0.3rem] tw:text-step--1 tw:font-semibold">New password<input class="tw:min-h-[48px] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.8rem] tw:py-[0.6rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold" type="password" name="pw" minlength="8" maxlength="72" required autocomplete="new-password" /></label>
+        <label class="tw:grid tw:gap-[0.3rem] tw:text-step--1 tw:font-semibold">Type it again<input class="tw:min-h-[48px] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.8rem] tw:py-[0.6rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold" type="password" name="pw2" minlength="8" maxlength="72" required autocomplete="new-password" /></label>
+        <label class="tw:flex tw:items-center tw:gap-2 tw:text-step--1 tw:font-medium"><input type="checkbox" data-show /> Show what I typed</label>
+        <p class="tw:text-step--1 tw:text-muted">At least 8 characters. Something you’ll remember but others can’t guess — e.g. three words and a number.</p>
         <button class="btn btn-primary" type="submit">Save my new password</button>
         <p data-msg role="status"></p>
       </form>
-      <p class="back" data-acct-back hidden></p>
+      <p class="tw:mt-space-m tw:font-bold" data-acct-back hidden></p>
       <p data-signin hidden>Please <a href="/admin/">sign in on the admin page</a> or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
     </div>
   </section>
@@ -58,16 +58,6 @@ import Base from '../../layouts/Base.astro';
 </script>
 
 <style>
-  .acct-pg { background: var(--cream); padding-block: var(--space-2xl) var(--space-3xl); min-height: 70vh; }
-  .narrow { max-width: 30rem; }
-  h1 { font-size: var(--step-4); }
-  .lead { color: var(--muted); margin-block: 0.4rem var(--space-l); }
-  .must { padding: 0.9rem 1rem; border-radius: 12px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-weight: 600; margin-bottom: var(--space-m); }
-  .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.35); }
-  label { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
-  input[type=password], input[type=text] { min-height: 48px; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; }
-  label.show { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
-  .tips { font-size: var(--step--1); color: var(--muted); }
+  /* The script sets these on the status line after saving. */
   .note-ok { color: var(--d-green-ink, #127a3d); font-weight: 700; } .note-err { color: var(--d-red-ink, #b42318); font-weight: 700; }
-  .back { margin-top: var(--space-m); font-weight: 700; }
 </style>
