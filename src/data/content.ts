@@ -344,7 +344,7 @@ export const cmsPages: CmsPage[] = [
     ],
   })),
   {
-    id: 'som', title: 'School of Ministry (admissions id: 'som', title: 'School of Ministry', path faculty)', path: '/learn/school-of-ministry/', group: 'Learn',
+    id: 'som', title: 'School of Ministry (admissions & faculty)', path: '/learn/school-of-ministry/', group: 'Learn',
     note: 'Admissions, intake, study options, requirements and faculty. The list of courses is under Learn → School of Ministry.',
     sections: [
       { id: 'intake', title: 'Admissions & intake', fields: [
