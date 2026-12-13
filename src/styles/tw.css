@@ -12,6 +12,9 @@
 
   Variants go before the prefix in Tailwind 4: `tw:md:grid-cols-2`, `tw:hover:bg-orange-hover`, `tw:dark:bg-surface`.
 */
+/* Layer order. The base layer comes before utilities, so its !important [hidden] rule beats
+   the (also !important) display utilities: an element with the hidden attribute stays hidden. */
+@layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme) prefix(tw);
 @import 'tailwindcss/utilities.css' layer(utilities) important source(none);
 @import 'tw-animate-css';
@@ -99,4 +102,9 @@
   --ease-site: var(--ease);
   --container-site: var(--container);
   --container-site-wide: var(--container-wide);
+}
+
+/* Keep [hidden] working on elements that also have a tw: display class (Tailwind's own preflight does this). */
+@layer base {
+  [hidden]:where(:not([hidden='until-found'])) { display: none !important; }
 }

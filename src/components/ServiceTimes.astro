@@ -6,33 +6,33 @@ const { id = 'services', heading = 'Service times & locations' } = Astro.props;
 
 <section id={id} class="times section" aria-labelledby={`${id}-title`}>
   <div class="container">
-    <header class="head reveal">
+    <header class="reveal tw:mb-space-xl tw:grid tw:gap-space-s">
       <p class="eyebrow">Join us</p>
       <h2 id={`${id}-title`} class="section-title">{heading}</h2>
       <p class="section-intro">Everyone is welcome. All times are West Africa Time (WAT).</p>
     </header>
 
-    <ul class="service-list">
+    <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-m tw:p-0">
       {
         services.map((s) => (
-          <li class="service reveal">
-            <span class="day">{s.dayName}</span>
-            <span class="time">{formatTime(s.start)}</span>
-            <span class="name">{s.name}</span>
-            {"note" in s && <span class="note">{s.note}</span>}
+          <li class="reveal tw:grid tw:gap-[0.2rem] tw:rounded-site tw:border-t-4 tw:border-orange tw:bg-cream tw:p-space-l">
+            <span class="tw:text-step--1 tw:font-bold tw:tracking-[0.2em] tw:text-purple-text tw:uppercase">{s.dayName}</span>
+            <span class="tw:font-serif tw:text-step-4 tw:leading-[1.1] tw:text-text">{formatTime(s.start)}</span>
+            <span class="tw:font-medium tw:text-muted">{s.name}</span>
+            {"note" in s && <span class="tw:text-[0.85rem] tw:font-semibold tw:text-orange">{s.note}</span>}
           </li>
         ))
       }
     </ul>
 
-    <ul class="branches">
+    <ul class="tw:mt-space-xl tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] tw:gap-space-m tw:p-0">
       {
         branches.map((b, i) => (
-          <li class="branch reveal">
-            <span class="eyebrow">Location {String(i + 1).padStart(2, '0')}</span>
-            <h3>{b.name}</h3>
-            <p>{b.address}</p>
-            <a class="link-arrow" href={directions(b)} target="_blank" rel="noopener">
+          <li class="reveal tw:relative tw:grid tw:min-h-[clamp(220px,18vw+120px,300px)] tw:content-end tw:gap-space-xs tw:overflow-hidden tw:rounded-site-lg tw:bg-[radial-gradient(circle_at_90%_10%,rgba(255,102,0,0.28),transparent_50%),linear-gradient(150deg,var(--purple)_0%,var(--purple-ink)_100%)] tw:p-space-xl tw:text-white">
+            <span class="eyebrow tw:text-gold">Location {String(i + 1).padStart(2, '0')}</span>
+            <h3 class="tw:text-step-3">{b.name}</h3>
+            <p class="tw:max-w-[36ch] tw:text-white/82">{b.address}</p>
+            <a class="link-arrow tw:mt-space-xs tw:text-white tw:hover:text-gold" href={directions(b)} target="_blank" rel="noopener">
               Get directions
             </a>
           </li>
@@ -41,21 +41,3 @@ const { id = 'services', heading = 'Service times & locations' } = Astro.props;
     </ul>
   </div>
 </section>
-
-<style>
-  .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
-  .service-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
-  .service { display: grid; gap: 0.2rem; padding: var(--space-l); border-radius: var(--radius); background: var(--cream); border-top: 4px solid var(--orange); }
-  .day { font-size: var(--step--1); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--purple-text); }
-  .time { font-family: var(--font-serif); font-size: var(--step-4); line-height: 1.1; color: var(--text); }
-  .name { color: var(--muted); font-weight: 500; }
-  .note { font-size: 0.85rem; color: var(--orange); font-weight: 600; }
-
-  .branches { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-m); }
-  .branch { position: relative; overflow: hidden; display: grid; gap: var(--space-xs); align-content: end; min-height: clamp(220px, 18vw + 120px, 300px); padding: var(--space-xl); border-radius: var(--radius-lg); color: #fff; background: radial-gradient(circle at 90% 10%, rgba(255, 102, 0, 0.28), transparent 50%), linear-gradient(150deg, var(--purple) 0%, var(--purple-ink) 100%); }
-  .branch .eyebrow { color: var(--gold); }
-  .branch h3 { font-size: var(--step-3); }
-  .branch p { color: rgba(255, 255, 255, 0.82); max-width: 36ch; }
-  .branch .link-arrow { color: #fff; margin-top: var(--space-xs); }
-  .branch .link-arrow:hover { color: var(--gold); }
-</style>

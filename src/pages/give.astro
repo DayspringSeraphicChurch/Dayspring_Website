@@ -35,95 +35,57 @@ const options = [
   <PageHeader title={c.t('header.title')} image={congregation} imageUrl={c.img('header.photo')} focus="50% 30%" intro={c.t('header.intro')} crumbs={[{ label: c.t('header.title') }]} />
 
   <section class="section">
-    <div class="container give">
-      <header class="head">
+    <div class="container tw:grid tw:gap-space-xl">
+      <header class="tw:grid tw:gap-space-s">
         <p class="eyebrow">{c.t('intro.eyebrow')}</p>
         <h2 class="section-title">{c.t('intro.title')}</h2>
         <p class="section-intro" set:html={c.t('intro.text') ? c.html('intro.text') : purposesLine} />
       </header>
 
-      <div class="options">
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] tw:gap-space-m">
         {
           options.map((o) => (
-            <article class="option">
-              <span class="symbol" aria-hidden="true">{o.symbol}</span>
-              <h3>{o.title}</h3>
-              <p>{o.text}</p>
-              <ul class="chips" aria-label="Accepted">
-                {o.chips.map((c) => <li>{c}</li>)}
+            <article class="tw:grid tw:content-start tw:gap-space-s tw:rounded-site-lg tw:bg-linear-160 tw:from-purple tw:to-purple-ink tw:p-space-xl tw:text-white tw:max-[720px]:p-space-l">
+              <span class="tw:grid tw:size-[64px] tw:place-items-center tw:rounded-full tw:bg-linear-135 tw:from-gold tw:to-orange tw:font-serif tw:text-[1.9rem] tw:text-ink" aria-hidden="true">{o.symbol}</span>
+              <h3 class="tw:text-step-3">{o.title}</h3>
+              <p class="tw:text-white/82">{o.text}</p>
+              <ul class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-[0.4rem] tw:p-0" aria-label="Accepted">
+                {o.chips.map((c) => <li class="tw:rounded-full tw:border tw:border-line-light tw:bg-white/10 tw:px-3 tw:py-[0.3rem] tw:text-[0.8rem] tw:font-semibold">{c}</li>)}
               </ul>
               {o.banks && (
-                <div class="in-card-banks">
-                  <p class="ic-head">Transfer from your bank app <span>Tap the number to copy</span></p>
+                <div class="tw:hidden tw:max-[720px]:mt-space-xs tw:max-[720px]:grid tw:max-[720px]:gap-[0.6rem]">
+                  <p class="tw:flex tw:flex-wrap tw:justify-between tw:gap-x-3 tw:gap-y-1 tw:font-bold tw:text-white">Transfer from your bank app <span class="tw:text-[0.8rem] tw:font-medium tw:text-gold">Tap the number to copy</span></p>
                   <BankAccount tone="dark" label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
                   <BankAccount tone="dark" label={giving.camp.for} bank={giving.camp.bank} number={giving.camp.number} name={giving.camp.name} />
-                  <p class="ic-note">{c.t('notes.transfer')}</p>
-                  <p class="ic-or"><span>or pay online with a card</span></p>
+                  <p class="tw:text-[0.85rem] tw:text-white/82">{c.t('notes.transfer')}</p>
+                  <p class="tw:mt-1 tw:flex tw:items-center tw:gap-3 tw:text-[0.8rem] tw:text-white/60 tw:before:h-px tw:before:flex-1 tw:before:bg-white/20 tw:before:content-[''] tw:after:h-px tw:after:flex-1 tw:after:bg-white/20 tw:after:content-['']"><span>or pay online with a card</span></p>
                 </div>
               )}
-              <a class="btn btn-primary" href={o.href} target="_blank" rel="noopener">{o.cta}</a>
+              <a class="btn btn-primary tw:mt-space-s tw:justify-self-start tw:max-[720px]:justify-self-stretch tw:max-[720px]:justify-center tw:max-[720px]:text-center" href={o.href} target="_blank" rel="noopener">{o.cta}</a>
             </article>
           ))
         }
       </div>
 
-      <div class="banks">
-        <div class="banks-head">
-          <h3>Or give by bank transfer</h3>
-          <p class="note">From any Nigerian bank app. {c.t('notes.transfer')}</p>
+      <div class="tw:grid tw:gap-space-m tw:max-[720px]:hidden">
+        <div>
+          <h3 class="tw:text-step-2">Or give by bank transfer</h3>
+          <p class="tw:text-muted">From any Nigerian bank app. {c.t('notes.transfer')}</p>
         </div>
-        <div class="bank-grid">
+        <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] tw:gap-space-m">
           <BankAccount label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
           <BankAccount label={giving.camp.for} bank={giving.camp.bank} number={giving.camp.number} name={giving.camp.name} />
         </div>
       </div>
 
-      <div class="purposes">
-        <h3>Give towards</h3>
-        <ul class="chips big">{giving.purposes.map((p) => <li>{p === 'Vision 2030' ? <a href="/vision-2030/">{p} →</a> : p}</li>)}</ul>
-        <p class="note">{c.t('notes.online')}</p>
+      <div class="tw:grid tw:gap-space-s tw:rounded-site-lg tw:bg-cream tw:p-space-l">
+        <h3 class="tw:text-step-2">Give towards</h3>
+        <ul class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-[0.4rem] tw:p-0">{giving.purposes.map((p) => <li class="tw:rounded-full tw:border tw:border-line tw:bg-surface tw:px-3 tw:py-[0.3rem] tw:text-[0.95rem] tw:font-semibold tw:text-purple-text">{p === 'Vision 2030' ? <a class="tw:font-bold tw:text-inherit tw:no-underline" href="/vision-2030/">{p} →</a> : p}</li>)}</ul>
+        <p class="tw:text-muted">{c.t('notes.online')}</p>
       </div>
 
-      <p class="closing" set:html={c.html('notes.closing').replace(/Amen!$/, '<strong>Amen!</strong>')} />
+      <p class="tw:font-serif tw:text-step-1" set:html={c.html('notes.closing').replace(/Amen!$/, '<strong>Amen!</strong>')} />
     </div>
   </section>
   <FormSlot page="give" />
 </Base>
-
-<style>
-  .give { display: grid; gap: var(--space-xl); }
-  .head { display: grid; gap: var(--space-s); }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-m); }
-  .option { display: grid; gap: var(--space-s); align-content: start; padding: var(--space-xl); border-radius: var(--radius-lg); background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; }
-  .option h3 { font-size: var(--step-3); }
-  .option p { color: rgba(255, 255, 255, 0.82); }
-  .option .btn { justify-self: start; margin-top: var(--space-s); }
-  .symbol { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); font-family: var(--font-serif); font-size: 1.9rem; }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
-  .chips li { padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); }
-  .banks { display: grid; gap: var(--space-m); }
-  .banks-head h3 { font-size: var(--step-2); }
-  .bank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-m); }
-  .purposes { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
-  .purposes h3 { font-size: var(--step-2); }
-  .chips.big li { background: var(--d-surface, #fff); border-color: var(--line-dark); color: var(--purple-text); font-size: 0.95rem; }
-  .chips.big li a { color: inherit; font-weight: 700; text-decoration: none; }
-  .note { color: var(--muted); }
-  .note a { color: var(--purple-text); font-weight: 600; }
-  .closing { font-family: var(--font-serif); font-size: var(--step-1); }
-
-  /* Phones: the Naira bank accounts sit inside the Naira card (first thing you see), so nobody has to
-     scroll past the foreign-currency card to find them. Computers keep the layout below. */
-  .in-card-banks { display: none; }
-  @media (max-width: 719px) {
-    .banks { display: none; }
-    .option { padding: var(--space-l); }
-    .in-card-banks { display: grid; gap: 0.6rem; margin-top: var(--space-xs); }
-    .ic-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; font-weight: 700; color: #fff; }
-    .ic-head span { font-weight: 500; font-size: 0.8rem; color: var(--gold); }
-    .ic-note { font-size: 0.85rem; }
-    .ic-or { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.25rem; font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); }
-    .ic-or::before, .ic-or::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.2); }
-    .option .btn { justify-self: stretch; text-align: center; justify-content: center; }
-  }
-</style>

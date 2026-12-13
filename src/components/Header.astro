@@ -51,11 +51,11 @@ const isActive = (item: NavItem) =>
 const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '') !== currentPath.replace(/\/$/, '');
 ---
 
-<header class="site-header" data-header>
-  <div class="bar container-wide">
+<header class="site-header tw:sticky tw:top-0 tw:z-50 tw:border-b tw:border-line-light tw:bg-[rgba(20,18,24,0.94)] tw:pt-[env(safe-area-inset-top)] tw:pr-[env(safe-area-inset-right)] tw:pl-[env(safe-area-inset-left)] tw:text-white tw:backdrop-blur-[10px] tw:backdrop-saturate-140" data-header>
+  <div class="bar container-wide tw:flex tw:h-(--header-h) tw:items-center tw:gap-space-s">
     {
       showBack && (
-        <a class="icon-btn back" href="/" data-back aria-label="Go back to the previous page">
+        <a class="back tw:grid tw:size-[44px] tw:flex-none tw:place-items-center tw:rounded-full tw:border-0 tw:bg-white/8 tw:text-white tw:no-underline tw:transition-colors tw:duration-200 tw:ease-site tw:hover:bg-white/18 tw:max-sm:size-[40px]" href="/" data-back aria-label="Go back to the previous page">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -63,37 +63,37 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
       )
     }
 
-    <a class="brand" href="/" aria-label="Dayspring Seraphic Church — home">
-      <Image src={logoMark} alt="" width={40} height={37} class="brand-mark" loading="eager" />
-      <span class="brand-text">
-        <span class="brand-name">Dayspring</span>
-        <span class="brand-sub">Seraphic Church</span>
+    <a class="tw:flex tw:min-w-0 tw:items-center tw:gap-[0.6rem] tw:text-white tw:no-underline" href="/" aria-label="Dayspring Seraphic Church — home">
+      <Image src={logoMark} alt="" width={40} height={37} class="tw:h-auto tw:w-[40px] tw:flex-none tw:max-sm:w-[34px]" loading="eager" />
+      <span class="tw:flex tw:min-w-0 tw:flex-col tw:overflow-hidden tw:leading-none tw:max-[480px]:[.bar:has(.back)_&]:hidden">
+        <span class="tw:overflow-hidden tw:font-serif tw:text-[1.15rem] tw:tracking-[0.06em] tw:text-ellipsis tw:whitespace-nowrap tw:uppercase tw:max-sm:text-[1rem]">Dayspring</span>
+        <span class="tw:mt-[0.3rem] tw:text-[0.62rem] tw:tracking-[0.24em] tw:whitespace-nowrap tw:uppercase tw:opacity-75 tw:max-[420px]:hidden">Seraphic Church</span>
       </span>
     </a>
 
-    <nav class="primary-nav" aria-label="Main">
-      <ul>
+    <nav class="primary-nav tw:mx-auto tw:max-lg:hidden" aria-label="Main">
+      <ul class="tw:m-0 tw:flex tw:list-none tw:items-center tw:gap-[clamp(0.5rem,0.1rem+1vw,1.5rem)] tw:p-0">
         {
           nav.map((item, i) => {
             const active = isActive(item);
             return item.children ? (
-              <li class="has-sub" data-sub>
-                <a href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
-                <button class="caret" type="button" aria-expanded="false" aria-controls={`sub-${i}`} data-sub-toggle>
+              <li class="tw:group/item tw:relative tw:flex tw:h-(--header-h) tw:items-center" data-sub>
+                <a class="tw:relative tw:py-2 tw:text-[0.8rem] tw:font-semibold tw:tracking-[0.12em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
+                <button class="tw:ml-[2px] tw:grid tw:h-[28px] tw:w-[22px] tw:place-items-center tw:rounded-[4px] tw:border-0 tw:bg-transparent tw:p-0 tw:text-white/70 tw:group-hover/item:text-gold tw:aria-expanded:text-gold tw:[&_svg]:transition-transform tw:[&_svg]:duration-200 tw:[&_svg]:ease-site tw:group-hover/item:[&_svg]:rotate-180 tw:aria-expanded:[&_svg]:rotate-180" type="button" aria-expanded="false" aria-controls={`sub-${i}`} data-sub-toggle>
                   <span class="visually-hidden">Show {item.label} options</span>
                   <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </button>
-                <ul class="sub" id={`sub-${i}`}>
+                <ul class="tw:invisible tw:absolute tw:top-[calc(100%-10px)] tw:-left-4 tw:z-10 tw:m-0 tw:min-w-60 tw:translate-y-[6px] tw:list-none tw:rounded-[10px] tw:bg-surface tw:px-0 tw:py-[0.6rem] tw:opacity-0 tw:shadow-[0_18px_40px_-12px_rgba(20,18,24,0.45)] tw:[transition:opacity_0.18s_var(--ease),translate_0.18s_var(--ease),visibility_0s_linear_0.18s] tw:before:absolute tw:before:inset-x-0 tw:before:-top-3 tw:before:h-3 tw:before:content-[''] tw:group-hover/item:visible tw:group-hover/item:translate-y-0 tw:group-hover/item:opacity-100 tw:group-hover/item:delay-0 tw:group-focus-within/item:visible tw:group-focus-within/item:translate-y-0 tw:group-focus-within/item:opacity-100 tw:group-focus-within/item:delay-0 tw:group-[.open]/item:visible tw:group-[.open]/item:translate-y-0 tw:group-[.open]/item:opacity-100 tw:group-[.open]/item:delay-0 tw:group-last/item:-right-4 tw:group-last/item:left-auto" id={`sub-${i}`}>
                   {item.children.map((c) => (
                     <li>
-                      <a href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener' } : {})}>{c.label}</a>
+                      <a class="tw:block tw:border-l-3 tw:border-transparent tw:px-[1.2rem] tw:py-[0.55rem] tw:text-[0.78rem] tw:font-semibold tw:tracking-[0.1em] tw:whitespace-nowrap tw:text-purple-text tw:uppercase tw:no-underline tw:outline-none tw:hover:border-orange tw:hover:bg-cream tw:hover:text-orange tw:focus-visible:border-orange tw:focus-visible:bg-cream tw:focus-visible:text-orange" href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener' } : {})}>{c.label}</a>
                     </li>
                   ))}
                 </ul>
               </li>
             ) : (
-              <li>
-                <a href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
+              <li class="tw:group/item tw:relative tw:flex tw:h-(--header-h) tw:items-center">
+                <a class="tw:relative tw:py-2 tw:text-[0.8rem] tw:font-semibold tw:tracking-[0.12em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
               </li>
             );
           })
@@ -101,18 +101,18 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
       </ul>
     </nav>
 
-    <div class="actions">
-      <a class="live-badge" href="/live/" data-live hidden>
-        <span class="dot" aria-hidden="true"></span> Live
+    <div class="tw:ml-auto tw:flex tw:items-center tw:gap-space-xs tw:lg:[.primary-nav+&]:ml-0">
+      <a class="tw:inline-flex tw:items-center tw:gap-[0.45rem] tw:rounded-full tw:bg-[#e11d2e] tw:px-[0.8rem] tw:py-[0.4rem] tw:text-[0.78rem] tw:font-bold tw:tracking-[0.14em] tw:text-white tw:uppercase tw:no-underline" href="/live/" data-live hidden>
+        <span class="tw:size-[8px] tw:animate-[pulse-dot_1.4s_infinite] tw:rounded-full tw:bg-surface" aria-hidden="true"></span> Live
       </a>
-      <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Light / dark">
-        <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
-        <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+      <button class="tw:grid tw:size-[44px] tw:flex-none tw:place-items-center tw:rounded-full tw:border-0 tw:bg-white/8 tw:text-white tw:no-underline tw:transition-colors tw:duration-200 tw:ease-site tw:hover:bg-white/18 tw:max-sm:size-[40px] tw:max-[420px]:hidden" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Light / dark">
+        <svg class="tw:[html[data-theme=dark]_&]:hidden" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+        <svg class="tw:hidden tw:[html[data-theme=dark]_&]:block" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
       </button>
-      <a class="btn btn-primary give" href={giveHref}>Give</a>
-      <button class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
+      <a class="btn btn-primary tw:min-h-[40px] tw:px-[1.3em] tw:py-[0.55em] tw:text-[0.95rem] tw:max-sm:min-h-[36px] tw:max-sm:px-[1.1em] tw:max-sm:py-[0.4em] tw:max-sm:text-[0.9rem] tw:max-[420px]:px-4 tw:max-[359px]:hidden" href={giveHref}>Give</a>
+      <button class="tw:grid tw:size-[44px] tw:flex-none tw:place-items-center tw:rounded-full tw:border-0 tw:bg-white/8 tw:text-white tw:no-underline tw:transition-colors tw:duration-200 tw:ease-site tw:hover:bg-white/18 tw:max-sm:size-[40px] tw:hidden tw:max-lg:grid" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
         <span class="visually-hidden">Open menu</span>
-        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="tw:grid tw:w-[18px] tw:gap-[4px]" aria-hidden="true"><span class="tw:h-[2px] tw:rounded-[2px] tw:bg-current tw:[transition:translate_0.25s_var(--ease),rotate_0.25s_var(--ease),opacity_0.2s] tw:[[aria-expanded=true]_&]:translate-y-[6px] tw:[[aria-expanded=true]_&]:rotate-45"></span><span class="tw:h-[2px] tw:rounded-[2px] tw:bg-current tw:[transition:translate_0.25s_var(--ease),rotate_0.25s_var(--ease),opacity_0.2s] tw:[[aria-expanded=true]_&]:opacity-0"></span><span class="tw:h-[2px] tw:rounded-[2px] tw:bg-current tw:[transition:translate_0.25s_var(--ease),rotate_0.25s_var(--ease),opacity_0.2s] tw:[[aria-expanded=true]_&]:-translate-y-[6px] tw:[[aria-expanded=true]_&]:-rotate-45"></span></span>
       </button>
     </div>
   </div>
@@ -120,39 +120,39 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
 </header>
 <!-- The phone menu lives outside <header>: on iPhone (WebKit) the header's blur effect would
      otherwise trap this fixed panel inside the 56px bar. -->
-  <div class="drawer-wrap" id="mobile-menu" data-menu hidden>
-    <div class="drawer-backdrop" data-menu-close></div>
-    <nav class="drawer" aria-label="Menu" data-drawer>
-      <div class="d-top">
-        <a class="d-brand" href="/"><Image src={logoMark} alt="" width={34} height={31} /> <span>Dayspring</span></a>
-        <button type="button" class="d-close" data-menu-close aria-label="Close menu">
+  <div class="tw:fixed tw:inset-0 tw:z-200 tw:touch-none tw:lg:hidden" id="mobile-menu" data-menu hidden>
+    <div class="tw:absolute tw:inset-0 tw:bg-[rgba(8,6,14,0.55)] tw:opacity-0 tw:transition-opacity tw:duration-250 tw:ease-site tw:[.open>&]:opacity-100" data-menu-close></div>
+    <nav class="tw:absolute tw:inset-y-0 tw:right-0 tw:flex tw:w-[min(88vw,400px)] tw:translate-x-[102%] tw:flex-col tw:bg-[#1d1b26] tw:pt-[env(safe-area-inset-top)] tw:pr-[env(safe-area-inset-right)] tw:text-white tw:shadow-[-20px_0_60px_-20px_rgba(0,0,0,0.7)] tw:transition-[translate] tw:duration-300 tw:ease-site tw:[.open>&]:translate-x-0" aria-label="Menu" data-drawer>
+      <div class="tw:flex tw:items-center tw:justify-between tw:border-b tw:border-line-light tw:py-3 tw:pr-4 tw:pl-5">
+        <a class="tw:flex tw:items-center tw:gap-[0.55rem] tw:font-serif tw:text-[1.05rem] tw:tracking-[0.06em] tw:text-white tw:uppercase tw:no-underline" href="/"><Image class="tw:h-auto tw:w-[34px]" src={logoMark} alt="" width={34} height={31} /> <span>Dayspring</span></a>
+        <button type="button" class="d-close tw:grid tw:size-[44px] tw:place-items-center tw:rounded-full tw:border-0 tw:bg-white/8 tw:text-white" data-menu-close aria-label="Close menu">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
         </button>
       </div>
-      <div class="d-scroll">
+      <div class="tw:flex-1 tw:touch-pan-y tw:overflow-y-auto tw:overscroll-contain tw:pt-2 tw:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         {drawer.map((g) => (
-          <section class={`d-group${g.compact ? ' compact' : ''}`}>
-            <h2>{g.title}</h2>
-            <ul>
+          <section class="tw:pt-4 tw:pb-1 tw:[&+&]:mt-2 tw:[&+&]:border-t tw:[&+&]:border-line-light">
+            <h2 class="tw:mx-5 tw:mt-0 tw:mb-[0.4rem] tw:font-sans tw:text-[1.15rem] tw:font-bold tw:tracking-normal">{g.title}</h2>
+            <ul class:list={['tw:m-0 tw:list-none', g.compact ? 'tw:grid tw:grid-cols-2 tw:px-2 tw:py-0' : 'tw:p-0']}>
               {g.items.map((it) => (
                 <li>
-                  <a href={it.href} aria-current={currentPath.replace(/\/$/, '') === it.href.replace(/\/$/, '') ? 'page' : undefined} {...(it.external ? { target: '_blank', rel: 'noopener' } : {})}>
-                    {it.icon && <svg class="d-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={ICON[it.icon]} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>}
-                    <span class="d-txt"><span class="d-label">{it.label}</span>{it.note && <span class="d-note">{it.note}</span>}</span>
+                  <a class:list={['tw:flex tw:items-center tw:gap-4 tw:text-white tw:no-underline tw:hover:bg-white/6 tw:focus-visible:bg-white/6 tw:aria-[current=page]:bg-[rgba(255,102,0,0.14)] tw:aria-[current=page]:shadow-[inset_-3px_0_0_var(--orange)]', g.compact ? 'tw:rounded-[10px] tw:px-3 tw:py-[0.55rem] tw:text-[0.95rem] tw:text-white/85' : 'tw:px-5 tw:py-[0.65rem]']} href={it.href} aria-current={currentPath.replace(/\/$/, '') === it.href.replace(/\/$/, '') ? 'page' : undefined} {...(it.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                    {it.icon && <svg class="tw:size-[26px] tw:flex-none tw:text-gold" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={ICON[it.icon]} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>}
+                    <span class="tw:grid tw:min-w-0 tw:gap-[0.1rem]"><span class:list={[!g.compact && 'tw:text-[1.05rem] tw:font-semibold']}>{it.label}</span>{it.note && <span class="tw:text-[0.85rem] tw:text-white/62">{it.note}</span>}</span>
                   </a>
                 </li>
               ))}
             </ul>
           </section>
         ))}
-        <div class="d-foot">
-          <a class="btn btn-primary" href={giveHref}>Give / Partner with us</a>
-          <button type="button" class="d-theme" data-theme-toggle>
-            <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
-            <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+        <div class="tw:mt-4 tw:grid tw:gap-3 tw:border-t tw:border-line-light tw:px-5 tw:pt-5 tw:pb-0">
+          <a class="btn btn-primary tw:w-full" href={giveHref}>Give / Partner with us</a>
+          <button type="button" class="tw:flex tw:min-h-[46px] tw:items-center tw:justify-center tw:gap-2 tw:rounded-full tw:border-[1.5px] tw:border-white/25 tw:bg-transparent tw:font-semibold tw:text-white" data-theme-toggle>
+            <svg class="tw:[html[data-theme=dark]_&]:hidden" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+            <svg class="tw:hidden tw:[html[data-theme=dark]_&]:block" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
             <span data-theme-label>Dark mode</span>
           </button>
-          <ul class="d-social">
+          <ul class="tw:mx-0 tw:mt-1 tw:mb-0 tw:flex tw:list-none tw:flex-wrap tw:justify-center tw:gap-x-4 tw:gap-y-1 tw:p-0 tw:[&_a]:text-[0.85rem] tw:[&_a]:text-white/70 tw:[&_a]:no-underline">
             <li><a href={site.socials.youtube} target="_blank" rel="noopener">YouTube</a></li>
             <li><a href={site.socials.facebook} target="_blank" rel="noopener">Facebook</a></li>
             <li><a href={site.socials.instagram} target="_blank" rel="noopener">Instagram</a></li>
@@ -166,12 +166,12 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
 
 {
   showAnnouncement && (
-    <aside class="announce" aria-label="Announcement">
-      <div class="container-wide announce-inner">
+    <aside class="tw:bg-linear-to-r tw:from-orange tw:to-gold tw:text-on-orange" aria-label="Announcement">
+      <div class="container-wide tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-x-4 tw:gap-y-1 tw:py-[0.55rem] tw:text-step--1 tw:max-[600px]:flex-nowrap">
         <p>
-          <strong>{announcement.label}</strong> <span>{announcement.text}</span>
+          <strong class="tw:mr-[0.35rem] tw:font-bold">{announcement.label}</strong> <span class="tw:max-[600px]:hidden">{announcement.text}</span>
         </p>
-        <a class="announce-cta" href={announcement.href}>
+        <a class="tw:flex-none tw:rounded-full tw:bg-ink tw:px-[0.9rem] tw:py-[0.35rem] tw:text-[0.8rem] tw:font-semibold tw:text-white tw:no-underline" href={announcement.href}>
           {announcement.cta}
         </a>
       </div>
@@ -179,160 +179,6 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
   )
 }
 
-<style>
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: rgba(20, 18, 24, 0.94);
-    backdrop-filter: saturate(140%) blur(10px);
-    -webkit-backdrop-filter: saturate(140%) blur(10px);
-    color: #fff;
-    border-bottom: 1px solid var(--line);
-    padding-top: env(safe-area-inset-top);
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
-  }
-  .bar {
-    height: var(--header-h);
-    display: flex;
-    align-items: center;
-    gap: var(--space-s);
-  }
-  .icon-btn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    flex: none;
-    border-radius: 50%;
-    border: 0;
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    text-decoration: none;
-    transition: background-color 0.2s var(--ease);
-  }
-  .icon-btn:hover { background: rgba(255, 255, 255, 0.18); }
-
-  .brand { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: #fff; min-width: 0; }
-  .brand-mark { width: 40px; height: auto; flex: none; }
-  .brand-text { display: flex; flex-direction: column; line-height: 1; min-width: 0; }
-  .brand-name { font-family: var(--font-serif); font-size: 1.15rem; letter-spacing: 0.06em; text-transform: uppercase; }
-  .brand-sub { font-size: 0.62rem; letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.75; margin-top: 0.3rem; white-space: nowrap; }
-
-  .primary-nav { margin-inline: auto; }
-  .primary-nav > ul { display: flex; align-items: center; gap: clamp(0.5rem, 0.1rem + 1vw, 1.5rem); list-style: none; margin: 0; padding: 0; }
-  .primary-nav > ul > li { position: relative; display: flex; align-items: center; height: var(--header-h); }
-  .primary-nav > ul > li > a { color: rgba(255, 255, 255, 0.88); text-decoration: none; font-weight: 600; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; padding-block: 0.5rem; position: relative; white-space: nowrap; }
-  .primary-nav > ul > li > a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform 0.25s var(--ease); }
-  .primary-nav > ul > li:hover > a, .primary-nav a[aria-current='page'] { color: #fff; }
-  .primary-nav > ul > li:hover > a::after, .primary-nav > ul > li > a[aria-current='page']::after { transform: scaleX(1); }
-  .caret { display: grid; place-items: center; width: 22px; height: 28px; margin-left: 2px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, 0.7); border-radius: 4px; }
-  .has-sub:hover .caret, .caret[aria-expanded='true'] { color: var(--gold); }
-  .caret svg { transition: transform 0.2s var(--ease); }
-  .has-sub:hover .caret svg, .caret[aria-expanded='true'] svg { transform: rotate(180deg); }
-
-  /* Sonship-style dropdown card */
-  .sub { position: absolute; top: calc(100% - 10px); left: -1rem; min-width: 15rem; list-style: none; margin: 0; padding: 0.6rem 0; background: var(--d-surface, #fff); border-radius: 10px; box-shadow: 0 18px 40px -12px rgba(20, 18, 24, 0.45); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.18s var(--ease), transform 0.18s var(--ease), visibility 0s linear 0.18s; z-index: 10; }
-  .sub::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; height: 12px; } /* hover bridge */
-  .has-sub:hover > .sub, .has-sub:focus-within > .sub, .has-sub.open > .sub { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-  .sub a { display: block; padding: 0.55rem 1.2rem; color: var(--purple-text); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; white-space: nowrap; border-left: 3px solid transparent; }
-  .sub a:hover, .sub a:focus-visible { color: var(--orange); background: var(--cream); border-left-color: var(--orange); outline: none; }
-  .primary-nav > ul > li:last-child .sub { left: auto; right: -1rem; }
-
-  .actions { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; }
-  .primary-nav + .actions { margin-left: 0; }
-  .give { min-height: 40px; padding: 0.55em 1.3em; font-size: 0.95rem; }
-
-  .live-badge { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.8rem; border-radius: 999px; background: #e11d2e; color: #fff; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
-  .live-badge[hidden] { display: none; }
-  .live-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--d-surface, #fff); animation: pulse 1.4s infinite; }
-  @keyframes pulse { 50% { opacity: 0.25; } }
-
-  .menu-toggle { display: none; }
-  .burger { display: grid; gap: 4px; width: 18px; }
-  .burger span { height: 2px; background: currentColor; border-radius: 2px; transition: transform 0.25s var(--ease), opacity 0.2s; }
-  .menu-toggle[aria-expanded='true'] .burger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
-  .menu-toggle[aria-expanded='true'] .burger span:nth-child(2) { opacity: 0; }
-  .menu-toggle[aria-expanded='true'] .burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
-
-
-
-  /* Theme button */
-  .theme-btn .i-sun, .d-theme .i-sun { display: none; }
-  :global(html[data-theme='dark']) .theme-btn .i-sun, :global(html[data-theme='dark']) .d-theme .i-sun { display: block; }
-  :global(html[data-theme='dark']) .theme-btn .i-moon, :global(html[data-theme='dark']) .d-theme .i-moon { display: none; }
-  @media (max-width: 420px) { .theme-btn { display: none; } }
-
-  /* Phone & tablet menu: a panel that slides in from the right, next to the ☰ button */
-  .drawer-wrap { position: fixed; inset: 0; z-index: 200; touch-action: none; }
-  .drawer-wrap .d-scroll { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
-  .drawer-wrap[hidden] { display: none; }
-  .drawer-backdrop { position: absolute; inset: 0; background: rgba(8, 6, 14, 0.55); opacity: 0; transition: opacity 0.25s var(--ease); }
-  .drawer { position: absolute; inset: 0 0 0 auto; width: min(88vw, 400px); display: flex; flex-direction: column; background: #1d1b26; color: #fff; box-shadow: -20px 0 60px -20px rgba(0, 0, 0, 0.7); transform: translateX(102%); transition: transform 0.3s var(--ease); padding-top: env(safe-area-inset-top); padding-right: env(safe-area-inset-right); }
-  .drawer-wrap.open .drawer { transform: none; }
-  .drawer-wrap.open .drawer-backdrop { opacity: 1; }
-  .d-top { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem 0.75rem 1.25rem; border-bottom: 1px solid var(--line); }
-  .d-brand { display: flex; align-items: center; gap: 0.55rem; color: #fff; text-decoration: none; font-family: var(--font-serif); letter-spacing: 0.06em; text-transform: uppercase; font-size: 1.05rem; }
-  .d-brand img { width: 34px; height: auto; }
-  .d-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: #fff; }
-  .d-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem 0 calc(1.5rem + env(safe-area-inset-bottom)); }
-  .d-group { padding: 1rem 0 0.25rem; }
-  .d-group + .d-group { border-top: 1px solid var(--line); margin-top: 0.5rem; }
-  .d-group h2 { margin: 0 1.25rem 0.4rem; font-family: var(--font-sans); font-size: 1.15rem; font-weight: 700; letter-spacing: 0; }
-  .d-group ul { list-style: none; margin: 0; padding: 0; }
-  .d-group a { display: flex; align-items: center; gap: 1rem; padding: 0.65rem 1.25rem; color: #fff; text-decoration: none; }
-  .d-group a:hover, .d-group a:focus-visible { background: rgba(255, 255, 255, 0.06); }
-  .d-group a[aria-current='page'] { background: rgba(255, 102, 0, 0.14); box-shadow: inset -3px 0 0 var(--orange); }
-  .d-ic { flex: none; width: 26px; height: 26px; color: var(--gold); }
-  .d-txt { display: grid; gap: 0.1rem; min-width: 0; }
-  .d-label { font-size: 1.05rem; font-weight: 600; }
-  .d-note { font-size: 0.85rem; color: rgba(255, 255, 255, 0.62); }
-  .d-group.compact ul { display: grid; grid-template-columns: 1fr 1fr; padding: 0 0.5rem; }
-  .d-group.compact a { padding: 0.55rem 0.75rem; border-radius: 10px; font-size: 0.95rem; color: rgba(255, 255, 255, 0.85); }
-  .d-foot { display: grid; gap: 0.75rem; margin-top: 1rem; padding: 1.25rem 1.25rem 0; border-top: 1px solid var(--line); }
-  .d-foot .btn { width: 100%; }
-  .d-theme { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 46px; border: 1.5px solid rgba(255, 255, 255, 0.25); border-radius: 999px; background: none; color: #fff; font-weight: 600; }
-  .d-social { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1rem; list-style: none; margin: 0.25rem 0 0; padding: 0; }
-  .d-social a { color: rgba(255, 255, 255, 0.7); font-size: 0.85rem; text-decoration: none; }
-  @media (min-width: 1080px) { .drawer-wrap { display: none; } }
-
-  /* Collapse nav below 1080px (6 links + Give + Live need ~1050px). */
-  @media (max-width: 1079px) {
-    .primary-nav { display: none; }
-    .primary-nav + .actions { margin-left: auto; }
-    .menu-toggle { display: grid; }
-  }
-  .brand-text { overflow: hidden; }
-  .brand-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 480px) {
-    .bar:has(.back) .brand-text { display: none; }
-  }
-  @media (max-width: 599px) {
-    .icon-btn { width: 40px; height: 40px; }
-    .brand-mark { width: 34px; }
-    .brand-name { font-size: 1rem; }
-    .give { min-height: 36px; padding: 0.4em 1.1em; font-size: 0.9rem; }
-    .announce-inner { padding-block: 0.4rem; }
-    .announce-cta { padding: 0.3rem 0.8rem; }
-  }
-  @media (max-width: 420px) {
-    .brand-sub { display: none; }
-    .give { padding-inline: 1rem; }
-  }
-  @media (max-width: 359px) {
-    .give { display: none; }
-  }
-
-  .announce { background: linear-gradient(90deg, var(--orange), var(--gold)); color: var(--on-orange); }
-  .announce-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; padding-block: 0.55rem; font-size: var(--step--1); }
-  .announce-inner strong { font-weight: 700; margin-right: 0.35rem; }
-  @media (max-width: 600px) {
-    .announce-inner { flex-wrap: nowrap; }
-    .announce-inner span { display: none; }
-  }
-  .announce-cta { flex: none; background: var(--ink); color: #fff; padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 0.8rem; }
-</style>
 
 <script>
   import { watchOnAir } from '../scripts/onair';
@@ -447,3 +293,8 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
     paint();
   }));
 </script>
+
+<style>
+  /* The Live badge's blinking dot (tw:animate-[pulse-dot_…]). */
+  @keyframes pulse-dot { 50% { opacity: 0.25; } }
+</style>

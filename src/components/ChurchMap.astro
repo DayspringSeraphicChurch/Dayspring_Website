@@ -10,9 +10,9 @@ const embed = (q: string) => `https://maps.google.com/maps?q=${encodeURIComponen
 const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.mapsQuery)}`;
 ---
 
-<section class="church-map" id="map" aria-label="Map and directions" data-church-map>
+<section class="tw:relative tw:min-h-[clamp(420px,60vh,620px)] tw:scroll-mt-(--header-h) tw:bg-(--d-surface2,#e8e6df) tw:max-[760px]:grid tw:max-[760px]:min-h-0" id="map" aria-label="Map and directions" data-church-map>
   <iframe
-    class="frame"
+    class="tw:absolute tw:inset-0 tw:size-full tw:border-0 tw:max-[760px]:static tw:max-[760px]:h-[340px]"
     title={`Map to ${branches[0].name}`}
     src={embed((branches[0] as { coords?: string }).coords ?? branches[0].mapsQuery)}
     loading="lazy"
@@ -20,13 +20,12 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
     allowfullscreen
   ></iframe>
 
-  <div class="panel">
+  <div class="tw:absolute tw:top-1/2 tw:right-[max(1.5rem,calc((100%-var(--container,1200px))/2))] tw:grid tw:w-[min(420px,42%)] tw:-translate-y-1/2 tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-[0_18px_50px_rgba(20,18,40,0.22)] tw:max-[760px]:static tw:max-[760px]:z-1 tw:max-[760px]:mx-4 tw:max-[760px]:-mt-10 tw:max-[760px]:mb-6 tw:max-[760px]:w-auto tw:max-[760px]:translate-y-0">
     {branches.length > 1 && (
-      <div class="tabs" role="tablist" aria-label="Choose a location">
+      <div class="tw:flex tw:gap-[0.35rem] tw:rounded-full tw:bg-cream tw:p-[0.3rem]" role="tablist" aria-label="Choose a location">
         {branches.map((b, i) => (
           <button
-            type="button"
-            role="tab"
+            class="tw:min-h-[40px] tw:flex-1 tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:text-step--1 tw:font-bold tw:text-muted tw:aria-selected:bg-purple tw:aria-selected:text-white" type="button" role="tab"
             aria-selected={i === 0 ? 'true' : 'false'}
             data-i={i}
             data-embed={embed((b as { coords?: string }).coords ?? b.mapsQuery)}
@@ -39,7 +38,7 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
       </div>
     )}
 
-    <ul class="rows">
+    <ul class="tw:m-0 tw:grid tw:list-none tw:gap-[0.85rem] tw:p-0 tw:[&_li]:grid tw:[&_li]:grid-cols-[20px_1fr] tw:[&_li]:items-start tw:[&_li]:gap-[0.8rem] tw:[&_li]:leading-[1.45] tw:[&_svg]:mt-[0.1rem] tw:[&_svg]:size-[20px] tw:[&_svg]:fill-purple tw:[&_a]:font-semibold tw:[&_a]:text-(--d-warm-ink,#c44f00) tw:[&_a]:no-underline tw:[&_a]:[overflow-wrap:anywhere] tw:[&_a:hover]:underline">
       <li>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
         <strong data-addr-line>{branches[0].address}</strong>
@@ -58,9 +57,9 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
       </li>
     </ul>
 
-    <div class="btns">
-      <a class="btn btn-primary" data-dir-link href={route(branches[0])} target="_blank" rel="noopener">Directions</a>
-      <a class="btn btn-ghost" data-open-link href={placeLink(branches[0])} target="_blank" rel="noopener">Open in Google Maps</a>
+    <div class="tw:flex tw:flex-wrap tw:gap-[0.6rem]">
+      <a class="btn btn-primary tw:min-h-[44px] tw:px-[1.2rem] tw:text-step--1" data-dir-link href={route(branches[0])} target="_blank" rel="noopener">Directions</a>
+      <a class="btn btn-ghost tw:min-h-[44px] tw:px-[1.2rem] tw:text-step--1 tw:text-purple-text tw:hover:bg-[rgba(66,62,97,0.08)]" data-open-link href={placeLink(branches[0])} target="_blank" rel="noopener">Open in Google Maps</a>
     </div>
   </div>
 </section>
@@ -91,74 +90,3 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
     );
   });
 </script>
-
-<style>
-  .church-map {
-    position: relative;
-    min-height: clamp(420px, 60vh, 620px);
-    background: var(--d-surface2, #e8e6df);
-    scroll-margin-top: var(--header-h);
-  }
-  .frame {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-  }
-  .panel {
-    position: absolute;
-    right: max(1.5rem, calc((100% - var(--container, 1200px)) / 2));
-    top: 50%;
-    transform: translateY(-50%);
-    width: min(420px, 42%);
-    display: grid;
-    gap: var(--space-m);
-    padding: var(--space-l);
-    background: var(--d-surface, #fff);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 18px 50px rgba(20, 18, 40, 0.22);
-  }
-  .tabs {
-    display: flex;
-    gap: 0.35rem;
-    padding: 0.3rem;
-    background: var(--cream);
-    border-radius: 999px;
-  }
-  .tabs button {
-    flex: 1;
-    min-height: 40px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    font: inherit;
-    font-weight: 700;
-    font-size: var(--step--1);
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .tabs button[aria-selected='true'] { background: var(--purple); color: #fff; }
-  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
-  .rows li { display: grid; grid-template-columns: 20px 1fr; gap: 0.8rem; align-items: start; line-height: 1.45; }
-  .rows svg { width: 20px; height: 20px; fill: var(--purple); margin-top: 0.1rem; }
-  .rows a { color: var(--d-warm-ink, #c44f00); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
-  .rows a:hover { text-decoration: underline; }
-  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .btns .btn { min-height: 44px; padding-inline: 1.2rem; font-size: var(--step--1); }
-  .btns .btn-ghost { color: var(--purple-text); }
-  .btns .btn-ghost:hover { background: rgba(66, 62, 97, 0.08); }
-
-  /* Phones: map on top, card underneath (not covering the map) */
-  @media (max-width: 760px) {
-    .church-map { min-height: 0; display: grid; }
-    .frame { position: static; height: 340px; }
-    .panel {
-      position: static;
-      transform: none;
-      width: auto;
-      margin: -2.5rem 1rem 1.5rem;
-      z-index: 1;
-    }
-  }
-</style>
