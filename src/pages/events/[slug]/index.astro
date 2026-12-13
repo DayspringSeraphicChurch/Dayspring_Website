@@ -25,51 +25,52 @@ const portraits = import.meta.glob<{ default: ImageMetadata }>('../../../assets/
 const portrait = (f?: string) => (f ? portraits[`../../../assets/speakers/${f}`]?.default : undefined);
 const withPhotos = (e.speakers ?? []).filter((s) => s.photo);
 const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
+const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30px_60px_-30px_rgba(20,18,24,0.6)] tw:[&_img]:h-auto tw:[&_img]:w-full';
 ---
 
 <Base title={`${e.title} ${year}`} description={`${e.title}${e.theme ? ` — “${e.theme}”` : ''}. ${formatEventDates(e)}, ${year}${e.venue ? `, ${e.venue}` : ''}.`} ogImage={flyerLink || flyer?.src}>
-  <article class="ev" data-end={end}>
-    <div class="container ev-grid">
-      <div class="flyer-col">
+  <article class="ev tw:pt-space-xl tw:pb-space-3xl" data-end={end}>
+    <div class="container tw:grid tw:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] tw:items-start tw:gap-space-2xl tw:max-md:grid-cols-1">
+      <div class="tw:sticky tw:top-[calc(var(--header-h)+1.5rem)] tw:max-md:static tw:max-md:max-w-[28rem]">
         {
           flyerLink ? (
-            <a class="flyer" href={flyerLink} target="_blank" rel="noopener" aria-label="Open the full flyer">
+            <a class={flyerBox} href={flyerLink} target="_blank" rel="noopener" aria-label="Open the full flyer">
               <img src={flyerLink} alt={`${e.title} ${year} flyer`} loading="eager" decoding="async" />
             </a>
           ) : flyer ? (
-            <a class="flyer" href={flyer.src} target="_blank" rel="noopener" aria-label="Open the full flyer">
+            <a class={flyerBox} href={flyer.src} target="_blank" rel="noopener" aria-label="Open the full flyer">
               <Image src={flyer} alt={`${e.title} ${year} flyer`} widths={[480, 720, 1080]} sizes="(max-width: 900px) 92vw, 40vw" loading="eager" quality={80} />
             </a>
           ) : (
-            <div class="flyer placeholder" aria-hidden="true">
+            <div class={`${flyerBox} tw:grid tw:aspect-[4/5] tw:place-items-center tw:bg-[radial-gradient(120%_80%_at_100%_0%,rgba(255,201,60,0.35),transparent_60%),linear-gradient(160deg,var(--purple),var(--purple-ink))] tw:p-[10%] tw:text-center tw:font-serif tw:text-step-4 tw:leading-[1.1] tw:text-white`} aria-hidden="true">
               <span>{e.title}</span>
             </div>
           )
         }
       </div>
 
-      <div class="info">
+      <div class="tw:grid tw:content-start tw:gap-space-m">
         <p class="eyebrow">{e.tag} · {year}</p>
-        <h1>{e.title}</h1>
-        {e.theme && <p class="theme">“{e.theme}”{e.scripture && <span> — {e.scripture}</span>}</p>}
-        {e.summary && <p class="summary">{e.summary}</p>}
+        <h1 class="tw:text-step-5">{e.title}</h1>
+        {e.theme && <p class="tw:font-serif tw:text-step-2 tw:text-purple-text tw:italic">“{e.theme}”{e.scripture && <span class="tw:font-sans tw:text-step-0 tw:text-muted tw:not-italic"> — {e.scripture}</span>}</p>}
+        {e.summary && <p class="tw:text-step-1 tw:text-(--d-text-soft,#3c3a46)">{e.summary}</p>}
 
-        <p class="ended" data-ended hidden>This event has ended. Thank you to everyone who came!</p>
+        <p class="tw:rounded-[10px] tw:bg-cream tw:px-4 tw:py-3 tw:font-semibold" data-ended hidden>This event has ended. Thank you to everyone who came!</p>
 
-        <dl class="facts">
-          <div>
-            <dt>Date</dt>
-            <dd>{formatEventDates(e)}, {year}{e.dates.some((d) => d.label) && <ul>{e.dates.map((d) => d.label && <li>{d.label}</li>)}</ul>}</dd>
+        <dl class="tw:m-0 tw:grid tw:border-t tw:border-line">
+          <div class="tw:grid tw:grid-cols-[7rem_1fr] tw:gap-space-m tw:border-b tw:border-line tw:py-space-s tw:max-md:grid-cols-1 tw:max-md:gap-[0.2rem]">
+            <dt class="tw:pt-[0.2rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Date</dt>
+            <dd class="tw:m-0">{formatEventDates(e)}, {year}{e.dates.some((d) => d.label) && <ul class="tw:m-0 tw:grid tw:list-none tw:gap-[0.3rem] tw:p-0">{e.dates.map((d) => d.label && <li>{d.label}</li>)}</ul>}</dd>
           </div>
           {
             e.times && (
-              <div>
-                <dt>Time</dt>
-                <dd>
-                  <ul class="times">
+              <div class="tw:grid tw:grid-cols-[7rem_1fr] tw:gap-space-m tw:border-b tw:border-line tw:py-space-s tw:max-md:grid-cols-1 tw:max-md:gap-[0.2rem]">
+                <dt class="tw:pt-[0.2rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Time</dt>
+                <dd class="tw:m-0">
+                  <ul class="tw:m-0 tw:grid tw:list-none tw:gap-[0.3rem] tw:p-0">
                     {e.times.map((t) => (
-                      <li>
-                        <span>{t.label}</span>
+                      <li class="tw:flex tw:gap-3">
+                        <span class="tw:min-w-[6.5rem] tw:text-muted">{t.label}</span>
                         <strong>{t.time}</strong>
                       </li>
                     ))}
@@ -80,24 +81,24 @@ const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
           }
           {
             e.venue && (
-              <div>
-                <dt>Venue</dt>
-                <dd>
-                  {e.venue} · <a href={venueDirections(e.venue)} target="_blank" rel="noopener">Directions</a>
+              <div class="tw:grid tw:grid-cols-[7rem_1fr] tw:gap-space-m tw:border-b tw:border-line tw:py-space-s tw:max-md:grid-cols-1 tw:max-md:gap-[0.2rem]">
+                <dt class="tw:pt-[0.2rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Venue</dt>
+                <dd class="tw:m-0">
+                  {e.venue} · <a class="tw:font-semibold tw:text-purple-text" href={venueDirections(e.venue)} target="_blank" rel="noopener">Directions</a>
                 </dd>
               </div>
             )
           }
           {
             e.speakers && (
-              <div>
-                <dt>Ministering</dt>
-                <dd>
-                  <ul class="speakers">
+              <div class="tw:grid tw:grid-cols-[7rem_1fr] tw:gap-space-m tw:border-b tw:border-line tw:py-space-s tw:max-md:grid-cols-1 tw:max-md:gap-[0.2rem]">
+                <dt class="tw:pt-[0.2rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Ministering</dt>
+                <dd class="tw:m-0">
+                  <ul class="tw:m-0 tw:grid tw:list-none tw:gap-[0.3rem] tw:p-0">
                     {e.speakers.map((s) => (
-                      <li>
+                      <li class="tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-2">
                         <strong>{s.name}</strong>
-                        {s.role && <span>{s.role}</span>}
+                        {s.role && <span class="tw:text-step--1 tw:text-muted">{s.role}</span>}
                       </li>
                     ))}
                   </ul>
@@ -106,20 +107,20 @@ const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
             )
           }
         </dl>
-        {e.notes && <ul class="notes">{e.notes.map((n) => <li>{n}</li>)}</ul>}
+        {e.notes && <ul class="tw:m-0 tw:pl-[1.2rem] tw:text-(--d-text-soft,#3c3a46)">{e.notes.map((n) => <li>{n}</li>)}</ul>}
 
         <div class="btn-row">
           {e.register && <a class="btn btn-primary" data-register href={e.register.href} target="_blank" rel="noopener">Register</a>}
           {messages.length > 0 && <a class="btn btn-primary" data-watch hidden href="#messages">Watch the messages</a>}
-          <a class="btn btn-outline" data-addcal href={`/events/${e.slug}.ics`} download>Add to calendar</a>
-          <button type="button" class="btn btn-outline" data-share={`/events/${e.slug}/`} data-title={e.title}>Share</button>
+          <a class="btn btn-outline tw:border-line tw:bg-surface tw:text-text tw:hover:border-text" data-addcal href={`/events/${e.slug}.ics`} download>Add to calendar</a>
+          <button type="button" class="btn btn-outline tw:border-line tw:bg-surface tw:text-text tw:hover:border-text" data-share={`/events/${e.slug}/`} data-title={e.title}>Share</button>
         </div>
-        {e.register?.note && <p class="reg-note" data-register-note>{e.register.note}</p>}
+        {e.register?.note && <p class="tw:text-step--1 tw:text-muted" data-register-note>{e.register.note}</p>}
         {
           e.give && (
-            <div class="ev-give">
+            <div class="tw:mt-space-m tw:grid tw:max-w-[30rem] tw:gap-space-xs">
               <BankAccount label={e.give.label} bank={e.give.bank} number={e.give.number} name={e.give.name} />
-              {e.give.online && <p class="reg-note">Giving from abroad? <a href={e.give.online} target="_blank" rel="noopener">Give in foreign currency or crypto</a>.</p>}
+              {e.give.online && <p class="tw:text-step--1 tw:text-muted">Giving from abroad? <a class="tw:font-semibold tw:text-purple-text" href={e.give.online} target="_blank" rel="noopener">Give in foreign currency or crypto</a>.</p>}
             </div>
           )
         }
@@ -128,15 +129,15 @@ const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
 
     {
       (e.about || e.pillars) && (
-        <section class="container ev-about">
-          {e.about && <div class="ev-about-text">{e.about.map((p) => <p>{p}</p>)}</div>}
+        <section class="container tw:mt-space-2xl tw:grid tw:grid-cols-[1.2fr_1fr] tw:items-start tw:gap-space-xl tw:max-[860px]:grid-cols-1">
+          {e.about && <div class="tw:grid tw:gap-space-s tw:text-step-1 tw:leading-[1.6] tw:[&>p:first-child]:first-letter:float-left tw:[&>p:first-child]:first-letter:mt-[0.08em] tw:[&>p:first-child]:first-letter:mr-[0.1em] tw:[&>p:first-child]:first-letter:font-serif tw:[&>p:first-child]:first-letter:text-[3.2em] tw:[&>p:first-child]:first-letter:leading-[0.9] tw:[&>p:first-child]:first-letter:text-orange">{e.about.map((p) => <p>{p}</p>)}</div>}
           {e.pillars && (
-            <ol class="pillars">
+            <ol class="tw:m-0 tw:grid tw:list-none tw:gap-space-s tw:p-0">
               {e.pillars.map((pl, i) => (
-                <li>
-                  <span class="pnum">{String(i + 1).padStart(2, '0')}</span>
-                  <h3>{pl.title}</h3>
-                  <p>{pl.text}</p>
+                <li class="tw:grid tw:grid-cols-[auto_1fr] tw:gap-x-4 tw:rounded-site tw:bg-cream tw:p-space-m">
+                  <span class="tw:row-span-2 tw:font-serif tw:text-step-3 tw:leading-none tw:text-orange">{String(i + 1).padStart(2, '0')}</span>
+                  <h3 class="tw:text-step-1">{pl.title}</h3>
+                  <p class="tw:text-muted">{pl.text}</p>
                 </li>
               ))}
             </ol>
@@ -147,26 +148,26 @@ const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
 
     {
       e.schedule && (
-        <section class="container ev-sched" id="schedule" data-sched>
+        <section class="container tw:mt-space-2xl tw:grid tw:gap-space-m" id="schedule" data-sched>
           <h2 class="section-title">The programme</h2>
-          <div class="day-tabs" role="tablist">
+          <div class="tw:flex tw:gap-2 tw:overflow-x-auto tw:pb-[2px] tw:[scrollbar-width:none] tw:[&::-webkit-scrollbar]:hidden" role="tablist">
             {e.schedule.map((d, i) => (
-              <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-day={i}>
+              <button class="tw:grid tw:shrink-0 tw:grow tw:basis-[8.5rem] tw:cursor-pointer tw:gap-[0.1rem] tw:rounded-[14px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-4 tw:py-3 tw:text-left tw:text-text tw:aria-selected:border-purple tw:aria-selected:bg-purple tw:aria-selected:text-white" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-day={i}>
                 <strong>{d.day.split(' — ')[0]}</strong>
-                <span>{d.date}</span>
+                <span class="tw:text-[0.85rem] tw:text-muted tw:[[aria-selected=true]>&]:text-white/75">{d.date}</span>
               </button>
             ))}
           </div>
           {e.schedule.map((d, i) => (
             <div class="day" data-day-panel={i} hidden={i !== 0}>
-              <h3>{d.day} <span>{d.date}</span></h3>
-              <ol class="sessions">
+              <h3 class="tw:mb-space-s tw:text-step-2">{d.day} <span class="tw:font-sans tw:text-step-0 tw:font-medium tw:text-muted">{d.date}</span></h3>
+              <ol class="tw:m-0 tw:list-none tw:border-l-2 tw:border-line tw:p-0">
                 {d.sessions.map((s) => (
-                  <li class={s.who ? 'has-who' : 'quiet'}>
-                    <time>{s.time}</time>
-                    <div>
-                      <strong>{s.title}</strong>
-                      {s.who && <span>{s.who}</span>}
+                  <li class:list={['tw:relative tw:grid tw:grid-cols-[11rem_1fr] tw:gap-4 tw:py-[0.7rem] tw:pr-0 tw:pl-5 tw:before:absolute tw:before:top-[1.05rem] tw:before:-left-[7px] tw:before:size-[12px] tw:before:rounded-full tw:before:border-2 tw:before:content-[\'\'] tw:max-sm:grid-cols-1 tw:max-sm:gap-[0.1rem]', s.who ? 'tw:before:border-orange tw:before:bg-orange' : 'tw:before:border-line tw:before:bg-paper']}>
+                    <time class="tw:font-bold tw:text-purple-text tw:tabular-nums">{s.time}</time>
+                    <div class="tw:grid">
+                      <strong class:list={[!s.who && 'tw:font-medium tw:text-muted']}>{s.title}</strong>
+                      {s.who && <span class="tw:text-muted">{s.who}</span>}
                     </div>
                   </li>
                 ))}
@@ -179,18 +180,18 @@ const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
 
     {
       withPhotos.length > 0 && (
-        <section class="container ev-speakers">
+        <section class="container tw:mt-space-2xl tw:grid tw:gap-space-m">
           <h2 class="section-title">Ministering</h2>
-          <ul class="sp-grid">
+          <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] tw:gap-space-m tw:p-0 tw:min-[860px]:grid-cols-3 tw:max-sm:grid-cols-2 tw:max-sm:gap-3 tw:[&_img]:aspect-[4/5] tw:[&_img]:w-full tw:[&_img]:rounded-site-lg tw:[&_img]:bg-cream tw:[&_img]:object-cover tw:[&_img]:object-[50%_15%] tw:min-[860px]:[&_img]:aspect-square">
             {withPhotos.map((s) => {
               const img = portrait(s.photo);
               return (
-                <li>
+                <li class="tw:grid tw:content-start tw:gap-[0.6rem]">
                   {photoUrl(s.photo) ? <img src={photoUrl(s.photo)} alt={s.name} loading="lazy" decoding="async" /> : img && <Image src={img} alt={s.name} widths={[240, 400]} sizes="(max-width: 600px) 45vw, 220px" quality={75} />}
-                  <div class="sp-txt">
+                  <div class="tw:grid tw:gap-[0.15rem]">
                     <strong>{s.name}</strong>
-                    {s.role && <span class="sp-role">{s.role}</span>}
-                    {s.bio && <p>{s.bio}</p>}
+                    {s.role && <span class="tw:text-[0.85rem] tw:font-bold tw:tracking-[0.08em] tw:text-orange tw:uppercase">{s.role}</span>}
+                    {s.bio && <p class="tw:mt-1 tw:text-[0.95rem] tw:text-muted tw:max-sm:hidden">{s.bio}</p>}
                   </div>
                 </li>
               );
@@ -202,9 +203,9 @@ const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
 
     {
       messages.length > 0 && (
-        <section id="messages" class="container msgs">
-          <h2 class="section-title">Watch the messages</h2>
-          <div class="msg-grid">
+        <section id="messages" class="container tw:mt-space-3xl">
+          <h2 class="section-title tw:text-step-3">Watch the messages</h2>
+          <div class="tw:mt-space-l tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] tw:gap-space-l">
             {messages.map((s) => (
               <SermonCard sermon={s} />
             ))}
@@ -213,12 +214,12 @@ const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
       )
     }
 
-    <section class="container more">
-      <div class="more-head">
-        <h2 class="section-title">More special events</h2>
-        <a href="/events/">See all</a>
+    <section class="more container tw:mt-space-3xl">
+      <div class="tw:mb-space-l tw:flex tw:items-center tw:justify-between">
+        <h2 class="section-title tw:text-step-3">More special events</h2>
+        <a class="tw:font-bold tw:no-underline tw:hover:text-orange" href="/events/">See all</a>
       </div>
-      <div class="more-grid">{others.map((o) => <EventPoster event={o} />)}</div>
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] tw:gap-space-l tw:max-[600px]:grid-cols-2 tw:max-[600px]:gap-space-m">{others.map((o) => <EventPoster event={o} />)}</div>
     </section>
   </article>
 </Base>
@@ -242,87 +243,3 @@ const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
     document.querySelectorAll<HTMLElement>('[data-day-panel]').forEach((p) => (p.hidden = p.dataset.dayPanel !== t.dataset.day));
   }));
 </script>
-
-<style>
-  .ev-about { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--space-xl); align-items: start; margin-top: var(--space-2xl); }
-  .ev-about-text { display: grid; gap: var(--space-s); font-size: var(--step-1); line-height: 1.6; }
-  .ev-about-text p:first-child::first-letter { font-family: var(--font-serif); font-size: 3.2em; float: left; line-height: 0.9; margin: 0.08em 0.1em 0 0; color: var(--orange); }
-  .pillars { display: grid; gap: var(--space-s); list-style: none; margin: 0; padding: 0; }
-  .pillars li { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; padding: var(--space-m); border-radius: var(--radius); background: var(--cream); }
-  .pnum { grid-row: span 2; font-family: var(--font-serif); font-size: var(--step-3); color: var(--orange); line-height: 1; }
-  .pillars h3 { font-size: var(--step-1); }
-  .pillars p { color: var(--muted); }
-  .ev-sched { margin-top: var(--space-2xl); display: grid; gap: var(--space-m); }
-  .day-tabs { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-  .day-tabs::-webkit-scrollbar { display: none; }
-  .day-tabs button { flex: 1 0 8.5rem; display: grid; gap: 0.1rem; padding: 0.75rem 1rem; border: 1.5px solid var(--line-dark); border-radius: 14px; background: var(--d-surface, #fff); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-  .day-tabs button span { font-size: 0.85rem; color: var(--muted); }
-  .day-tabs button[aria-selected='true'] { background: var(--purple); border-color: var(--purple); color: #fff; }
-  .day-tabs button[aria-selected='true'] span { color: rgba(255, 255, 255, 0.75); }
-  .day h3 { font-size: var(--step-2); margin-bottom: var(--space-s); }
-  .day h3 span { font-family: var(--font-sans); font-size: var(--step-0); color: var(--muted); font-weight: 500; }
-  .sessions { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line-dark); }
-  .sessions li { position: relative; display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding: 0.7rem 0 0.7rem 1.25rem; }
-  .sessions li::before { content: ''; position: absolute; left: -7px; top: 1.05rem; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 2px solid var(--line-dark); }
-  .sessions li.has-who::before { background: var(--orange); border-color: var(--orange); }
-  .sessions time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--purple-text); }
-  .sessions div { display: grid; }
-  .sessions span { color: var(--muted); }
-  .sessions li.quiet strong { font-weight: 500; color: var(--muted); }
-  .ev-speakers { margin-top: var(--space-2xl); display: grid; gap: var(--space-m); }
-  .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); list-style: none; margin: 0; padding: 0; }
-  @media (min-width: 860px) { .sp-grid { grid-template-columns: repeat(3, 1fr); } .sp-grid img { aspect-ratio: 1; } }
-  .sp-grid li { display: grid; align-content: start; gap: 0.6rem; }
-  .sp-grid img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 15%; border-radius: var(--radius-lg); background: var(--cream); }
-  .sp-txt { display: grid; gap: 0.15rem; }
-  .sp-role { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--orange); }
-  .sp-txt p { color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem; }
-  @media (max-width: 860px) { .ev-about { grid-template-columns: 1fr; } }
-  @media (max-width: 599px) {
-    .sessions li { grid-template-columns: 1fr; gap: 0.1rem; }
-    .sp-grid { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    .sp-txt p { display: none; }
-  }
-  .ev-give { display: grid; gap: var(--space-xs); margin-top: var(--space-m); max-width: 30rem; }
-  .ev { padding-block: var(--space-xl) var(--space-3xl); }
-  .ev-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: start; }
-  .flyer-col { position: sticky; top: calc(var(--header-h) + 1.5rem); }
-  .flyer { display: block; border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 30px 60px -30px rgba(20, 18, 24, 0.6); }
-  .flyer img { width: 100%; height: auto; }
-  .placeholder { aspect-ratio: 4 / 5; display: grid; place-items: center; padding: 10%; background: radial-gradient(120% 80% at 100% 0%, rgba(255, 201, 60, 0.35), transparent 60%), linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; font-family: var(--font-serif); font-size: var(--step-4); text-align: center; line-height: 1.1; }
-  .info { display: grid; gap: var(--space-m); align-content: start; }
-  h1 { font-size: var(--step-5); }
-  .theme { font-family: var(--font-serif); font-size: var(--step-2); font-style: italic; color: var(--purple-text); }
-  .theme span { font-style: normal; font-family: var(--font-sans); font-size: var(--step-0); color: var(--muted); }
-  .summary { font-size: var(--step-1); color: var(--d-text-soft, #3c3a46); }
-  .ended { padding: 0.75rem 1rem; border-radius: 10px; background: var(--cream); font-weight: 600; }
-  .facts { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--line-dark); }
-  .facts > div { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-m); padding-block: var(--space-s); border-bottom: 1px solid var(--line-dark); }
-  dt { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); padding-top: 0.2rem; }
-  dd { margin: 0; }
-  dd a { color: var(--purple-text); font-weight: 600; }
-  dd ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
-  .times li { display: flex; gap: 0.75rem; }
-  .times span { min-width: 6.5rem; color: var(--muted); }
-  .speakers li { display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; }
-  .speakers span { color: var(--muted); font-size: var(--step--1); }
-  .notes { margin: 0; padding-left: 1.2rem; color: var(--d-text-soft, #3c3a46); }
-  .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
-  .btn-outline:hover { border-color: var(--text); }
-  .btn[hidden] { display: none; }
-  .reg-note { font-size: var(--step--1); color: var(--muted); }
-  .reg-note[hidden] { display: none; }
-  @media (max-width: 900px) {
-    .ev-grid { grid-template-columns: 1fr; }
-    .flyer-col { position: static; max-width: 28rem; }
-    .facts > div { grid-template-columns: 1fr; gap: 0.2rem; }
-  }
-  .msgs, .more { margin-top: var(--space-3xl); }
-  .msgs .section-title, .more .section-title { font-size: var(--step-3); }
-  .msg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--space-l); margin-top: var(--space-l); }
-  .more-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-l); }
-  .more-head a { font-weight: 700; text-decoration: none; }
-  .more-head a:hover { color: var(--orange); }
-  .more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-l); }
-  @media (max-width: 600px) { .more-grid { grid-template-columns: 1fr 1fr; gap: var(--space-m); } }
-</style>

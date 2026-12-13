@@ -8,63 +8,30 @@ const multiMonth = monthShort(start) !== monthShort(end);
 const dayLabel = start === end ? `${dayOf(start)}` : multiMonth ? `${dayOf(start)}+` : `${dayOf(start)}–${dayOf(end)}`;
 const url = eventUrl(e);
 const external = url.startsWith('http');
+const pill = 'tw:inline-flex tw:min-h-[40px] tw:items-center tw:rounded-full tw:px-4 tw:py-[0.4rem] tw:text-[0.85rem] tw:font-semibold tw:no-underline tw:hover:brightness-105';
 ---
 
-<article class="event" data-event data-end={end} hidden={hidden}>
-  <div class="event-date" aria-hidden="true">
-    <span class="m">{monthShort(start)}</span>
-    <span class:list={["d", { range: dayLabel.length > 3 }]}>{dayLabel}</span>
-    <span class="past-flag">Past</span>
+<article class="tw:grid tw:grid-cols-[6.25rem_minmax(0,1fr)] tw:gap-space-m tw:rounded-site tw:border tw:border-line tw:bg-surface tw:p-space-m tw:transition-[box-shadow,translate] tw:duration-250 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:shadow-site tw:[&.is-past]:bg-cream tw:max-[380px]:grid-cols-1" data-event data-end={end} hidden={hidden}>
+  <div class="tw:grid tw:min-h-[6.25rem] tw:content-center tw:justify-items-center tw:self-start tw:rounded-[calc(var(--radius)-4px)] tw:bg-linear-160 tw:from-purple tw:to-purple-ink tw:p-space-s tw:text-center tw:text-white tw:[.is-past_&]:bg-none tw:[.is-past_&]:bg-[#8e8a9c] tw:max-[380px]:min-h-0 tw:max-[380px]:grid-flow-col tw:max-[380px]:justify-start tw:max-[380px]:gap-[0.6rem]" aria-hidden="true">
+    <span class="tw:text-[0.75rem] tw:font-bold tw:tracking-[0.2em] tw:text-gold tw:uppercase">{monthShort(start)}</span>
+    <span class:list={['tw:font-serif tw:leading-[1.1] tw:whitespace-nowrap', dayLabel.length > 3 ? 'tw:text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] tw:tracking-[-0.01em]' : 'tw:text-step-2']}>{dayLabel}</span>
+    <span class="tw:mt-[0.3rem] tw:hidden tw:text-[0.65rem] tw:font-bold tw:tracking-[0.16em] tw:uppercase tw:opacity-80 tw:[.is-past_&]:block tw:max-[380px]:m-0">Past</span>
   </div>
-  <div class="event-body">
-    <p class="tag">{e.tag}</p>
-    <h3>{e.title}</h3>
-    <p class="when"><time datetime={start}>{formatEventDates(e)}</time></p>
-    {e.summary && <p class="summary">{e.summary}</p>}
+  <div class="tw:grid tw:min-w-0 tw:content-start tw:gap-[0.3rem]">
+    <p class="tw:text-[0.72rem] tw:font-bold tw:tracking-[0.18em] tw:text-orange tw:uppercase">{e.tag}</p>
+    <h3 class="tw:text-step-2">{e.title}</h3>
+    <p class="tw:font-semibold tw:text-purple-text"><time datetime={start}>{formatEventDates(e)}</time></p>
+    {e.summary && <p class="tw:text-[0.95rem] tw:text-muted">{e.summary}</p>}
     {
       e.dates.some((d) => d.label) && (
-        <ul class="parts">
+        <ul class="tw:m-0 tw:pl-[1.1rem] tw:text-[0.95rem] tw:text-muted">
           {e.dates.map((d) => d.label && <li>{d.label}</li>)}
         </ul>
       )
     }
-    <div class="event-actions">
-      <a class="pill" href={url} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>Learn more</a>
-      <a class="pill ghost add-cal" href={`/events/${e.slug}.ics`} download>Add to calendar</a>
+    <div class="tw:mt-2 tw:flex tw:flex-wrap tw:gap-2">
+      <a class={`${pill} tw:bg-orange tw:text-on-orange`} href={url} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>Learn more</a>
+      <a class={`${pill} tw:border-[1.5px] tw:border-line tw:bg-transparent tw:text-text tw:hover:border-orange tw:[.is-past_&]:hidden`} href={`/events/${e.slug}.ics`} download>Add to calendar</a>
     </div>
   </div>
 </article>
-
-<style>
-  .event { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: var(--space-m); padding: var(--space-m); border-radius: var(--radius); background: var(--d-surface, #fff); border: 1px solid var(--line-dark); transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease); }
-  .event[hidden] { display: none; }
-  .event:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
-  .event-date { display: grid; align-content: center; justify-items: center; align-self: start; min-height: 6.25rem; padding: var(--space-s); border-radius: calc(var(--radius) - 4px); background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; text-align: center; }
-  .m { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
-  .d { font-family: var(--font-serif); font-size: var(--step-2); line-height: 1.1; white-space: nowrap; }
-  .d.range { font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem); letter-spacing: -0.01em; }
-  .past-flag { display: none; margin-top: 0.3rem; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.8; }
-  .event-body { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
-  .tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); }
-  .event h3 { font-size: var(--step-2); }
-  .when { font-weight: 600; color: var(--purple-text); }
-  .summary, .parts { color: var(--muted); font-size: 0.95rem; }
-  .parts { margin: 0; padding-left: 1.1rem; }
-  .event-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
-  .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0.4rem 1rem; border-radius: 999px; background: var(--orange); color: var(--on-orange); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
-  .pill.ghost { background: transparent; color: var(--text); border: 1.5px solid var(--line-dark); }
-  .pill:hover { filter: brightness(1.05); }
-  .pill.ghost:hover { border-color: var(--orange); }
-
-  .event.is-past { background: var(--cream); }
-  .event.is-past .event-date { background: #8e8a9c; }
-  .event.is-past .past-flag { display: block; }
-  .event.is-past .add-cal { display: none; }
-
-  @media (max-width: 380px) {
-    .event { grid-template-columns: 1fr; }
-    .event-date { grid-auto-flow: column; justify-content: start; gap: 0.6rem; min-height: 0; }
-    .d.range { font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.3rem); letter-spacing: -0.01em; }
-  .past-flag { margin: 0; }
-  }
-</style>

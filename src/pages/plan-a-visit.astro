@@ -10,73 +10,74 @@ import { pageContent } from '../lib/content';
 // Wording: Admin → Page content → Plan your visit (page & form). Times and places: Site settings.
 const c = pageContent('planvisit');
 const opt = '<span class="opt">(optional)</span>';
+const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m';
 ---
 
 <Base title="Plan your visit" description="Planning to visit Dayspring Seraphic Church in Akure? Let us know you're coming and we'll be ready to welcome you. Victory Service, Sunday 8:00 AM.">
   <PageHeader title={c.t('header.title')} intro={c.t('header.intro')} image={welcome} imageUrl={c.img('header.photo')} focus="50% 25%" />
 
   <section class="section">
-    <div class="container grid">
-      <div class="card form-card">
-        <h2>{c.t('form.title')}</h2>
-        <p class="lead" set:html={c.html('form.lead')} />
-        <form class="vform" data-visit data-done={c.t('form.done')}>
-          <div class="two">
-            <label>{c.t('form.name')}<input name="name" required maxlength="80" autocomplete="name" /></label>
-            <label>{c.t('form.phone')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+    <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] tw:items-stretch tw:gap-space-xl tw:max-[901px]:grid-cols-1">
+      <div class="tw:flex tw:flex-col tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site">
+        <h2 class="tw:text-step-3">{c.t('form.title')}</h2>
+        <p class="tw:text-muted" set:html={c.html('form.lead')} />
+        <form class="tw:flex tw:flex-1 tw:flex-col tw:gap-space-m" data-visit data-done={c.t('form.done')}>
+          <div class={two}>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('form.name')}<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:leading-[inherit]" name="name" required maxlength="80" autocomplete="name" /></label>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('form.phone')}<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:leading-[inherit]" name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
           </div>
-          <div class="two">
-            <label><span>{c.t('form.email')} <Fragment set:html={opt} /></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-            <label>{c.t('form.date')}<select name="date" required data-sundays></select></label>
+          <div class={two}>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>{c.t('form.email')} <Fragment set:html={opt} /></span><input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:leading-[inherit]" name="email" type="email" maxlength="120" autocomplete="email" /></label>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('form.date')}<select class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:leading-[inherit]" name="date" required data-sundays></select></label>
           </div>
-          <div class="two">
-            <label>{c.t('form.branch')}
-              <select name="branch">
+          <div class={two}>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('form.branch')}
+              <select class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:leading-[inherit]" name="branch">
                 {branches.map((b) => <option value={b.name}>{b.name}</option>)}
               </select>
             </label>
-            <div class="nums">
-              <label>Adults<input name="adults" type="number" min="1" max="30" value="1" inputmode="numeric" /></label>
-              <label>Children<input name="children" type="number" min="0" max="30" value="0" inputmode="numeric" /></label>
+            <div class="tw:grid tw:grid-cols-2 tw:gap-space-s">
+              <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Adults<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:leading-[inherit]" name="adults" type="number" min="1" max="30" value="1" inputmode="numeric" /></label>
+              <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Children<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:leading-[inherit]" name="children" type="number" min="0" max="30" value="0" inputmode="numeric" /></label>
             </div>
           </div>
-          <label><span>{c.t('form.heard')} <Fragment set:html={opt} /></span>
-            <select name="heard">
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>{c.t('form.heard')} <Fragment set:html={opt} /></span>
+            <select class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:leading-[inherit]" name="heard">
               <option value="">Choose one</option>
               {c.list('form.heardOptions').filter((o) => o.label).map((o) => <option>{o.label}</option>)}
             </select>
           </label>
-          <label class="check"><input type="checkbox" name="meet" value="yes" checked /> {c.t('form.meet')}</label>
-          <label class="grow"><span>{c.t('form.message')} <Fragment set:html={opt} /></span><textarea name="message" rows="3" maxlength="1000" placeholder={c.t('form.messageHint')}></textarea></label>
-          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <button class="btn btn-primary" type="submit">{c.t('form.button')}</button>
-          <p class="status" role="status" aria-live="polite"></p>
+          <label class="tw:flex tw:items-center tw:gap-[0.6rem] tw:text-step-0 tw:font-medium"><input class="tw:size-[20px] tw:accent-orange" type="checkbox" name="meet" value="yes" checked /> {c.t('form.meet')}</label>
+          <label class="tw:grid tw:flex-1 tw:grid-rows-[auto_1fr] tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>{c.t('form.message')} <Fragment set:html={opt} /></span><textarea class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:h-full tw:min-h-[110px] tw:resize-none tw:leading-[inherit]" name="message" rows="3" maxlength="1000" placeholder={c.t('form.messageHint')}></textarea></label>
+          <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button class="btn btn-primary tw:self-start" type="submit">{c.t('form.button')}</button>
+          <p class="status tw:font-semibold tw:text-purple-text tw:empty:hidden" role="status" aria-live="polite"></p>
         </form>
       </div>
 
-      <aside class="info">
-        <div class="card dark">
-          <p class="eyebrow">Sunday</p>
-          <p class="big">{sunday.name}</p>
-          <p class="time">{formatTime(sunday.start)}</p>
-          {'note' in sunday && <p class="note">{sunday.note}</p>}
-          <p class="small">Services usually last about {Math.round(sunday.durationMins / 60)} hours. Come as you are.</p>
+      <aside class="tw:grid tw:content-start tw:gap-space-m">
+        <div class="tw:grid tw:rounded-site-lg tw:p-space-l tw:gap-space-xs tw:bg-purple-deep tw:text-white">
+          <p class="eyebrow tw:text-gold">Sunday</p>
+          <p class="tw:font-serif tw:text-step-2">{sunday.name}</p>
+          <p class="tw:font-serif tw:text-step-4 tw:leading-none tw:text-orange">{formatTime(sunday.start)}</p>
+          {'note' in sunday && <p class="tw:font-semibold">{sunday.note}</p>}
+          <p class="tw:text-step--1 tw:text-white/75">Services usually last about {Math.round(sunday.durationMins / 60)} hours. Come as you are.</p>
         </div>
         {
           branches.map((b, i) => (
-            <div class="card">
+            <div class="tw:grid tw:rounded-site-lg tw:p-space-l tw:gap-space-xs tw:bg-surface tw:border tw:border-line">
               <p class="eyebrow">{b.name}</p>
               <p>{b.address}</p>
-              <a class="link-arrow" href="#map" data-map-loc={i}>See on map</a>
+              <a class="link-arrow tw:font-bold tw:text-purple-text" href="#map" data-map-loc={i}>See on map</a>
             </div>
           ))
         }
-        <div class="card">
+        <div class="tw:grid tw:rounded-site-lg tw:p-space-l tw:gap-space-xs tw:bg-surface tw:border tw:border-line">
           <p class="eyebrow">First time?</p>
           <p>{c.t('first.text')}</p>
-          <a class="link-arrow" href="/visit/">{c.t('first.link')}</a>
+          <a class="link-arrow tw:font-bold tw:text-purple-text" href="/visit/">{c.t('first.link')}</a>
         </div>
-        <p class="call">Questions? Call or WhatsApp {site.contact.phones.map((p, i) => <>{i > 0 && ', '}<a href={`tel:${p.tel}`}>{p.display}</a></>)}</p>
+        <p class="tw:text-step--1 tw:text-muted tw:[&_a]:font-bold tw:[&_a]:text-text">Questions? Call or WhatsApp {site.contact.phones.map((p, i) => <>{i > 0 && ', '}<a href={`tel:${p.tel}`}>{p.display}</a></>)}</p>
       </aside>
     </div>
   </section>
@@ -128,39 +129,3 @@ const opt = '<span class="opt">(optional)</span>';
     }
   });
 </script>
-
-<style>
-  .grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-xl); align-items: stretch; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  .card { display: grid; gap: var(--space-xs); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); border: 1px solid var(--line-dark); }
-  .form-card { display: flex; flex-direction: column; gap: var(--space-m); box-shadow: var(--shadow); border: 0; }
-  /* Form fills the column height; the message box takes up the extra space so both columns end level */
-  .vform { flex: 1; display: flex; flex-direction: column; }
-  .vform .grow { flex: 1; grid-template-rows: auto 1fr; }
-  .vform .grow textarea { height: 100%; min-height: 110px; resize: none; }
-  .form-card h2 { font-size: var(--step-3); }
-  .lead { color: var(--muted); }
-  .vform { gap: var(--space-m); }
-  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
-  .opt { font-weight: 400; color: var(--muted); }
-  input:not([type=checkbox]), select, textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
-  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s); }
-  .check { display: flex; align-items: center; gap: 0.6rem; font-weight: 500; font-size: var(--step-0); }
-  .check input { width: 20px; height: 20px; accent-color: var(--orange); }
-  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  .vform .btn { align-self: flex-start; }
-  .status { font-weight: 600; color: var(--purple-text); }
-  .status:empty { display: none; }
-  .info { display: grid; gap: var(--space-m); align-content: start; }
-  .dark { background: var(--purple-deep); color: #fff; border: 0; }
-  .dark .eyebrow { color: var(--gold); }
-  .big { font-family: var(--font-serif); font-size: var(--step-2); }
-  .time { font-family: var(--font-serif); font-size: var(--step-4); line-height: 1; color: var(--orange); }
-  .note { font-weight: 600; }
-  .small { font-size: var(--step--1); color: rgba(255, 255, 255, 0.75); }
-  .link-arrow { color: var(--purple-text); font-weight: 700; }
-  .call { font-size: var(--step--1); color: var(--muted); }
-  .call a { color: var(--text); font-weight: 700; }
-</style>

@@ -11,37 +11,26 @@ import campWorship from '../../assets/photos/camp-worship.jpg';
 
   <section class="section events-page" aria-labelledby="upcoming-title">
     <div class="container">
-      <header class="head">
+      <header class="tw:mb-space-xl tw:grid tw:gap-space-s">
         <p class="eyebrow">Coming up</p>
         <h2 id="upcoming-title" class="section-title">Upcoming events</h2>
-        <p class="empty" data-empty hidden>The new calendar is coming soon. Check back shortly.</p>
+        <p class="tw:text-muted" data-empty hidden>The new calendar is coming soon. Check back shortly.</p>
       </header>
-      <div class="event-grid" data-upcoming>
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] tw:gap-x-space-l tw:gap-y-space-xl" data-upcoming>
         {sortedEvents.map((e) => <EventPoster event={e} />)}
       </div>
 
-      <section class="past-wrap" data-past-wrap hidden aria-labelledby="past-title">
+      <section class="tw:mt-space-3xl tw:grid tw:gap-space-s tw:border-t tw:border-line tw:pt-space-2xl" data-past-wrap hidden aria-labelledby="past-title">
         <p class="eyebrow">Look back</p>
         <h2 id="past-title" class="section-title">Earlier this year</h2>
-        <div class="event-grid" data-past></div>
+        <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] tw:gap-x-space-l tw:gap-y-space-xl tw:mt-space-l" data-past></div>
       </section>
 
-      <p class="note">Looking for the full year at a glance? <a href="/calendar/">See the church calendar</a>.</p>
+      <p class="tw:mt-space-xl tw:text-muted">Looking for the full year at a glance? <a class="tw:font-semibold tw:text-purple-text" href="/calendar/">See the church calendar</a>.</p>
     </div>
   </section>
 </Base>
 
-<style>
-  .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
-  .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-m); }
-  .event-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--space-xl) var(--space-l); }
-  .past-wrap { display: grid; gap: var(--space-s); margin-top: var(--space-3xl); padding-top: var(--space-2xl); border-top: 1px solid var(--line-dark); }
-  .past-wrap .event-grid { margin-top: var(--space-l); }
-  .past-wrap[hidden] { display: none; }
-  .note { margin-top: var(--space-xl); color: var(--muted); }
-  .note a { color: var(--purple-text); font-weight: 600; }
-  .empty { color: var(--muted); }
-</style>
 
 <script>
   import { lagosToday } from '../../scripts/schedule';

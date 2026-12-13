@@ -12,7 +12,7 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
 
 <section class="tw:relative tw:min-h-[clamp(420px,60vh,620px)] tw:scroll-mt-(--header-h) tw:bg-(--d-surface2,#e8e6df) tw:max-[760px]:grid tw:max-[760px]:min-h-0" id="map" aria-label="Map and directions" data-church-map>
   <iframe
-    class="tw:absolute tw:inset-0 tw:size-full tw:border-0 tw:max-[760px]:static tw:max-[760px]:h-[340px]"
+    class="frame tw:absolute tw:inset-0 tw:size-full tw:border-0 tw:max-[760px]:static tw:max-[760px]:h-[340px]"
     title={`Map to ${branches[0].name}`}
     src={embed((branches[0] as { coords?: string }).coords ?? branches[0].mapsQuery)}
     loading="lazy"

@@ -11,53 +11,29 @@ const end = lastDate(e);
 const flyer = flyerFor(e.flyer);
 const flyerLink = flyerUrl(e.flyer); // uploaded in Admin → Events
 const url = eventUrl(e);
+const badge = 'tw:absolute tw:bottom-3 tw:left-3 tw:rounded-full tw:bg-orange tw:px-[0.8rem] tw:py-[0.35rem] tw:text-[0.82rem] tw:font-bold tw:text-ink tw:shadow-[0_4px_14px_-4px_rgba(0,0,0,0.5)] tw:[.is-past_&]:bg-(--d-surface2,#e8e5ef) tw:[.is-past_&]:text-text';
 ---
 
-<article class="poster" data-event data-end={end}>
-  <a href={url} class="art" aria-label={`${e.title}, ${formatEventDates(e)}`}>
+<article class="poster tw:grid tw:content-start tw:gap-space-s" data-event data-end={end}>
+  <a href={url} class="tw:@container tw:relative tw:block tw:aspect-[4/5] tw:overflow-hidden tw:rounded-site tw:bg-purple-deep tw:shadow-[0_10px_30px_-18px_rgba(20,18,24,0.6)] tw:transition-[translate,box-shadow] tw:duration-250 tw:ease-site tw:hover:-translate-y-1 tw:hover:shadow-site tw:[&_img]:size-full tw:[&_img]:object-cover tw:[&_img]:object-top" aria-label={`${e.title}, ${formatEventDates(e)}`}>
     {
       flyerLink ? (
         <img src={flyerLink} alt="" loading="lazy" decoding="async" />
       ) : flyer ? (
         <Image src={flyer} alt="" widths={[360, 540, 720]} sizes="(max-width: 600px) 92vw, (max-width: 1100px) 45vw, 30vw" quality={70} />
       ) : (
-        <span class="panel" aria-hidden="true">
-          <span class="pm">{monthShort(start)}</span>
-          <span class="pd">{start === end ? dayOf(start) : `${dayOf(start)}–${dayOf(end)}`}</span>
-          <span class="pt">{e.title}</span>
+        <span class="tw:absolute tw:inset-0 tw:flex tw:flex-col tw:justify-center tw:gap-[0.3rem] tw:bg-[radial-gradient(120%_80%_at_100%_0%,rgba(255,201,60,0.35),transparent_60%),linear-gradient(160deg,var(--purple),var(--purple-ink))] tw:p-[12%] tw:text-white" aria-hidden="true">
+          <span class="tw:font-bold tw:tracking-[0.24em] tw:text-gold tw:uppercase">{monthShort(start)}</span>
+          <span class="tw:font-serif tw:text-[clamp(3rem,2rem+4vw,5rem)] tw:leading-none tw:@max-[12rem]:text-[2.4rem]">{start === end ? dayOf(start) : `${dayOf(start)}–${dayOf(end)}`}</span>
+          <span class="tw:mt-2 tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:@max-[12rem]:text-[1rem]">{e.title}</span>
         </span>
       )
     }
-    {flyer || flyerLink ? <span class="badge"><span class="past-flag">Past · </span>{formatEventDates(e)}</span> : <span class="badge past-only">Past</span>}
+    {flyer || flyerLink ? <span class={badge}><span class="tw:hidden tw:[.is-past_&]:inline">Past · </span>{formatEventDates(e)}</span> : <span class={`${badge} tw:hidden tw:[.is-past_&]:inline`}>Past</span>}
   </a>
-  <div class="txt">
-    <p class="tag">{e.tag}</p>
-    <h3><a href={url}>{e.title}</a></h3>
-    {e.theme && <p class="theme">“{e.theme}”</p>}
+  <div class="tw:grid tw:gap-[0.2rem]">
+    <p class="tw:text-[0.72rem] tw:font-bold tw:tracking-[0.18em] tw:text-orange tw:uppercase">{e.tag}</p>
+    <h3 class="tw:text-step-1"><a class="tw:no-underline tw:hover:text-orange" href={url}>{e.title}</a></h3>
+    {e.theme && <p class="tw:font-serif tw:text-muted tw:italic">“{e.theme}”</p>}
   </div>
 </article>
-
-<style>
-  .poster { display: grid; gap: var(--space-s); align-content: start; }
-  .art { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: var(--radius); overflow: hidden; background: var(--purple-deep); box-shadow: 0 10px 30px -18px rgba(20, 18, 24, 0.6); transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-  .art:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
-  .art img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-  .panel { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.3rem; padding: 12%; background: radial-gradient(120% 80% at 100% 0%, rgba(255, 201, 60, 0.35), transparent 60%), linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; }
-  .pm { font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
-  .pd { font-family: var(--font-serif); font-size: clamp(3rem, 2rem + 4vw, 5rem); line-height: 1; }
-  .pt { font-family: var(--font-serif); font-size: var(--step-2); line-height: 1.15; margin-top: 0.5rem; }
-  @container (max-width: 12rem) { .pd { font-size: 2.4rem; } .pt { font-size: 1rem; } }
-  .art { container-type: inline-size; }
-  .badge { position: absolute; left: 0.75rem; bottom: 0.75rem; padding: 0.35rem 0.8rem; border-radius: 999px; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 0.82rem; box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.5); }
-  .past-flag { display: none; }
-  .past-only { display: none; }
-  :global(.poster.is-past) .past-only { display: inline; }
-  .txt { display: grid; gap: 0.2rem; }
-  .tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); }
-  h3 { font-size: var(--step-1); }
-  h3 a { text-decoration: none; }
-  h3 a:hover { color: var(--orange); }
-  .theme { font-family: var(--font-serif); font-style: italic; color: var(--muted); }
-  :global(.poster.is-past) .badge { background: var(--d-surface2, #e8e5ef); color: var(--text); }
-  :global(.poster.is-past) .past-flag { display: inline; }
-</style>

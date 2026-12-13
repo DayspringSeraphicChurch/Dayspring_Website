@@ -8,25 +8,19 @@ const defaultSlugs = new Set(upcoming(buildToday).slice(0, 3).map((e) => e.slug)
 
 <section class="coming section bg-cream" aria-labelledby="coming-title" data-coming>
   <div class="container">
-    <header class="head">
-      <div>
+    <header class="tw:mb-space-xl tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-space-s">
+      <div class="tw:grid tw:gap-space-s">
         <p class="eyebrow">Special events</p>
         <h2 id="coming-title" class="section-title">Coming up</h2>
       </div>
-      <a class="link-arrow" href="/events/">See all events</a>
+      <a class="link-arrow tw:text-purple-text" href="/events/">See all events</a>
     </header>
-    <div class="grid">
+    <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] tw:gap-space-m">
       {sortedEvents.map((e) => <EventCard event={e} hidden={!defaultSlugs.has(e.slug)} />)}
     </div>
   </div>
 </section>
 
-<style>
-  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-s); margin-bottom: var(--space-xl); }
-  .head > div { display: grid; gap: var(--space-s); }
-  .head .link-arrow { color: var(--purple-text); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--space-m); }
-</style>
 
 <script>
   import { lagosToday } from '../scripts/schedule';

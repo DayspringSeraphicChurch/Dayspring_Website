@@ -11,6 +11,7 @@ const categories = c.list('form.categories').map((x) => x.label).filter(Boolean)
 const featured = testimonies.find((t) => t.featured) ?? testimonies[0];
 const wall = testimonies; // every testimony is on the wall (the featured one is also highlighted at the top)
 const usedCats = [...new Set(testimonies.map((t) => t.category))];
+const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[1.1rem] tw:py-0 tw:text-step--1 tw:font-semibold tw:text-text tw:[&.on]:border-text tw:[&.on]:bg-text tw:[&.on]:text-paper';
 ---
 
 <Base title="Testimonies" description="Read what God has done in the lives of Dayspring members, and share your own testimony.">
@@ -18,13 +19,13 @@ const usedCats = [...new Set(testimonies.map((t) => t.category))];
 
   {
     featured && (
-      <section class="feature-wrap">
+      <section class="tw:relative tw:z-2 tw:-mt-space-2xl">
         <div class="container">
-          <figure class="feature">
-            <span class="q" aria-hidden="true">“</span>
-            <p class="tag">{featured.category}</p>
-            <blockquote>{featured.body}</blockquote>
-            <figcaption>— {featured.shown_name}{featured.country && `, ${featured.country}`}</figcaption>
+          <figure class="tw:relative tw:mx-auto tw:grid tw:max-w-[56rem] tw:gap-space-s tw:rounded-site-lg tw:bg-surface tw:px-space-2xl tw:py-space-xl tw:text-center tw:shadow-[0_30px_60px_-30px_rgba(20,18,24,0.45)] tw:max-[641px]:px-space-l">
+            <span class="tw:absolute tw:-top-[0.2em] tw:left-1/2 tw:-translate-x-1/2 tw:font-serif tw:text-[7rem] tw:leading-none tw:text-orange tw:opacity-90" aria-hidden="true">“</span>
+            <p class="tw:inline-block tw:rounded-full tw:bg-(--d-warm,#fff1e6) tw:px-3 tw:py-1 tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.12em] tw:text-(--d-warm-ink,#b34700) tw:uppercase tw:justify-self-center">{featured.category}</p>
+            <blockquote class="tw:mx-0 tw:mt-space-m tw:mb-0 tw:font-serif tw:text-step-2 tw:leading-[1.45] tw:text-text tw:max-[641px]:text-step-1">{featured.body}</blockquote>
+            <figcaption class="tw:font-bold tw:text-purple-text">— {featured.shown_name}{featured.country && `, ${featured.country}`}</figcaption>
           </figure>
         </div>
       </section>
@@ -32,74 +33,74 @@ const usedCats = [...new Set(testimonies.map((t) => t.category))];
   }
 
   <section class="section share" id="share">
-    <div class="container grid">
-      <div class="card form-card">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] tw:items-start tw:gap-space-xl tw:max-[901px]:grid-cols-1">
+      <div class="tw:grid tw:rounded-site-lg tw:p-space-l tw:gap-space-m tw:bg-surface tw:shadow-site">
         <p class="eyebrow">{c.t('form.eyebrow')}</p>
-        <h2>{c.t('form.title')}</h2>
-        <p class="lead" set:html={c.html('form.lead')} />
+        <h2 class="tw:text-step-3">{c.t('form.title')}</h2>
+        <p class="tw:text-muted" set:html={c.html('form.lead')} />
 
-        <form class="tform" data-testimony data-done-public={c.t('form.donePublic')} data-done-private={c.t('form.donePrivate')}>
-          <label>{c.t('form.category')}
-            <select name="category" required>
+        <form class="tw:grid tw:gap-space-m" data-testimony data-done-public={c.t('form.donePublic')} data-done-private={c.t('form.donePrivate')}>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('form.category')}
+            <select class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="category" required>
               <option value="" disabled selected>Choose one</option>
               {categories.map((c) => <option>{c}</option>)}
             </select>
           </label>
-          <div class="two">
-            <label>Full name<input name="name" required maxlength="80" autocomplete="name" /></label>
-            <label>Phone / WhatsApp <input name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+          <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m">
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Full name<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="name" required maxlength="80" autocomplete="name" /></label>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Phone / WhatsApp <input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" /></label>
           </div>
-          <div class="three">
-            <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-            <label><span>Sex <span class="opt">(optional)</span></span>
-              <select name="sex"><option value="">—</option><option>Male</option><option>Female</option></select>
+          <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] tw:gap-space-m">
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>Email <span class="tw:font-normal tw:text-muted">(optional)</span></span><input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="email" type="email" maxlength="120" autocomplete="email" /></label>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>Sex <span class="tw:font-normal tw:text-muted">(optional)</span></span>
+              <select class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="sex"><option value="">—</option><option>Male</option><option>Female</option></select>
             </label>
-            <label>Country<input name="country" maxlength="60" value="Nigeria" autocomplete="country-name" /></label>
+            <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Country<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="country" maxlength="60" value="Nigeria" autocomplete="country-name" /></label>
           </div>
-          <label>{c.t('form.body')}<textarea name="body" required rows="7" minlength="10" maxlength="4000" placeholder={c.t('form.bodyHint')}></textarea></label>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('form.body')}<textarea class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none tw:resize-y tw:leading-[1.6]" name="body" required rows="7" minlength="10" maxlength="4000" placeholder={c.t('form.bodyHint')}></textarea></label>
 
-          <fieldset class="consent">
-            <legend>Who can see your testimony?</legend>
-            <div class="choices">
-              <label class="choice">
-                <input type="radio" name="visibility" value="private" required />
-                <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 10V8a6 6 0 1 1 12 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V8a4 4 0 0 0-8 0z" fill="currentColor" /></svg></span>
-                <strong>{c.t('form.privateTitle')}</strong>
-                <small>{c.t('form.privateText')}</small>
+          <fieldset class="tw:m-0 tw:grid tw:gap-space-s tw:border-0 tw:p-0">
+            <legend class="tw:mb-space-xs tw:font-serif tw:text-step-1">Who can see your testimony?</legend>
+            <div class="tw:grid tw:grid-cols-2 tw:gap-space-s tw:max-[561px]:grid-cols-1">
+              <label class="tw:group/c tw:relative tw:grid tw:cursor-pointer tw:content-start tw:gap-1 tw:rounded-site tw:border-2 tw:border-line tw:p-space-m tw:text-step--1 tw:font-semibold tw:transition-[border-color,background-color] tw:duration-200 tw:ease-[ease] tw:has-checked:border-orange tw:has-checked:bg-(--d-warm,#fff6ef) tw:has-focus-visible:outline-[3px] tw:has-focus-visible:outline-offset-2 tw:has-focus-visible:outline-purple tw:has-focus-visible:outline-solid">
+                <input class="tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="visibility" value="private" required />
+                <span class="tw:text-purple-text tw:group-has-checked/c:text-orange" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 10V8a6 6 0 1 1 12 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V8a4 4 0 0 0-8 0z" fill="currentColor" /></svg></span>
+                <strong class="tw:text-step-0">{c.t('form.privateTitle')}</strong>
+                <small class="tw:text-step--1 tw:font-normal tw:text-muted">{c.t('form.privateText')}</small>
               </label>
-              <label class="choice">
-                <input type="radio" name="visibility" value="public" />
-                <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15.6 15.6 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4zM4.3 14a8 8 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16zM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6zm1.7-5.6a16.5 16.5 0 0 0 0-4h3.4a8 8 0 0 1 0 4z" fill="currentColor" /></svg></span>
-                <strong>{c.t('form.publicTitle')}</strong>
-                <small>{c.t('form.publicText')}</small>
+              <label class="tw:group/c tw:relative tw:grid tw:cursor-pointer tw:content-start tw:gap-1 tw:rounded-site tw:border-2 tw:border-line tw:p-space-m tw:text-step--1 tw:font-semibold tw:transition-[border-color,background-color] tw:duration-200 tw:ease-[ease] tw:has-checked:border-orange tw:has-checked:bg-(--d-warm,#fff6ef) tw:has-focus-visible:outline-[3px] tw:has-focus-visible:outline-offset-2 tw:has-focus-visible:outline-purple tw:has-focus-visible:outline-solid">
+                <input class="tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="visibility" value="public" />
+                <span class="tw:text-purple-text tw:group-has-checked/c:text-orange" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15.6 15.6 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4zM4.3 14a8 8 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16zM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6zm1.7-5.6a16.5 16.5 0 0 0 0-4h3.4a8 8 0 0 1 0 4z" fill="currentColor" /></svg></span>
+                <strong class="tw:text-step-0">{c.t('form.publicTitle')}</strong>
+                <small class="tw:text-step--1 tw:font-normal tw:text-muted">{c.t('form.publicText')}</small>
               </label>
             </div>
 
-            <div class="public-opts" data-public hidden>
-              <p class="sub">Show my name as</p>
-              <div class="pills">
-                <label><input type="radio" name="display_name" value="full" /> <span data-preview-full>Full name</span></label>
-                <label><input type="radio" name="display_name" value="first" checked /> <span data-preview-first>First name only</span></label>
-                <label><input type="radio" name="display_name" value="anonymous" /> <span>“A grateful member”</span></label>
+            <div class="tw:grid tw:gap-space-s tw:rounded-site tw:bg-cream tw:p-space-m" data-public hidden>
+              <p class="tw:text-step--1 tw:font-bold">Show my name as</p>
+              <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
+                <label class="tw:flex tw:cursor-pointer tw:items-center tw:gap-[0.4rem] tw:rounded-full tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-2 tw:text-step--1 tw:font-semibold tw:has-checked:border-purple tw:has-checked:bg-purple tw:has-checked:text-white"><input class="tw:accent-orange" type="radio" name="display_name" value="full" /> <span data-preview-full>Full name</span></label>
+                <label class="tw:flex tw:cursor-pointer tw:items-center tw:gap-[0.4rem] tw:rounded-full tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-2 tw:text-step--1 tw:font-semibold tw:has-checked:border-purple tw:has-checked:bg-purple tw:has-checked:text-white"><input class="tw:accent-orange" type="radio" name="display_name" value="first" checked /> <span data-preview-first>First name only</span></label>
+                <label class="tw:flex tw:cursor-pointer tw:items-center tw:gap-[0.4rem] tw:rounded-full tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-2 tw:text-step--1 tw:font-semibold tw:has-checked:border-purple tw:has-checked:bg-purple tw:has-checked:text-white"><input class="tw:accent-orange" type="radio" name="display_name" value="anonymous" /> <span>“A grateful member”</span></label>
               </div>
-              <label class="agree"><input type="checkbox" name="agree" value="yes" data-agree /> I agree that Dayspring may publish my testimony. It may be lightly edited for length or spelling, and I can ask for it to be removed at any time.</label>
+              <label class="tw:flex tw:items-start tw:gap-[0.6rem] tw:text-step--1 tw:leading-[1.5] tw:font-medium"><input class="tw:mt-[0.1rem] tw:size-[20px] tw:flex-none tw:accent-orange" type="checkbox" name="agree" value="yes" data-agree /> I agree that Dayspring may publish my testimony. It may be lightly edited for length or spelling, and I can ask for it to be removed at any time.</label>
             </div>
           </fieldset>
 
-          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <button class="btn btn-primary" type="submit">{c.t('form.button')}</button>
-          <p class="status" role="status" aria-live="polite"></p>
+          <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button class="btn btn-primary tw:justify-self-start" type="submit">{c.t('form.button')}</button>
+          <p class="status tw:font-semibold tw:text-purple-text tw:empty:hidden" role="status" aria-live="polite"></p>
         </form>
       </div>
 
-      <aside class="side">
-        <div class="card dark">
-          <p class="eyebrow">How it works</p>
-          <ol class="how">
+      <aside class="tw:sticky tw:top-[calc(var(--header-h)+1.5rem)] tw:grid tw:gap-space-m tw:max-[901px]:static">
+        <div class="tw:grid tw:rounded-site-lg tw:p-space-l tw:gap-space-xs tw:bg-purple-deep tw:text-white">
+          <p class="eyebrow tw:text-gold">How it works</p>
+          <ol class="tw:m-0 tw:grid tw:gap-space-s tw:pl-[1.2rem] tw:marker:font-extrabold tw:marker:text-orange tw:[&_strong]:text-gold">
             {c.list('side.how').filter((h) => h.title || h.text).map((h) => <li><strong>{h.title}</strong> {h.text}</li>)}
           </ol>
         </div>
-        <div class="card">
+        <div class="tw:grid tw:gap-space-xs tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:border tw:border-line">
           <p class="eyebrow">Your privacy</p>
           <p set:html={c.html('side.privacy')} />
         </div>
@@ -109,35 +110,35 @@ const usedCats = [...new Set(testimonies.map((t) => t.category))];
 
   <section class="section wall-sec bg-cream" id="wall" aria-labelledby="wall-title">
     <div class="container">
-      <header class="wall-head">
+      <header class="tw:mb-space-l tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-space-m">
         <div>
           <p class="eyebrow">Give God the glory</p>
           <h2 id="wall-title" class="section-title">Testimonies from the Dayspring family</h2>
         </div>
-        <p class="count"><strong>{testimonies.length}</strong> {testimonies.length === 1 ? 'testimony' : 'testimonies'} shared</p>
+        <p class="tw:text-muted"><strong class="tw:font-serif tw:text-step-3 tw:text-orange">{testimonies.length}</strong> {testimonies.length === 1 ? 'testimony' : 'testimonies'} shared</p>
       </header>
       {
         usedCats.length > 1 && (
-          <div class="chips" role="group" aria-label="Filter testimonies">
-            <button type="button" class="chip on" data-cat="">All</button>
-            {usedCats.map((c) => <button type="button" class="chip" data-cat={c}>{c}</button>)}
+          <div class="tw:flex tw:gap-space-xs tw:overflow-x-auto tw:pb-space-l tw:[scrollbar-width:none]" role="group" aria-label="Filter testimonies">
+            <button type="button" class={`chip on ${chipCls}`} data-cat="">All</button>
+            {usedCats.map((c) => <button type="button" class={`chip ${chipCls}`} data-cat={c}>{c}</button>)}
           </div>
         )
       }
-      <div class="wall">
+      <div class="tw:columns-[3_20rem] tw:gap-x-space-l">
         {
           wall.map((t) => (
-            <article class="tcard" id={`t-${t.id}`} data-cat={t.category}>
-              <p class="tag">{t.category}</p>
-              <p class="body">“{t.body}”</p>
-              <button type="button" class="more" hidden>Read more</button>
-              <footer>
-                <span class="av" aria-hidden="true">{t.shown_name.charAt(0)}</span>
-                <span class="who">
+            <article class="tcard tw:mb-space-l tw:grid tw:break-inside-avoid tw:gap-space-s tw:rounded-site-lg tw:border-t-4 tw:border-t-orange tw:bg-surface tw:p-space-l tw:shadow-[0_10px_30px_-20px_rgba(20,18,24,0.4)] tw:nth-[3n+2]:border-t-purple tw:nth-[3n]:border-t-gold tw:[&.lit]:outline-[3px] tw:[&.lit]:outline-offset-4 tw:[&.lit]:outline-orange tw:[&.lit]:outline-solid" id={`t-${t.id}`} data-cat={t.category}>
+              <p class="tw:inline-block tw:rounded-full tw:bg-(--d-warm,#fff1e6) tw:px-3 tw:py-1 tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.12em] tw:text-(--d-warm-ink,#b34700) tw:uppercase tw:justify-self-start">{t.category}</p>
+              <p class="body tw:line-clamp-7 tw:font-serif tw:text-step-1 tw:leading-[1.55] tw:whitespace-pre-line tw:text-(--d-text-soft,#2a2833) tw:[.open>&]:[-webkit-line-clamp:unset]">“{t.body}”</p>
+              <button type="button" class="more tw:justify-self-start tw:border-0 tw:bg-transparent tw:p-0 tw:font-bold tw:text-purple-text" hidden>Read more</button>
+              <footer class="tw:flex tw:items-center tw:gap-space-s tw:border-t tw:border-line tw:pt-space-s">
+                <span class="tw:grid tw:size-[40px] tw:flex-none tw:place-items-center tw:rounded-full tw:bg-purple tw:font-extrabold tw:text-white" aria-hidden="true">{t.shown_name.charAt(0)}</span>
+                <span class="tw:grid tw:flex-1 tw:leading-[1.25]">
                   <strong>{t.shown_name}</strong>
-                  {t.country && <small>{t.country}</small>}
+                  {t.country && <small class="tw:text-muted">{t.country}</small>}
                 </span>
-                <button type="button" class="share-t" data-share={`/testimonies/#t-${t.id}`} data-title={`Testimony: ${t.category}`} aria-label="Share this testimony">
+                <button type="button" class="tw:grid tw:size-[38px] tw:place-items-center tw:rounded-full tw:border-[1.5px] tw:border-line tw:bg-surface tw:text-text tw:hover:border-text" data-share={`/testimonies/#t-${t.id}`} data-title={`Testimony: ${t.category}`} aria-label="Share this testimony">
                   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z" fill="currentColor" /></svg>
                 </button>
               </footer>
@@ -145,7 +146,7 @@ const usedCats = [...new Set(testimonies.map((t) => t.category))];
           ))
         }
       </div>
-      <p class="cta"><a class="btn btn-primary" href="#share">Share your testimony</a></p>
+      <p class="tw:mt-space-l tw:text-center"><a class="btn btn-primary" href="#share">Share your testimony</a></p>
     </div>
   </section>
 </Base>
@@ -235,86 +236,3 @@ const usedCats = [...new Set(testimonies.map((t) => t.category))];
   // Linked testimony (#t-…): highlight it
   if (location.hash.startsWith('#t-')) document.querySelector(location.hash)?.classList.add('lit');
 </script>
-
-<style>
-  .feature-wrap { margin-top: calc(-1 * var(--space-2xl)); position: relative; z-index: 2; }
-  .feature { position: relative; margin: 0 auto; max-width: 56rem; padding: var(--space-xl) var(--space-2xl); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 30px 60px -30px rgba(20, 18, 24, 0.45); text-align: center; display: grid; gap: var(--space-s); }
-  .feature .q { position: absolute; top: -0.2em; left: 50%; translate: -50% 0; font-family: var(--font-serif); font-size: 7rem; line-height: 1; color: var(--orange); opacity: 0.9; }
-  .feature blockquote { margin: var(--space-m) 0 0; font-family: var(--font-serif); font-size: var(--step-2); line-height: 1.45; color: var(--text); }
-  .feature figcaption { font-weight: 700; color: var(--purple-text); }
-  @media (max-width: 640px) { .feature { padding: var(--space-xl) var(--space-l); } .feature blockquote { font-size: var(--step-1); } }
-  .tag { justify-self: center; display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; background: var(--d-warm, #fff1e6); color: var(--d-warm-ink, #b34700); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-
-  .grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  .card { display: grid; gap: var(--space-xs); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); border: 1px solid var(--line-dark); }
-  .form-card { gap: var(--space-m); box-shadow: var(--shadow); border: 0; }
-  .form-card h2 { font-size: var(--step-3); }
-  .lead { color: var(--muted); }
-  .tform { display: grid; gap: var(--space-m); }
-  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
-  .opt { font-weight: 400; color: var(--muted); }
-  input:not([type=checkbox]):not([type=radio]), select, textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
-  textarea { line-height: 1.6; resize: vertical; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
-  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-m); }
-
-  .consent { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
-  .consent legend { font-family: var(--font-serif); font-size: var(--step-1); margin-bottom: var(--space-xs); }
-  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s); }
-  @media (max-width: 560px) { .choices { grid-template-columns: 1fr; } }
-  .choice { position: relative; display: grid; gap: 0.25rem; align-content: start; padding: var(--space-m); border: 2px solid var(--line-dark); border-radius: var(--radius); cursor: pointer; transition: border-color .2s, background-color .2s; }
-  .choice input { position: absolute; opacity: 0; pointer-events: none; }
-  .choice .ic { color: var(--purple-text); }
-  .choice strong { font-size: var(--step-0); }
-  .choice small { font-weight: 400; color: var(--muted); font-size: var(--step--1); }
-  .choice:has(input:checked) { border-color: var(--orange); background: var(--d-warm, #fff6ef); }
-  .choice:has(input:checked) .ic { color: var(--orange); }
-  .choice:has(input:focus-visible) { outline: 3px solid var(--purple); outline-offset: 2px; }
-  .public-opts { display: grid; gap: var(--space-s); padding: var(--space-m); border-radius: var(--radius); background: var(--cream); }
-  .public-opts[hidden] { display: none; }
-  .sub { font-weight: 700; font-size: var(--step--1); }
-  .pills { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .pills label { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); font-weight: 600; cursor: pointer; }
-  .pills label:has(input:checked) { border-color: var(--purple); background: var(--purple); color: #fff; }
-  .pills input { accent-color: var(--orange); }
-  .agree { display: flex; align-items: flex-start; gap: 0.6rem; font-weight: 500; line-height: 1.5; }
-  .agree input { width: 20px; height: 20px; margin-top: 0.1rem; flex: none; accent-color: var(--orange); }
-  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  .tform .btn { justify-self: start; }
-  .status { font-weight: 600; color: var(--purple-text); }
-  .status:empty { display: none; }
-
-  .side { display: grid; gap: var(--space-m); position: sticky; top: calc(var(--header-h) + 1.5rem); }
-  @media (max-width: 900px) { .side { position: static; } }
-  .dark { background: var(--purple-deep); color: #fff; border: 0; }
-  .dark .eyebrow { color: var(--gold); }
-  .how { margin: 0; padding-left: 1.2rem; display: grid; gap: var(--space-s); }
-  .how li::marker { color: var(--orange); font-weight: 800; }
-  .how strong { color: var(--gold); }
-
-  .wall-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-m); margin-bottom: var(--space-l); }
-  .count { color: var(--muted); }
-  .count strong { font-family: var(--font-serif); font-size: var(--step-3); color: var(--orange); }
-  .chips { display: flex; gap: var(--space-xs); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--space-l); }
-  .chip { flex: none; min-height: 40px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); font-weight: 600; font-size: var(--step--1); color: var(--text); }
-  .chip.on { background: var(--text); border-color: var(--text); color: var(--paper); }
-  .wall { columns: 3 20rem; column-gap: var(--space-l); }
-  .tcard { break-inside: avoid; display: grid; gap: var(--space-s); margin-bottom: var(--space-l); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 10px 30px -20px rgba(20, 18, 24, 0.4); border-top: 4px solid var(--orange); }
-  .tcard[hidden] { display: none; }
-  .tcard:nth-child(3n + 2) { border-top-color: var(--purple); }
-  .tcard:nth-child(3n) { border-top-color: var(--gold); }
-  .tcard .tag { justify-self: start; }
-  .tcard .body { font-family: var(--font-serif); font-size: var(--step-1); line-height: 1.55; color: var(--d-text-soft, #2a2833); display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
-  .tcard.open .body { -webkit-line-clamp: unset; }
-  .tcard.lit { outline: 3px solid var(--orange); outline-offset: 4px; }
-  .more { justify-self: start; border: 0; background: none; padding: 0; font-weight: 700; color: var(--purple-text); }
-  .tcard footer { display: flex; align-items: center; gap: var(--space-s); padding-top: var(--space-s); border-top: 1px solid var(--line-dark); }
-  .av { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--purple); color: #fff; font-weight: 800; flex: none; }
-  .who { display: grid; line-height: 1.25; flex: 1; }
-  .who small { color: var(--muted); }
-  .share-t { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
-  .share-t:hover { border-color: var(--text); }
-  .cta { text-align: center; margin-top: var(--space-l); }
-</style>
