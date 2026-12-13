@@ -23,16 +23,33 @@ import { site } from '../data/site';
     <Image src={logo} alt="" class="hero-logo" widths={[220, 340, 440, 700]} sizes="(max-width: 600px) 220px, (min-width: 1920px) 440px, 340px" loading="eager" />
     <p class="hero-line">A Christ-centred Cherubim &amp; Seraphim church in Akure, Ondo State.</p>
     <div class="hero-actions">
-      <a class="btn-circle" href="#services">Sunday<br />Service</a>
+      <a class="btn-circle" href="/visit/#times">Service<br />times</a>
       <a class="btn-circle" href="/plan-a-visit/">Plan your<br />visit</a>
       <a class="btn-circle" href="/about/">About<br />us</a>
     </div>
+    <a class="next" href="/visit/#times" data-next>
+      <span class="n-dot" aria-hidden="true"></span>
+      <span class="n-lbl" data-next-lbl>Next service</span>
+      <strong data-next-text>Sunday · Victory Service · 8:00 AM</strong>
+    </a>
   </div>
 
-  <a class="scroll-cue" href="#join" aria-label="Scroll to the next section">
+  <a class="scroll-cue" href="#watch" aria-label="Scroll to the next section">
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
   </a>
 </section>
+
+<script>
+  import { nextService, todaysService } from '../scripts/schedule';
+  import { formatTime } from '../data/site';
+  // "Next service" line: today's if it hasn't finished, otherwise the next one.
+  const today = todaysService();
+  const s = today ?? nextService();
+  const lbl = document.querySelector('[data-next-lbl]');
+  const txt = document.querySelector('[data-next-text]');
+  if (lbl) lbl.textContent = today ? 'Today' : 'Next service';
+  if (txt) txt.textContent = `${today ? '' : s.dayName + ' · '}${s.name} · ${formatTime(s.start)}`;
+</script>
 
 <style>
   .hero {
@@ -52,6 +69,10 @@ import { site } from '../data/site';
   .hero-logo { width: clamp(190px, 12vw + 140px, 22rem); height: auto; filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.45)); }
   .hero-line { font-size: var(--step-1); max-width: 34ch; color: rgba(255, 255, 255, 0.9); }
   .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(0.75rem, 0.4rem + 1.5vw, 1.5rem); margin-top: var(--space-s); }
+  .next { display: inline-flex; align-items: center; gap: 0.55rem; margin-top: var(--space-m); padding: 0.55rem 1.1rem; border-radius: 999px; background: rgba(12, 8, 22, 0.55); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; text-decoration: none; font-size: var(--step--1); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .next:hover { background: rgba(12, 8, 22, 0.7); }
+  .n-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px rgba(255, 102, 0, 0.25); }
+  .n-lbl { text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; font-size: 0.72rem; opacity: 0.8; }
   .scroll-cue { position: absolute; bottom: var(--space-m); left: 50%; translate: -50% 0; color: #fff; opacity: 0.8; animation: bob 2.2s infinite var(--ease); }
   @keyframes bob { 50% { transform: translateY(6px); } }
   @media (max-width: 599px) {
