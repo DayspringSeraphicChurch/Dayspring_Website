@@ -39,9 +39,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 
 1. **Admin → Site settings** (`/admin/settings/`, section `settings`) — church name & description, contact numbers, socials, service times, Travailing Prayer times, branches & exact map pins, the "New here?" bar, giving links & bank accounts, SEO (home title, share picture, keywords, Search Console code, per-page title/description/noindex) and location (geo). Saved in Supabase `site_settings` / `page_seo`. **Live within about a minute — no rebuild.**
 2. **Admin → Page content** (`/admin/pages/`, section `content`) — the words, lists, photos and section order/on-off of each editable page (Homepage, What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge, New life in Christ, Give, Ministries, Children’s Church, Footer, 404). Saved in Supabase `page_content` (one row per page, only the changes from the built-in text); photos go to the public Storage bucket `site-media`. **Live within about a minute.**
-3. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
-4. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
-5. **Code-only content** (for now): event pages (`src/data/events.ts`), courses (`src/data/learn.ts`), and the text of pages not yet in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
+3. **Admin → Forms** (`/admin/forms/`, section `forms`) — build any form (short/long answer, name, phone, email, number, date, dropdown, choice buttons, tick boxes, yes/no, section headings; required; options), publish it at `/forms/<slug>/`, and manage the answers (new / done / archived, team notes, WhatsApp/Call, CSV). Each answer is saved in `form_responses` and, per form, sent as a Telegram alert ("Form responses"), a Google Sheet tab ("Form · <title>") and an e-mail copy. Optional closing date and answer limit.
+4. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
+5. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
+6. **Code-only content** (for now): event pages (`src/data/events.ts`), courses (`src/data/learn.ts`), and the text of pages not yet in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
 ### How settings reach every page (architecture)
 
@@ -50,6 +51,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 - Vercel ISR (`isr: { expiration: 60 }` in `astro.config.mjs`) keeps pages fast: the cached copy is served, and refreshed in the background at most once a minute.
 - Page content works the same way: the middleware also loads `page_content`, and pages call `pageContent('home')` (`src/lib/content.ts`) → `t()`, `html()`, `list()`, `img()`, `shown()`, `order()`, each falling back to the defaults in `src/data/content.ts`.
 - Item pages (`/sermons/[slug]`, `/events/[slug]`, `/pastors-desk/[slug]`, `/sermon-discussions/[slug]`, `/learn/[course]`) look their item up per request and show the 404 page if it doesn't exist. They're listed for Google through `customPages` in the sitemap config. `/events/[slug].ics` is still prerendered.
+
+### How a builder form works
+
+`/forms/<slug>/` (or `<CmsForm slug="…" />` in any `.astro` page) draws the form from `forms` → the browser checks required answers → `POST /api/forms/<slug>` checks everything again against the form (`checkAnswers` in `src/lib/forms.ts`), blocks bots (hidden field + rate limit), refuses closed/draft forms, saves to `form_responses` with the service key, then sends the Telegram alert and posts `kind=custom` to the forms Apps Script (`PUBLIC_FORMS_URL`) for the Sheet tab and e-mail. New questions added later get new Sheet columns at the end.
 
 ### Making another page editable
 
@@ -107,7 +112,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 
 ## Admin sections (who can do what)
 
-Owners ("Full access") see everything. Everyone else sees only the sections ticked for them in **Team & access**. Sections: `live`, `sermons`, `pastors_desk`, `testimonies`, `announcements`, `learn_fc`, `learn_dc`, `learn_som`, `treasury`, `finance`, `approve`, `requests` (everyone), `attendance`, `followup`, `vision`, `content` (Page content; in the Media preset), `settings`. Presets: Pastor's Office, Media, Treasury, Finance office, Pastor, Department head, Protocol…
+Owners ("Full access") see everything. Everyone else sees only the sections ticked for them in **Team & access**. Sections: `live`, `sermons`, `pastors_desk`, `testimonies`, `announcements`, `learn_fc`, `learn_dc`, `learn_som`, `treasury`, `finance`, `approve`, `requests` (everyone), `attendance`, `followup`, `vision`, `content` (Page content; in the Media preset), `forms` (Forms; in the Media preset), `settings`. Alert kinds also include `forms` (Form responses). Presets: Pastor's Office, Media, Treasury, Finance office, Pastor, Department head, Protocol…
 
 Telegram alerts per person: first timers, planned visits, salvation responses & souls won, prayer requests, testimonies, class registrations, book orders.
 
@@ -133,7 +138,9 @@ Never paste secrets into chat or commit them. Use the **Secret/Sensitive** type 
 
 ## Database scripts
 
-Each `setup/supabase-*.sql` is additive and safe to run again. Applied on the live project so far: admin roles, chat, announcements, office alerts, learning (+ classes, content, extras, trash), exams, finance, sheets sync, prayer excerpts (+ tidy), testimonies move, live extras, more, vision, **vision-souls**, **cms-settings**, **cms-pages**.
+Each `setup/supabase-*.sql` is additive and safe to run again. Applied on the live project so far: admin roles, chat, announcements, office alerts, learning (+ classes, content, extras, trash), exams, finance, sheets sync, prayer excerpts (+ tidy), testimonies move, live extras, more, vision, **vision-souls**, **cms-settings**, **cms-pages**, **cms-forms**.
+
+`supabase-cms-forms.sql` — tables `forms (slug, title, intro, fields jsonb, settings jsonb, published…)` and `form_responses (form_id, data jsonb, name, phone, email, status, note, page…)`; published forms are public to read; answers are written only by the server and read/updated only with `has_access('forms')`; `form_counts()` for the admin list.
 
 `supabase-cms-pages.sql` — table `page_content (page, value jsonb {text, hidden, order}, updated_at, updated_by)`; anyone reads, `has_access('content')` writes; public Storage bucket `site-media` (JPG/PNG/WebP, 8 MB) that the content and settings teams can upload to.
 
@@ -160,7 +167,7 @@ CMS / admin-editable site (requested 13 Dec 2026):
 
 1. ✅ **Site settings & SEO/geo** (this release).
 2. 🔄 **Page text & sections** — done for Homepage (incl. section order/on-off and tiles), What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge (heading), New life in Christ, Give, Ministries, Children's Church, Footer and 404. Still to add: History, Leadership, Plan a visit, Learn, Live, Vision 2030 text, Power For Exploit, Events.
-3. ⏳ **Form builder** — any form (fields, required, options) editable in admin; answers in admin + Telegram alerts + Sheet & e-mail copies; existing prayer, testimony, visit, class, book and souls forms migrated.
+3. 🔄 **Form builder** — ✅ build/publish any new form, answers in admin + Telegram + Sheet & e-mail copies. Next: put a builder form inside any page from Page content; let admins edit the wording/options of the existing special forms (prayer, testimony, visit, class, book, souls) while keeping what they feed (Follow-up, Testimonies, E-learning).
 4. ⏳ **Lists** — events, leaders, ministries, branches, giving accounts, courses as admin CRUD.
 
 Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp testimonials, two Vision 2030 branch prayer-point verses, December souls target and theme.
@@ -170,6 +177,10 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (form builder)
+- **CMS stage 3 — Admin → Forms** (new section `forms`, in the Media preset): build forms with 12 question types, required answers, options, help text; publish at `/forms/<slug>/` (Tailwind-styled, phone-friendly); answers list with new/done/archived, notes, WhatsApp/Call, search and CSV; optional closing date and answer limit. Tables `forms`, `form_responses` (migration `cms_forms`). New alert kind "Form responses". Forms Apps Script gained `kind=custom` (one tab per form, e-mail copy, extra addresses) — **the script must be pasted and redeployed once** (see `setup/forms-apps-script.gs`).
+- shadcn buttons used as links no longer show the site's underline; question groups on public forms have no browser border.
 
 ### 2026-12-13 (more editable pages)
 - Page content now also covers **About Us** (incl. pastor photo, values and cards, each section switchable), **Statement of Faith**, **Our Pledge** heading, **New life in Christ** (steps with verses, prayer, button), **Give** (headings and notes; accounts stay in Site settings), **Ministries** (list with photos; empty "When" uses the service time from Site settings; old #prayer / #bible-study links kept) and **Children's Church** (details list). Page headers on these pages take an uploaded photo.

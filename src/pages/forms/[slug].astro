@@ -1,0 +1,20 @@
+---
+// A form built in Admin → Forms, on its own page: /forms/<slug>/.
+import Base from '../../layouts/Base.astro';
+import CmsForm from '../../components/CmsForm.astro';
+import { rest } from '../../lib/settings';
+import type { CmsForm as Form } from '../../lib/forms';
+
+const rows = await rest<Form[]>(`forms?slug=eq.${encodeURIComponent(Astro.params.slug ?? '')}&published=is.true&select=id,slug,title,intro,fields,settings,published`);
+const form = rows?.[0];
+if (!form) return Astro.rewrite('/404');
+---
+
+<Base title={form.title} description={form.intro.slice(0, 160) || `${form.title} — Dayspring Seraphic Church`}>
+  <section class="section tw:bg-cream">
+    <div class="container tw:max-w-3xl">
+      <p class="eyebrow tw:mb-space-xs">Dayspring Seraphic Church</p>
+      <CmsForm form={form} />
+    </div>
+  </section>
+</Base>

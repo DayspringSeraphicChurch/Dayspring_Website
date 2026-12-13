@@ -1,0 +1,18 @@
+---
+// Admin → Forms (CMS stage 3): build forms, publish them at /forms/<slug>/, read the answers.
+// React + shadcn/ui island: src/components/cms/FormsAdmin.tsx.
+import Admin from '../../layouts/Admin.astro';
+import FormsAdmin from '../../components/cms/FormsAdmin.tsx';
+---
+
+<Admin title="Forms" section="forms" wide eyebrow="Dayspring admin · Forms" lead="Build any form, share its link, and read the answers here.">
+  <div data-cms-mount hidden>
+    <FormsAdmin client:only="react" />
+  </div>
+</Admin>
+
+<script>
+  document.addEventListener('ds-admin-ready', () => {
+    document.querySelector<HTMLElement>('[data-cms-mount]')!.hidden = false;
+  });
+</script>

@@ -35,6 +35,7 @@ const tools = [
     ...(sheet ? [{ title: 'Prayer, salvation & visit forms', text: 'Every form response, in the Google Sheet.', href: sheet, icon: '📋', stat: '', external: true, section: 'followup' }] : []),
   ] },
   { group: 'Administration', items: [
+    { title: 'Forms', text: 'Build any form, share its link, and read the answers (with Telegram, Sheet and email copies).', href: '/admin/forms/', icon: '🗒️', stat: '', section: 'forms' },
     { title: 'Page content', text: 'Change the words, lists, photos and order of sections on the website’s pages. Live within a minute.', href: '/admin/pages/', icon: '📝', stat: '', section: 'content' },
     { title: 'Site settings', text: 'Church details, service times, branches & map pins, the New-here bar, giving accounts, search & sharing (SEO) and location. Live within a minute.', href: '/admin/settings/', icon: '⚙️', stat: '', section: 'settings' },
     { title: 'Team & access', text: 'Add people, give each one only the parts they need, reset passwords.', href: '/admin/team/', icon: '🔐', stat: 'team', section: 'owner' },

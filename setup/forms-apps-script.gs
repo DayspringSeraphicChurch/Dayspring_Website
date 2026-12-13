@@ -26,6 +26,7 @@ const SHEETS = {
 function doPost(e) {
   const p = e.parameter || {};
   if (p.website) return ok_(); // honeypot field: bots fill it, people don't see it
+  if (p.kind === 'custom') return custom_(p); // forms made in Admin → Forms
   const kind = SHEETS[p.kind] ? p.kind : 'prayer';
   const conf = SHEETS[kind];
   const sheet = sheet_(conf);
@@ -79,6 +80,54 @@ function doPost(e) {
 }
 
 function doGet() { return ok_(); }
+
+/**
+ * Forms made in Admin → Forms (sent by the website's server). One tab per form ("Form · <title>").
+ * If questions are added later, their columns are added at the end; earlier rows keep their place.
+ */
+function custom_(p) {
+  const clip = (v, n) => String(v || '').slice(0, n || 200);
+  let cols = [], vals = [];
+  try { cols = JSON.parse(p.cols || '[]').map((c) => clip(c, 120)); vals = JSON.parse(p.vals || '[]').map((v) => clip(v, 5000)); } catch (e) { return ok_(); }
+  const title = clip(p.form_title, 80) || 'Form';
+  const now = new Date();
+  const ss = SpreadsheetApp.getActive();
+
+  if (p.send_sheet !== 'no') {
+    const tab = ('Form · ' + title).replace(/[\[\]\*\?\/\\:]/g, ' ').slice(0, 95);
+    let sh = ss.getSheetByName(tab);
+    if (!sh) {
+      sh = ss.insertSheet(tab);
+      sh.appendRow(['Received'].concat(cols).concat(['Page']));
+      sh.setFrozenRows(1);
+    }
+    let head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);
+    cols.concat(['Page']).forEach((c) => { if (head.indexOf(c) < 0) { head.push(c); sh.getRange(1, head.length).setValue(c); } });
+    sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
+    const row = head.map((h, i) => (i === 0 ? now : h === 'Page' ? clip(p.page) : (cols.indexOf(h) >= 0 ? vals[cols.indexOf(h)] : '')));
+    sh.appendRow(row);
+  }
+
+  if (p.send_email !== 'no') {
+    const who = clip(p.name, 80);
+    const subject = '🗒️ ' + title + (who ? ': ' + who : '');
+    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+    const phone = clip(p.phone, 40).replace(/[^\d+]/g, '');
+    const wa = phone ? 'https://wa.me/' + phone.replace(/^0/, '234').replace(/\D/g, '') : '';
+    const html = '<div style="font-family:Arial,sans-serif;max-width:560px;color:#141218">'
+      + '<div style="background:#2b2842;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;font-size:16px"><b>' + esc(subject) + '</b></div>'
+      + '<table style="width:100%;border-collapse:collapse;border:1px solid #eee;border-top:0;font-size:14px">'
+      + cols.map((c, i) => '<tr><td style="padding:8px 12px;color:#6b6878;width:38%;border-top:1px solid #eee;vertical-align:top">' + esc(c) + '</td><td style="padding:8px 12px;border-top:1px solid #eee">' + (esc(vals[i] || '') || '—') + '</td></tr>').join('')
+      + '</table><p style="font-size:14px;margin:14px 0">'
+      + (wa ? '<a href="' + wa + '" style="background:#25d366;color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none;margin-right:6px">WhatsApp ' + esc(who.split(' ')[0] || 'them') + '</a>' : '')
+      + '<a href="' + esc(clip(p.admin, 300)) + '" style="color:#423e61">All answers in admin</a></p></div>';
+    const extra = clip(p.notify, 500).split(',').map((x) => x.trim()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+    const mail = { to: [NOTIFY].concat(extra).join(','), subject: subject, body: cols.map((c, i) => c + ': ' + (vals[i] || '—')).join('\n'), htmlBody: html, name: 'Dayspring Website' };
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email || '')) mail.replyTo = p.email;
+    MailApp.sendEmail(mail);
+  }
+  return ok_();
+}
 
 function sheet_(conf) {
   const ss = SpreadsheetApp.getActive();

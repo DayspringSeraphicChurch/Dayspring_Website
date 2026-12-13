@@ -33,7 +33,8 @@ let cache: { at: number; rows: { key: string; value: unknown }[]; pages: Map<str
 let inflight: Promise<void> | null = null;
 const TTL = 60_000;
 
-async function rest<T>(path: string): Promise<T | null> {
+/** Read from the database with the public key (2.5 s timeout). Server only. */
+export async function rest<T>(path: string): Promise<T | null> {
   const url = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
   const key = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
   if (!url || !key) return null;

@@ -1,0 +1,181 @@
+---
+// A form built in Admin → Forms. Use on any page: <CmsForm slug="youth-camp" />.
+// Drawn on the server from the form's saved questions; sent to /api/forms/<slug>.
+// Styled with Tailwind (tw: classes) on the site's brand tokens.
+import { rest } from '../lib/settings';
+import { isOpen, takesAnswer, type CmsForm } from '../lib/forms';
+
+interface Props { slug?: string; form?: CmsForm; heading?: boolean }
+const { slug, heading = true } = Astro.props;
+let form = Astro.props.form;
+if (!form && slug) {
+  const rows = await rest<CmsForm[]>(`forms?slug=eq.${encodeURIComponent(slug)}&published=is.true&select=id,slug,title,intro,fields,settings,published`);
+  form = rows?.[0];
+}
+const open = form ? isOpen(form) : false; // the response limit is checked again when it's sent
+const s = form?.settings ?? {};
+const input = 'tw:block tw:w-full tw:min-h-12 tw:rounded-site tw:border tw:border-line tw:bg-surface tw:px-4 tw:py-3 tw:text-[16px] tw:text-text tw:outline-none tw:transition tw:focus:border-orange tw:focus:ring-3 tw:focus:ring-orange/25 tw:aria-invalid:border-[#d92d20]';
+const pill = 'tw:inline-flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-full tw:border tw:border-line tw:bg-surface tw:px-4 tw:py-2 tw:text-step--1 tw:font-semibold tw:text-text tw:transition tw:hover:border-orange tw:has-checked:border-orange tw:has-checked:bg-orange tw:has-checked:text-on-orange tw:has-focus-visible:ring-3 tw:has-focus-visible:ring-orange/40';
+---
+
+{
+  !form ? (
+    <p class="tw:rounded-site tw:bg-tint tw:p-space-m tw:text-muted">This form isn’t available.</p>
+  ) : (
+    <div class="tw:grid tw:gap-space-m" data-cms-form-wrap>
+      {heading && (
+        <header class="tw:grid tw:gap-space-xs">
+          <h2 class="tw:text-step-3">{form.title}</h2>
+          {form.intro && <p class="tw:whitespace-pre-line tw:text-step-0 tw:text-muted">{form.intro}</p>}
+        </header>
+      )}
+      {!open ? (
+        <p class="tw:rounded-site tw:bg-tint tw:p-space-m tw:font-semibold">This form is closed. Thank you for your interest.</p>
+      ) : (
+        <form class="tw:grid tw:gap-space-m" data-cms-form={form.slug} novalidate>
+          {form.fields.map((f) => {
+            const id = `f-${form!.slug}-${f.id}`;
+            if (!takesAnswer(f.type))
+              return (
+                <div class="tw:mt-space-s tw:border-t tw:border-line tw:pt-space-m">
+                  <h3 class="tw:text-step-1">{f.label}</h3>
+                  {f.help && <p class="tw:mt-1 tw:text-step--1 tw:text-muted">{f.help}</p>}
+                </div>
+              );
+            const label = (
+              <>
+                {f.label}
+                {f.required ? <span class="tw:text-orange" aria-hidden="true"> *</span> : <span class="tw:font-normal tw:text-muted"> (optional)</span>}
+              </>
+            );
+            const help = f.help && <p id={`${id}-help`} class="tw:text-step--1 tw:text-muted">{f.help}</p>;
+            const err = <p class="tw:text-step--1 tw:font-semibold tw:text-[#d92d20]" data-err-for={f.id} hidden />;
+            const described = f.help ? `${id}-help` : undefined;
+            if (f.type === 'radio' || f.type === 'checkboxes' || f.type === 'yesno')
+              return (
+                <fieldset class="tw:m-0 tw:grid tw:min-w-0 tw:gap-2 tw:border-0 tw:p-0" data-field={f.id} data-required={f.required ? '' : undefined}>
+                  <legend class="tw:mb-2 tw:p-0 tw:font-semibold">{label}</legend>
+                  {help}
+                  <div class="tw:flex tw:flex-wrap tw:gap-2">
+                    {(f.type === 'yesno' ? ['Yes', 'No'] : f.options ?? []).map((o) => (
+                      <label class={pill}>
+                        <input class="tw:sr-only" type={f.type === 'checkboxes' ? 'checkbox' : 'radio'} name={f.id} value={o} required={f.required && f.type !== 'checkboxes'} />
+                        {o}
+                      </label>
+                    ))}
+                  </div>
+                  {err}
+                </fieldset>
+              );
+            return (
+              <div class="tw:grid tw:gap-1.5" data-field={f.id} data-required={f.required ? '' : undefined}>
+                <label for={id} class="tw:font-semibold">{label}</label>
+                {help}
+                {f.type === 'textarea' ? (
+                  <textarea id={id} name={f.id} rows="5" class={`${input} tw:resize-y`} required={f.required} placeholder={f.placeholder} aria-describedby={described} maxlength="5000" />
+                ) : f.type === 'select' ? (
+                  <select id={id} name={f.id} class={input} required={f.required} aria-describedby={described}>
+                    <option value="">Choose…</option>
+                    {(f.options ?? []).map((o) => <option value={o}>{o}</option>)}
+                  </select>
+                ) : (
+                  <input
+                    id={id}
+                    name={f.id}
+                    class={input}
+                    required={f.required}
+                    placeholder={f.placeholder}
+                    aria-describedby={described}
+                    type={{ email: 'email', phone: 'tel', number: 'text', date: 'date' }[f.type as string] ?? 'text'}
+                    inputmode={f.type === 'number' ? 'decimal' : f.type === 'phone' ? 'tel' : undefined}
+                    autocomplete={{ name: 'name', phone: 'tel', email: 'email' }[f.type as string]}
+                    maxlength={f.type === 'name' ? 120 : 300}
+                  />
+                )}
+                {err}
+              </div>
+            );
+          })}
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="tw:absolute tw:-left-[9999px] tw:size-px tw:opacity-0" />
+          <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-space-s">
+            <button class="btn btn-primary" type="submit">{s.submit || 'Send'}</button>
+            <p class="tw:text-step--1 tw:font-semibold tw:text-[#d92d20]" data-form-err role="alert" />
+          </div>
+        </form>
+      )}
+      <div class="tw:rounded-site-lg tw:bg-tint tw:p-space-l" data-form-done hidden role="status" tabindex="-1">
+        <p class="tw:text-step-2 tw:font-serif">Thank you!</p>
+        <p class="tw:mt-2 tw:whitespace-pre-line" data-form-msg>{s.success || 'We’ve received your answers.'}</p>
+      </div>
+    </div>
+  )
+}
+
+<script>
+  // Send each builder form to /api/forms/<slug> and show answers' problems next to the questions.
+  document.querySelectorAll<HTMLFormElement>('form[data-cms-form]').forEach((form) => {
+    const wrap = form.closest<HTMLElement>('[data-cms-form-wrap]')!;
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const formErr = form.querySelector<HTMLElement>('[data-form-err]')!;
+    const showErrors = (errors: Record<string, string>) => {
+      form.querySelectorAll<HTMLElement>('[data-err-for]').forEach((p) => {
+        const msg = errors[p.dataset.errFor!];
+        p.textContent = msg ?? '';
+        p.hidden = !msg;
+        p.closest('[data-field]')?.querySelectorAll('input,select,textarea').forEach((el) => (msg ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')));
+      });
+      const first = Object.keys(errors)[0];
+      if (first) form.querySelector<HTMLElement>(`[data-field="${first}"] input, [data-field="${first}"] select, [data-field="${first}"] textarea`)?.focus();
+    };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formErr.textContent = '';
+      // Quick checks in the browser first (the server checks again).
+      const missing: Record<string, string> = {};
+      form.querySelectorAll<HTMLElement>('[data-field]').forEach((box) => {
+        const id = box.dataset.field!;
+        const els = [...box.querySelectorAll<HTMLInputElement>('input,select,textarea')];
+        const req = box.hasAttribute('data-required');
+        const has = els.some((el) => ((el.type === 'radio' || el.type === 'checkbox') ? el.checked : el.value.trim()));
+        if (req && !has) missing[id] = 'This is required.';
+        else if (els[0]?.type === 'email' && els[0].value && !els[0].checkValidity()) missing[id] = 'That email doesn’t look right.';
+      });
+      if (Object.keys(missing).length) { showErrors(missing); formErr.textContent = 'Please check the highlighted answers.'; return; }
+      showErrors({});
+      const fd = new FormData(form);
+      const answers: Record<string, string | string[]> = {};
+      for (const [k, v] of fd.entries()) {
+        if (k === 'website') continue;
+        const prev = answers[k];
+        answers[k] = prev === undefined ? String(v) : Array.isArray(prev) ? [...prev, String(v)] : [prev, String(v)];
+      }
+      form.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((c) => { if (c.checked && !Array.isArray(answers[c.name])) answers[c.name] = [String(answers[c.name])]; });
+      btn.disabled = true;
+      const label = btn.textContent;
+      btn.textContent = 'Sending…';
+      try {
+        const r = await fetch(`/api/forms/${form.dataset.cmsForm}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answers, page: location.pathname, website: fd.get('website') }),
+        });
+        const res = await r.json().catch(() => ({}));
+        if (!r.ok || !res.ok) {
+          if (res.errors) showErrors(res.errors);
+          formErr.textContent = res.error || 'Something went wrong. Please try again.';
+          return;
+        }
+        form.hidden = true;
+        const done = wrap.querySelector<HTMLElement>('[data-form-done]')!;
+        if (res.message) done.querySelector('[data-form-msg]')!.textContent = res.message;
+        done.hidden = false;
+        done.focus();
+      } catch {
+        formErr.textContent = 'No connection. Please check your internet and try again.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
+    });
+  });
+</script>
