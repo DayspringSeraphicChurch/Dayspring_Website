@@ -167,7 +167,7 @@ CMS / admin-editable site (requested 13 Dec 2026):
 
 1. ✅ **Site settings & SEO/geo** (this release).
 2. 🔄 **Page text & sections** — done for Homepage (incl. section order/on-off and tiles), What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge (heading), New life in Christ, Give, Ministries, Children's Church, Footer and 404. Still to add: History, Leadership, Plan a visit, Learn, Live, Vision 2030 text, Power For Exploit, Events.
-3. 🔄 **Form builder** — ✅ build/publish any new form, answers in admin + Telegram + Sheet & e-mail copies. Next: put a builder form inside any page from Page content; let admins edit the wording/options of the existing special forms (prayer, testimony, visit, class, book, souls) while keeping what they feed (Follow-up, Testimonies, E-learning).
+3. ✅ **Form builder** — build/publish any form, answers in admin + Telegram + Sheet & e-mail copies; place a form on the Homepage, What to Expect, About, Mission & Vision, Give, Ministries or Children's Church ("A form on this page"); wording and choices of the salvation/prayer and Plan-your-visit forms editable. Still fixed in code: testimony, class sign-up, book order and souls-won forms (they feed Testimonies, E-learning and Follow-up).
 4. ⏳ **Lists** — events, leaders, ministries, branches, giving accounts, courses as admin CRUD.
 
 Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp testimonials, two Vision 2030 branch prayer-point verses, December souls target and theme.
@@ -177,6 +177,10 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (forms on pages)
+- **"A form on this page"**: Homepage (in the section order), What to Expect, About Us, Mission & Vision, Give, Ministries and Children's Church can show any published form from Admin → Forms, picked from a dropdown in Page content (`FormSlot.astro`).
+- **Salvation & prayer form** (New life, Live) and **Plan your visit** (page and form) now take their wording, choices and thank-you messages from Page content (group "Forms on the site"). Field names are unchanged, so Sheet, e-mail and Telegram copies work as before.
 
 ### 2026-12-13 (form builder)
 - **CMS stage 3 — Admin → Forms** (new section `forms`, in the Media preset): build forms with 12 question types, required answers, options, help text; publish at `/forms/<slug>/` (Tailwind-styled, phone-friendly); answers list with new/done/archived, notes, WhatsApp/Call, search and CSV; optional closing date and answer limit. Tables `forms`, `form_responses` (migration `cms_forms`). New alert kind "Form responses". Forms Apps Script gained `kind=custom` (one tab per form, e-mail copy, extra addresses) — **the script must be pasted and redeployed once** (see `setup/forms-apps-script.gs`).

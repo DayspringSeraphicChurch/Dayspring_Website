@@ -1,4 +1,5 @@
 ---
+import FormSlot from '../../components/FormSlot.astro';
 import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
@@ -54,6 +55,7 @@ const c = pageContent('mission');
       </ul>
     </div>
   </section>
+  <FormSlot page="mission" />
 </Base>
 
 <style>

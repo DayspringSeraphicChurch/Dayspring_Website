@@ -1,50 +1,54 @@
 ---
 // Salvation response + prayer request → Google Sheet + church email (via free Apps Script).
+// Wording and choices: Admin → Page content → Salvation & prayer form.
+import { pageContent } from '../../lib/content';
+const c = pageContent('respond');
+const choices = c.list('salvation.choices').filter((x) => x.label);
+const opt = '<span class="opt">(optional)</span>';
 ---
 
 <section id="respond" class="respond section bg-cream" aria-labelledby="respond-title">
   <div class="container r-grid">
     <header>
-      <p class="eyebrow">Respond</p>
-      <h2 id="respond-title" class="section-title">We’d love to hear from you</h2>
-      <p class="section-intro">Tell us about your decision for Christ, or send a prayer request. Our pastors and prayer team receive every one.</p>
+      <p class="eyebrow">{c.t('head.eyebrow')}</p>
+      <h2 id="respond-title" class="section-title">{c.t('head.title')}</h2>
+      <p class="section-intro" set:html={c.html('head.intro')} />
     </header>
 
     <div class="panel">
       <div class="tabs" role="tablist" aria-label="Respond">
-        <button role="tab" id="t-salv" aria-controls="p-salv" aria-selected="true" type="button">I gave my life to Jesus</button>
-        <button role="tab" id="t-pray" aria-controls="p-pray" aria-selected="false" type="button" tabindex="-1">Prayer request</button>
+        <button role="tab" id="t-salv" aria-controls="p-salv" aria-selected="true" type="button">{c.t('head.tabSalvation')}</button>
+        <button role="tab" id="t-pray" aria-controls="p-pray" aria-selected="false" type="button" tabindex="-1">{c.t('head.tabPrayer')}</button>
       </div>
 
-      <form id="p-salv" role="tabpanel" aria-labelledby="t-salv" class="rform" data-kind="salvation">
+      <form id="p-salv" role="tabpanel" aria-labelledby="t-salv" class="rform" data-kind="salvation" data-done={c.t('salvation.done')}>
         <fieldset class="choices">
-          <legend>Today I…</legend>
-          <label><input type="radio" name="response" value="Gave my life to Jesus for the first time" required /> gave my life to Jesus for the first time</label>
-          <label><input type="radio" name="response" value="Rededicated my life to Jesus" /> rededicated my life to Jesus</label>
+          <legend>{c.t('salvation.legend')}</legend>
+          {choices.map((ch, i) => <label><input type="radio" name="response" value={ch.label.charAt(0).toUpperCase() + ch.label.slice(1)} required={i === 0} /> {ch.label}</label>)}
         </fieldset>
         <div class="two">
-          <label>Full name<input name="name" required maxlength="80" autocomplete="name" /></label>
-          <label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+          <label>{c.t('salvation.name')}<input name="name" required maxlength="80" autocomplete="name" /></label>
+          <label>{c.t('salvation.phone')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
         </div>
         <div class="two">
-          <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-          <label>City / country<input name="location" maxlength="80" autocomplete="address-level2" /></label>
+          <label><span>{c.t('salvation.email')} <Fragment set:html={opt} /></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+          <label>{c.t('salvation.location')}<input name="location" maxlength="80" autocomplete="address-level2" /></label>
         </div>
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <button class="btn btn-primary" type="submit">Send</button>
+        <button class="btn btn-primary" type="submit">{c.t('salvation.button')}</button>
         <p class="status" role="status" aria-live="polite"></p>
       </form>
 
-      <form id="p-pray" role="tabpanel" aria-labelledby="t-pray" class="rform" data-kind="prayer" hidden>
+      <form id="p-pray" role="tabpanel" aria-labelledby="t-pray" class="rform" data-kind="prayer" data-done={c.t('prayer.done')} hidden>
         <div class="two">
-          <label>Name<input name="name" required maxlength="80" autocomplete="name" /></label>
-          <label><span>Phone / WhatsApp <span class="opt">(optional)</span></span><input name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+          <label>{c.t('prayer.name')}<input name="name" required maxlength="80" autocomplete="name" /></label>
+          <label><span>{c.t('prayer.phone')} <Fragment set:html={opt} /></span><input name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" /></label>
         </div>
-        <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-        <label>How can we pray for you?<textarea name="request" required rows="5" maxlength="2000"></textarea></label>
-        <label class="check"><input type="checkbox" name="share" value="yes" /> I’m happy for the wider prayer team to pray for this</label>
+        <label><span>{c.t('prayer.email')} <Fragment set:html={opt} /></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+        <label>{c.t('prayer.request')}<textarea name="request" required rows="5" maxlength="2000"></textarea></label>
+        <label class="check"><input type="checkbox" name="share" value="yes" /> {c.t('prayer.share')}</label>
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <button class="btn btn-primary" type="submit">Send prayer request</button>
+        <button class="btn btn-primary" type="submit">{c.t('prayer.button')}</button>
         <p class="status" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -88,9 +92,7 @@
         fetch('/api/alerts/form', { method: 'POST', body: data, keepalive: true }).catch(() => {}); // Telegram alert to the team
         if (FORMS) await fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data });
         f.reset();
-        status.textContent = f.dataset.kind === 'salvation'
-          ? 'Thank you! Welcome to the family of God. Someone from our team will reach out to you soon.'
-          : 'Thank you. We are praying with you, and our team will reach out if you left your number.';
+        status.textContent = f.dataset.done || 'Thank you — we’ve received it.';
         if (!FORMS) status.textContent += ' (Preview: not sent yet — the form is connected during setup.)';
       } catch {
         status.textContent = 'Something went wrong. Please try again, or call or WhatsApp the church.';

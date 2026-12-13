@@ -8,8 +8,9 @@
 import { intro as aboutIntro, vision, mission, streams, values, statementOfFaith } from './about';
 
 export type ItemField = { key: string; label: string; type?: 'text' | 'textarea' | 'link' | 'image'; help?: string };
+/** 'form' = pick a form made in Admin → Forms (its web address is stored). */
 export type Field =
-  | { key: string; label: string; type?: 'text' | 'textarea' | 'link' | 'image'; default?: string; help?: string }
+  | { key: string; label: string; type?: 'text' | 'textarea' | 'link' | 'image' | 'form'; default?: string; help?: string }
   | { key: string; label: string; type: 'list'; item: ItemField[]; itemName: string; default: Record<string, string>[]; help?: string; max?: number };
 export type Section = { id: string; title: string; hideable?: boolean; fields: Field[] };
 export type CmsPage = { id: string; title: string; path: string; group: string; note?: string; orderable?: boolean; sections: Section[] };
@@ -19,6 +20,12 @@ const header = (title: string, intro: string): Section => ({ id: 'header', title
   { key: 'title', label: 'Title', default: title },
   { key: 'intro', label: 'Line under the title', type: 'textarea', default: intro },
   { key: 'photo', label: 'Header photo', type: 'image', help: 'A wide photo. Leave empty to keep the built-in one.' },
+] });
+
+/** An optional section that shows a form made in Admin → Forms on the page. */
+const formSlot = (where = 'on this page'): Section => ({ id: 'form', title: 'A form on this page (optional)', hideable: true, fields: [
+  { key: 'slug', label: `Form to show ${where}`, type: 'form', help: 'Pick a published form from Admin → Forms. Leave empty for none.' },
+  { key: 'title', label: 'Heading above it (optional)', help: 'Leave empty to use the form’s own title.' },
 ] });
 
 const tile = (title: string, text: string, href: string): Record<string, string> => ({ title, text, href, image: '' });
@@ -63,6 +70,7 @@ export const cmsPages: CmsPage[] = [
             tile('Power For Exploit', 'The book by Pastor Sam Makanju', '/power-for-exploit/'),
           ] },
       ] },
+      formSlot(),
     ],
   },
   {
@@ -92,6 +100,7 @@ export const cmsPages: CmsPage[] = [
         { key: 'eyebrow', label: 'Small heading', default: 'Questions?' },
         { key: 'title', label: 'Heading', default: 'Talk to us before you come' },
       ] },
+      formSlot(),
     ],
   },
   {
@@ -115,6 +124,7 @@ export const cmsPages: CmsPage[] = [
         { key: 'title', label: 'Heading', default: 'Core values' },
         { key: 'items', label: 'Values', type: 'list', itemName: 'value', item: [{ key: 'title', label: 'Value' }, { key: 'text', label: 'Text', type: 'textarea' }], default: values.map((s) => ({ ...s })) },
       ] },
+      formSlot(),
     ],
   },
   {
@@ -147,6 +157,7 @@ export const cmsPages: CmsPage[] = [
             { title: 'Leadership', text: 'Meet the pastors who serve the Dayspring family.', href: '/about/leadership/' },
           ] },
       ] },
+      formSlot(),
     ],
   },
   {
@@ -205,6 +216,7 @@ export const cmsPages: CmsPage[] = [
         { key: 'online', label: 'Online payment note', type: 'textarea', default: 'Payments are processed securely by Axra. You’ll pick the purpose and amount on the next page.' },
         { key: 'closing', label: 'Closing line', type: 'textarea', default: 'Share with others — God is supplying our needs as a church. Amen!' },
       ] },
+      formSlot(),
     ],
   },
   {
@@ -221,6 +233,7 @@ export const cmsPages: CmsPage[] = [
             { title: 'Bible Study', when: '', text: 'Explaining the faith to ground us in the truth of God’s Word.', cta: 'Plan your visit', href: '/plan-a-visit/', image: '' },
           ] },
       ] },
+      formSlot(),
     ],
   },
   {
@@ -237,6 +250,68 @@ export const cmsPages: CmsPage[] = [
             { label: 'Where', value: 'Laibuga House, Ilesha Garage, Akure' },
             { label: 'Led by', value: 'Mrs Adedoyin Akande' },
           ] },
+      ] },
+      formSlot(),
+    ],
+  },
+  {
+    id: 'respond', title: 'Salvation & prayer form', path: '/new-life/#respond', group: 'Forms on the site',
+    note: 'The response form on New life in Christ and the Live page. You can change the wording and the choices; the answers still go to the Sheet, e-mail and Telegram as before.',
+    sections: [
+      { id: 'head', title: 'Heading', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Respond' },
+        { key: 'title', label: 'Heading', default: 'We’d love to hear from you' },
+        { key: 'intro', label: 'Text', type: 'textarea', default: 'Tell us about your decision for Christ, or send a prayer request. Our pastors and prayer team receive every one.' },
+        { key: 'tabSalvation', label: 'First tab', default: 'I gave my life to Jesus' },
+        { key: 'tabPrayer', label: 'Second tab', default: 'Prayer request' },
+      ] },
+      { id: 'salvation', title: 'Salvation response', fields: [
+        { key: 'legend', label: 'Question', default: 'Today I…' },
+        { key: 'choices', label: 'Choices', type: 'list', itemName: 'choice', max: 6, item: [{ key: 'label', label: 'Choice' }],
+          default: [{ label: 'gave my life to Jesus for the first time' }, { label: 'rededicated my life to Jesus' }] },
+        { key: 'name', label: 'Name label', default: 'Full name' },
+        { key: 'phone', label: 'Phone label', default: 'Phone / WhatsApp' },
+        { key: 'email', label: 'Email label', default: 'Email' },
+        { key: 'location', label: 'Location label', default: 'City / country' },
+        { key: 'button', label: 'Button', default: 'Send' },
+        { key: 'done', label: 'Thank-you message', type: 'textarea', default: 'Thank you! Welcome to the family of God. Someone from our team will reach out to you soon.' },
+      ] },
+      { id: 'prayer', title: 'Prayer request', fields: [
+        { key: 'name', label: 'Name label', default: 'Name' },
+        { key: 'phone', label: 'Phone label', default: 'Phone / WhatsApp' },
+        { key: 'email', label: 'Email label', default: 'Email' },
+        { key: 'request', label: 'Request label', default: 'How can we pray for you?' },
+        { key: 'share', label: 'Share tick-box', default: 'I’m happy for the wider prayer team to pray for this' },
+        { key: 'button', label: 'Button', default: 'Send prayer request' },
+        { key: 'done', label: 'Thank-you message', type: 'textarea', default: 'Thank you. We are praying with you, and our team will reach out if you left your number.' },
+      ] },
+    ],
+  },
+  {
+    id: 'planvisit', title: 'Plan your visit (page & form)', path: '/plan-a-visit/', group: 'Forms on the site',
+    note: 'Times and addresses come from Admin → Site settings.',
+    sections: [
+      header('Plan your visit', 'Let us know you’re coming — we’ll be ready to welcome you.'),
+      { id: 'form', title: 'The form', fields: [
+        { key: 'title', label: 'Heading', default: 'Tell us you’re coming' },
+        { key: 'lead', label: 'Text', type: 'textarea', default: 'It takes a minute. Someone from our welcome team will reach out before Sunday and look out for you when you arrive.' },
+        { key: 'name', label: 'Name label', default: 'Full name' },
+        { key: 'phone', label: 'Phone label', default: 'Phone / WhatsApp' },
+        { key: 'email', label: 'Email label', default: 'Email' },
+        { key: 'date', label: 'Sunday label', default: 'Which Sunday?' },
+        { key: 'branch', label: 'Location label', default: 'Location' },
+        { key: 'heard', label: '“How did you hear” label', default: 'How did you hear about us?' },
+        { key: 'heardOptions', label: '“How did you hear” choices', type: 'list', itemName: 'choice', max: 12, item: [{ key: 'label', label: 'Choice' }],
+          default: ['A friend or family member', 'Facebook / Instagram', 'YouTube', 'Telegram / WhatsApp', 'Walking or driving past', 'Other'].map((label) => ({ label })) },
+        { key: 'meet', label: 'Meet-me tick-box', default: 'I’d like someone to meet me at the entrance' },
+        { key: 'message', label: 'Message label', default: 'Anything we should know?' },
+        { key: 'messageHint', label: 'Message example', default: 'e.g. accessibility needs, a prayer request, questions' },
+        { key: 'button', label: 'Button', default: 'Plan my visit' },
+        { key: 'done', label: 'Thank-you message', type: 'textarea', default: 'Thank you! We look forward to seeing you. Our welcome team will be in touch.' },
+      ] },
+      { id: 'first', title: '“First time?” card', fields: [
+        { key: 'text', label: 'Text', type: 'textarea', default: 'See what a Sunday at Dayspring looks like — worship, prayer, the Word and fellowship.' },
+        { key: 'link', label: 'Link text', default: 'What to expect' },
       ] },
     ],
   },

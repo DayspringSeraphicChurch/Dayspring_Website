@@ -1,4 +1,5 @@
 ---
+import FormSlot from '../components/FormSlot.astro';
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import congregation from '../assets/photos/hero-worship.jpg';
@@ -86,6 +87,7 @@ const options = [
       <p class="closing" set:html={c.html('notes.closing').replace(/Amen!$/, '<strong>Amen!</strong>')} />
     </div>
   </section>
+  <FormSlot page="give" />
 </Base>
 
 <style>

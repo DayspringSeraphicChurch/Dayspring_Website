@@ -115,8 +115,27 @@ function ImageField({ id, value, onChange, pageId, help }: { id: string; value: 
   );
 }
 
+// Forms made in Admin → Forms, for "A form on this page".
+const FormsContext = React.createContext<{ slug: string; title: string; published: boolean }[] | null>(null);
+
+function FormPicker({ id, value, onChange, help }: { id: string; value: string; onChange: (v: string) => void; help?: string }) {
+  const forms = React.useContext(FormsContext);
+  const known = forms?.find((x) => x.slug === value);
+  return (
+    <>
+      <NativeSelect id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        <NativeSelectOption value="">— No form —</NativeSelectOption>
+        {(forms ?? []).map((x) => <NativeSelectOption key={x.slug} value={x.slug}>{x.title}{x.published ? '' : ' (draft — not shown until published)'}</NativeSelectOption>)}
+        {value && !known && forms && <NativeSelectOption value={value}>{value} (not found)</NativeSelectOption>}
+      </NativeSelect>
+      <p className="text-xs text-muted-foreground">{forms && !forms.length ? <>No forms yet — make one in <a className="font-semibold text-primary underline" href="/admin/forms/#new">Admin → Forms</a>.</> : help}</p>
+    </>
+  );
+}
+
 function TextField({ id, f, value, onChange, pageId }: { id: string; f: ItemField | Field; value: string; onChange: (v: string) => void; pageId: string }) {
   if (f.type === 'image') return <ImageField id={id} value={value} onChange={onChange} pageId={pageId} help={f.help} />;
+  if (f.type === 'form') return <FormPicker id={id} value={value} onChange={onChange} help={f.help} />;
   const err = f.type === 'link' ? checkLink(value.trim()) : '';
   return (
     <>
@@ -185,6 +204,7 @@ export default function PageEditor({ pages }: { pages: CmsPage[] }) {
   // The edits, tagged with the page they belong to (so a page switch never shows another page's values).
   const [edit, setEdit] = React.useState<{ page: string; values: Values; hidden: string[]; order: string[] }>(() => ({ page: page.id, values: current(page), hidden: [], order: page.sections.map((s) => s.id) }));
   const [saving, setSaving] = React.useState(false);
+  const [forms, setForms] = React.useState<{ slug: string; title: string; published: boolean }[] | null>(null);
 
   const baseline = React.useMemo(() => {
     const v = saved[pageId]?.value;
@@ -200,6 +220,10 @@ export default function PageEditor({ pages }: { pages: CmsPage[] }) {
   const undo = () => setEdit({ page: pageId, ...baseline });
   const dirty = !same(values, baseline.values) || !same(hidden, baseline.hidden) || !same(order, baseline.order);
 
+  React.useEffect(() => {
+    // Forms are optional: if the forms table isn't there or this person can't see drafts, the list is just shorter.
+    supabase()!.from('forms').select('slug, title, published').order('title').then(({ data }) => setForms((data ?? []) as typeof forms & object));
+  }, []);
   React.useEffect(() => {
     (async () => {
       const { data, error } = await supabase()!.from('page_content').select('page, value, updated_at, updated_by');
@@ -254,7 +278,7 @@ export default function PageEditor({ pages }: { pages: CmsPage[] }) {
   const stamp = saved[pageId];
 
   return (
-    <>
+    <FormsContext.Provider value={forms}>
     <div className="ui grid gap-5 font-sans text-foreground lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
 
       {/* Page picker: list on computers, dropdown on phones */}
@@ -368,6 +392,6 @@ export default function PageEditor({ pages }: { pages: CmsPage[] }) {
       </div>
     </div>
     <Toaster position="top-center" richColors />
-    </>
+    </FormsContext.Provider>
   );
 }

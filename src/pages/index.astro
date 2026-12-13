@@ -5,13 +5,14 @@ import QuickLinks from '../components/QuickLinks.astro';
 import WatchLive from '../components/WatchLive.astro';
 import VisionBand from '../components/VisionBand.astro';
 import Explore from '../components/Explore.astro';
+import FormSlot from '../components/FormSlot.astro';
 import { pageContent } from '../lib/content';
 // Order and on/off come from Admin → Page content → Homepage. The welcome section always shows.
 const c = pageContent('home');
-const parts = { quick: QuickLinks, hero: Hero, watch: WatchLive, vision: VisionBand, explore: Explore } as const;
+const parts = { quick: QuickLinks, hero: Hero, watch: WatchLive, vision: VisionBand, explore: Explore, form: FormSlot } as const;
 const order = c.order().filter((id) => id === 'hero' || c.shown(id)) as (keyof typeof parts)[];
 ---
 
 <Base showBack={false}>
-  {order.map((id) => { const Part = parts[id]; return <Part />; })}
+  {order.map((id) => { const Part = parts[id]; return <Part page="home" />; })}
 </Base>

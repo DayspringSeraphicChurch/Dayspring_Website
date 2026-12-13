@@ -5,28 +5,32 @@ import PageHeader from '../components/PageHeader.astro';
 import ChurchMap from '../components/ChurchMap.astro';
 import welcome from '../assets/photos/welcome.jpg';
 import { services, branches, formatTime, site } from '../data/site';
-const sunday = services.find((s) => s.day === 0)!;
+const sunday = services.find((s) => s.day === 0) ?? services[0];
+import { pageContent } from '../lib/content';
+// Wording: Admin → Page content → Plan your visit (page & form). Times and places: Site settings.
+const c = pageContent('planvisit');
+const opt = '<span class="opt">(optional)</span>';
 ---
 
 <Base title="Plan your visit" description="Planning to visit Dayspring Seraphic Church in Akure? Let us know you're coming and we'll be ready to welcome you. Victory Service, Sunday 8:00 AM.">
-  <PageHeader title="Plan your visit" intro="Let us know you’re coming — we’ll be ready to welcome you." image={welcome} focus="50% 25%" />
+  <PageHeader title={c.t('header.title')} intro={c.t('header.intro')} image={welcome} imageUrl={c.img('header.photo')} focus="50% 25%" />
 
   <section class="section">
     <div class="container grid">
       <div class="card form-card">
-        <h2>Tell us you’re coming</h2>
-        <p class="lead">It takes a minute. Someone from our welcome team will reach out before Sunday and look out for you when you arrive.</p>
-        <form class="vform" data-visit>
+        <h2>{c.t('form.title')}</h2>
+        <p class="lead" set:html={c.html('form.lead')} />
+        <form class="vform" data-visit data-done={c.t('form.done')}>
           <div class="two">
-            <label>Full name<input name="name" required maxlength="80" autocomplete="name" /></label>
-            <label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+            <label>{c.t('form.name')}<input name="name" required maxlength="80" autocomplete="name" /></label>
+            <label>{c.t('form.phone')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
           </div>
           <div class="two">
-            <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-            <label>Which Sunday?<select name="date" required data-sundays></select></label>
+            <label><span>{c.t('form.email')} <Fragment set:html={opt} /></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
+            <label>{c.t('form.date')}<select name="date" required data-sundays></select></label>
           </div>
           <div class="two">
-            <label>Location
+            <label>{c.t('form.branch')}
               <select name="branch">
                 {branches.map((b) => <option value={b.name}>{b.name}</option>)}
               </select>
@@ -36,21 +40,16 @@ const sunday = services.find((s) => s.day === 0)!;
               <label>Children<input name="children" type="number" min="0" max="30" value="0" inputmode="numeric" /></label>
             </div>
           </div>
-          <label><span>How did you hear about us? <span class="opt">(optional)</span></span>
+          <label><span>{c.t('form.heard')} <Fragment set:html={opt} /></span>
             <select name="heard">
               <option value="">Choose one</option>
-              <option>A friend or family member</option>
-              <option>Facebook / Instagram</option>
-              <option>YouTube</option>
-              <option>Telegram / WhatsApp</option>
-              <option>Walking or driving past</option>
-              <option>Other</option>
+              {c.list('form.heardOptions').filter((o) => o.label).map((o) => <option>{o.label}</option>)}
             </select>
           </label>
-          <label class="check"><input type="checkbox" name="meet" value="yes" checked /> I’d like someone to meet me at the entrance</label>
-          <label class="grow"><span>Anything we should know? <span class="opt">(optional)</span></span><textarea name="message" rows="3" maxlength="1000" placeholder="e.g. accessibility needs, a prayer request, questions"></textarea></label>
+          <label class="check"><input type="checkbox" name="meet" value="yes" checked /> {c.t('form.meet')}</label>
+          <label class="grow"><span>{c.t('form.message')} <Fragment set:html={opt} /></span><textarea name="message" rows="3" maxlength="1000" placeholder={c.t('form.messageHint')}></textarea></label>
           <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <button class="btn btn-primary" type="submit">Plan my visit</button>
+          <button class="btn btn-primary" type="submit">{c.t('form.button')}</button>
           <p class="status" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -74,8 +73,8 @@ const sunday = services.find((s) => s.day === 0)!;
         }
         <div class="card">
           <p class="eyebrow">First time?</p>
-          <p>See what a Sunday at Dayspring looks like — worship, prayer, the Word and fellowship.</p>
-          <a class="link-arrow" href="/visit/">What to expect</a>
+          <p>{c.t('first.text')}</p>
+          <a class="link-arrow" href="/visit/">{c.t('first.link')}</a>
         </div>
         <p class="call">Questions? Call or WhatsApp {site.contact.phones.map((p, i) => <>{i > 0 && ', '}<a href={`tel:${p.tel}`}>{p.display}</a></>)}</p>
       </aside>
@@ -121,7 +120,7 @@ const sunday = services.find((s) => s.day === 0)!;
       if (FORMS) await fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data });
       const when = sel.selectedOptions[0]?.textContent ?? 'Sunday';
       f.reset();
-      status.textContent = `Thank you! We look forward to seeing you (${when}). Our welcome team will be in touch.` + (FORMS ? '' : ' (Preview: not sent yet — connected during setup.)');
+      status.textContent = `${f.dataset.done || 'Thank you!'} (${when})` + (FORMS ? '' : ' (Preview: not sent yet — connected during setup.)');
     } catch {
       status.textContent = 'Something went wrong. Please try again, or call or WhatsApp the church.';
     } finally {

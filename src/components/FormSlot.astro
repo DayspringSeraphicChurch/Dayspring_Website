@@ -1,0 +1,22 @@
+---
+// "A form on this page" (Admin → Page content → <page> → A form on this page): shows a form
+// built in Admin → Forms. Nothing is drawn until a form is picked.
+import CmsForm from './CmsForm.astro';
+import { pageContent } from '../lib/content';
+
+interface Props { page: string }
+const c = pageContent(Astro.props.page);
+const slug = c.t('form.slug');
+const title = c.t('form.title');
+---
+
+{
+  slug && c.shown('form') && (
+    <section class="section tw:bg-cream" aria-label={title || 'Form'}>
+      <div class="container tw:max-w-3xl">
+        {title && <h2 class="section-title tw:mb-space-m">{title}</h2>}
+        <CmsForm slug={slug} heading={!title} />
+      </div>
+    </section>
+  )
+}
