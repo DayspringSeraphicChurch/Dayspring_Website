@@ -3,19 +3,22 @@
 // with the date badge, title and theme underneath. Whole card links to the event page.
 import { Image } from 'astro:assets';
 import { type ChurchEvent, formatEventDates, firstDate, lastDate, monthShort, dayOf, eventUrl } from '../data/events';
-import { flyerFor } from '../data/flyers';
+import { flyerFor, flyerUrl } from '../data/flyers';
 interface Props { event: ChurchEvent }
 const { event: e } = Astro.props;
 const start = firstDate(e);
 const end = lastDate(e);
 const flyer = flyerFor(e.flyer);
+const flyerLink = flyerUrl(e.flyer); // uploaded in Admin → Events
 const url = eventUrl(e);
 ---
 
 <article class="poster" data-event data-end={end}>
   <a href={url} class="art" aria-label={`${e.title}, ${formatEventDates(e)}`}>
     {
-      flyer ? (
+      flyerLink ? (
+        <img src={flyerLink} alt="" loading="lazy" decoding="async" />
+      ) : flyer ? (
         <Image src={flyer} alt="" widths={[360, 540, 720]} sizes="(max-width: 600px) 92vw, (max-width: 1100px) 45vw, 30vw" quality={70} />
       ) : (
         <span class="panel" aria-hidden="true">
@@ -25,7 +28,7 @@ const url = eventUrl(e);
         </span>
       )
     }
-    {flyer ? <span class="badge"><span class="past-flag">Past · </span>{formatEventDates(e)}</span> : <span class="badge past-only">Past</span>}
+    {flyer || flyerLink ? <span class="badge"><span class="past-flag">Past · </span>{formatEventDates(e)}</span> : <span class="badge past-only">Past</span>}
   </a>
   <div class="txt">
     <p class="tag">{e.tag}</p>

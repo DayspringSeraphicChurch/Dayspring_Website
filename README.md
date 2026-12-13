@@ -40,9 +40,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 1. **Admin → Site settings** (`/admin/settings/`, section `settings`) — church name & description, contact numbers, socials, service times, Travailing Prayer times, branches & exact map pins, the "New here?" bar, giving links & bank accounts, SEO (home title, share picture, keywords, Search Console code, per-page title/description/noindex) and location (geo). Saved in Supabase `site_settings` / `page_seo`. **Live within about a minute — no rebuild.**
 2. **Admin → Page content** (`/admin/pages/`, section `content`) — the words, lists, photos and section order/on-off of each editable page (Homepage, What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge, New life in Christ, Give, Ministries, Children’s Church, Footer, 404). Saved in Supabase `page_content` (one row per page, only the changes from the built-in text); photos go to the public Storage bucket `site-media`. **Live within about a minute.**
 3. **Admin → Forms** (`/admin/forms/`, section `forms`) — build any form (short/long answer, name, phone, email, number, date, dropdown, choice buttons, tick boxes, yes/no, section headings; required; options), publish it at `/forms/<slug>/`, and manage the answers (new / done / archived, team notes, WhatsApp/Call, CSV). Each answer is saved in `form_responses` and, per form, sent as a Telegram alert ("Form responses"), a Google Sheet tab ("Form · <title>") and an e-mail copy. Optional closing date and answer limit.
-4. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
-5. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
-6. **Code-only content** (for now): event pages (`src/data/events.ts`), courses (`src/data/learn.ts`), and the text of pages not yet in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
+4. **Admin → Special events** (`/admin/events/`, section `events`) — add, edit, hide or delete events: title, dates, kind, venue, theme, scripture, flyer (upload), session times, speakers (with photos), registration link, about, what to expect, programme, giving account, notes, YouTube sermon label. Built-in events (`src/data/events.ts`) can be changed (saved as a row with the same slug in `church_events`), hidden, or put back to the built-in version. Changes reach Special Events, event pages, the homepage "Coming up", Announcements and `.ics` calendar files within a minute.
+5. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
+6. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
+7. **Code-only content** (for now): leaders, courses (`src/data/learn.ts`), the menu, and the text of pages not yet in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
 ### How settings reach every page (architecture)
 
@@ -112,7 +113,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 
 ## Admin sections (who can do what)
 
-Owners ("Full access") see everything. Everyone else sees only the sections ticked for them in **Team & access**. Sections: `live`, `sermons`, `pastors_desk`, `testimonies`, `announcements`, `learn_fc`, `learn_dc`, `learn_som`, `treasury`, `finance`, `approve`, `requests` (everyone), `attendance`, `followup`, `vision`, `content` (Page content; in the Media preset), `forms` (Forms; in the Media preset), `settings`. Alert kinds also include `forms` (Form responses). Presets: Pastor's Office, Media, Treasury, Finance office, Pastor, Department head, Protocol…
+Owners ("Full access") see everything. Everyone else sees only the sections ticked for them in **Team & access**. Sections: `live`, `sermons`, `pastors_desk`, `testimonies`, `announcements`, `learn_fc`, `learn_dc`, `learn_som`, `treasury`, `finance`, `approve`, `requests` (everyone), `attendance`, `followup`, `vision`, `content` (Page content; in the Media preset), `forms` (Forms; in the Media preset), `events` (Special events; in the Media preset), `settings`. Alert kinds also include `forms` (Form responses). Presets: Pastor's Office, Media, Treasury, Finance office, Pastor, Department head, Protocol…
 
 Telegram alerts per person: first timers, planned visits, salvation responses & souls won, prayer requests, testimonies, class registrations, book orders.
 
@@ -138,7 +139,9 @@ Never paste secrets into chat or commit them. Use the **Secret/Sensitive** type 
 
 ## Database scripts
 
-Each `setup/supabase-*.sql` is additive and safe to run again. Applied on the live project so far: admin roles, chat, announcements, office alerts, learning (+ classes, content, extras, trash), exams, finance, sheets sync, prayer excerpts (+ tidy), testimonies move, live extras, more, vision, **vision-souls**, **cms-settings**, **cms-pages**, **cms-forms**.
+Each `setup/supabase-*.sql` is additive and safe to run again. Applied on the live project so far: admin roles, chat, announcements, office alerts, learning (+ classes, content, extras, trash), exams, finance, sheets sync, prayer excerpts (+ tidy), testimonies move, live extras, more, vision, **vision-souls**, **cms-settings**, **cms-pages**, **cms-forms**, **cms-events**.
+
+`supabase-cms-events.sql` — table `church_events (slug, data jsonb = the whole event, hidden, updated_at, updated_by)`; public read, `has_access('events')` writes; the events team may upload flyers/photos to `site-media`.
 
 `supabase-cms-forms.sql` — tables `forms (slug, title, intro, fields jsonb, settings jsonb, published…)` and `form_responses (form_id, data jsonb, name, phone, email, status, note, page…)`; published forms are public to read; answers are written only by the server and read/updated only with `has_access('forms')`; `form_counts()` for the admin list.
 
@@ -168,7 +171,7 @@ CMS / admin-editable site (requested 13 Dec 2026):
 1. ✅ **Site settings & SEO/geo** (this release).
 2. 🔄 **Page text & sections** — done for Homepage (incl. section order/on-off and tiles), What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge (heading), New life in Christ, Give, Ministries, Children's Church, Footer and 404. Still to add: History, Leadership, Plan a visit, Learn, Live, Vision 2030 text, Power For Exploit, Events.
 3. ✅ **Form builder** — build/publish any form, answers in admin + Telegram + Sheet & e-mail copies; place a form on the Homepage, What to Expect, About, Mission & Vision, Give, Ministries or Children's Church ("A form on this page"); wording and choices of the salvation/prayer and Plan-your-visit forms editable. Still fixed in code: testimony, class sign-up, book order and souls-won forms (they feed Testimonies, E-learning and Follow-up).
-4. ⏳ **Lists** — events, leaders, ministries, branches, giving accounts, courses as admin CRUD.
+4. 🔄 **Lists** — ✅ special events (Admin → Special events); ✅ branches & giving accounts (Site settings); ✅ ministries (Page content). Still to do: leaders, courses, and the top menu (its "Special Events" links are still fixed, so a hidden event can still appear there).
 
 Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp testimonials, two Vision 2030 branch prayer-point verses, December souls target and theme.
 
@@ -177,6 +180,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (special events)
+- **CMS stage 4 — Admin → Special events** (new section `events`, in the Media preset): list of all events (upcoming / past, Added / Changed / Hidden badges); full editor with uploads for flyers and speaker photos; hide/show, delete added events, back to built-in version. Table `church_events` (migration `cms_events`). The site merges saved events into its event list on each refresh (`src/lib/settings.ts`), uploaded flyers/photos are shown as plain images, and `/events/<slug>.ics` is now drawn on request so new events get calendar files.
 
 ### 2026-12-13 (forms on pages)
 - **"A form on this page"**: Homepage (in the section order), What to Expect, About Us, Mission & Vision, Give, Ministries and Children's Church can show any published form from Admin → Forms, picked from a dropdown in Page content (`FormSlot.astro`).

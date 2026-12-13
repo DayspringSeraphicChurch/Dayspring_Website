@@ -6,7 +6,7 @@ import Base from '../../../layouts/Base.astro';
 import EventPoster from '../../../components/EventPoster.astro';
 import SermonCard from '../../../components/sermons/SermonCard.astro';
 import { events, sortedEvents, formatEventDates, firstDate, lastDate, type ChurchEvent } from '../../../data/events';
-import { flyerFor } from '../../../data/flyers';
+import { flyerFor, flyerUrl } from '../../../data/flyers';
 import { sermons } from '../../../data/sermons';
 import { venueDirections } from '../../../data/site';
 import BankAccount from '../../../components/BankAccount.astro';
@@ -14,6 +14,7 @@ import BankAccount from '../../../components/BankAccount.astro';
 const e = events.find((x) => !x.href && x.slug === Astro.params.slug) as ChurchEvent | undefined;
 if (!e) return Astro.rewrite('/404');
 const flyer = flyerFor(e.flyer);
+const flyerLink = flyerUrl(e.flyer); // uploaded in Admin → Events
 const start = firstDate(e);
 const end = lastDate(e);
 const year = start.slice(0, 4);
@@ -23,14 +24,19 @@ const others = [...sortedEvents.slice(idx + 1), ...sortedEvents.slice(0, idx)].s
 const portraits = import.meta.glob<{ default: ImageMetadata }>('../../../assets/speakers/*', { eager: true });
 const portrait = (f?: string) => (f ? portraits[`../../../assets/speakers/${f}`]?.default : undefined);
 const withPhotos = (e.speakers ?? []).filter((s) => s.photo);
+const photoUrl = (f?: string) => (f && /^https?:\/\//.test(f) ? f : '');
 ---
 
-<Base title={`${e.title} ${year}`} description={`${e.title}${e.theme ? ` — “${e.theme}”` : ''}. ${formatEventDates(e)}, ${year}${e.venue ? `, ${e.venue}` : ''}.`} ogImage={flyer?.src}>
+<Base title={`${e.title} ${year}`} description={`${e.title}${e.theme ? ` — “${e.theme}”` : ''}. ${formatEventDates(e)}, ${year}${e.venue ? `, ${e.venue}` : ''}.`} ogImage={flyerLink || flyer?.src}>
   <article class="ev" data-end={end}>
     <div class="container ev-grid">
       <div class="flyer-col">
         {
-          flyer ? (
+          flyerLink ? (
+            <a class="flyer" href={flyerLink} target="_blank" rel="noopener" aria-label="Open the full flyer">
+              <img src={flyerLink} alt={`${e.title} ${year} flyer`} loading="eager" decoding="async" />
+            </a>
+          ) : flyer ? (
             <a class="flyer" href={flyer.src} target="_blank" rel="noopener" aria-label="Open the full flyer">
               <Image src={flyer} alt={`${e.title} ${year} flyer`} widths={[480, 720, 1080]} sizes="(max-width: 900px) 92vw, 40vw" loading="eager" quality={80} />
             </a>
@@ -180,7 +186,7 @@ const withPhotos = (e.speakers ?? []).filter((s) => s.photo);
               const img = portrait(s.photo);
               return (
                 <li>
-                  {img && <Image src={img} alt={s.name} widths={[240, 400]} sizes="(max-width: 600px) 45vw, 220px" quality={75} />}
+                  {photoUrl(s.photo) ? <img src={photoUrl(s.photo)} alt={s.name} loading="lazy" decoding="async" /> : img && <Image src={img} alt={s.name} widths={[240, 400]} sizes="(max-width: 600px) 45vw, 220px" quality={75} />}
                   <div class="sp-txt">
                     <strong>{s.name}</strong>
                     {s.role && <span class="sp-role">{s.role}</span>}

@@ -1,9 +1,8 @@
-import type { APIRoute, GetStaticPaths } from 'astro';
+import type { APIRoute } from 'astro';
 import { events, type ChurchEvent } from '../../data/events';
 import { site, branches } from '../../data/site';
 
-export const prerender = true; // calendar files only change when the events list changes
-export const getStaticPaths: GetStaticPaths = () => events.map((e) => ({ params: { slug: e.slug }, props: { event: e } }));
+// Drawn on request so events added in Admin → Events get a calendar file too.
 
 const compact = (iso: string) => iso.replaceAll('-', '');
 const nextDay = (iso: string) => {
@@ -13,8 +12,9 @@ const nextDay = (iso: string) => {
 };
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 
-export const GET: APIRoute = ({ props }) => {
-  const e = props.event as ChurchEvent;
+export const GET: APIRoute = ({ params }) => {
+  const e = events.find((x) => x.slug === params.slug) as ChurchEvent | undefined;
+  if (!e) return new Response('Not found', { status: 404 });
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const vevents = e.dates.map((d, i) =>
     [

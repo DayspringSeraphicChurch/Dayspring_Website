@@ -1,7 +1,7 @@
 // The parts of the admin area, and who can be given each one.
 // Owners ("Full access") see everything; everyone else sees only the sections ticked for them.
 
-export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision' | 'announcements' | 'settings' | 'content' | 'forms';
+export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision' | 'announcements' | 'settings' | 'content' | 'forms' | 'events';
 
 export const sections: { id: SectionId; title: string; unit: string; text: string }[] = [
   { id: 'live', title: 'Live & prayer', unit: 'Media', text: 'Live chat and alerts, weekly prayer points, Travailing Prayer excerpts.' },
@@ -19,6 +19,7 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
   { id: 'attendance', title: 'Attendance', unit: 'Protocol', text: 'Record how many came to each service; attendance reports.' },
   { id: 'followup', title: 'Follow-up', unit: 'Follow-up / Welfare', text: 'First timers and new converts: calls, visits and progress.' },
   { id: 'vision', title: 'Vision 2030', unit: 'Pastorate', text: 'Update progress on the seven Vision 2030 goals and post milestones on the public page.' },
+  { id: 'events', title: 'Special events', unit: 'Media', text: 'Add, edit or hide special events: dates, flyer, theme, speakers, programme, registration and giving.' },
   { id: 'forms', title: 'Forms', unit: 'Media', text: 'Build forms (questions, required, options), share their links and read the answers.' },
   { id: 'content', title: 'Page content', unit: 'Media', text: 'Edit the words, lists, photos and sections on the website’s pages (homepage, What to Expect, Mission & Vision, footer…). Changes show within a minute.' },
   { id: 'settings', title: 'Site settings', unit: 'Media', text: 'Church details, service times, branches and map pins, the New-here bar, giving accounts, search & sharing (SEO) and location. Changes show within a minute.' },
@@ -41,7 +42,7 @@ export type AlertKind = (typeof alertKinds)[number]['id'];
 /** Ready-made sets for common units, so adding a person is one tap. */
 export const presets: { name: string; sections: SectionId[]; alerts?: AlertKind[] }[] = [
   { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book', 'forms'] },
-  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements', 'content', 'forms'] },
+  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements', 'content', 'forms', 'events'] },
   { name: 'Treasury', sections: ['treasury'] },
   { name: 'Finance office', sections: ['finance'] },
   { name: 'Pastor', sections: ['approve', 'vision', 'announcements'] },

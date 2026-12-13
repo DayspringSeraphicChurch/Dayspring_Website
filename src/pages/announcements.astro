@@ -7,7 +7,7 @@ import PageHeader from '../components/PageHeader.astro';
 import NotifyButton from '../components/NotifyButton.astro';
 import hero from '../assets/photos/camp-worship.jpg';
 import { sortedEvents, formatEventDates, firstDate, lastDate, eventUrl } from '../data/events';
-import { flyerFor } from '../data/flyers';
+import { flyerFor, flyerUrl } from '../data/flyers';
 import { site, services, branches, dailyPrayer, formatTime, directions } from '../data/site';
 
 const weekly = [
@@ -56,7 +56,7 @@ const follow = [
             <li class="ev" data-end={lastDate(e)} data-start={firstDate(e)}>
               <a href={eventUrl(e)}>
                 <div class="ev-img">
-                  {flyer ? <Image src={flyer} alt="" widths={[320, 640]} sizes="(max-width: 700px) 100vw, 320px" quality={70} /> : <span class="ev-date"><b>{formatEventDates(e)}</b></span>}
+                  {flyerUrl(e.flyer) ? <img src={flyerUrl(e.flyer)} alt="" loading="lazy" decoding="async" /> : flyer ? <Image src={flyer} alt="" widths={[320, 640]} sizes="(max-width: 700px) 100vw, 320px" quality={70} /> : <span class="ev-date"><b>{formatEventDates(e)}</b></span>}
                 </div>
                 <div class="ev-body">
                   <p class="ev-when"><span class="soon" hidden>Next up · </span>{formatEventDates(e)}</p>

@@ -4,6 +4,7 @@
 // component that imports them shows the latest values without needing its own database call.
 // Server only.
 import { site, services, branches, announcement, giving, dailyPrayer, seo, geo } from '../data/site';
+import { events, sortedEvents, firstDate, type ChurchEvent } from '../data/events';
 
 export interface PageSeo { title: string; description: string; og_image: string; noindex: boolean }
 
@@ -30,6 +31,26 @@ const defaults = {
 export const settingsDefaults = () => clone({ ...defaults.objects, ...defaults.arrays });
 
 let cache: { at: number; rows: { key: string; value: unknown }[]; pages: Map<string, PageSeo>; content: Map<string, unknown> } | null = null;
+
+// ── Events (Admin → Events) ──
+const eventDefaults: ChurchEvent[] = clone(events);
+/** The events built into the site (src/data/events.ts), before any saved changes. */
+export const builtInEvents = () => clone(eventDefaults);
+type EventRow = { slug: string; data: Partial<ChurchEvent>; hidden: boolean };
+const okEvent = (e: Partial<ChurchEvent>): e is ChurchEvent =>
+  typeof e.title === 'string' && !!e.title.trim() && Array.isArray(e.dates) && e.dates.length > 0 && e.dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d?.start ?? ''));
+function applyEvents(rows: EventRow[]) {
+  const list = clone(eventDefaults);
+  for (const r of rows) {
+    const i = list.findIndex((e) => e.slug === r.slug);
+    if (r.hidden) { if (i >= 0) list.splice(i, 1); continue; }
+    const ev = { ...r.data, slug: r.slug, tag: r.data.tag || 'Event' };
+    if (!okEvent(ev)) continue;
+    if (i >= 0) list[i] = ev; else list.push(ev);
+  }
+  events.splice(0, events.length, ...list);
+  sortedEvents.splice(0, sortedEvents.length, ...[...list].sort((a, b) => firstDate(a).localeCompare(firstDate(b))));
+}
 let inflight: Promise<void> | null = null;
 const TTL = 60_000;
 
@@ -76,13 +97,15 @@ export async function loadSettings(): Promise<void> {
   if (cache && Date.now() - cache.at < TTL) return;
   if (inflight) return inflight;
   inflight = (async () => {
-    const [rows, pages, content] = await Promise.all([
+    const [rows, pages, content, eventRows] = await Promise.all([
       rest<{ key: string; value: unknown }[]>('site_settings?select=key,value'),
       rest<(PageSeo & { path: string })[]>('page_seo?select=path,title,description,og_image,noindex'),
       rest<{ page: string; value: unknown }[]>('page_content?select=page,value'),
+      rest<EventRow[]>('church_events?select=slug,data,hidden'),
     ]);
     // If the database can't be reached, keep whatever we had (or the defaults).
     if (rows) apply(rows);
+    if (eventRows) applyEvents(eventRows);
     cache = {
       at: Date.now(),
       rows: rows ?? cache?.rows ?? [],

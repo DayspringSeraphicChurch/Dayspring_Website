@@ -1,0 +1,27 @@
+---
+// Admin → Events (CMS stage 4): add, edit, hide or remove special events.
+// React + shadcn/ui island: src/components/cms/EventsAdmin.tsx. Saved in Supabase `church_events`.
+import Admin from '../../layouts/Admin.astro';
+import EventsAdmin from '../../components/cms/EventsAdmin.tsx';
+import { builtInEvents } from '../../lib/settings';
+import { flyers } from '../../data/flyers';
+
+// Built-in flyer and speaker photo files → their web addresses, so the editor can show them.
+const speakerFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/speakers/*', { eager: true });
+const images: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(flyers).map(([name, img]) => [name, img.src])),
+  ...Object.fromEntries(Object.entries(speakerFiles).map(([path, mod]) => [path.split('/').pop()!, mod.default.src])),
+};
+---
+
+<Admin title="Special events" section="events" wide eyebrow="Dayspring admin · Events" lead="Add, edit or hide special events. Changes show on the website within about a minute.">
+  <div data-cms-mount hidden>
+    <EventsAdmin client:only="react" builtIn={builtInEvents()} images={images} />
+  </div>
+</Admin>
+
+<script>
+  document.addEventListener('ds-admin-ready', () => {
+    document.querySelector<HTMLElement>('[data-cms-mount]')!.hidden = false;
+  });
+</script>
