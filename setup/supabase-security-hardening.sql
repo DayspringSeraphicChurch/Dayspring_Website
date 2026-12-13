@@ -33,3 +33,13 @@ do $$ declare r record; begin
     execute format('alter function %s set search_path = public', r.sig);
   end loop;
 end $$;
+
+-- 4) Second lock behind the row rules: visitors who aren't signed in get no access at all to staff-only and student-only tables.
+do $$ declare r record; begin
+  for r in select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname = 'public' and c.relkind = 'r'
+             and (c.relname like 'fin\_%' or c.relname like 'lms\_%' or c.relname like 'followup\_%'
+                  or c.relname in ('attendance','admin_staff','chat_admins','notify_log','push_subscriptions','live_prayers')) loop
+    execute format('revoke all on table public.%I from anon', r.relname);
+  end loop;
+end $$;
