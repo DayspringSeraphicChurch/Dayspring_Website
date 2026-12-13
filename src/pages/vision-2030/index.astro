@@ -8,6 +8,10 @@ import BankAccount from '../../components/BankAccount.astro';
 import flyer from '../../assets/photos/praying-the-vision.jpg';
 import { vision, goals, prayers } from '../../data/vision';
 import { giving } from '../../data/site';
+import { pageContent } from '../../lib/content';
+// Wording: Admin → Page content → Vision 2030. Targets/progress: Admin → Vision 2030.
+const c = pageContent('vision2030');
+const callParas = c.t('network.call').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 import { googleLink, visionRec } from '../../lib/ics';
 
 const fmt = (n: number) => n.toLocaleString('en-GB');
@@ -21,9 +25,9 @@ const gcal = googleLink(visionRec());
       <div class="glow" aria-hidden="true"></div>
       <span class="big" aria-hidden="true">2030</span>
       <div class="container hero-in">
-        <p class="eyebrow">Vision 2030 · Dayspring Seraphic Church</p>
-        <h1>What God has told us to build.</h1>
-        <p class="lede">Seven kingdom goals. One church — praying, going and giving — until every one of them is done.</p>
+        <p class="eyebrow">{c.t('hero.eyebrow')}</p>
+        <h1>{c.t('hero.title')}</h1>
+        <p class="lede" set:html={c.html('hero.lede')} />
         <blockquote class="verse">“{vision.verse.text}” <cite>{vision.verse.ref}</cite></blockquote>
         <div class="hero-stats">
           <div class="count">
@@ -57,7 +61,7 @@ const gcal = googleLink(visionRec());
         </div>
         <div class="mb-act">
           <a class="btn btn-primary" href="/vision-2030/report/">Report souls won</a>
-          <p>Went out evangelising? Record every soul so the follow-up team can reach them.</p>
+          <p>{c.t('report.text')}</p>
         </div>
       </div>
     </section>
@@ -66,9 +70,9 @@ const gcal = googleLink(visionRec());
     <section class="section" id="goals">
       <div class="container">
         <header class="head">
-          <p class="eyebrow">The seven goals</p>
-          <h2 class="section-title">The vision, made plain</h2>
-          <p class="section-intro">Progress is updated by the church office as each goal moves forward. Tap a goal to pray for it, or find how you can help.</p>
+          <p class="eyebrow">{c.t('goals.eyebrow')}</p>
+          <h2 class="section-title">{c.t('goals.title')}</h2>
+          <p class="section-intro" set:html={c.html('goals.intro')} />
         </header>
         <ul class="goals">
           {goals.map((g, i) => (
@@ -95,17 +99,17 @@ const gcal = googleLink(visionRec());
     <section class="section net" id="pray">
       <div class="container net-grid">
         <div class="net-copy">
-          <p class="eyebrow">Groan with us</p>
-          <h2 class="section-title">{vision.network.name}</h2>
+          <p class="eyebrow">{c.t('network.eyebrow')}</p>
+          <h2 class="section-title">{c.t('network.name')}</h2>
           <div class="live-pill" data-net-status><span class="dot"></span><span data-net-text>Every day, 9:00 – 9:30 PM (WAT)</span></div>
           <p class="local" data-local hidden></p>
-          {vision.network.call.map((p) => <p>{p}</p>)}
+          {callParas.map((p) => <p>{p}</p>)}
           <div class="btn-row">
             <a class="btn btn-primary" href={vision.network.whatsapp} target="_blank" rel="noopener">Join the WhatsApp group</a>
             <a class="btn btn-ghost" href="/ics/praying-the-vision.ics">Daily reminder (calendar)</a>
             <a class="btn btn-ghost" href={gcal} target="_blank" rel="noopener">Google Calendar</a>
           </div>
-          <p class="small">{vision.network.welcome}</p>
+          <p class="small" set:html={c.html('network.welcome')} />
         </div>
         <a class="net-flyer" href={flyer.src} target="_blank" rel="noopener" aria-label="Open the flyer">
           <Image src={flyer} alt="Praying the Vision into Reality — Dayspring Global Intercessory Network, 9 PM to 9:30 PM daily" widths={[420, 720]} sizes="(max-width: 860px) 90vw, 420px" quality={78} />
@@ -159,8 +163,8 @@ const gcal = googleLink(visionRec());
     <section class="section journey" data-journey hidden>
       <div class="container">
         <header class="head">
-          <p class="eyebrow">The journey so far</p>
-          <h2 class="section-title">What God is doing</h2>
+          <p class="eyebrow">{c.t('journey.eyebrow')}</p>
+          <h2 class="section-title">{c.t('journey.title')}</h2>
         </header>
         <ol class="timeline" data-timeline></ol>
       </div>
@@ -170,9 +174,9 @@ const gcal = googleLink(visionRec());
     <section class="section give" id="give">
       <div class="container give-grid">
         <div>
-          <p class="eyebrow">Give to us</p>
-          <h2 class="section-title">Fund the vision</h2>
-          <p class="section-intro">Every goal — souls, the Bible school, welfare for the aged, a school for children, new branches and our own auditorium — needs resources. Choose <strong>Vision 2030</strong> as the purpose on the next page.</p>
+          <p class="eyebrow">{c.t('give.eyebrow')}</p>
+          <h2 class="section-title">{c.t('give.title')}</h2>
+          <p class="section-intro" set:html={c.html('give.intro').replace('Vision 2030 as the purpose', '<strong>Vision 2030</strong> as the purpose')} />
           <div class="btn-row">
             <a class="btn btn-primary" href={giving.naira} target="_blank" rel="noopener">Give in Naira</a>
             <a class="btn btn-ghost" href={giving.foreign} target="_blank" rel="noopener">Foreign currency or crypto</a>

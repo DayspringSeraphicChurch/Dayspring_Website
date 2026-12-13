@@ -143,3 +143,6 @@ export const som = {
   ],
   whatsapp: 'Hello Dayspring, I would like to know about the next intake of the School of Ministry.',
 };
+/** The School of Ministry as written here, before changes saved in Admin → Page content. */
+export const somDefaults: typeof som = JSON.parse(JSON.stringify(som));
+

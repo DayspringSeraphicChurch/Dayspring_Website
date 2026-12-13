@@ -3,27 +3,30 @@ import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
 import hero from '../../assets/photos/camp-worship.jpg';
-import { history } from '../../data/about';
+import { pageContent } from '../../lib/content';
+// Text: Admin → Page content → Our History.
+const c = pageContent('history');
+const paras = c.t('story.paragraphs').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 ---
 
 <Base title="Our History" description="How Dayspring Seraphic Church began on 30 May 2020 in Akure, and where we are going.">
-  <PageHeader title="Our History" intro="Born in worship. Growing in grace." image={hero} focus="50% 30%" />
+  <PageHeader title={c.t('header.title')} intro={c.t('header.intro')} image={hero} imageUrl={c.img('header.photo')} focus="50% 30%" />
   <AboutNav />
 
   <section class="section">
     <div class="container hist">
       <div class="story">
-        <p class="eyebrow">How it began</p>
-        <h2 class="section-title">30 May 2020</h2>
-        {history.paragraphs.map((p) => <p>{p}</p>)}
-        <h3>Growth and development</h3>
-        <p>{history.growth}</p>
-        <h3>Looking ahead</h3>
-        <p>{history.future}</p>
+        <p class="eyebrow">{c.t('story.eyebrow')}</p>
+        <h2 class="section-title">{c.t('story.title')}</h2>
+        {paras.map((p) => <p>{p}</p>)}
+        <h3>{c.t('story.growthTitle')}</h3>
+        <p set:html={c.html('story.growth')} />
+        <h3>{c.t('story.futureTitle')}</h3>
+        <p set:html={c.html('story.future')} />
       </div>
       <aside class="timeline" aria-label="Timeline">
         <ol>
-          {history.timeline.map((t) => <li><span class="yr">{t.year}</span><p>{t.text}</p></li>)}
+          {c.list('timeline.items').filter((t) => t.year || t.text).map((t) => <li><span class="yr">{t.year}</span><p>{t.text}</p></li>)}
         </ol>
       </aside>
     </div>

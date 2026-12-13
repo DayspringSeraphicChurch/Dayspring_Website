@@ -4,7 +4,7 @@
 // component that imports them shows the latest values without needing its own database call.
 // Server only.
 import { site, services, branches, announcement, giving, dailyPrayer, seo, geo, nav, drawer, menuOptions } from '../data/site';
-import { courses, courseDefaults, type Course } from '../data/learn';
+import { courses, courseDefaults, som, somDefaults, type Course } from '../data/learn';
 import { events, sortedEvents, firstDate, type ChurchEvent } from '../data/events';
 
 export interface PageSeo { title: string; description: string; og_image: string; noindex: boolean }
@@ -51,6 +51,28 @@ function applyCourses(saved: Map<string, unknown>) {
     c.modules = arr<{ title: string; text: string; tag?: string }>('modules.items')?.map((m) => ({ title: m.title, text: m.text, ...(m.tag ? { tag: m.tag } : {}) })) ?? c.modules;
   }
   courses.splice(0, courses.length, ...list);
+
+  // School of Ministry details (Admin → Page content → School of Ministry)
+  const t = ((saved.get('som') ?? {}) as { text?: Record<string, unknown> }).text ?? {};
+  const str = (k: string) => (typeof t[k] === 'string' && (t[k] as string).trim() ? (t[k] as string).trim() : undefined);
+  const d = clone(somDefaults);
+  Object.assign(som, d, {
+    admissionsOpen: str('intake.open') ? str('intake.open') === 'yes' : d.admissionsOpen,
+    session: str('intake.session') ?? d.session,
+    duration: str('intake.duration') ?? d.duration,
+    startDate: /^\d{4}-\d{2}-\d{2}$/.test(str('intake.startDate') ?? '') ? str('intake.startDate')! : d.startDate,
+    study: {
+      physical: { ...d.study.physical, where: str('physical.where') ?? d.study.physical.where, when: str('physical.when') ?? d.study.physical.when, fee: str('physical.fee') ?? d.study.physical.fee },
+      online: { ...d.study.online, where: str('online.where') ?? d.study.online.where, when: str('online.when') ?? d.study.online.when, fee: str('online.fee') ?? d.study.online.fee },
+    },
+    requirements: Array.isArray(t['requirements.items']) && (t['requirements.items'] as unknown[]).length ? (t['requirements.items'] as { text: string }[]).map((r) => r.text).filter(Boolean) : d.requirements,
+    faculty: Array.isArray(t['faculty.items']) && (t['faculty.items'] as unknown[]).length
+      ? (t['faculty.items'] as { name: string; role: string; photo: string; bio: string }[]).filter((f) => f.name).map((f) => {
+          const was = d.faculty.find((x) => x.name === f.name);
+          return { name: f.name, role: f.role, bio: f.bio, photo: (f.photo || was?.photo || '') as 'sam' | 'tife' };
+        })
+      : d.faculty,
+  });
 }
 
 // ── Events (Admin → Events) ──

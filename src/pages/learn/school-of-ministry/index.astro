@@ -133,7 +133,7 @@ const steps = [
       <div class="faculty">
         {som.faculty.map((f) => (
           <article class="fac">
-            {f.photo && <Image src={photos[f.photo]} alt={f.name} widths={[300, 600]} sizes="300px" quality={80} />}
+            {/^https?:\/\//.test(f.photo) ? <img src={f.photo} alt={f.name} loading="lazy" decoding="async" /> : f.photo && photos[f.photo as keyof typeof photos] && <Image src={photos[f.photo as keyof typeof photos]} alt={f.name} widths={[300, 600]} sizes="300px" quality={80} />}
             <div>
               <h3>{f.name}</h3>
               <p class="role">{f.role}</p>

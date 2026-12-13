@@ -5,14 +5,15 @@
 // Keys are "section.field". A field left empty in admin uses the default below.
 // Images: the default is the photo built into the site; an uploaded photo replaces it.
 // Plain data only (no imports from astro:assets) so the admin editor can use it in the browser.
-import { intro as aboutIntro, vision, mission, streams, values, statementOfFaith, leaders } from './about';
-import { courseDefaults } from './learn';
+import { intro as aboutIntro, vision, mission, streams, values, statementOfFaith, leaders, history } from './about';
+import { vision as v2030 } from './vision';
+import { courseDefaults, somDefaults } from './learn';
 import { categories as testimonyCategories } from './testimonies';
 
 export type ItemField = { key: string; label: string; type?: 'text' | 'textarea' | 'link' | 'image'; help?: string };
 /** 'form' = pick a form made in Admin → Forms (its web address is stored). */
 export type Field =
-  | { key: string; label: string; type?: 'text' | 'textarea' | 'link' | 'image' | 'form'; default?: string; help?: string }
+  | { key: string; label: string; type?: 'text' | 'textarea' | 'link' | 'image' | 'form' | 'toggle'; default?: string; help?: string }
   | { key: string; label: string; type: 'list'; item: ItemField[]; itemName: string; default: Record<string, string>[]; help?: string; max?: number };
 export type Section = { id: string; title: string; hideable?: boolean; fields: Field[] };
 export type CmsPage = { id: string; title: string; path: string; group: string; note?: string; orderable?: boolean; sections: Section[] };
@@ -176,6 +177,58 @@ export const cmsPages: CmsPage[] = [
     ],
   },
   {
+    id: 'history', title: 'Our History', path: '/about/history/', group: 'About',
+    sections: [
+      header('Our History', 'Born in worship. Growing in grace.'),
+      { id: 'story', title: 'The story', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'How it began' },
+        { key: 'title', label: 'Heading', default: '30 May 2020' },
+        { key: 'paragraphs', label: 'How it began (paragraphs, separated by an empty line)', type: 'textarea', default: history.paragraphs.join('\n\n') },
+        { key: 'growthTitle', label: 'Second heading', default: 'Growth and development' },
+        { key: 'growth', label: 'Growth', type: 'textarea', default: history.growth },
+        { key: 'futureTitle', label: 'Third heading', default: 'Looking ahead' },
+        { key: 'future', label: 'Looking ahead', type: 'textarea', default: history.future },
+      ] },
+      { id: 'timeline', title: 'Timeline', fields: [
+        { key: 'items', label: 'Milestones', type: 'list', itemName: 'milestone', max: 30, item: [{ key: 'year', label: 'Year' }, { key: 'text', label: 'What happened', type: 'textarea' }], default: history.timeline.map((t) => ({ ...t })) },
+      ] },
+    ],
+  },
+  {
+    id: 'vision2030', title: 'Vision 2030', path: '/vision-2030/', group: 'Main pages',
+    note: 'Goal targets and progress are in Admin → Vision 2030; prayer focuses come from the prayer manual.',
+    sections: [
+      { id: 'hero', title: 'Top of the page', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Vision 2030 · Dayspring Seraphic Church' },
+        { key: 'title', label: 'Heading', default: 'What God has told us to build.' },
+        { key: 'lede', label: 'Text', type: 'textarea', default: 'Seven kingdom goals. One church — praying, going and giving — until every one of them is done.' },
+      ] },
+      { id: 'report', title: 'Souls won band', fields: [
+        { key: 'text', label: 'Line beside the button', default: 'Went out evangelising? Record every soul so the follow-up team can reach them.' },
+      ] },
+      { id: 'goals', title: 'The seven goals', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'The seven goals' },
+        { key: 'title', label: 'Heading', default: 'The vision, made plain' },
+        { key: 'intro', label: 'Text', type: 'textarea', default: 'Progress is updated by the church office as each goal moves forward. Tap a goal to pray for it, or find how you can help.' },
+      ] },
+      { id: 'network', title: 'Intercessory network', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Groan with us' },
+        { key: 'name', label: 'Heading', default: v2030.network.name },
+        { key: 'call', label: 'The call (paragraphs, separated by an empty line)', type: 'textarea', default: v2030.network.call.join('\n\n') },
+        { key: 'welcome', label: 'Small print', type: 'textarea', default: v2030.network.welcome },
+      ] },
+      { id: 'journey', title: 'The journey so far', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'The journey so far' },
+        { key: 'title', label: 'Heading', default: 'What God is doing' },
+      ] },
+      { id: 'give', title: 'Fund the vision', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Give to us' },
+        { key: 'title', label: 'Heading', default: 'Fund the vision' },
+        { key: 'intro', label: 'Text', type: 'textarea', default: 'Every goal — souls, the Bible school, welfare for the aged, a school for children, new branches and our own auditorium — needs resources. Choose Vision 2030 as the purpose on the next page.' },
+      ] },
+    ],
+  },
+  {
     id: 'faith', title: 'Statement of Faith', path: '/about/statement-of-faith/', group: 'About',
     sections: [
       header('Statement of Faith', 'What we believe.'),
@@ -290,6 +343,36 @@ export const cmsPages: CmsPage[] = [
       ] },
     ],
   })),
+  {
+    id: 'som', title: 'School of Ministry (admissions id: 'som', title: 'School of Ministry', path faculty)', path: '/learn/school-of-ministry/', group: 'Learn',
+    note: 'Admissions, intake, study options, requirements and faculty. The list of courses is under Learn → School of Ministry.',
+    sections: [
+      { id: 'intake', title: 'Admissions & intake', fields: [
+        { key: 'open', label: 'Applications open', type: 'toggle', default: somDefaults.admissionsOpen ? 'yes' : 'no', help: 'Off: the page shows “Ask about the next intake” instead of “Apply”.' },
+        { key: 'session', label: 'Intake name', default: somDefaults.session },
+        { key: 'duration', label: 'Duration', default: somDefaults.duration, help: 'e.g. 6 months. Leave empty to hide.' },
+        { key: 'startDate', label: 'First class (YYYY-MM-DD)', default: somDefaults.startDate, help: 'Used for the date on the page and the calendar.' },
+      ] },
+      { id: 'physical', title: 'Studying in person', fields: [
+        { key: 'where', label: 'Where', default: somDefaults.study.physical.where },
+        { key: 'when', label: 'When', default: somDefaults.study.physical.when },
+        { key: 'fee', label: 'Fee', default: somDefaults.study.physical.fee },
+      ] },
+      { id: 'online', title: 'Studying online', fields: [
+        { key: 'where', label: 'Where', default: somDefaults.study.online.where },
+        { key: 'when', label: 'When', default: somDefaults.study.online.when },
+        { key: 'fee', label: 'Fee', default: somDefaults.study.online.fee },
+      ] },
+      { id: 'requirements', title: 'Who can apply', fields: [
+        { key: 'items', label: 'Requirements', type: 'list', itemName: 'requirement', max: 15, item: [{ key: 'text', label: 'Requirement', type: 'textarea' }], default: somDefaults.requirements.map((text) => ({ text })) },
+      ] },
+      { id: 'faculty', title: 'Faculty', fields: [
+        { key: 'items', label: 'Faculty', type: 'list', itemName: 'teacher', max: 12, help: 'Leave the photo empty to keep the built-in portrait (pastors) or show none.',
+          item: [{ key: 'name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'photo', label: 'Photo', type: 'image' }, { key: 'bio', label: 'Bio', type: 'textarea' }],
+          default: somDefaults.faculty.map((f) => ({ name: f.name, role: f.role, photo: '', bio: f.bio })) },
+      ] },
+    ],
+  },
   {
     id: 'respond', title: 'Salvation & prayer form', path: '/new-life/#respond', group: 'Forms on the site',
     note: 'The response form on New life in Christ and the Live page. You can change the wording and the choices; the answers still go to the Sheet, e-mail and Telegram as before.',

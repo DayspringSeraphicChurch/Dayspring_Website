@@ -38,13 +38,13 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 ## How content gets onto the site
 
 1. **Admin → Site settings** (`/admin/settings/`, section `settings`) — church name & description, contact numbers, socials, service times, Travailing Prayer times, branches & exact map pins, the "New here?" bar, giving links & bank accounts, SEO (home title, share picture, keywords, Search Console code, per-page title/description/noindex) and location (geo). Saved in Supabase `site_settings` / `page_seo`. **Live within about a minute — no rebuild.**
-2. **Admin → Page content** (`/admin/pages/`, section `content`) — the words, lists, photos and section order/on-off of each editable page (Homepage, What to Expect, About Us, Leadership, Mission & Vision, Statement of Faith, Our Pledge, New life in Christ, Give, Ministries, Children’s Church, the three classes, the wording of the salvation/prayer, Plan-your-visit, testimony, book-order, class sign-up and souls-won forms, Footer, 404). Saved in Supabase `page_content` (one row per page, only the changes from the built-in text); photos go to the public Storage bucket `site-media`. **Live within about a minute.**
+2. **Admin → Page content** (`/admin/pages/`, section `content`) — the words, lists, photos and section order/on-off of each editable page (Homepage, What to Expect, Vision 2030, About Us, Leadership, Our History, School of Ministry admissions & faculty, Mission & Vision, Statement of Faith, Our Pledge, New life in Christ, Give, Ministries, Children’s Church, the three classes, the wording of the salvation/prayer, Plan-your-visit, testimony, book-order, class sign-up and souls-won forms, Footer, 404). Saved in Supabase `page_content` (one row per page, only the changes from the built-in text); photos go to the public Storage bucket `site-media`. **Live within about a minute.**
 3. **Admin → Forms** (`/admin/forms/`, section `forms`) — build any form (short/long answer, name, phone, email, number, date, dropdown, choice buttons, tick boxes, yes/no, section headings; required; options), publish it at `/forms/<slug>/`, and manage the answers (new / done / archived, team notes, WhatsApp/Call, CSV). Each answer is saved in `form_responses` and, per form, sent as a Telegram alert ("Form responses"), a Google Sheet tab ("Form · <title>") and an e-mail copy. Optional closing date and answer limit.
 4. **Admin → Special events** (`/admin/events/`, section `events`) — add, edit, hide or delete events: title, dates, kind, venue, theme, scripture, flyer (upload), session times, speakers (with photos), registration link, about, what to expect, programme, giving account, notes, YouTube sermon label. Built-in events (`src/data/events.ts`) can be changed (saved as a row with the same slug in `church_events`), hidden, or put back to the built-in version. Changes reach Special Events, event pages, the homepage "Coming up", Announcements and `.ics` calendar files within a minute.
 5. **Admin → Menu** (`/admin/menu/`, section `settings`) — the top menu (items and dropdown links) and the phone menu (sections, links, lines, icons). The Special Events dropdown can fill itself with the next N events (on by default); links to hidden/removed events are dropped automatically. Saved as `site_settings` keys `nav`, `drawer`, `menu_options`.
 6. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
-8. **Code-only content** (for now): the School of Ministry pages, Vision 2030 page text, History, Live, Sermons pages and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
+8. **Code-only content** (for now): Vision 2030 goals' wording and the prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
 ### How settings reach every page (architecture)
 
@@ -174,7 +174,7 @@ CMS / admin-editable site (requested 13 Dec 2026):
 2. 🔄 **Page text & sections** — done for Homepage (incl. section order/on-off and tiles), What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge (heading), New life in Christ, Give, Ministries, Children's Church, Footer and 404. Still to add: History, Leadership, Plan a visit, Learn, Live, Vision 2030 text, Power For Exploit, Events.
 3. ✅ **Form builder** — build/publish any form, answers in admin + Telegram + Sheet & e-mail copies; place a form on the Homepage, What to Expect, About, Mission & Vision, Give, Ministries or Children's Church ("A form on this page"); wording (and where safe, choices) of every built-in form editable — salvation/prayer, Plan your visit, testimony (incl. kinds of testimony), book order, class sign-up, souls won. Their questions' field names stay fixed because they feed Testimonies, E-learning, Follow-up and the Sheet.
 4. ✅ **Lists** — special events (Admin → Special events); branches & giving accounts (Site settings); ministries, leaders and the three classes (Page content); menus (Admin → Menu).
-5. ⏳ **Next** — remaining page text (History, Vision 2030, Live, Sermons intro, School of Ministry), and converting more pages to Tailwind as they're touched.
+5. ⏳ **Next** — Vision 2030 goals' wording; convert more pages to Tailwind as they're touched. (Live and Sermons are filled automatically from YouTube/Telegram and need no text editing.)
 
 Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp testimonials, two Vision 2030 branch prayer-point verses, December souls target and theme.
 
@@ -183,6 +183,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (History, Vision 2030, School of Ministry)
+- Page content gains **Our History** (story paragraphs, headings, timeline), **Vision 2030** (headings and text of every section; targets/progress stay in Admin → Vision 2030) and **School of Ministry (admissions & faculty)**: applications open/closed switch, intake, duration, first class date, in-person/online details and fees, requirements, faculty with photo upload — applied site-wide (page, calendar). New field type `toggle` in Page content. Note: the student portal's class schedule still uses the built-in first-class date.
 
 ### 2026-12-13 (menus, leaders, classes, all form wording)
 - **Admin → Menu** (section `settings`): edit the top menu and phone menu; Special Events dropdown fills itself with the next events (default on, 4 events) and never links to hidden events.

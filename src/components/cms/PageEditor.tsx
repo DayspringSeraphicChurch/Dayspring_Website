@@ -136,6 +136,12 @@ function FormPicker({ id, value, onChange, help }: { id: string; value: string; 
 function TextField({ id, f, value, onChange, pageId }: { id: string; f: ItemField | Field; value: string; onChange: (v: string) => void; pageId: string }) {
   if (f.type === 'image') return <ImageField id={id} value={value} onChange={onChange} pageId={pageId} help={f.help} />;
   if (f.type === 'form') return <FormPicker id={id} value={value} onChange={onChange} help={f.help} />;
+  if (f.type === 'toggle') return (
+    <>
+      <label className="flex items-center gap-2 text-sm font-semibold"><Switch id={id} checked={value === 'yes'} onCheckedChange={(v) => onChange(v ? 'yes' : 'no')} /> {value === 'yes' ? 'On' : 'Off'}</label>
+      {f.help && <p className="text-xs text-muted-foreground">{f.help}</p>}
+    </>
+  );
   const err = f.type === 'link' ? checkLink(value.trim()) : '';
   return (
     <>
