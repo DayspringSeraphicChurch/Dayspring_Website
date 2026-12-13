@@ -17,6 +17,31 @@ export const GET: APIRoute = async ({ url }) => {
   if (!sb) return json({ error: 'Website database not configured' }, 500);
   const sheet = url.searchParams.get('sheet');
 
+  if (sheet === 'backup') {
+    // Weekly full copy for Google Drive (setup/full-backup-apps-script.gs): every table that holds church
+    // records, raw, so it can be restored. Leaves out logs and passing data (chat, alerts sent, live checks).
+    const TABLES = ['admin_staff', 'attendance', 'audio_messages', 'church_announcements', 'church_events', 'fin_accounts', 'fin_audit', 'fin_bank_imports',
+      'fin_bank_lines', 'fin_branch_reports', 'fin_budgets', 'fin_cash_counts', 'fin_entries', 'fin_funds', 'fin_month_locks', 'fin_payees', 'fin_pledges',
+      'fin_recon', 'fin_requests', 'fin_retirements', 'fin_tx', 'fin_units', 'followup_notes', 'followup_people', 'form_responses', 'forms', 'letters',
+      'lms_announcements', 'lms_applications', 'lms_comments', 'lms_enrollments', 'lms_exam_answers', 'lms_exam_attempts', 'lms_exam_questions', 'lms_exams',
+      'lms_lessons', 'lms_notes', 'lms_progress', 'lms_quiz', 'lms_students', 'lms_submissions', 'page_content', 'page_seo', 'prayer_excerpts', 'prayer_points',
+      'sermon_meta', 'site_settings', 'testimonies', 'vision_goals', 'vision_milestones', 'vision_months', 'vision_prayed', 'vision_souls'];
+    const out: Record<string, unknown[]> = {};
+    const problems: string[] = [];
+    for (const t of TABLES) {
+      const rows: unknown[] = [];
+      for (let i = 0; ; i += 1000) {
+        const { data, error } = await sb.from(t).select('*').range(i, i + 999);
+        if (error) { problems.push(t); break; }
+        rows.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      out[t] = rows;
+    }
+    const counts = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length]));
+    return json({ made: new Date().toISOString(), counts, problems, tables: out });
+  }
+
   if (sheet === 'firsttimers') {
     const [{ data: people }, { data: notes }] = await Promise.all([
       sb.from('followup_people').select('*').order('first_visit', { ascending: false }).limit(5000),

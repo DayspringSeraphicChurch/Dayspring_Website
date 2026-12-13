@@ -186,6 +186,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 
 Newest first. One line per major change.
 
+### 2026-12-13 (weekly backup)
+- **Weekly full backup to Google Drive** (the free Supabase plan keeps no restorable backups): `/api/sync/export?sheet=backup` (needs `SHEETS_SYNC_SECRET`) returns every church table; `setup/full-backup-apps-script.gs` saves it as a dated zip in Drive → "Dayspring website backups" every Sunday 11 PM, keeping 26 (six months). Set-up steps are at the top of the script.
+
 ### 2026-12-13 (sign-in security)
 - **All staff sign-ins go through the website's server** (`/api/auth/signin`, `src/scripts/signin.ts`): 5 wrong passwords in 15 minutes lock the account for 15 minutes (enforced in the database too, so a locked account's open sessions also stop working); every sign-in and wrong password is logged (Team & access → Sign-in log); Telegram **Security** alert for a lockout and for a sign-in from a new device (quiet the first time after go-live).
 - **Two-step sign-in** (authenticator-app code) on the password page (`/account/#two-step`). Once someone turns it on, the database refuses their admin access until the code is entered. Full-access accounts see a reminder until it's on.
