@@ -65,3 +65,7 @@ language sql stable security invoker set search_path = public as $$
   select form_id, count(*), count(*) filter (where status = 'new') from form_responses group by form_id;
 $$;
 grant execute on function public.form_counts() to authenticated;
+
+-- Answers only come in through the website's server; nobody signs in to add them directly.
+revoke insert on public.form_responses from authenticated, anon;
+revoke insert, update, delete on public.forms from anon;
