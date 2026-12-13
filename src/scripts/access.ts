@@ -50,7 +50,7 @@ export function showDenied(section: SectionId) {
   const title = sections.find((s) => s.id === section)?.title ?? 'this tool';
   const box = document.createElement('div');
   box.className = 'ds-denied';
-  box.innerHTML = `<strong>Your account doesn’t have access to ${title}.</strong> Ask the church office to add it for you. <a href="/admin/">← Admin home</a> <button type="button">Sign out</button>`;
+  box.innerHTML = `<strong>Your account doesn’t have access to ${title}.</strong> Ask the church office to add it for you. <a href="/Jay-of-clay-09/">← Admin home</a> <button type="button">Sign out</button>`;
   box.setAttribute('style', 'margin:1.5rem auto;max-width:44rem;padding:1rem 1.25rem;border-radius:14px;background:#fff1e6;color:#7a3d00;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;font-size:.95rem');
   box.querySelector('button')!.setAttribute('style', 'border:0;background:#7a3d00;color:#fff;border-radius:999px;padding:.35rem .9rem;font:inherit;cursor:pointer');
   box.querySelector('button')!.addEventListener('click', async () => { await supabase()?.auth.signOut(); location.reload(); });

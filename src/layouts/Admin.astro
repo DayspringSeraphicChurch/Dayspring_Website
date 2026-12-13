@@ -13,7 +13,7 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
     <div class={`container ${wide ? 'wide' : ''}`}>
       <header class="as-top">
         <div>
-          <a class="as-back" href="/admin/">← Admin home</a>
+          <a class="as-back" href="/Jay-of-clay-09/">← Admin home</a>
           <p class="eyebrow">{eyebrow}</p>
           <h1>{title}</h1>
           {lead && <p class="as-lead">{lead}</p>}
@@ -63,7 +63,7 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
     $('[data-as-name]').textContent = a.name || a.email;
     if (data.session.user.user_metadata?.must_change_password && !document.querySelector('.as-nudge'))
       document.querySelector('.as-top')!.insertAdjacentHTML('afterend', '<p class="as-nudge">🔐 You are still using the password you were given. <a href="/account/">Choose your own password →</a></p>');
-    if (!ok) { section === 'owner' ? (document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<p class="ds-denied" style="margin:1.5rem auto;max-width:44rem;padding:1rem 1.25rem;border-radius:14px;background:var(--d-warm, #fff1e6);color:var(--d-warm-ink, #7a3d00)">Only people with full access can open this page. <a href="/admin/">← Admin home</a></p>')) : showDenied(section); return; }
+    if (!ok) { section === 'owner' ? (document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<p class="ds-denied" style="margin:1.5rem auto;max-width:44rem;padding:1rem 1.25rem;border-radius:14px;background:var(--d-warm, #fff1e6);color:var(--d-warm-ink, #7a3d00)">Only people with full access can open this page. <a href="/Jay-of-clay-09/">← Admin home</a></p>')) : showDenied(section); return; }
     $('[data-as-login]').hidden = true;
     tool.hidden = false;
     document.dispatchEvent(new CustomEvent('ds-admin-ready', { detail: a }));

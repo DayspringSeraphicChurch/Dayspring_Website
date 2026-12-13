@@ -39,7 +39,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
       head = `🎉 Salvation response: ${name}`;
       lines.push(g('response', 120) && `Response: ${g('response', 120)}`, g('location', 80) && `From: ${g('location', 80)}`);
       next = 'Call or WhatsApp them within 24 hours and invite them to the Foundational Class.';
-      link = `${site}/admin/followup/`;
+      link = `${site}/Jay-of-clay-09/followup/`;
       break;
     case 'prayer':
       head = `🙏 Prayer request: ${name}`;
@@ -50,13 +50,13 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
       head = `🙌 New testimony: ${name}${g('category', 60) ? ` — ${g('category', 60)}` : ''}`;
       lines.push(g('body', 600) + (String(p.get('body') ?? '').length > 600 ? '…' : ''), p.get('visibility') === 'public' ? 'May be shared after review.' : 'Private.');
       next = 'Read it and approve it if it can be shared.';
-      link = `${site}/admin/testimonies/`;
+      link = `${site}/testimonies/admin/`;
       break;
     case 'class':
       head = `📝 Class registration: ${g('course', 80) || 'a class'}`;
       lines.push(`Name: ${name}`, g('message', 300));
       next = 'Approve the student in Admin → E-learning.';
-      link = `${site}/admin/learning/`;
+      link = `${site}/Jay-of-clay-09/learning/`;
       break;
     case 'book':
       head = `📕 Book order: ${g('copies', 4) || 1} × Power For Exploit`;

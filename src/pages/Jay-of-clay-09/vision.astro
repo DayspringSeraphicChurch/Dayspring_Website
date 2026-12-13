@@ -39,7 +39,7 @@ import { goals } from '../../data/vision';
       <div><span>Agreed to follow-up</span><strong data-k-fu>—</strong></div>
       <div><span>Labourers reporting</span><strong data-k-lab>—</strong></div>
     </div>
-    <p class="muted small">A soul counts as <b>churched</b> when the follow-up team marks them “Came back” or “Member” in <a href="/admin/followup/">Follow-up</a>.</p>
+    <p class="muted small">A soul counts as <b>churched</b> when the follow-up team marks them “Came back” or “Member” in <a href="/Jay-of-clay-09/followup/">Follow-up</a>.</p>
 
     <div class="sw-cols">
       <div>
@@ -190,7 +190,7 @@ import { goals } from '../../data/vision';
     $('[data-sw-n]').textContent = `(${rows.length})`;
     $('[data-sw-rows]').innerHTML = rows.map((x) => {
       const st = x.followup_people?.status;
-      const fu = x.followup_id ? `<a href="/admin/followup/" class="st ${churched(x) ? 'ok' : ''}">${ST[st ?? 'new'] ?? st}</a>` : x.follow_up ? '<span class="muted">Agreed (no contact given)</span>' : '<span class="muted">Declined</span>';
+      const fu = x.followup_id ? `<a href="/Jay-of-clay-09/followup/" class="st ${churched(x) ? 'ok' : ''}">${ST[st ?? 'new'] ?? st}</a>` : x.follow_up ? '<span class="muted">Agreed (no contact given)</span>' : '<span class="muted">Declined</span>';
       return `<tr>
         <td>${new Date(x.outing_date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
         <td><strong>${esc(x.convert_name || 'Name not given')}</strong>${x.convert_phone ? `<br><a href="tel:${esc(x.convert_phone)}">${esc(x.convert_phone)}</a>` : ''}</td>

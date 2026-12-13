@@ -92,7 +92,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   await alertTeam('salvation',
     `🔥 ${saved} soul${saved === 1 ? '' : 's'} won — Vision 2030\n\nBy ${reporter_name}${mode === 'team' ? ' (with a team)' : mode === 'partner' ? ' (with a partner)' : ''}\n${location} · ${outing_date}\n\n` +
     souls.map((x, i) => `${i + 1}. ${x.convert_name || 'Name not given'}${x.convert_phone ? ` — ${x.convert_phone}` : ''}${x.follow_up ? ' · follow-up ✓' : ''}${x.will_attend ? ' · will attend' : ''}`).join('\n') +
-    (toFollowUp ? `\n\n➡️ ${toFollowUp} added to Follow-up — call them within 24 hours.\n${siteUrl(url.origin)}/admin/followup/` : ''),
+    (toFollowUp ? `\n\n➡️ ${toFollowUp} added to Follow-up — call them within 24 hours.\n${siteUrl(url.origin)}/Jay-of-clay-09/followup/` : ''),
     wa ? { text: `💬 WhatsApp ${(first?.convert_name || 'the first convert').split(' ')[0]}`, url: wa } : undefined,
   );
   return json({ ok: true, saved, followup: toFollowUp });

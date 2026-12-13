@@ -211,7 +211,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   $('[data-new]').addEventListener('click', () => open(null));
 
   function share(name: string, email: string, password: string, what: string) {
-    const text = `Hello ${name.split(' ')[0]},\n\nYou now have access to the Dayspring website admin (${what}).\n\nSign in here: ${location.origin}/admin/\nEmail: ${email}\nPassword: ${password || '(your usual password)'}\n\nPlease keep these details private. God bless you.`;
+    const text = `Hello ${name.split(' ')[0]},\n\nYou now have access to the Dayspring website admin (${what}).\n\nSign in here: ${location.origin}/Jay-of-clay-09/\nEmail: ${email}\nPassword: ${password || '(your usual password)'}\n\nPlease keep these details private. God bless you.`;
     $('[data-share-text]').textContent = text;
     $<HTMLAnchorElement>('[data-wa]').href = `https://wa.me/?text=${encodeURIComponent(text)}`;
     $<HTMLDialogElement>('[data-share]').showModal();

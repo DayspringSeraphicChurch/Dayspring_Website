@@ -11,7 +11,7 @@ import { courses } from '../../data/learn';
     <div class="container">
       <header class="top">
         <div>
-          <p class="eyebrow"><a href="/admin/">← Admin home</a> · <a href="/admin/learning/">E-learning</a> · Exams</p>
+          <p class="eyebrow"><a href="/Jay-of-clay-09/">← Admin home</a> · <a href="/Jay-of-clay-09/learning/">E-learning</a> · Exams</p>
           <h1>Exams <span class="cls-name" data-cls-title></span></h1>
         </div>
         <button type="button" class="btn btn-primary" data-new hidden>+ New exam</button>
@@ -672,7 +672,7 @@ import { courses } from '../../data/learn';
     if (!client) { $('[data-gate]').textContent = 'Preview: this works once Supabase is set up.'; return; }
     const { data } = await client.auth.getSession();
     me = await myAccess();
-    if (!data.session || !can(me, 'learning')) { $('[data-gate]').innerHTML = 'Please <a href="/admin/">sign in on the admin page</a> first, then come back here.'; return; }
+    if (!data.session || !can(me, 'learning')) { $('[data-gate]').innerHTML = 'Please <a href="/Jay-of-clay-09/">sign in on the admin page</a> first, then come back here.'; return; }
     $('[data-gate]').hidden = true;
     $('[data-tool]').hidden = false;
     const mine = Object.keys(COURSES).filter((c) => teaches(me, c));

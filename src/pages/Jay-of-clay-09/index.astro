@@ -6,11 +6,11 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
 
 const tools = [
   { group: 'Church records', items: [
-    { title: 'Finance', text: 'Bank balances, money in and out, paying requests, budgets, projects, payroll and statements.', href: '/admin/finance/', icon: '🏦', stat: 'finance', section: 'finance|approve' },
-    { title: 'Money requests', text: 'Departments ask for money, the Pastor approves, receipts come back.', href: '/admin/requests/', icon: '📝', stat: 'requests', section: 'requests|approve|finance' },
-    { title: 'Treasury', text: 'Record tithes, offerings and thanksgiving per service. Weekly and monthly reports.', href: '/admin/treasury/', icon: '💰', stat: 'treasury', section: 'treasury' },
-    { title: 'Attendance', text: 'Protocol: record how many came to each service. Growth reports.', href: '/admin/attendance/', icon: '👥', stat: 'attendance', section: 'attendance' },
-    { title: 'Follow-up', text: 'First timers and new converts — who to call, who came back.', href: '/admin/followup/', icon: '🤝', stat: 'followup', section: 'followup' },
+    { title: 'Finance', text: 'Bank balances, money in and out, paying requests, budgets, projects, payroll and statements.', href: '/Jay-of-clay-09/finance/', icon: '🏦', stat: 'finance', section: 'finance|approve' },
+    { title: 'Money requests', text: 'Departments ask for money, the Pastor approves, receipts come back.', href: '/Jay-of-clay-09/requests/', icon: '📝', stat: 'requests', section: 'requests|approve|finance' },
+    { title: 'Treasury', text: 'Record tithes, offerings and thanksgiving per service. Weekly and monthly reports.', href: '/Jay-of-clay-09/treasury/', icon: '💰', stat: 'treasury', section: 'treasury' },
+    { title: 'Attendance', text: 'Protocol: record how many came to each service. Growth reports.', href: '/Jay-of-clay-09/attendance/', icon: '👥', stat: 'attendance', section: 'attendance' },
+    { title: 'Follow-up', text: 'First timers and new converts — who to call, who came back.', href: '/Jay-of-clay-09/followup/', icon: '🤝', stat: 'followup', section: 'followup' },
   ] },
   { group: 'Live', items: [
     { title: 'Live chat & alerts', text: 'Moderate the chat, see who’s online, send “We’re live” to everyone.', href: '/live/admin/', icon: '💬', stat: 'chat', section: 'live' },
@@ -23,24 +23,24 @@ const tools = [
     { title: 'From the Pastor’s Desk', text: 'Write, tidy and publish letters.', href: '/pastors-desk/admin/', icon: '✍️', stat: 'letters', section: 'pastors_desk' },
   ] },
   { group: 'Learning', items: [
-    { title: 'E-learning', text: 'Approve students, manage lessons, PDFs and quizzes, review assignments, post class announcements.', href: '/admin/learning/', icon: '🎓', stat: 'lms', section: 'learning' },
-    { title: 'Exams', text: 'Set exams from the Pastor’s questions (Google Form, Word, PDF or photo), run them fairly, mark with AI help and release results.', href: '/admin/exams/', icon: '🧾', stat: '', section: 'learning' },
+    { title: 'E-learning', text: 'Approve students, manage lessons, PDFs and quizzes, review assignments, post class announcements.', href: '/Jay-of-clay-09/learning/', icon: '🎓', stat: 'lms', section: 'learning' },
+    { title: 'Exams', text: 'Set exams from the Pastor’s questions (Google Form, Word, PDF or photo), run them fairly, mark with AI help and release results.', href: '/Jay-of-clay-09/exams/', icon: '🧾', stat: '', section: 'learning' },
   ] },
   { group: 'Vision 2030', items: [
-    { title: 'Announcements', text: 'Paste the week’s announcements and the AI sorts them into sections on the Announcements page.', href: '/admin/announcements/', icon: '📣', stat: '', section: 'announcements' },
-    { title: 'Vision 2030', text: 'Update progress on the seven goals and post milestones for the public Vision 2030 page.', href: '/admin/vision/', icon: '🎯', stat: '', section: 'vision' },
+    { title: 'Announcements', text: 'Paste the week’s announcements and the AI sorts them into sections on the Announcements page.', href: '/Jay-of-clay-09/announcements/', icon: '📣', stat: '', section: 'announcements' },
+    { title: 'Vision 2030', text: 'Update progress on the seven goals and post milestones for the public Vision 2030 page.', href: '/Jay-of-clay-09/vision/', icon: '🎯', stat: '', section: 'vision' },
   ] },
   { group: 'People', items: [
     { title: 'Testimonies', text: 'Review, edit, choose how names show, publish or delete.', href: '/testimonies/admin/', icon: '✨', stat: 'testimonies', section: 'testimonies' },
     ...(sheet ? [{ title: 'Prayer, salvation & visit forms', text: 'Every form response, in the Google Sheet.', href: sheet, icon: '📋', stat: '', external: true, section: 'followup' }] : []),
   ] },
   { group: 'Administration', items: [
-    { title: 'Special events', text: 'Add, edit or hide events — dates, flyer, theme, speakers, programme, registration and giving. Live within a minute.', href: '/admin/events/', icon: '🎪', stat: '', section: 'events' },
-    { title: 'Forms', text: 'Build any form, share its link, and read the answers (with Telegram, Sheet and email copies).', href: '/admin/forms/', icon: '🗒️', stat: '', section: 'forms' },
-    { title: 'Page content', text: 'Change the words, lists, photos and order of sections on the website’s pages. Live within a minute.', href: '/admin/pages/', icon: '📝', stat: '', section: 'content' },
-    { title: 'Menu', text: 'The links at the top of every page and in the phone menu; Special Events fills itself with the next events.', href: '/admin/menu/', icon: '🧭', stat: '', section: 'settings' },
-    { title: 'Site settings', text: 'Church details, service times, branches & map pins, the New-here bar, giving accounts, search & sharing (SEO) and location. Live within a minute.', href: '/admin/settings/', icon: '⚙️', stat: '', section: 'settings' },
-    { title: 'Team & access', text: 'Add people, give each one only the parts they need, reset passwords.', href: '/admin/team/', icon: '🔐', stat: 'team', section: 'owner' },
+    { title: 'Special events', text: 'Add, edit or hide events — dates, flyer, theme, speakers, programme, registration and giving. Live within a minute.', href: '/Jay-of-clay-09/events/', icon: '🎪', stat: '', section: 'events' },
+    { title: 'Forms', text: 'Build any form, share its link, and read the answers (with Telegram, Sheet and email copies).', href: '/Jay-of-clay-09/forms/', icon: '🗒️', stat: '', section: 'forms' },
+    { title: 'Page content', text: 'Change the words, lists, photos and order of sections on the website’s pages. Live within a minute.', href: '/Jay-of-clay-09/pages/', icon: '📝', stat: '', section: 'content' },
+    { title: 'Menu', text: 'The links at the top of every page and in the phone menu; Special Events fills itself with the next events.', href: '/Jay-of-clay-09/menu/', icon: '🧭', stat: '', section: 'settings' },
+    { title: 'Site settings', text: 'Church details, service times, branches & map pins, the New-here bar, giving accounts, search & sharing (SEO) and location. Live within a minute.', href: '/Jay-of-clay-09/settings/', icon: '⚙️', stat: '', section: 'settings' },
+    { title: 'Team & access', text: 'Add people, give each one only the parts they need, reset passwords.', href: '/Jay-of-clay-09/team/', icon: '🔐', stat: 'team', section: 'owner' },
   ] },
 ];
 ---
@@ -142,7 +142,7 @@ const tools = [
       const { data } = await sb.from('fin_entries').select('amount, day').gte('day', monthStart(t));
       const m = (data ?? []).reduce((a, r) => a + Number(r.amount), 0);
       const w = (data ?? []).filter((r) => r.day >= weekOf(t)).reduce((a, r) => a + Number(r.amount), 0);
-      tiles.push(`<a class="g" href="/admin/treasury/#reports"><span>Income this month</span><strong>${naira(m)}</strong><em>${naira(w)} this week</em></a>`);
+      tiles.push(`<a class="g" href="/Jay-of-clay-09/treasury/#reports"><span>Income this month</span><strong>${naira(m)}</strong><em>${naira(w)} this week</em></a>`);
       stat('treasury', data?.length ? `${data.length} entries this month` : 'Nothing this month yet');
     }
     if (has('attendance')) {
@@ -150,13 +150,13 @@ const tools = [
       const days = [...new Set((data ?? []).map((r) => r.day))];
       const tot = (d: string) => (data ?? []).filter((r) => r.day === d).reduce((a, r) => a + r.congregants + r.first_timers + r.children, 0);
       const ft = (d: string) => (data ?? []).filter((r) => r.day === d).reduce((a, r) => a + r.first_timers, 0);
-      tiles.push(`<a class="g" href="/admin/attendance/#reports"><span>Last Sunday</span><strong>${days[0] ? num(tot(days[0])) : '—'}</strong><em>${days[0] ? `${ft(days[0])} first timer(s)${days[1] ? ` · ${tot(days[0]) >= tot(days[1]) ? '▲' : '▼'} vs ${num(tot(days[1]))} the week before` : ''}` : 'Not recorded yet'}</em></a>`);
+      tiles.push(`<a class="g" href="/Jay-of-clay-09/attendance/#reports"><span>Last Sunday</span><strong>${days[0] ? num(tot(days[0])) : '—'}</strong><em>${days[0] ? `${ft(days[0])} first timer(s)${days[1] ? ` · ${tot(days[0]) >= tot(days[1]) ? '▲' : '▼'} vs ${num(tot(days[1]))} the week before` : ''}` : 'Not recorded yet'}</em></a>`);
       stat('attendance', days[0] ? `Last Sunday recorded` : 'Last Sunday not recorded', !days[0] || days[0] < addDays(t, -7));
     }
     if (has('followup')) {
       const { data } = await sb.from('followup_people').select('status, next_contact').in('status', ['new', 'contacted', 'visited', 'returned']);
       const due = (data ?? []).filter((p) => p.status === 'new' || (p.next_contact && p.next_contact <= t)).length;
-      tiles.push(`<a class="g" href="/admin/followup/"><span>To call</span><strong>${due}</strong><em>${(data ?? []).length} still being followed up</em></a>`);
+      tiles.push(`<a class="g" href="/Jay-of-clay-09/followup/"><span>To call</span><strong>${due}</strong><em>${(data ?? []).length} still being followed up</em></a>`);
       stat('followup', due ? `${due} to call` : 'All caught up', due > 0);
     }
     if (has('finance|approve|requests')) {
@@ -164,7 +164,7 @@ const tools = [
       const uid = (await sb.auth.getUser()).data.user?.id;
       const pend = (rq ?? []).filter((r) => r.status === 'pending').length, toPay = (rq ?? []).filter((r) => r.status === 'approved').length, check = (rq ?? []).filter((r) => r.status === 'retired').length;
       const mineAct = (rq ?? []).filter((r) => r.requested_by === uid && r.status === 'paid').length;
-      if (has('approve') && pend) tiles.unshift(`<a class="g" href="/admin/requests/"><span>Waiting for your approval</span><strong>${pend}</strong><em>money request(s)</em></a>`);
+      if (has('approve') && pend) tiles.unshift(`<a class="g" href="/Jay-of-clay-09/requests/"><span>Waiting for your approval</span><strong>${pend}</strong><em>money request(s)</em></a>`);
       if (has('finance')) {
         const { data: acc } = await sb.from('fin_accounts').select('id').eq('active', true);
         stat('finance', toPay || check ? `${toPay} to pay · ${check} to check` : `${acc?.length ?? 0} accounts`, !!(toPay || check));

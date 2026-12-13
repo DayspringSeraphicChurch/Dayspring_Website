@@ -128,7 +128,7 @@ function FormPicker({ id, value, onChange, help }: { id: string; value: string; 
         {(forms ?? []).map((x) => <NativeSelectOption key={x.slug} value={x.slug}>{x.title}{x.published ? '' : ' (draft — not shown until published)'}</NativeSelectOption>)}
         {value && !known && forms && <NativeSelectOption value={value}>{value} (not found)</NativeSelectOption>}
       </NativeSelect>
-      <p className="text-xs text-muted-foreground">{forms && !forms.length ? <>No forms yet — make one in <a className="font-semibold text-primary underline" href="/admin/forms/#new">Admin → Forms</a>.</> : help}</p>
+      <p className="text-xs text-muted-foreground">{forms && !forms.length ? <>No forms yet — make one in <a className="font-semibold text-primary underline" href="/Jay-of-clay-09/forms/#new">Admin → Forms</a>.</> : help}</p>
     </>
   );
 }

@@ -42,18 +42,18 @@ export const POST: APIRoute = async ({ request, url }) => {
   let to: typeof people = [], text = '';
   if (event === 'new') {
     to = approvers;
-    text = `🙏 New money request${where}\n\n${dept}: ${r.title}\nAmount: ${naira(r.amount)}\nAsked by: ${r.requester}${r.needed_by ? `\nNeeded by: ${r.needed_by}` : ''}${r.purpose ? `\n\nReason: ${String(r.purpose).slice(0, 600)}` : ''}\n\nApprove or decline: ${site}/admin/requests/`;
+    text = `🙏 New money request${where}\n\n${dept}: ${r.title}\nAmount: ${naira(r.amount)}\nAsked by: ${r.requester}${r.needed_by ? `\nNeeded by: ${r.needed_by}` : ''}${r.purpose ? `\n\nReason: ${String(r.purpose).slice(0, 600)}` : ''}\n\nApprove or decline: ${site}/Jay-of-clay-09/requests/`;
   } else if (event === 'decided') {
     to = [...asker, ...(r.status === 'approved' ? office : [])];
     text = r.status === 'approved'
-      ? `✅ Approved${where}: ${dept} — ${r.title}\n${naira(r.approved_amount ?? r.amount)} approved by ${r.decided_by}.${r.decision_note ? `\nNote: ${r.decision_note}` : ''}\n\nFinance office: pay it here → ${site}/admin/finance/#requests`
-      : `❌ Not approved: ${dept} — ${r.title} (${naira(r.amount)})${r.decision_note ? `\nNote: ${r.decision_note}` : ''}\n\n${site}/admin/requests/`;
+      ? `✅ Approved${where}: ${dept} — ${r.title}\n${naira(r.approved_amount ?? r.amount)} approved by ${r.decided_by}.${r.decision_note ? `\nNote: ${r.decision_note}` : ''}\n\nFinance office: pay it here → ${site}/Jay-of-clay-09/finance/#requests`
+      : `❌ Not approved: ${dept} — ${r.title} (${naira(r.amount)})${r.decision_note ? `\nNote: ${r.decision_note}` : ''}\n\n${site}/Jay-of-clay-09/requests/`;
   } else if (event === 'paid') {
     to = asker;
-    text = `💸 ${naira(r.paid_amount)} has been paid for “${r.title}”.\n\nAfter spending it, add the receipts here (take a photo of each one): ${site}/admin/requests/`;
+    text = `💸 ${naira(r.paid_amount)} has been paid for “${r.title}”.\n\nAfter spending it, add the receipts here (take a photo of each one): ${site}/Jay-of-clay-09/requests/`;
   } else if (event === 'retired') {
     to = office;
-    text = `🧾 Receipts sent${where}: ${dept} — ${r.title}\nPaid ${naira(r.paid_amount)}. Please check and close: ${site}/admin/finance/#requests`;
+    text = `🧾 Receipts sent${where}: ${dept} — ${r.title}\nPaid ${naira(r.paid_amount)}. Please check and close: ${site}/Jay-of-clay-09/finance/#requests`;
   }
   const seen = new Set<string>();
   let sent = 0;

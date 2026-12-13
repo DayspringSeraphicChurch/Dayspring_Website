@@ -11,10 +11,10 @@ import { courses } from '../../data/learn';
     <div class="container">
       <header class="top">
         <div>
-          <p class="eyebrow"><a class="adm-home" href="/admin/">← Admin home</a> · E-learning</p>
+          <p class="eyebrow"><a class="adm-home" href="/Jay-of-clay-09/">← Admin home</a> · E-learning</p>
           <h1 data-cls-title>E-learning</h1>
         </div>
-        <div class="row"><a class="btn btn-primary" href="/admin/exams/">🧾 Exams</a><a class="btn btn-outline" href="/learn/portal/" target="_blank">Open the student portal</a></div>
+        <div class="row"><a class="btn btn-primary" href="/Jay-of-clay-09/exams/">🧾 Exams</a><a class="btn btn-outline" href="/learn/portal/" target="_blank">Open the student portal</a></div>
       </header>
       <p class="note" data-gate>Checking your sign-in…</p>
 
@@ -573,7 +573,7 @@ import { courses } from '../../data/learn';
     if (!client) { $('[data-gate]').textContent = 'Preview: this works once Supabase is set up.'; return; }
     const { data } = await client.auth.getSession();
     if (!data.session || !can(await myAccess(), 'learning')) {
-      $('[data-gate]').innerHTML = 'Please <a href="/admin/">sign in on the admin page</a> first, then come back here.';
+      $('[data-gate]').innerHTML = 'Please <a href="/Jay-of-clay-09/">sign in on the admin page</a> first, then come back here.';
       return;
     }
     $('[data-gate]').hidden = true;

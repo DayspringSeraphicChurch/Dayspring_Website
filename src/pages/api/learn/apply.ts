@@ -46,6 +46,6 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   if (error) return json({ error: 'We couldn’t save your application. Please try again.' }, 500);
 
   const wa = waLink(phone);
-  await alertTeam('class', `📝 New application: ${course.title}\n\nName: ${full_name}\nPhone: ${phone}\nEmail: ${email}${area ? `\nArea: ${area}` : ''}${note ? `\n\n“${note.slice(0, 400)}”` : ''}\n\n➡️ Approve it in Admin → E-learning → Applications (that creates their login).\n${siteUrl(url.origin)}/admin/learning/`, wa ? { text: `💬 WhatsApp ${full_name.split(' ')[0]}`, url: wa } : undefined);
+  await alertTeam('class', `📝 New application: ${course.title}\n\nName: ${full_name}\nPhone: ${phone}\nEmail: ${email}${area ? `\nArea: ${area}` : ''}${note ? `\n\n“${note.slice(0, 400)}”` : ''}\n\n➡️ Approve it in Admin → E-learning → Applications (that creates their login).\n${siteUrl(url.origin)}/Jay-of-clay-09/learning/`, wa ? { text: `💬 WhatsApp ${full_name.split(' ')[0]}`, url: wa } : undefined);
   return json({ ok: true });
 };

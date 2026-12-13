@@ -33,7 +33,7 @@ export default defineConfig({
   // sitemap-index.xml for Google — public pages only (no admin, student portal, previews or redirects).
   // React (with Tailwind + shadcn/ui) is used only for admin screens; see src/styles/ui.css.
   vite: { plugins: [tailwindcss()] },
-  integrations: [react(), sitemap({ customPages: itemPages, filter: (page) => !/\/(admin|learn\/portal|pastors-desk\/admin|live\/admin|sermon-discussions\/admin|testimonies\/admin|account|ics)\/|\/(About_Us|Testimony|Announcements|powerforexploit)/.test(page) })],
+  integrations: [react(), sitemap({ customPages: itemPages, filter: (page) => !/\/(Jay-of-clay-09|learn\/portal|pastors-desk\/admin|live\/admin|sermon-discussions\/admin|testimonies\/admin|account|ics)\/|\/(About_Us|Testimony|Announcements|powerforexploit)/.test(page) })],
   // Old About page now lives at /about/ (its anchors map to the new sub-pages).
   redirects: {
     '/About_Us/aboutus.html': '/about/',

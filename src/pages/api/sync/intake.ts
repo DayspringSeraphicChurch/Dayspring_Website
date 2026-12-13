@@ -65,7 +65,7 @@ export const POST: APIRoute = async ({ request }) => {
         for (const f of fresh) {
           const bits = [f.phone && `Phone: ${f.phone}`, f.residency && `Lives: ${f.residency}`, f.heard_via && `Heard via: ${f.heard_via}`, f.faith_stage && `Faith: ${f.faith_stage}`, f.prayer && `Prayer: ${String(f.prayer).slice(0, 300)}`].filter(Boolean);
           const wa = waLink(f.phone ?? '');
-          await alertTeam('firsttimer', `🆕 First timer: ${f.name}\n\n${bits.join('\n')}\n\n➡️ Call or WhatsApp to welcome them.\n${site}/admin/followup/`, wa ? { text: `💬 WhatsApp ${String(f.name).split(' ')[0]}`, url: wa } : undefined);
+          await alertTeam('firsttimer', `🆕 First timer: ${f.name}\n\n${bits.join('\n')}\n\n➡️ Call or WhatsApp to welcome them.\n${site}/Jay-of-clay-09/followup/`, wa ? { text: `💬 WhatsApp ${String(f.name).split(' ')[0]}`, url: wa } : undefined);
         }
       }
     }

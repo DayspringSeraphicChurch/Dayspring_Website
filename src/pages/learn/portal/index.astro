@@ -182,7 +182,7 @@ import { courses, som as somLive } from '../../../data/learn';
       if (!r.ok || j.error) { $('[data-up-err]').textContent = j.error ?? 'Something went wrong. Please try again.'; return; }
       // Also to the church email/Sheet, like the other website forms.
       const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
-      if (FORMS && !j.already && !j.approved) fetch(FORMS, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ kind: 'class', name: body.full_name, phone: body.phone, email: body.email, course: COURSES[body.course]?.title ?? body.course, message: `Applied in the student portal — approve at /admin/learning/ (Applications).${body.message ? `\n\n${body.message}` : ''}`, page: '/learn/portal/' }) }).catch(() => {});
+      if (FORMS && !j.already && !j.approved) fetch(FORMS, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ kind: 'class', name: body.full_name, phone: body.phone, email: body.email, course: COURSES[body.course]?.title ?? body.course, message: `Applied in the student portal — approve at /Jay-of-clay-09/learning/ (Applications).${body.message ? `\n\n${body.message}` : ''}`, page: '/learn/portal/' }) }).catch(() => {});
       form.hidden = true;
       $('[data-applied]').hidden = false;
       if (j.already) { $('[data-ap-title]').textContent = 'You’ve already applied'; $('[data-ap-text]').textContent = 'We have your application for this class and the coordinator will be in touch soon.'; }

@@ -50,7 +50,7 @@ export async function apply(userId: string, course: string, me: Student | null) 
   if (error && !/duplicate/i.test(error.message)) throw error;
   const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
   if (!error) {
-    const data = new URLSearchParams({ kind: 'class', name: me?.full_name ?? '', phone: me?.phone ?? '', email: '', course: courseTitle(course), message: 'Applied in the student portal — approve at /admin/learning/', page: '/learn/portal/' });
+    const data = new URLSearchParams({ kind: 'class', name: me?.full_name ?? '', phone: me?.phone ?? '', email: '', course: courseTitle(course), message: 'Applied in the student portal — approve at /Jay-of-clay-09/learning/', page: '/learn/portal/' });
     if (FORMS) fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data }).catch(() => {});
     fetch('/api/alerts/form', { method: 'POST', body: data, keepalive: true }).catch(() => {}); // Telegram alert to the team
   }

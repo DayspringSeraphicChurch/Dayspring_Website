@@ -21,7 +21,7 @@ import Base from '../../layouts/Base.astro';
         <p data-msg role="status"></p>
       </form>
       <p class="tw:mt-space-m tw:font-bold" data-acct-back hidden></p>
-      <p data-signin hidden>Please <a href="/admin/">sign in on the admin page</a> or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
+      <p data-signin hidden>Please <a href="/Jay-of-clay-09/">sign in on the admin page</a> or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
     </div>
   </section>
 </Base>
@@ -38,7 +38,7 @@ import Base from '../../layouts/Base.astro';
     $('[data-must]').hidden = !u.user_metadata?.must_change_password;
     $('[data-form]').hidden = false;
     const staff = (await sb!.rpc('my_access')).data;
-    $('[data-acct-back]').innerHTML = staff ? '<a href="/admin/">← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';
+    $('[data-acct-back]').innerHTML = staff ? '<a href="/Jay-of-clay-09/">← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';
     $('[data-acct-back]').hidden = false;
   })();
   $<HTMLInputElement>('[data-show]').addEventListener('change', (e) => {
