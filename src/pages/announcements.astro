@@ -28,13 +28,16 @@ const follow = [
   { name: 'Instagram', what: 'Photos', href: site.socials.instagram },
   { name: 'TikTok', what: 'Short videos', href: 'https://www.tiktok.com/@dayspringseraphicchurch' },
 ];
+const loc = 'tw:grid tw:gap-[0.35rem] tw:rounded-site-lg tw:bg-cream tw:p-space-l';
+const locH = 'tw:text-step-2';
+const locS = 'tw:ml-[0.3rem] tw:font-sans tw:text-step--1 tw:font-bold tw:text-orange';
 ---
 
 <Base title="Announcements" description="What’s coming up at Dayspring Seraphic Church, Akure — special events, weekly services, prayer programmes and our locations.">
   <PageHeader title="Announcements" intro="The latest news, upcoming events and weekly programmes from the Dayspring family." image={hero} focus="50% 35%" crumbs={[{ label: 'Announcements' }]} />
 
   <!-- This week's announcements, pasted by the media team and sorted into sections (admin → Announcements). -->
-  <section class="section wk" data-wk hidden>
+  <section class="section tw:pb-0" data-wk hidden>
     <div class="container">
       <div data-wk-list></div>
     </div>
@@ -42,36 +45,36 @@ const follow = [
 
   <section class="section">
     <div class="container">
-      <div class="head-row">
+      <div class="tw:mb-space-l tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-space-m">
         <div>
           <p class="eyebrow">Coming up</p>
           <h2 class="section-title">Special programmes &amp; events</h2>
         </div>
-        <a class="btn btn-outline" href="/events/">Full calendar of events</a>
+        <a class="btn btn-outline tw:border-line tw:bg-surface tw:text-text" href="/events/">Full calendar of events</a>
       </div>
-      <ol class="ev-list" data-events>
+      <ol class="tw:m-0 tw:grid tw:list-none tw:gap-space-m tw:p-0" data-events>
         {sortedEvents.filter((e) => !e.href || e.href.startsWith('/')).map((e) => {
           const flyer = flyerFor(e.flyer);
           return (
             <li class="ev" data-end={lastDate(e)} data-start={firstDate(e)}>
-              <a href={eventUrl(e)}>
-                <div class="ev-img">
-                  {flyerUrl(e.flyer) ? <img src={flyerUrl(e.flyer)} alt="" loading="lazy" decoding="async" /> : flyer ? <Image src={flyer} alt="" widths={[320, 640]} sizes="(max-width: 700px) 100vw, 320px" quality={70} /> : <span class="ev-date"><b>{formatEventDates(e)}</b></span>}
+              <a class="tw:grid tw:grid-cols-[minmax(0,220px)_minmax(0,1fr)] tw:items-center tw:gap-space-l tw:rounded-site-lg tw:border tw:border-line tw:bg-surface tw:p-space-m tw:text-text tw:no-underline tw:transition-[border-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:border-orange tw:max-[641px]:grid-cols-1 tw:[.next>&]:border-2 tw:[.next>&]:border-orange tw:[.next>&]:shadow-[0_14px_40px_-24px_rgba(255,102,0,0.7)]" href={eventUrl(e)}>
+                <div class="tw:[&_img]:aspect-[4/5] tw:[&_img]:w-full tw:[&_img]:rounded-site tw:[&_img]:object-cover">
+                  {flyerUrl(e.flyer) ? <img src={flyerUrl(e.flyer)} alt="" loading="lazy" decoding="async" /> : flyer ? <Image src={flyer} alt="" widths={[320, 640]} sizes="(max-width: 700px) 100vw, 320px" quality={70} /> : <span class="tw:grid tw:aspect-[4/5] tw:place-items-center tw:rounded-site tw:bg-linear-160 tw:from-purple tw:to-purple-ink tw:p-space-m tw:text-center tw:font-serif tw:text-step-1 tw:text-white"><b>{formatEventDates(e)}</b></span>}
                 </div>
-                <div class="ev-body">
-                  <p class="ev-when"><span class="soon" hidden>Next up · </span>{formatEventDates(e)}</p>
-                  <h3>{e.title}</h3>
-                  {e.theme && <p class="ev-theme">“{e.theme}”</p>}
-                  {e.summary && <p class="ev-sum">{e.summary}</p>}
-                  {e.venue && <p class="ev-venue">{e.venue}</p>}
-                  <span class="link-arrow">Details</span>
+                <div class="tw:grid tw:gap-[0.35rem]">
+                  <p class="tw:text-[0.8rem] tw:font-extrabold tw:tracking-[0.1em] tw:text-orange tw:uppercase"><span class="soon" hidden>Next up · </span>{formatEventDates(e)}</p>
+                  <h3 class="tw:text-step-3">{e.title}</h3>
+                  {e.theme && <p class="tw:font-serif tw:text-purple-text tw:italic">“{e.theme}”</p>}
+                  {e.summary && <p class="tw:text-muted">{e.summary}</p>}
+                  {e.venue && <p class="tw:text-muted">{e.venue}</p>}
+                  <span class="link-arrow tw:font-bold tw:text-purple-text">Details</span>
                 </div>
               </a>
             </li>
           );
         })}
       </ol>
-      <p class="empty" data-ev-empty hidden>No special events are scheduled right now — check back soon, or see the <a href="/events/">full calendar</a>.</p>
+      <p class="tw:text-muted" data-ev-empty hidden>No special events are scheduled right now — check back soon, or see the <a href="/events/">full calendar</a>.</p>
     </div>
   </section>
 
@@ -79,29 +82,29 @@ const follow = [
     <div class="container">
       <p class="eyebrow">Every week</p>
       <h2 class="section-title">Weekly programmes</h2>
-      <ul class="weekly">
+      <ul class="tw:mx-0 tw:mt-space-l tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-m tw:p-0">
         {weekly.map((w) => (
-          <li>
-            <span class="w-day">{w.day}</span>
-            <strong>{w.name}</strong>
-            <span class="w-time">{w.time}</span>
-            {w.note && <small>{w.note}</small>}
-            <span class="w-where">{w.where}</span>
-            {w.href && <a class="link-arrow" href={w.href}>Join live</a>}
+          <li class="tw:grid tw:content-start tw:gap-1 tw:rounded-site-lg tw:p-space-l tw:bg-surface">
+            <span class="tw:text-[0.75rem] tw:font-extrabold tw:tracking-[0.14em] tw:uppercase tw:text-orange">{w.day}</span>
+            <strong class="tw:font-serif tw:text-step-1 tw:font-normal">{w.name}</strong>
+            <span class="tw:text-step-1 tw:font-extrabold tw:text-purple-text">{w.time}</span>
+            {w.note && <small class="tw:text-muted">{w.note}</small>}
+            <span class="tw:text-step--1 tw:font-semibold">{w.where}</span>
+            {w.href && <a class="link-arrow tw:font-bold tw:text-purple-text" href={w.href}>Join live</a>}
           </li>
         ))}
       </ul>
 
-      <h2 class="section-title sub">Special programmes</h2>
-      <ul class="weekly special">
+      <h2 class="section-title tw:mt-space-xl">Special programmes</h2>
+      <ul class="tw:mx-0 tw:mt-space-l tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-m tw:p-0">
         {special.map((s) => (
-          <li>
-            <span class="w-day">{s.when}</span>
-            <strong>{s.name}</strong>
-            {s.time && <span class="w-time">{s.time}</span>}
-            <small>{s.text}</small>
-            <span class="w-where">{s.where}</span>
-            {s.href && <a class="link-arrow" href={s.href}>Learn more</a>}
+          <li class="tw:grid tw:content-start tw:gap-1 tw:rounded-site-lg tw:p-space-l tw:bg-purple-deep tw:text-white">
+            <span class="tw:text-[0.75rem] tw:font-extrabold tw:tracking-[0.14em] tw:uppercase tw:text-gold">{s.when}</span>
+            <strong class="tw:font-serif tw:text-step-1 tw:font-normal tw:text-white">{s.name}</strong>
+            {s.time && <span class="tw:text-step-1 tw:font-extrabold tw:text-gold">{s.time}</span>}
+            <small class="tw:text-white/75">{s.text}</small>
+            <span class="tw:text-step--1 tw:font-semibold">{s.where}</span>
+            {s.href && <a class="link-arrow tw:font-bold tw:text-white" href={s.href}>Learn more</a>}
           </li>
         ))}
       </ul>
@@ -109,31 +112,31 @@ const follow = [
   </section>
 
   <section class="section">
-    <div class="container two-col">
+    <div class="container tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] tw:gap-space-2xl">
       <div>
         <p class="eyebrow">Our locations</p>
         <h2 class="section-title">Where we meet</h2>
-        <div class="locs">
-          <article>
-            <h3>Laibuga House <span>Main church</span></h3>
+        <div class="tw:mt-space-l tw:grid tw:gap-space-m">
+          <article class={loc}>
+            <h3 class={locH}>Laibuga House <span class={locS}>Main church</span></h3>
             <p>{branches[0].address}</p>
-            <p class="small">All major programmes and events. Sunday services for all branches.</p>
-            <a class="link-arrow" href={directions(branches[0])} target="_blank" rel="noopener">Directions</a>
+            <p class="tw:text-step--1 tw:text-muted">All major programmes and events. Sunday services for all branches.</p>
+            <a class="link-arrow tw:font-bold tw:text-purple-text" href={directions(branches[0])} target="_blank" rel="noopener">Directions</a>
           </article>
-          <article>
-            <h3>Oke-Aro <span>Branch</span></h3>
+          <article class={loc}>
+            <h3 class={locH}>Oke-Aro <span class={locS}>Branch</span></h3>
             <p>{branches[1].address}</p>
-            <p class="small">Tuesday Prayer Meeting and Thursday Bible Study, 5:00 PM. On Sundays we all meet at Laibuga House.</p>
-            <a class="link-arrow" href={directions(branches[1])} target="_blank" rel="noopener">Directions</a>
+            <p class="tw:text-step--1 tw:text-muted">Tuesday Prayer Meeting and Thursday Bible Study, 5:00 PM. On Sundays we all meet at Laibuga House.</p>
+            <a class="link-arrow tw:font-bold tw:text-purple-text" href={directions(branches[1])} target="_blank" rel="noopener">Directions</a>
           </article>
         </div>
       </div>
       <div>
         <p class="eyebrow">Stay connected</p>
         <h2 class="section-title">Never miss an update</h2>
-        <div class="notify-box"><NotifyButton tone="light" telegram={false} /></div>
-        <ul class="follow">
-          {follow.map((f) => <li><a href={f.href} target="_blank" rel="noopener"><strong>{f.name}</strong><span>{f.what}</span></a></li>)}
+        <div class="tw:mt-space-l"><NotifyButton tone="light" telegram={false} /></div>
+        <ul class="tw:mx-0 tw:mt-space-l tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] tw:gap-space-s tw:p-0">
+          {follow.map((f) => <li><a class="tw:grid tw:gap-[0.1rem] tw:rounded-site tw:border tw:border-line tw:p-space-m tw:text-text tw:no-underline tw:hover:border-orange" href={f.href} target="_blank" rel="noopener"><strong>{f.name}</strong><span class="tw:text-step--1 tw:text-muted">{f.what}</span></a></li>)}
         </ul>
       </div>
     </div>
@@ -208,10 +211,8 @@ const follow = [
   }
   if (first) document.querySelector<HTMLElement>('[data-ev-empty]')!.hidden = false;
 </script>
-
 <style>
-  .wk[hidden] { display: none; }
-  .wk { padding-bottom: 0; }
+  /* This week's bulletin is built by the script above, so its styles stay here. */
   :global(.wk-b + .wk-b) { margin-top: var(--space-2xl, 4rem); }
   :global(.wk-head) { margin-bottom: var(--space-m); }
   :global(.wk-jump) { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.4rem; margin-bottom: var(--space-l); scrollbar-width: none; }
@@ -235,47 +236,4 @@ const follow = [
   :global(.wk-contact::before) { content: '☎ '; }
   :global(.wk-link) { font-weight: 700; color: var(--orange); text-decoration: none; }
   :global(.wk-link:hover) { text-decoration: underline; }
-  .head-row { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }
-  .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
-  .ev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-m); }
-  .ev[hidden] { display: none; }
-  .ev a { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: var(--space-l); align-items: center; padding: var(--space-m); border-radius: var(--radius-lg); background: var(--d-surface, #fff); border: 1px solid var(--line-dark); color: var(--text); text-decoration: none; transition: border-color 0.2s, transform 0.2s var(--ease); }
-  .ev a:hover { border-color: var(--orange); transform: translateY(-2px); }
-  @media (max-width: 640px) { .ev a { grid-template-columns: 1fr; } }
-  .ev.next a { border: 2px solid var(--orange); box-shadow: 0 14px 40px -24px rgba(255, 102, 0, 0.7); }
-  .ev-img :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
-  .ev-date { display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: var(--radius); background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; text-align: center; padding: var(--space-m); font-family: var(--font-serif); font-size: var(--step-1); }
-  .ev-body { display: grid; gap: 0.35rem; }
-  .ev-when { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--orange); }
-  .ev-body h3 { font-size: var(--step-3); }
-  .ev-theme { font-family: var(--font-serif); font-style: italic; color: var(--purple-text); }
-  .ev-sum, .ev-venue { color: var(--muted); }
-  .empty { color: var(--muted); }
-  .empty[hidden] { display: none; }
-  .section-title.sub { margin-top: var(--space-xl); }
-  .weekly { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
-  .weekly li { display: grid; gap: 0.25rem; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); }
-  .w-day { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
-  .weekly strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-1); }
-  .w-time { font-weight: 800; font-size: var(--step-1); color: var(--purple-text); }
-  .weekly small { color: var(--muted); }
-  .w-where { font-size: var(--step--1); font-weight: 600; }
-  .special li { background: var(--purple-deep); color: #fff; }
-  .special strong { color: #fff; }
-  .special .w-day { color: var(--gold); }
-  .special .w-time { color: var(--gold); }
-  .special small { color: rgba(255, 255, 255, 0.75); }
-  .special .link-arrow { color: #fff; }
-  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--space-2xl); }
-  .locs { display: grid; gap: var(--space-m); margin-top: var(--space-l); }
-  .locs article { display: grid; gap: 0.35rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
-  .locs h3 { font-size: var(--step-2); }
-  .locs h3 span { font-family: var(--font-sans); font-size: var(--step--1); color: var(--orange); font-weight: 700; margin-left: 0.3rem; }
-  .small { font-size: var(--step--1); color: var(--muted); }
-  .notify-box { margin-top: var(--space-l); }
-  .follow { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-s); }
-  .follow a { display: grid; gap: 0.1rem; padding: var(--space-m); border-radius: var(--radius); border: 1px solid var(--line-dark); color: var(--text); text-decoration: none; }
-  .follow a:hover { border-color: var(--orange); }
-  .follow span { font-size: var(--step--1); color: var(--muted); }
-  .link-arrow { color: var(--purple-text); font-weight: 700; }
 </style>
