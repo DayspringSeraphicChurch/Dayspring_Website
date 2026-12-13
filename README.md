@@ -186,6 +186,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 
 Newest first. One line per major change.
 
+### 2026-12-13 (new homepage design)
+- **Homepage redesign** (approved on the design canvas): the welcome area keeps the photo and logo, with the line now in the serif font, the three round buttons replaced by one bar of three wide buttons (Plan your visit in orange, Service times, About us) and a new "Next service" strip with a "See all times" button. Watch online puts the video first; Vision 2030 shows all seven goals in one row; Find your place uses taller photo tiles and white link cards; the phone shortcut strip under "New here?" still scrolls, now as tiles with gold icons. **New footer on every page**: sunrise line on top, service times with SUN/TUE/THU badges, icons for addresses, phones and email.
+
 ### 2026-12-13 (all public pages on Tailwind)
 - **The rest of the public site moved to Tailwind**: header (menus, phone drawer, announcement bar), footer, Give, Plan a visit, Special events and event pages, Testimonies, Announcements, Calendar, Learn (classes, School of Ministry, certificate check), Power for Exploit, Sermons (list, sermon page, audio library, sermon cards and video player), Pastor's Desk, Sermon Discussions, Live (page, chat, prayer count, respond forms), Travailing Prayer, Vision 2030 (page and souls report), My password, and the shared bank-account card, notify button, class sign-up form and "Today" bar. Each page was checked with before/after screenshots on phone, desktop and dark mode, and the script-driven states (on air, playing, menus open, copied, forms sent) were checked the same way; they match.
 - One intended difference: the numbers on the live page's prayer points list are now gold, as the old CSS meant them to be (it never reached that list because the script builds it).

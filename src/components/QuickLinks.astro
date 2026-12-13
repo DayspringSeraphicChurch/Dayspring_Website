@@ -15,11 +15,11 @@ const links = [
 ---
 
 <nav class="quick tw:border-b tw:border-line-light tw:bg-[#141218] tw:text-white tw:lg:hidden" aria-label="Shortcuts">
-  <ul class="tw:m-0 tw:flex tw:list-none tw:snap-x tw:snap-proximity tw:gap-1 tw:overflow-x-auto tw:px-2 tw:py-[0.6rem] tw:[scrollbar-width:none] tw:sm:justify-center tw:[&::-webkit-scrollbar]:hidden">
+  <ul class="tw:m-0 tw:flex tw:list-none tw:snap-x tw:snap-proximity tw:gap-2 tw:overflow-x-auto tw:px-4 tw:py-3 tw:[scrollbar-width:none] tw:sm:justify-center tw:[&::-webkit-scrollbar]:hidden">
     {links.map((l) => (
       <li class="tw:flex-none tw:snap-start">
-        <a class="tw:grid tw:w-[4.6rem] tw:justify-items-center tw:gap-[0.35rem] tw:rounded-[12px] tw:px-[0.2rem] tw:py-[0.45rem] tw:text-[0.78rem] tw:font-medium tw:text-white/90 tw:no-underline tw:hover:bg-white/8 tw:hover:text-white tw:focus-visible:bg-white/8 tw:focus-visible:text-white" href={l.href}>
-          <svg class="tw:size-[26px]" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={l.d} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <a class="tw:grid tw:w-[68px] tw:justify-items-center tw:gap-[0.4rem] tw:rounded-[16px] tw:bg-white/6 tw:px-0 tw:py-[0.65rem] tw:text-[0.78rem] tw:font-semibold tw:text-white/90 tw:no-underline tw:hover:bg-white/12 tw:hover:text-white tw:focus-visible:bg-white/12 tw:focus-visible:text-white" href={l.href}>
+          <svg class="tw:size-[24px] tw:text-gold" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={l.d} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <span>{l.label}</span>
         </a>
       </li>

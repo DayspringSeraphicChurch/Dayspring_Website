@@ -9,14 +9,14 @@ const explore = c.list<{ label: string; href: string }>('explore.links').filter(
 void giveHref;
 // Tailwind (tw:) classes shared by the columns.
 const heading = 'tw:mb-space-s tw:font-sans tw:text-step--1 tw:font-bold tw:tracking-[0.2em] tw:text-gold tw:uppercase';
-const list = 'tw:m-0 tw:flex tw:flex-1 tw:list-none tw:flex-col tw:justify-between tw:gap-[0.6rem] tw:p-0 tw:max-[600px]:flex-none';
+const list = 'tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-[0.9rem] tw:p-0 tw:max-[600px]:flex-none';
 ---
 
-<footer class="site-footer on-dark tw:pt-space-2xl tw:pb-space-l">
-  <div class="container tw:grid tw:grid-cols-[minmax(0,1.15fr)_minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1.25fr)] tw:items-stretch tw:gap-space-xl tw:max-[1100px]:grid-cols-2 tw:max-[600px]:grid-cols-1 tw:[&>div]:flex tw:[&>div]:flex-col">
+<footer class="site-footer on-dark tw:relative tw:pt-space-2xl tw:pb-space-l tw:before:absolute tw:before:inset-x-0 tw:before:top-0 tw:before:h-[4px] tw:before:bg-linear-90 tw:before:from-orange tw:before:via-gold tw:before:to-orange tw:before:content-['']">
+  <div class="container tw:grid tw:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(0,1.25fr)] tw:items-stretch tw:gap-space-xl tw:max-[1100px]:grid-cols-2 tw:max-[600px]:grid-cols-1 tw:[&>div]:flex tw:[&>div]:flex-col">
     <div class="tw:gap-space-s">
       <Image class="tw:w-[120px]" src={logo} alt="Dayspring Seraphic Church — Heralds of the New Dawn" width={180} height={178} />
-      <p class="tw:max-w-[32ch] tw:text-white/72" set:html={c.html('brand.line')} />
+      <p class="tw:max-w-[26ch] tw:font-serif tw:text-step-0 tw:leading-[1.5] tw:text-white" set:html={c.html('brand.line')} />
       <ul class="tw:m-0 tw:mt-auto tw:flex tw:list-none tw:gap-[0.6rem] tw:p-0 tw:pt-space-xs tw:max-[600px]:mt-space-xs tw:[&_a]:grid tw:[&_a]:size-[42px] tw:[&_a]:place-items-center tw:[&_a]:rounded-full tw:[&_a]:bg-white/8 tw:[&_a]:transition-colors tw:[&_a]:duration-200 tw:[&_a:hover]:bg-orange tw:[&_svg]:size-[18px] tw:[&_svg]:fill-white" aria-label="Social media">
         <li><a href={site.socials.youtube} aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15V9l5.8 3-5.8 3Z"/></svg></a></li>
         <li><a href={site.socials.facebook} aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.6c0-.9.2-1.4 1.6-1.4H18V1.5h-3.3C10.9 1.5 10 3.7 10 6.4v2.1H7.5V12H10v10.5h4V12h3.3l.5-3.5H14Z"/></svg></a></li>
@@ -27,24 +27,24 @@ const list = 'tw:m-0 tw:flex tw:flex-1 tw:list-none tw:flex-col tw:justify-betwe
 
     <div>
       <h2 class={heading}>{c.t('explore.title')}</h2>
-      <ul class="tw:m-0 tw:grid tw:flex-1 tw:list-none tw:auto-cols-auto tw:grid-flow-col tw:grid-cols-[repeat(2,minmax(0,max-content))] tw:grid-rows-[repeat(5,1fr)] tw:items-center tw:justify-between tw:gap-y-[0.6rem] tw:gap-x-8 tw:p-0 tw:max-[600px]:flex-none">
-        {explore.map((n) => <li class="tw:text-[0.95rem] tw:text-white/82 tw:no-underline tw:[overflow-wrap:anywhere]"><a class="tw:text-white/82 tw:no-underline tw:hover:text-white tw:hover:underline tw:hover:underline-offset-3" href={n.href}>{n.label}</a></li>)}
+      <ul class="tw:m-0 tw:grid tw:flex-1 tw:list-none tw:auto-cols-auto tw:grid-flow-col tw:grid-cols-[repeat(2,minmax(0,max-content))] tw:grid-rows-[repeat(6,auto)] tw:content-start tw:items-center tw:justify-start tw:gap-y-[0.6rem] tw:gap-x-8 tw:p-0 tw:max-[600px]:flex-none">
+        {explore.map((n) => <li class="tw:text-[0.95rem] tw:whitespace-nowrap tw:text-white/82 tw:no-underline"><a class="tw:text-white/82 tw:no-underline tw:hover:text-white tw:hover:underline tw:hover:underline-offset-3" href={n.href}>{n.label}</a></li>)}
       </ul>
     </div>
 
     <div>
       <h2 class={heading}>Service times</h2>
       <ul class={list}>
-        {services.map((s) => <li class="tw:text-[0.95rem] tw:text-white/82 tw:no-underline tw:[overflow-wrap:anywhere]"><span class="tw:block tw:font-semibold tw:text-white">{s.dayName}</span> {s.short} · {formatTime(s.start)}</li>)}
+        {services.map((s) => <li class="tw:flex tw:items-center tw:gap-3"><span class="tw:grid tw:size-[46px] tw:flex-none tw:place-items-center tw:rounded-[12px] tw:bg-[rgba(255,201,60,0.12)] tw:text-[0.75rem] tw:font-extrabold tw:tracking-[0.08em] tw:text-gold tw:uppercase">{s.dayName.slice(0, 3)}</span><span class="tw:grid tw:leading-[1.35]"><strong class="tw:text-[0.95rem] tw:text-white">{s.short}</strong><span class="tw:text-[0.9rem] tw:text-white/72">{formatTime(s.start)}</span></span></li>)}
       </ul>
     </div>
 
     <div>
       <h2 class={heading}>Find us</h2>
       <ul class={list}>
-        {branches.map((b) => <li class="tw:text-[0.95rem] tw:text-white/82 tw:no-underline tw:[overflow-wrap:anywhere]"><a class="tw:text-white/82 tw:no-underline tw:hover:text-white tw:hover:underline tw:hover:underline-offset-3" href={directions(b)} target="_blank" rel="noopener">{b.address}</a></li>)}
-        {site.contact.phones.map((p) => <li class="tw:text-[0.95rem] tw:text-white/82 tw:no-underline tw:[overflow-wrap:anywhere]"><a class="tw:text-white/82 tw:no-underline tw:hover:text-white tw:hover:underline tw:hover:underline-offset-3" href={`tel:${p.tel}`}>{p.display}</a></li>)}
-        <li class="tw:text-[0.95rem] tw:text-white/82 tw:no-underline tw:[overflow-wrap:anywhere]"><a class="tw:text-white/82 tw:no-underline tw:hover:text-white tw:hover:underline tw:hover:underline-offset-3" href={`mailto:${site.contact.email}`}>{site.contact.email}</a></li>
+        {branches.map((b) => <li class="tw:text-[0.95rem] tw:text-white/82 tw:no-underline tw:[overflow-wrap:anywhere]"><a class="tw:flex tw:items-start tw:gap-[0.6rem] tw:text-white/82 tw:no-underline tw:hover:text-white tw:hover:underline tw:hover:underline-offset-3" href={directions(b)} target="_blank" rel="noopener"><svg class="tw:mt-[2px] tw:size-[18px] tw:flex-none tw:text-orange" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21ZM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{b.address}</span></a></li>)}
+        {site.contact.phones.map((p) => <li class="tw:text-[0.95rem] tw:text-white/82 tw:no-underline tw:[overflow-wrap:anywhere]"><a class="tw:flex tw:items-start tw:gap-[0.6rem] tw:text-white/82 tw:no-underline tw:hover:text-white tw:hover:underline tw:hover:underline-offset-3" href={`tel:${p.tel}`}><svg class="tw:mt-[2px] tw:size-[18px] tw:flex-none tw:text-orange" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{p.display}</span></a></li>)}
+        <li class="tw:text-[0.95rem] tw:text-white/82 tw:no-underline tw:[overflow-wrap:anywhere]"><a class="tw:flex tw:items-start tw:gap-[0.6rem] tw:text-white/82 tw:no-underline tw:hover:text-white tw:hover:underline tw:hover:underline-offset-3" href={`mailto:${site.contact.email}`}><svg class="tw:mt-[2px] tw:size-[18px] tw:flex-none tw:text-orange" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{site.contact.email}</span></a></li>
       </ul>
     </div>
   </div>

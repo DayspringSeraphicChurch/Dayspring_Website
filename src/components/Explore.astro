@@ -49,7 +49,7 @@ const bookThumb = 'tw:h-[56px] tw:w-[40px] tw:flex-none tw:rounded-[4px] tw:obje
     <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-4 tw:gap-space-s tw:p-0 tw:max-md:grid-cols-2 tw:max-sm:gap-[0.6rem] tw:max-sm:[&>li:nth-child(n+5)]:col-span-full">
       {photo.map((t) => (
         <li>
-          <a class={`${tile} tw:group tw:relative tw:aspect-[4/5] tw:items-end tw:bg-[#1a1625] tw:text-white tw:max-sm:aspect-[1/1.05] tw:after:absolute tw:after:inset-0 tw:after:bg-[linear-gradient(180deg,transparent_35%,rgba(12,8,22,0.88)_100%)] tw:after:content-['']`} href={t.href}>
+          <a class={`${tile} tw:group tw:relative tw:aspect-[3/4] tw:items-end tw:bg-[#1a1625] tw:text-white tw:max-sm:aspect-[1/1.05] tw:after:absolute tw:after:inset-0 tw:after:bg-[linear-gradient(180deg,transparent_35%,rgba(12,8,22,0.88)_100%)] tw:after:content-['']`} href={t.href}>
             {t.url ? (
               <img class={photoImg} src={t.url} alt="" loading="lazy" decoding="async" />
             ) : t.img ? (
@@ -66,7 +66,7 @@ const bookThumb = 'tw:h-[56px] tw:w-[40px] tw:flex-none tw:rounded-[4px] tw:obje
       ))}
       {plain.map((t, i) => (
         <li class:list={{ 'tw:col-start-1': i === 0 }}>
-          <a class={`${tile} tw:group tw:h-full tw:items-center tw:gap-[0.85rem] tw:border tw:border-line tw:bg-cream tw:px-4 tw:py-[0.9rem] tw:max-sm:px-[0.9rem] tw:max-sm:py-3`} href={t.href}>
+          <a class={`${tile} tw:group tw:h-full tw:items-center tw:gap-[0.85rem] tw:border tw:border-line tw:bg-surface tw:px-4 tw:py-[0.9rem] tw:max-sm:px-[0.9rem] tw:max-sm:py-3`} href={t.href}>
             {t.url ? (
               <img src={t.url} alt="" loading="lazy" decoding="async" class={t.book ? bookThumb : thumb} />
             ) : t.img ? (

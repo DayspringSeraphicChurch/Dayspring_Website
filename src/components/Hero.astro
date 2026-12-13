@@ -6,6 +6,12 @@ import { site } from '../data/site';
 import { pageContent } from '../lib/content';
 const c = pageContent('home');
 const photo = c.img('hero.photo');
+// The three "get started" buttons under the welcome line.
+const actions = [
+  { title: 'Plan your visit', sub: 'Tell us you’re coming', href: '/plan-a-visit/', primary: true, icon: 'M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21ZM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z' },
+  { title: 'Service times', sub: 'Sundays, Tuesdays & Thursdays', href: '/visit/#times', primary: false, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2' },
+  { title: 'About us', sub: 'Who we are', href: '/about/', primary: false, icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v6M12 7.5v.5' },
+];
 ---
 
 <section class="hero tw:relative tw:isolate tw:grid tw:place-items-center tw:overflow-hidden tw:text-center tw:text-white tw:min-h-[max(560px,calc(100svh-var(--header-h)-2.6rem))] tw:pt-space-3xl tw:pb-[calc(var(--space-3xl)+1rem)] tw:max-sm:min-h-[min(78svh,620px)] tw:max-sm:pt-space-2xl tw:max-sm:pb-[calc(var(--space-2xl)+1.5rem)] tw:[@media(max-height:640px)_and_(orientation:landscape)]:min-h-0" aria-labelledby="hero-title">
@@ -19,16 +25,19 @@ const photo = c.img('hero.photo');
   <div class="container tw:grid tw:justify-items-center tw:gap-space-l tw:max-sm:gap-space-m">
     <h1 id="hero-title" class="visually-hidden">{site.name} — {site.tagline}</h1>
     <Image src={logo} alt="" class="tw:h-auto tw:w-[clamp(190px,12vw+140px,22rem)] tw:drop-shadow-[0_6px_24px_rgba(0,0,0,0.45)] tw:max-sm:w-[150px] tw:[@media(max-height:640px)_and_(orientation:landscape)]:w-[150px]" widths={[220, 340, 440, 700]} sizes="(max-width: 600px) 220px, (min-width: 1920px) 440px, 340px" loading="eager" />
-    <p class="tw:max-w-[34ch] tw:text-step-1 tw:text-white/90" set:html={c.html('hero.line')} />
-    <div class="tw:mt-space-s tw:flex tw:flex-wrap tw:justify-center tw:gap-[clamp(0.75rem,0.4rem+1.5vw,1.5rem)]">
-      <a class="btn-circle" href="/visit/#times">Service<br />times</a>
-      <a class="btn-circle" href="/plan-a-visit/">Plan your<br />visit</a>
-      <a class="btn-circle" href="/about/">About<br />us</a>
-    </div>
-    <a class="tw:mt-space-m tw:inline-flex tw:items-center tw:gap-[0.55rem] tw:rounded-full tw:border tw:border-white/22 tw:bg-[rgba(12,8,22,0.55)] tw:px-[1.1rem] tw:py-[0.55rem] tw:text-step--1 tw:text-white tw:no-underline tw:backdrop-blur-[6px] tw:hover:bg-[rgba(12,8,22,0.7)]" href="/visit/#times" data-next>
-      <span class="tw:size-[8px] tw:rounded-full tw:bg-orange tw:shadow-[0_0_0_4px_rgba(255,102,0,0.25)]" aria-hidden="true"></span>
-      <span class="tw:text-[0.72rem] tw:font-bold tw:tracking-[0.12em] tw:uppercase tw:opacity-80" data-next-lbl>Next service</span>
-      <strong data-next-text>Sunday · Victory Service · 8:00 AM</strong>
+    <p class="tw:max-w-[26ch] tw:font-serif tw:text-step-3 tw:leading-[1.3] tw:text-white tw:max-sm:text-step-2" set:html={c.html('hero.line')} />
+    <nav class="tw:grid tw:w-full tw:max-w-[60rem] tw:grid-cols-3 tw:gap-2 tw:rounded-[24px] tw:border tw:border-white/14 tw:bg-[rgba(20,18,24,0.55)] tw:p-2 tw:backdrop-blur-[10px] tw:max-md:grid-cols-1" aria-label="Get started">
+      {actions.map((a) => (
+        <a class:list={['tw:flex tw:items-center tw:gap-[0.9rem] tw:rounded-[18px] tw:px-[1.3rem] tw:py-[1.1rem] tw:text-left tw:no-underline tw:transition-[background-color,translate] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:max-sm:px-4 tw:max-sm:py-[0.85rem]', a.primary ? 'tw:bg-orange tw:text-ink tw:hover:bg-orange-hover' : 'tw:bg-white/6 tw:text-white tw:hover:bg-white/12']} href={a.href}>
+          <span class:list={['tw:grid tw:size-[42px] tw:flex-none tw:place-items-center tw:rounded-[12px]', a.primary ? 'tw:bg-[rgba(20,18,24,0.12)]' : 'tw:bg-[rgba(255,201,60,0.12)] tw:text-gold']} aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d={a.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+          <span class="tw:grid tw:gap-[0.1rem]"><strong class="tw:text-step-0 tw:leading-[1.2]">{a.title}</strong><span class="tw:text-[0.82rem] tw:opacity-75">{a.sub}</span></span>
+        </a>
+      ))}
+    </nav>
+    <a class="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-x-[1.1rem] tw:gap-y-2 tw:rounded-full tw:border tw:border-white/16 tw:bg-white/8 tw:py-[0.6rem] tw:pr-[0.6rem] tw:pl-[1.3rem] tw:text-white tw:no-underline tw:backdrop-blur-[6px] tw:hover:bg-white/12 tw:max-sm:rounded-[20px] tw:max-sm:p-4" href="/visit/#times" data-next>
+      <span class="tw:flex tw:items-center tw:gap-[0.6rem] tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.16em] tw:text-gold tw:uppercase"><span class="tw:size-[9px] tw:rounded-full tw:bg-orange tw:shadow-[0_0_0_5px_rgba(255,102,0,0.25)]" aria-hidden="true"></span><span data-next-lbl>Next service</span></span>
+      <strong class="tw:text-step-0" data-next-text>Sunday · Victory Service · 8:00 AM</strong>
+      <span class="tw:rounded-full tw:bg-white tw:px-4 tw:py-2 tw:text-[0.85rem] tw:font-bold tw:text-ink">See all times →</span>
     </a>
   </div>
 

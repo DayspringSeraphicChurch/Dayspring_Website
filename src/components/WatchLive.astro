@@ -16,7 +16,7 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
 ---
 
 <section id="watch" class="watch section bg-cream" aria-labelledby="watch-title">
-  <div class="container tw:grid tw:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] tw:items-center tw:gap-space-2xl tw:max-md:grid-cols-1">
+  <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] tw:items-center tw:gap-space-2xl tw:max-md:grid-cols-1">
     <div class="reveal tw:grid tw:gap-space-m">
       <p class="eyebrow" data-watch-eyebrow>{c.t('watch.eyebrow')}</p>
       <h2 id="watch-title" class="section-title" data-watch-title>{c.t('watch.title')}</h2>
@@ -28,7 +28,7 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
       <NotifyButton tone="light" />
     </div>
 
-    <div class="player reveal tw:relative tw:aspect-video tw:overflow-hidden tw:rounded-site-lg tw:bg-ink tw:shadow-site" id="player" data-channel={site.youtubeChannelId} data-uploads={uploads} data-latest={latest?.id}>
+    <div class="player reveal tw:relative tw:aspect-video tw:overflow-hidden tw:rounded-[24px] tw:bg-ink tw:shadow-[0_40px_80px_-40px_rgba(20,18,24,0.6)] tw:md:order-first" id="player" data-channel={site.youtubeChannelId} data-uploads={uploads} data-latest={latest?.id}>
       <button class="tw:group tw:absolute tw:inset-0 tw:border-0 tw:bg-transparent tw:p-0 tw:text-white" type="button" data-player-btn aria-label={latest ? `Play: ${latest.title}` : 'Play video'}>
         {
           latest ? (

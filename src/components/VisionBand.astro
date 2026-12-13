@@ -6,22 +6,26 @@ const c = pageContent('home');
 const fmt = (n: number) => n.toLocaleString('en-GB');
 ---
 
-<section class="vband tw:bg-[radial-gradient(100%_120%_at_0%_100%,#ff7a1a33,transparent_55%),linear-gradient(150deg,#13235a,#120f1f)] tw:py-space-2xl tw:text-white" aria-labelledby="vband-title">
-  <div class="container tw:grid tw:grid-cols-[1fr_1.1fr] tw:items-center tw:gap-space-xl tw:max-[860px]:grid-cols-1">
-    <div class="tw:grid tw:gap-space-s tw:[&>p]:text-white/85">
+<section class="vband tw:bg-[radial-gradient(100%_120%_at_0%_100%,#ff7a1a33,transparent_55%),linear-gradient(150deg,#13235a,#120f1f)] tw:py-space-3xl tw:text-white tw:max-sm:py-space-2xl" aria-labelledby="vband-title">
+  <div class="container tw:grid tw:gap-space-xl">
+    <div class="tw:grid tw:grid-cols-[minmax(0,1fr)_auto] tw:items-end tw:gap-space-xl tw:max-[960px]:grid-cols-1">
+    <div class="tw:grid tw:gap-space-s tw:[&>p]:max-w-[46ch] tw:[&>p]:text-step-1 tw:[&>p]:text-white/82">
       <p class="eyebrow tw:text-gold">Vision 2030</p>
       <h2 id="vband-title" class="section-title">{c.t('vision.title')}</h2>
       <p set:html={c.html('vision.intro')} />
-      <p class="tw:inline-flex tw:items-center tw:gap-2 tw:justify-self-start tw:rounded-full tw:bg-white/10 tw:px-[0.85rem] tw:py-[0.4rem] tw:text-[0.9rem] tw:font-semibold tw:[&.live]:bg-[#e0313b]" data-vb-live><span class="tw:size-[9px] tw:rounded-full tw:bg-gold tw:[.live_&]:animate-[vb-pulse_1.2s_infinite] tw:[.live_&]:bg-white"></span><span data-vb-text>Praying the Vision · every day, 9:00 – 9:30 PM (WAT)</span></p>
+    </div>
+      <div class="tw:grid tw:justify-items-end tw:gap-space-s tw:max-[960px]:justify-items-start">
+      <p class="tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:bg-white/10 tw:px-[0.85rem] tw:py-[0.4rem] tw:text-[0.9rem] tw:font-semibold tw:[&.live]:bg-[#e0313b]" data-vb-live><span class="tw:size-[9px] tw:rounded-full tw:bg-gold tw:[.live_&]:animate-[vb-pulse_1.2s_infinite] tw:[.live_&]:bg-white"></span><span data-vb-text>Praying the Vision · every day, 9:00 – 9:30 PM (WAT)</span></p>
       <div class="btn-row">
         <a class="btn btn-primary" href="/vision-2030/">See the vision</a>
         <a class="btn btn-ghost tw:border-white/45 tw:text-white" href="/vision-2030/#pray">Pray with us at 9 PM</a>
       </div>
+      </div>
     </div>
-    <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-4 tw:gap-2 tw:p-0 tw:max-sm:-mx-gutter tw:max-sm:flex tw:max-sm:snap-x tw:max-sm:snap-mandatory tw:max-sm:overflow-x-auto tw:max-sm:px-gutter tw:max-sm:[scrollbar-width:none]" aria-label="The seven goals">
+    <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-7 tw:gap-3 tw:p-0 tw:max-lg:grid-cols-4 tw:max-sm:-mx-gutter tw:max-sm:flex tw:max-sm:snap-x tw:max-sm:snap-mandatory tw:max-sm:overflow-x-auto tw:max-sm:px-gutter tw:max-sm:[scrollbar-width:none]" aria-label="The seven goals">
       {goals.map((g) => (
-        <li class="tw:first:col-span-2 tw:max-sm:shrink-0 tw:max-sm:grow-0 tw:max-sm:basis-[8.5rem] tw:max-sm:snap-start tw:max-sm:first:basis-[10rem]" style={`--c:${g.color};--ink:${g.ink}`}>
-          <a class="tw:grid tw:h-full tw:min-h-[6.5rem] tw:content-end tw:gap-[0.1rem] tw:rounded-[14px] tw:bg-(--c) tw:p-[0.8rem] tw:text-(--ink) tw:no-underline tw:transition-transform tw:duration-200 tw:ease-site tw:hover:-translate-y-[3px]" href={`/vision-2030/#goals`}><strong class="tw:font-serif tw:text-step-3 tw:leading-none tw:font-normal">{fmt(g.target)}</strong><span class="tw:text-[0.8rem] tw:font-semibold">{g.label}</span></a>
+        <li class="tw:max-sm:shrink-0 tw:max-sm:grow-0 tw:max-sm:basis-[8.5rem] tw:max-sm:snap-start tw:max-sm:first:basis-[10rem]" style={`--c:${g.color};--ink:${g.ink}`}>
+          <a class="tw:grid tw:h-full tw:min-h-[150px] tw:content-end tw:gap-[0.35rem] tw:rounded-[18px] tw:bg-(--c) tw:p-[1.1rem] tw:max-sm:min-h-[120px] tw:max-sm:p-[0.9rem] tw:text-(--ink) tw:no-underline tw:transition-transform tw:duration-200 tw:ease-site tw:hover:-translate-y-[3px]" href={`/vision-2030/#goals`}><strong class="tw:font-serif tw:text-[2.1rem] tw:leading-none tw:font-normal tw:max-sm:text-step-3">{fmt(g.target)}</strong><span class="tw:text-[0.85rem] tw:leading-[1.3] tw:font-semibold">{g.label}</span></a>
         </li>
       ))}
     </ul>
