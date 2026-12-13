@@ -11,14 +11,14 @@ import { dailyPrayer, formatTime } from '../../data/site';
   <PageHeader title="Travailing Prayer" intro={`${dailyPrayer.tagline} — ${dailyPrayer.when}, ${formatTime(dailyPrayer.start)} on live audio. Words from each morning’s prayer.`} image={prayer} dim crumbs={[{ label: 'Live', href: '/live/' }, { label: 'Travailing Prayer' }]} />
 
   <section class="section tp">
-    <div class="container tp-wrap">
-      <div class="tp-cta">
+    <div class="container tw:grid tw:max-w-[46rem] tw:gap-space-l">
+      <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
         <a class="btn btn-primary" href="/live/#audio">Join the next prayer</a>
       </div>
-      <p class="note" data-note hidden></p>
-      <ol class="feed" data-feed aria-live="polite"></ol>
-      <button type="button" class="btn btn-outline more" data-more hidden>Show earlier days</button>
-      <p class="empty" data-empty hidden>Excerpts appear here after each prayer.</p>
+      <p class="tw:rounded-[10px] tw:bg-(--d-warm,#fff4e5) tw:px-4 tw:py-[0.7rem] tw:text-step--1 tw:text-(--d-warm-ink,#7a3d00)" data-note hidden></p>
+      <ol class="tw:m-0 tw:grid tw:list-none tw:gap-space-l tw:p-0" data-feed aria-live="polite"></ol>
+      <button type="button" class="btn btn-outline tw:justify-self-center tw:border-line tw:bg-surface tw:text-text" data-more hidden>Show earlier days</button>
+      <p class="tw:p-space-xl tw:text-center tw:text-muted" data-empty hidden>Excerpts appear here after each prayer.</p>
     </div>
   </section>
 </Base>
@@ -87,12 +87,7 @@ import { dailyPrayer, formatTime } from '../../data/site';
 </script>
 
 <style>
-  .tp-wrap { max-width: 46rem; display: grid; gap: var(--space-l); }
-  .tp-cta { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
-  .note { padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
-  .note[hidden], .empty[hidden], .more[hidden] { display: none; }
-  .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-l); }
+  /* Excerpts are built by the script above, so their styles stay here. */
   :global(.tp .ex) { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); border-left: 4px solid var(--orange); }
   :global(.tp .ex.is-hidden) { opacity: 0.5; }
   :global(.tp .ex-day) { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
@@ -102,6 +97,4 @@ import { dailyPrayer, formatTime } from '../../data/site';
   :global(.tp .ex-body) { display: grid; gap: 0.8rem; line-height: 1.75; color: var(--d-text-soft, #2f2d39); }
   :global(.tp .ex-body a) { color: var(--purple-text); word-break: break-word; }
   :global(.tp .adm) { justify-self: start; min-height: 34px; padding: 0 0.8rem; border-radius: 999px; border: 1px dashed #b4532a; background: none; color: var(--d-warm-ink, #b4532a); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-  .more { justify-self: center; }
-  .empty { text-align: center; color: var(--muted); padding: var(--space-xl); }
 </style>
