@@ -3,12 +3,12 @@
 // (audio or video). One tap per phone per session; counts update for everyone in real time.
 ---
 
-<div class="praying" data-praying hidden>
-  <button type="button" class="pray-btn" data-pray aria-pressed="false">
-    <span class="hands" aria-hidden="true">🙏</span>
+<div class="tw:mt-space-m tw:flex tw:w-fit tw:flex-wrap tw:items-center tw:gap-x-4 tw:gap-y-[0.6rem] tw:rounded-full tw:border tw:border-[rgba(255,201,60,0.35)] tw:bg-[rgba(255,201,60,0.1)] tw:py-[0.6rem] tw:pr-[0.7rem] tw:pl-[0.6rem]" data-praying hidden>
+  <button type="button" class="tw:inline-flex tw:min-h-[46px] tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-full tw:border-0 tw:bg-gold tw:px-[1.2rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-extrabold tw:text-ink tw:aria-pressed:bg-surface" data-pray aria-pressed="false">
+    <span class="tw:text-[1.3rem] tw:leading-none tw:[.pop_&]:animate-[pray-pop_0.5s_ease]" aria-hidden="true">🙏</span>
     <span data-pray-label>I’m praying</span>
   </button>
-  <p class="pray-count" aria-live="polite"><strong data-pray-n>0</strong> <span data-pray-txt>praying with us</span></p>
+  <p class="tw:text-white" aria-live="polite"><strong class="tw:text-step-1 tw:text-gold tw:tabular-nums" data-pray-n>0</strong> <span data-pray-txt>praying with us</span></p>
 </div>
 
 <script>
@@ -83,13 +83,5 @@
 </script>
 
 <style>
-  .praying { margin-top: var(--space-m); display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.6rem 0.7rem 0.6rem 0.6rem; border-radius: 999px; background: rgba(255, 201, 60, 0.1); border: 1px solid rgba(255, 201, 60, 0.35); width: fit-content; }
-  .praying[hidden] { display: none; }
-  .pray-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0 1.2rem; border-radius: 999px; border: 0; background: var(--gold); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
-  .pray-btn[aria-pressed='true'] { background: var(--d-surface, #fff); }
-  .hands { font-size: 1.3rem; line-height: 1; }
-  .pray-btn.pop .hands { animation: pop 0.5s ease; }
-  @keyframes pop { 40% { transform: scale(1.5) rotate(-8deg); } }
-  .pray-count { color: #fff; }
-  .pray-count strong { font-size: var(--step-1); color: var(--gold); font-variant-numeric: tabular-nums; }
+  @keyframes pray-pop { 40% { transform: scale(1.5) rotate(-8deg); } }
 </style>

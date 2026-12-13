@@ -2,25 +2,25 @@
 // Chat panel for the live page (own platform, Supabase). Admin replies show a badge.
 ---
 
-<aside class="chat" aria-label="Live chat">
-  <header class="ch-head">
-    <strong>Live chat</strong>
-    <span class="count" data-count hidden><span class="dot"></span><span data-n>0</span> online</span>
+<aside class="chat tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:overflow-hidden tw:rounded-site-lg tw:border tw:border-line-light tw:bg-[#1d1b26] tw:text-white" aria-label="Live chat">
+  <header class="tw:flex tw:items-center tw:justify-between tw:border-b tw:border-line-light tw:px-[1.1rem] tw:py-[0.9rem]">
+    <strong class="tw:font-serif tw:text-step-1 tw:font-normal">Live chat</strong>
+    <span class="tw:inline-flex tw:items-center tw:gap-[0.4rem] tw:text-step--1 tw:text-white/70" data-count hidden><span class="tw:size-[8px] tw:rounded-full tw:bg-[#3ddc84]"></span><span data-n>0</span> online</span>
   </header>
-  <ol class="msgs" data-msgs aria-live="polite" aria-relevant="additions"></ol>
-  <button type="button" class="jump" data-jump hidden>New messages ↓</button>
-  <form class="compose" data-compose>
-    <div class="name-row" data-name-row>
-      <label for="chat-name" class="sr">Your name</label>
-      <input id="chat-name" data-name placeholder="Your name (shown with your messages)" maxlength="40" autocomplete="name" />
+  <ol class="tw:m-0 tw:grid tw:min-h-0 tw:flex-1 tw:list-none tw:content-start tw:gap-[0.15rem] tw:overflow-y-auto tw:overscroll-contain tw:px-[0.6rem] tw:py-3 tw:[scrollbar-color:rgba(255,255,255,.2)_transparent] tw:[scrollbar-width:thin]" data-msgs aria-live="polite" aria-relevant="additions"></ol>
+  <button type="button" class="tw:absolute tw:bottom-[8.5rem] tw:left-1/2 tw:-translate-x-1/2 tw:rounded-full tw:border-0 tw:bg-orange tw:px-[0.9rem] tw:py-[0.4rem] tw:text-[0.8rem] tw:font-bold tw:text-ink tw:shadow-[0_6px_18px_-6px_#000]" data-jump hidden>New messages ↓</button>
+  <form class="tw:grid tw:gap-2 tw:border-t tw:border-line-light tw:bg-[#17151f] tw:p-3" data-compose>
+    <div data-name-row>
+      <label for="chat-name" class="tw:sr-only">Your name</label>
+      <input class="tw:min-h-[44px] tw:w-full tw:rounded-[10px] tw:border tw:border-line-light tw:bg-white/6 tw:px-[0.85rem] tw:py-[0.6rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:[font-weight:inherit] tw:text-white tw:placeholder:text-white/45 tw:focus:border-orange tw:focus:outline-none" id="chat-name" data-name placeholder="Your name (shown with your messages)" maxlength="40" autocomplete="name" />
     </div>
-    <div class="send-row">
-      <label for="chat-body" class="sr">Message</label>
-      <input id="chat-body" data-body placeholder="Say something…" maxlength="500" autocomplete="off" enterkeyhint="send" />
-      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" fill="currentColor" /></svg></button>
+    <div class="tw:grid tw:grid-cols-[1fr_44px] tw:gap-2">
+      <label for="chat-body" class="tw:sr-only">Message</label>
+      <input class="tw:min-h-[44px] tw:w-full tw:rounded-[10px] tw:border tw:border-line-light tw:bg-white/6 tw:px-[0.85rem] tw:py-[0.6rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:[font-weight:inherit] tw:text-white tw:placeholder:text-white/45 tw:focus:border-orange tw:focus:outline-none" id="chat-body" data-body placeholder="Say something…" maxlength="500" autocomplete="off" enterkeyhint="send" />
+      <button class="tw:grid tw:place-items-center tw:rounded-[10px] tw:border-0 tw:bg-orange tw:text-ink" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" fill="currentColor" /></svg></button>
     </div>
-    <p class="err" data-err role="alert"></p>
-    <p class="rules">Be kind. Messages are seen by everyone and moderated by the media team.</p>
+    <p class="tw:text-[0.8rem] tw:text-[#ffb38a] tw:empty:hidden" data-err role="alert"></p>
+    <p class="tw:text-[0.72rem] tw:text-white/45">Be kind. Messages are seen by everyone and moderated by the media team.</p>
   </form>
 </aside>
 
@@ -117,12 +117,7 @@
 </script>
 
 <style>
-  .chat { position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; background: #1d1b26; color: #fff; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--line); }
-  .ch-head { display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--line); }
-  .ch-head strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-1); }
-  .count { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--step--1); color: rgba(255, 255, 255, 0.7); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; }
-  .msgs { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0.75rem 0.6rem; display: grid; align-content: start; gap: 0.15rem; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+  /* Messages are built by the script above, so their styles stay here. */
   :global(.msg) { display: grid; grid-template-columns: 30px 1fr; gap: 0.6rem; padding: 0.45rem 0.5rem; border-radius: 10px; }
   :global(.msg:hover) { background: rgba(255, 255, 255, 0.04); }
   :global(.msg.admin) { background: rgba(255, 102, 0, 0.1); }
@@ -133,16 +128,4 @@
   :global(.msg .who time) { color: rgba(255, 255, 255, 0.45); font-size: 0.72rem; }
   :global(.msg .badge) { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--orange); color: var(--ink); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
   :global(.msg .txt) { font-size: 0.92rem; line-height: 1.45; color: rgba(255, 255, 255, 0.92); overflow-wrap: anywhere; }
-  .jump { position: absolute; left: 50%; bottom: 8.5rem; translate: -50% 0; padding: 0.4rem 0.9rem; border-radius: 999px; border: 0; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 0.8rem; box-shadow: 0 6px 18px -6px #000; }
-  .compose { display: grid; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--line); background: #17151f; }
-  .compose input { width: 100%; min-height: 44px; padding: 0.6rem 0.85rem; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); color: #fff; font: inherit; font-size: 16px; }
-  .compose input::placeholder { color: rgba(255, 255, 255, 0.45); }
-  .compose input:focus { outline: none; border-color: var(--orange); }
-  .send-row { display: grid; grid-template-columns: 1fr 44px; gap: 0.5rem; }
-  .send-row button { display: grid; place-items: center; border: 0; border-radius: 10px; background: var(--orange); color: var(--ink); }
-  .name-row[hidden] { display: none; }
-  .err { color: #ffb38a; font-size: 0.8rem; }
-  .err:empty { display: none; }
-  .rules { font-size: 0.72rem; color: rgba(255, 255, 255, 0.45); }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

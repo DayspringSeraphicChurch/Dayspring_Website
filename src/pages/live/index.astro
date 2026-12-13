@@ -17,156 +17,164 @@ const latest = sermons[0];
 const gPrayer = googleLink(prayerRec());
 const gSunday = googleLink(serviceRecs()[0]);
 const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName, start: s.start, dur: s.durationMins, note: (s as { note?: string }).note ?? '' }));
+const blkHead = 'tw:mb-space-m tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-4 tw:gap-y-[0.4rem]';
+const tag = 'tw:text-step--1 tw:font-semibold tw:text-white/60';
+const stat = 'tw:grid';
+const statN = 'tw:text-step-1 tw:leading-[1.1] tw:tabular-nums';
+const statL = 'tw:text-step--1 tw:text-[rgba(243,241,247,0.65)]';
+const tli = 'tw:grid tw:content-start tw:gap-[0.35rem] tw:rounded-site-lg tw:bg-cream tw:p-space-l';
+const td = 'tw:text-step--1 tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase';
+const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
 ---
 
 <Base title="Watch & Listen Live" description="Join Dayspring Seraphic Church live — video or audio. Travailing Prayer every day at 6 AM, Victory Service every Sunday from 7:45 AM, Prayer Meeting on Tuesday and Bible Study on Thursday.">
-  <section class="live-top">
-    <div class="container-wide lt-grid">
-      <div class="stage">
-        <header class="intro">
+  <section class="tw:bg-ink tw:pt-space-l tw:pb-space-2xl tw:text-white">
+    <div class="container-wide tw:grid tw:grid-cols-[minmax(0,1fr)_clamp(320px,26vw,420px)] tw:items-start tw:gap-space-l tw:max-[1001px]:grid-cols-1">
+      <div class="tw:min-w-0">
+        <header class="tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-space-m">
           <div>
             <p class="eyebrow" data-eyebrow>Dayspring Live</p>
-            <h1 data-title>Worship with us, wherever you are</h1>
+            <h1 class="tw:text-step-3" data-title>Worship with us, wherever you are</h1>
           </div>
-          <div class="actions">
+          <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
             <a class="btn btn-primary" href={giveHref}>Give</a>
             <a class="btn btn-ghost" href="#respond">Respond</a>
-            <button type="button" class="btn btn-ghost icon" data-share="/live/" data-title="Join Dayspring live" aria-label="Share"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z" fill="currentColor" /></svg></button>
+            <button type="button" class="btn btn-ghost tw:w-[48px] tw:p-0" data-share="/live/" data-title="Join Dayspring live" aria-label="Share"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z" fill="currentColor" /></svg></button>
           </div>
         </header>
-        <details class="give-bank">
-          <summary>💳 Give by bank transfer</summary>
+        <details class="tw:mt-space-m tw:max-w-[28rem]">
+          <summary class="tw:cursor-pointer tw:list-none tw:font-bold tw:text-white/85 tw:[[open]>&]:mb-space-xs tw:[&::-webkit-details-marker]:hidden">💳 Give by bank transfer</summary>
           <BankAccount tone="dark" label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
         </details>
-        <div class="notify-row"><NotifyButton /><p class="al-small">We’ll alert you the moment we go live — audio or video.</p></div>
+        <div class="tw:grid tw:gap-[0.3rem] tw:pt-space-m"><NotifyButton /><p class="tw:text-step--1 tw:text-white/60">We’ll alert you the moment we go live — audio or video.</p></div>
 
-        <div class="blocks">
-          <section class="blk audio-blk" id="audio" aria-labelledby="audio-h">
-            <div class="blk-head">
-              <h2 id="audio-h">Listen live</h2>
-              <span class="tag">Audio · light on data</span>
+        <div class="tw:mt-space-l tw:flex tw:flex-col tw:gap-space-l">
+          <section class="tw:scroll-mt-[calc(var(--header-h)+1rem)] tw:rounded-site-lg tw:border tw:border-white/8 tw:p-space-l tw:[background:radial-gradient(700px_300px_at_90%_0%,rgba(255,102,0,0.2),transparent_60%),var(--purple-deep)]" id="audio" aria-labelledby="audio-h">
+            <div class={blkHead}>
+              <h2 class="tw:text-step-2" id="audio-h">Listen live</h2>
+              <span class={tag}>Audio · light on data</span>
             </div>
-            <div class="audio-grid">
+            <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] tw:items-stretch tw:gap-space-m">
               <!-- Our own player for the Seraphmedia stream: one big button that always shows the true
                    state, and it reconnects by itself if the broadcast drops for a moment. -->
-              <div class="al-player" data-player data-src={site.seraph.stream}>
-                <button type="button" class="pl-btn" data-pl-btn aria-label="Listen live" disabled>
-                  <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
-                  <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor" /></svg>
-                  <span class="pl-spin" aria-hidden="true"></span>
+              <div class="tw:flex tw:min-h-[182px] tw:w-full tw:items-center tw:gap-[1.2rem] tw:shadow-[0_18px_50px_-20px_rgba(0,0,0,0.7)] tw:rounded-site-lg tw:border tw:border-white/8 tw:bg-linear-160 tw:from-[#1d1a24] tw:to-[#121016] tw:px-[1.3rem] tw:py-[1.1rem] tw:text-[#f3f1f7]" data-player data-src={site.seraph.stream}>
+                <button type="button" class="tw:relative tw:grid tw:size-[84px] tw:flex-none tw:cursor-pointer tw:place-items-center tw:rounded-full tw:border-0 tw:bg-orange tw:text-[#1a1208] tw:shadow-[0_12px_30px_-8px_rgba(255,102,0,0.7)] tw:[transition:transform_0.15s,background_0.2s,box-shadow_0.2s] tw:focus-visible:outline-[3px] tw:focus-visible:outline-offset-3 tw:focus-visible:outline-white tw:focus-visible:outline-solid tw:enabled:hover:[transform:scale(1.05)] tw:enabled:active:[transform:scale(0.96)] tw:disabled:cursor-default tw:disabled:bg-white/10 tw:disabled:text-white/40 tw:disabled:shadow-none tw:[&_svg]:size-[38px] tw:[[data-state=playing]_&]:bg-white tw:[[data-state=ready]_&]:after:absolute tw:[[data-state=ready]_&]:after:-inset-[6px] tw:[[data-state=ready]_&]:after:animate-[ring_1.6s_ease-out_infinite] tw:[[data-state=ready]_&]:after:rounded-full tw:[[data-state=ready]_&]:after:border-[3px] tw:[[data-state=ready]_&]:after:border-orange tw:[[data-state=ready]_&]:after:content-[''] tw:motion-reduce:[[data-state=ready]_&]:after:animate-none" data-pl-btn aria-label="Listen live" disabled>
+                  <svg class="tw:[[data-state=connecting]_&]:hidden tw:[[data-state=playing]_&]:hidden tw:[[data-state=reconnecting]_&]:hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+                  <svg class="tw:hidden tw:[[data-state=playing]_&]:block" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor" /></svg>
+                  <span class="tw:hidden tw:size-[34px] tw:animate-[spin_0.8s_linear_infinite] tw:rounded-full tw:border-4 tw:border-[rgba(26,18,8,0.25)] tw:border-t-[#1a1208] tw:[[data-state=connecting]_&]:block tw:[[data-state=reconnecting]_&]:block" aria-hidden="true"></span>
                 </button>
-                <div class="pl-text">
-                  <p class="pl-name">Dayspring Live · Audio</p>
-                  <p class="pl-state" data-pl-state aria-live="polite">Checking if we’re live…</p>
-                  <p class="pl-hint" data-pl-hint></p>
+                <div class="tw:grid tw:min-w-0 tw:gap-1">
+                  <p class="tw:text-step--1 tw:font-bold tw:tracking-[0.08em] tw:text-[rgba(243,241,247,0.6)] tw:uppercase">Dayspring Live · Audio</p>
+                  <p class="tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:[[data-state=playing]_&]:text-[#ffb14a]" data-pl-state aria-live="polite">Checking if we’re live…</p>
+                  <p class="tw:min-h-[1.2em] tw:text-step--1 tw:text-[rgba(243,241,247,0.6)]" data-pl-hint></p>
                 </div>
                 <audio data-pl-audio preload="none"></audio>
               </div>
               <!-- Our on-air monitor: Seraphmedia's player can't be restyled (it's their page), so this
                    panel shows at a glance whether we're broadcasting, for how long and to how many. -->
-              <div class="onair" data-audio-status aria-live="polite">
-                <div class="oa-top">
-                  <span class="oa-badge"><span class="oa-rec"></span><span data-audio-label>Checking…</span></span>
-                  <span class="oa-time" data-oa-time></span>
+              <div class="onair tw:grid tw:min-h-[182px] tw:content-between tw:gap-[0.7rem] tw:transition-[border-color,box-shadow] tw:duration-400 tw:[&.on]:border-[rgba(255,59,48,0.45)] tw:[&.on]:shadow-[0_0_0_1px_rgba(255,59,48,0.15),0_18px_50px_-20px_rgba(255,59,48,0.55)] tw:rounded-site-lg tw:border tw:border-white/8 tw:bg-linear-160 tw:from-[#1d1a24] tw:to-[#121016] tw:px-[1.3rem] tw:py-[1.1rem] tw:text-[#f3f1f7]" data-audio-status aria-live="polite">
+                <div class="tw:flex tw:items-center tw:justify-between tw:gap-[0.6rem]">
+                  <span class="tw:inline-flex tw:items-center tw:gap-2 tw:rounded-full tw:bg-white/8 tw:px-[0.85rem] tw:py-[0.35rem] tw:text-step--1 tw:font-extrabold tw:tracking-[0.14em] tw:uppercase tw:[.onair.on_&]:bg-[#ff3b30] tw:[.onair.on_&]:text-white"><span class="tw:size-[10px] tw:rounded-full tw:bg-[#8d8a99] tw:[.onair.on_&]:animate-[rec_1.2s_ease-in-out_infinite] tw:[.onair.on_&]:bg-white tw:motion-reduce:[.onair.on_&]:animate-none"></span><span data-audio-label>Checking…</span></span>
+                  <span class="tw:text-step-1 tw:font-extrabold tw:tracking-[0.04em] tw:text-[#ffd7d4] tw:tabular-nums" data-oa-time></span>
                 </div>
-                <div class="oa-wave" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i style={`--d:${((i * 37) % 23) / 23}s;--h:${0.35 + (((i * 53) % 17) / 17) * 0.65}`}></i>)}</div>
-                <div class="oa-foot">
-                  <span class="oa-stat"><strong data-oa-listen>–</strong><small>listening</small></span>
-                  <span class="oa-stat" data-oa-started-wrap hidden><strong data-oa-started></strong><small>started</small></span>
+                <div class="tw:flex tw:h-[56px] tw:items-center tw:gap-[3px] tw:px-[2px]" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i class="tw:h-[4px] tw:flex-1 tw:origin-center tw:rounded-[3px] tw:bg-white/18 tw:transition-[height,background] tw:duration-500 tw:[.onair.on_&]:h-[calc(var(--h)*100%)] tw:[.onair.on_&]:animate-[wave_1.1s_ease-in-out_calc(var(--d)*-1)_infinite_alternate] tw:[.onair.on_&]:bg-linear-to-t tw:[.onair.on_&]:from-[#ff6a1a] tw:[.onair.on_&]:to-[#ffb14a] tw:motion-reduce:[.onair.on_&]:animate-none" style={`--d:${((i * 37) % 23) / 23}s;--h:${0.35 + (((i * 53) % 17) / 17) * 0.65}`}></i>)}</div>
+                <div class="tw:flex tw:gap-space-l tw:[.onair:not(.on)_&]:hidden">
+                  <span class={stat}><strong class={statN} data-oa-listen>–</strong><small class={statL}>listening</small></span>
+                  <span class={stat} data-oa-started-wrap hidden><strong class={statN} data-oa-started></strong><small class={statL}>started</small></span>
                 </div>
-                <p class="oa-off" data-oa-off>We’re not broadcasting right now. Tap <b>Notify me when we go live</b> above and we’ll alert you.</p>
+                <p class="tw:text-step--1 tw:leading-[1.5] tw:text-[rgba(243,241,247,0.72)] tw:[.onair.on_&]:hidden" data-oa-off>We’re not broadcasting right now. Tap <b>Notify me when we go live</b> above and we’ll alert you.</p>
               </div>
             </div>
-            <div class="al-foot">
-              <div class="al-btns">
-                  <a class="btn btn-ghost" href={site.seraph.page} target="_blank" rel="noopener">Open in Seraphmedia</a>
-                  <a class="btn btn-ghost" href={site.telegramLive} target="_blank" rel="noopener">
+            <div class="tw:mt-space-m tw:grid tw:gap-space-xs">
+              <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
+                  <a class="btn btn-ghost tw:inline-flex tw:items-center tw:gap-2 tw:text-white" href={site.seraph.page} target="_blank" rel="noopener">Open in Seraphmedia</a>
+                  <a class="btn btn-ghost tw:inline-flex tw:items-center tw:gap-2 tw:text-white" href={site.telegramLive} target="_blank" rel="noopener">
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.1zM9 14.2l9.1-5.8-7.2 6.8-.3 3.1z" fill="currentColor" /></svg>
                     Join on Telegram
                   </a>
                 </div>
-              <p class="al-note">If the player doesn’t start on your phone, use “Open in Seraphmedia” — it’s free and needs no account.</p>
+              <p class="tw:text-step--1 tw:text-white/60">If the player doesn’t start on your phone, use “Open in Seraphmedia” — it’s free and needs no account.</p>
             </div>
-            <div class="points" data-points hidden>
-              <p class="pt-head"><span data-pt-when>Today’s prayer points</span><span class="pt-theme" data-pt-theme></span></p>
-              <p class="pt-scr" data-pt-scr hidden></p>
-              <ol data-pt-list></ol>
+            <div class="tw:mt-space-l tw:rounded-site tw:border-l-4 tw:border-gold tw:bg-white/7 tw:px-space-l tw:py-space-m" data-points hidden>
+              <p class="tw:font-extrabold tw:tracking-[0.04em]"><span data-pt-when>Today’s prayer points</span><span class="tw:font-bold tw:text-gold" data-pt-theme></span></p>
+              <p class="tw:mt-[0.2rem] tw:font-serif tw:text-white/75 tw:italic" data-pt-scr hidden></p>
+              <ol class="tw:mx-0 tw:mt-space-s tw:mb-0 tw:grid tw:gap-[0.45rem] tw:pl-[1.3rem] tw:text-white/90 tw:marker:font-extrabold tw:marker:text-gold" data-pt-list></ol>
             </div>
           </section>
 
-          <section class="blk video-blk" id="watch" aria-labelledby="watch-h">
-            <div class="blk-head">
-              <h2 id="watch-h">Watch live</h2>
-              <span class="tag">Video · Sundays, Tuesdays &amp; Thursdays</span>
+          <section class="tw:scroll-mt-[calc(var(--header-h)+1rem)] tw:rounded-site-lg tw:border tw:border-white/8 tw:p-space-l tw:bg-white/4 tw:[html.is-live_&]:-order-1" id="watch" aria-labelledby="watch-h">
+            <div class={blkHead}>
+              <h2 class="tw:text-step-2" id="watch-h">Watch live</h2>
+              <span class={tag}>Video · Sundays, Tuesdays &amp; Thursdays</span>
             </div>
-            <div class="screen" id="screen" data-channel={site.youtubeChannelId} data-latest={latest?.id} data-services={JSON.stringify(svc)}>
-              <div class="offline" data-offline>
+            <div class="tw:relative tw:aspect-video tw:overflow-hidden tw:rounded-site-lg tw:bg-black tw:[&_iframe]:absolute tw:[&_iframe]:inset-0 tw:[&_iframe]:size-full tw:[&_iframe]:border-0" id="screen" data-channel={site.youtubeChannelId} data-latest={latest?.id} data-services={JSON.stringify(svc)}>
+              <div class="tw:absolute tw:inset-0 tw:after:absolute tw:after:inset-0 tw:after:bg-[linear-gradient(180deg,rgba(20,18,24,0.55),rgba(28,26,44,0.85))] tw:after:content-['']" data-offline>
                 {
                   latest ? (
-                    <img src={`https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`} alt="" class="off-bg" decoding="async" onerror={`this.onerror=null;this.src='https://i.ytimg.com/vi/${latest.id}/hqdefault.jpg'`} />
+                    <img src={`https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`} alt="" class="tw:absolute tw:inset-0 tw:size-full tw:object-cover" decoding="async" onerror={`this.onerror=null;this.src='https://i.ytimg.com/vi/${latest.id}/hqdefault.jpg'`} />
                   ) : (
-                    <Image src={poster} alt="" class="off-bg" widths={[480, 960, 1440]} sizes="(max-width: 1000px) 100vw, 70vw" loading="eager" quality={60} />
+                    <Image src={poster} alt="" class="tw:absolute tw:inset-0 tw:size-full tw:object-cover" widths={[480, 960, 1440]} sizes="(max-width: 1000px) 100vw, 70vw" loading="eager" quality={60} />
                   )
                 }
-                <div class="off-card">
-                  <p class="pill"><span class="dot"></span><span data-vstate>Checking…</span></p>
-                  <p class="next" data-next></p>
-                  <p class="cd" data-countdown aria-live="off"></p>
-                  <div class="btn-row center">
-                    <a class="btn btn-primary audio-cta" href="#audio" data-audio-cta hidden><span class="live-dot"></span> Audio is live — listen now</a>
-                    <button type="button" class="btn btn-primary" data-play-latest>Watch the latest message</button>
+                <div class="tw:absolute tw:inset-0 tw:z-1 tw:grid tw:place-content-center tw:justify-items-center tw:gap-space-xs tw:p-space-m tw:text-center">
+                  <p class="tw:inline-flex tw:items-center tw:gap-[0.45rem] tw:rounded-full tw:bg-white/12 tw:px-[0.8rem] tw:py-[0.3rem] tw:text-step--1 tw:font-bold tw:tracking-[0.1em] tw:uppercase tw:max-[561px]:hidden"><span class="tw:size-[8px] tw:rounded-full tw:bg-[#9a97a8]"></span><span data-vstate>Checking…</span></p>
+                  <p class="tw:max-w-[28ch] tw:font-serif tw:text-step-2 tw:max-[561px]:text-step-0" data-next></p>
+                  <p class="tw:text-step-1 tw:font-bold tw:tracking-[0.05em] tw:text-gold tw:tabular-nums tw:max-[561px]:text-step-0" data-countdown aria-live="off"></p>
+                  <div class="btn-row center tw:mt-space-xs">
+                    <a class="btn btn-primary tw:gap-[0.4rem] tw:max-[561px]:min-h-[40px] tw:max-[561px]:px-[1em] tw:max-[561px]:py-[0.5em] tw:max-[561px]:text-step--1" href="#audio" data-audio-cta hidden><span class="live-dot"></span> Audio is live — listen now</a>
+                    <button type="button" class="btn btn-primary tw:max-[561px]:min-h-[40px] tw:max-[561px]:px-[1em] tw:max-[561px]:py-[0.5em] tw:max-[561px]:text-step--1" data-play-latest>Watch the latest message</button>
                   </div>
-                  {latest && <p class="latest-t">Latest: <strong>{latest.title}</strong>{latest.label && <span> · {latest.label}</span>}</p>}
+                  {latest && <p class="tw:mt-1 tw:max-w-[36ch] tw:text-step--1 tw:text-white/80 tw:max-[561px]:hidden">Latest: <strong class="tw:text-white">{latest.title}</strong>{latest.label && <span> · {latest.label}</span>}</p>}
                 </div>
               </div>
             </div>
 
-            <p class="also">Low on data? <a href="#audio">Listen to the audio stream</a> instead, or tap the ⚙ on the video and pick 144p. Also live on <a href={site.socials.youtube} target="_blank" rel="noopener">YouTube</a> and <a href={site.telegramLive} target="_blank" rel="noopener">Telegram</a>.</p>
+            <p class="tw:mt-space-s tw:text-step--1 tw:text-white/60 tw:[&_a]:text-white">Low on data? <a href="#audio">Listen to the audio stream</a> instead, or tap the ⚙ on the video and pick 144p. Also live on <a href={site.socials.youtube} target="_blank" rel="noopener">YouTube</a> and <a href={site.telegramLive} target="_blank" rel="noopener">Telegram</a>.</p>
           </section>
         </div>
       </div>
 
-      <div class="side-col">
-        <div class="last-ex" data-last-ex hidden>
-          <span class="le-day" data-le-day></span>
-          <span class="le-text" data-le-text></span>
-          <span class="le-links">
-            <a class="le-dl" data-le-dl hidden download>⬇ Download picture</a>
-            <a class="le-more" data-le-more href="/live/travailing-prayer/">See all prayer excerpts →</a>
+      <div class="tw:flex tw:flex-col tw:gap-space-m tw:self-stretch tw:max-[1001px]:self-auto">
+        <div class="tw:grid tw:gap-[0.4rem] tw:rounded-site tw:border-l-4 tw:border-orange tw:bg-white/7 tw:px-space-m tw:py-space-s tw:text-white tw:no-underline" data-last-ex hidden>
+          <span class="tw:text-[0.75rem] tw:font-extrabold tw:tracking-[0.12em] tw:text-orange tw:uppercase" data-le-day></span>
+          <span class="tw:line-clamp-3 tw:font-serif tw:text-step--1 tw:leading-[1.5] tw:text-white/85" data-le-text></span>
+          <span class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-[1.25rem] tw:gap-y-2">
+            <a class="tw:rounded-full tw:bg-white/12 tw:px-[0.8rem] tw:py-[0.35rem] tw:text-step--1 tw:font-bold tw:text-white tw:no-underline tw:hover:bg-white/20" data-le-dl hidden download>⬇ Download picture</a>
+            <a class="tw:text-step--1 tw:font-bold tw:text-gold tw:no-underline tw:hover:underline" data-le-more href="/live/travailing-prayer/">See all prayer excerpts →</a>
           </span>
         </div>
-        <div class="chat-col"><LiveChat /></div>
+        <div class="tw:sticky tw:top-[calc(var(--header-h)+1rem)] tw:h-[min(calc(100dvh-var(--header-h)-2rem),46rem)] tw:max-[1001px]:static tw:max-[1001px]:h-[min(70vh,34rem)]"><LiveChat /></div>
       </div>
     </div>
   </section>
 
-  <section class="times section">
+  <section class="section">
     <div class="container">
-      <div class="times-head">
-        <h2 class="section-title">When we’re live</h2>
-        <details class="cal light">
-          <summary>📅 Add all to my calendar</summary>
-          <div class="cal-menu">
+      <div class="tw:mb-space-l tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-space-s">
+        <h2 class="section-title tw:mb-space-l">When we’re live</h2>
+        <details class="tw:relative tw:mt-space-xs">
+          <summary class="tw:inline-flex tw:min-h-[40px] tw:cursor-pointer tw:list-none tw:items-center tw:gap-[0.4rem] tw:rounded-full tw:border tw:border-line tw:bg-cream tw:px-4 tw:text-step--1 tw:font-extrabold tw:text-text tw:[&::-webkit-details-marker]:hidden">📅 Add all to my calendar</summary>
+          <div class="tw:absolute tw:top-[calc(100%+6px)] tw:right-0 tw:left-auto tw:z-5 tw:grid tw:min-w-[16rem] tw:rounded-[14px] tw:bg-surface tw:p-[0.4rem] tw:shadow-[0_16px_40px_rgba(0,0,0,0.3)] tw:[&_a]:rounded-[10px] tw:[&_a]:px-[0.8rem] tw:[&_a]:py-[0.7rem] tw:[&_a]:text-step--1 tw:[&_a]:font-bold tw:[&_a]:text-text tw:[&_a]:no-underline tw:[&_a]:hover:bg-cream">
             <a href={gSunday} target="_blank" rel="noopener">Google Calendar — Sunday service</a>
             <a href={gPrayer} target="_blank" rel="noopener">Google Calendar — Travailing Prayer</a>
             <a href="/ics/services.ics">iPhone / Outlook — everything</a>
           </div>
         </details>
       </div>
-      <ul class="t-grid">
-        <li>
-          <span class="d">Mon – Fri · Audio</span>
-          <strong>{dailyPrayer.name}</strong>
+      <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-m tw:p-0">
+        <li class={tli}>
+          <span class={td}>Mon – Fri · Audio</span>
+          <strong class={ts}>{dailyPrayer.name}</strong>
           <span>{formatTime(dailyPrayer.start)} – {formatTime(dailyPrayer.end)}</span>
-          <small>{dailyPrayer.tagline}</small>
+          <small class="tw:text-muted">{dailyPrayer.tagline}</small>
         </li>
         {
           services.map((s) => (
-            <li>
-              <span class="d">{s.dayName}</span>
-              <strong>{s.name}</strong>
+            <li class={tli}>
+              <span class={td}>{s.dayName}</span>
+              <strong class={ts}>{s.name}</strong>
               <span>{formatTime(s.start)}</span>
-              {(s as { note?: string }).note && <small>{(s as { note?: string }).note}</small>}
+              {(s as { note?: string }).note && <small class="tw:text-muted">{(s as { note?: string }).note}</small>}
             </li>
           ))
         }
@@ -385,7 +393,7 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
     const text = r.body.replace(/\s+/g, ' ').trim();
     $('[data-le-text]').textContent = text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text;
     if (r.photo_file_id) {
-      const img = Object.assign(document.createElement('img'), { src: `/api/tg-photo/${r.id}`, alt: `Travailing Prayer, ${day}`, loading: 'lazy', className: 'le-img' });
+      const img = Object.assign(document.createElement('img'), { src: `/api/tg-photo/${r.id}`, alt: `Travailing Prayer, ${day}`, loading: 'lazy', className: 'tw:block tw:aspect-auto tw:w-full tw:rounded-[8px]' });
       const link = Object.assign(document.createElement('a'), { href: `/live/travailing-prayer/#d-${r.day}` });
       link.append(img);
       $('[data-le-text]').before(link);
@@ -414,148 +422,11 @@ const svc = services.map((s) => ({ name: s.name, day: s.day, dayName: s.dayName,
 </script>
 
 <style>
-  .live-top { background: var(--ink); color: #fff; padding-block: var(--space-l) var(--space-2xl); }
-  .lt-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 26vw, 420px); gap: var(--space-l); align-items: start; }
-  .stage { min-width: 0; }
-  .screen { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: #000; }
-  .screen :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .offline { position: absolute; inset: 0; }
-  .off-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .offline::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 18, 24, 0.55), rgba(28, 26, 44, 0.85)); }
-  .off-card { z-index: 1; }
-  .off-card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-xs); padding: var(--space-m); text-align: center; }
-  .pill { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.8rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: var(--step--1); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
-  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #9a97a8; }
-  .next { font-family: var(--font-serif); font-size: var(--step-2); max-width: 28ch; }
-  .cd { font-variant-numeric: tabular-nums; font-size: var(--step-1); color: var(--gold); font-weight: 700; letter-spacing: 0.05em; }
-  .off-card .btn-row { margin-top: var(--space-xs); }
-  .latest-t { margin-top: 0.25rem; font-size: var(--step--1); color: rgba(255, 255, 255, 0.8); max-width: 36ch; }
-  .latest-t strong { color: #fff; }
-  @media (max-width: 560px) { .latest-t { display: none; } }
-  @media (max-width: 560px) { .next { font-size: var(--step-0); } .cd { font-size: var(--step-0); } .off-card .btn { min-height: 40px; font-size: var(--step--1); padding: 0.5em 1em; } .pill { display: none; } }
-
-  .intro { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; }
-  .intro h1 { font-size: var(--step-3); }
-  .blocks { display: flex; flex-direction: column; gap: var(--space-l); margin-top: var(--space-l); }
-  /* Audio is on most often, so it comes first — but when the video service is live, video moves to the top. */
-  :global(html.is-live) .video-blk { order: -1; }
-  .blk { border-radius: var(--radius-lg); padding: var(--space-l); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); scroll-margin-top: calc(var(--header-h) + 1rem); }
-  .audio-blk { background: radial-gradient(700px 300px at 90% 0%, rgba(255, 102, 0, 0.2), transparent 60%), var(--purple-deep); }
-  .blk-head { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: baseline; margin-bottom: var(--space-m); }
-  .blk-head h2 { font-size: var(--step-2); }
-  .tag { font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); font-weight: 600; }
-  .audio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-m); align-items: stretch; }
+  /* Keyframes, plus the live dot the script writes into the heading. */
   :global(.live-dot) { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; margin-right: 0.3rem; animation: pulse 1.4s infinite; vertical-align: 1px; }
   @keyframes pulse { 50% { opacity: 0.35; } }
-  .actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
-  .btn.icon { padding: 0; width: 48px; }
-  .notify-row { padding-top: var(--space-m); display: grid; gap: 0.3rem; }
-  .also { margin-top: var(--space-s); font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); }
-  .also a { color: #fff; }
-
-  .side-col { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-m); }
-  .chat-col { position: sticky; top: calc(var(--header-h) + 1rem); height: min(calc(100vh - var(--header-h) - 2rem), 46rem); height: min(calc(100dvh - var(--header-h) - 2rem), 46rem); }
-  @media (max-width: 1000px) {
-    .lt-grid { grid-template-columns: 1fr; }
-    .side-col { align-self: auto; }
-    .chat-col { position: static; height: min(70vh, 34rem); }
-  }
-
-  .al-main { display: grid; gap: var(--space-s); justify-items: start; }
-  .al-lead { color: rgba(255, 255, 255, 0.78); max-width: 52ch; }
-  .al-status { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: var(--step--1); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-  .al-status .dot { width: 9px; height: 9px; border-radius: 50%; background: #9a97a8; }
-  .al-status.on { background: rgba(255, 59, 48, 0.18); color: #ffd7d4; }
-  .al-status.on .dot { background: #ff3b30; animation: pulse 1.4s infinite; }
-  .al-player { width: 100%; min-height: 182px; display: flex; align-items: center; gap: 1.2rem; padding: 1.1rem 1.3rem; border-radius: var(--radius-lg); background: linear-gradient(160deg, #1d1a24, #121016); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.7); color: #f3f1f7; }
-  .pl-btn { position: relative; flex: none; width: 84px; height: 84px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--orange); color: #1a1208; cursor: pointer; box-shadow: 0 12px 30px -8px rgba(255, 102, 0, 0.7); transition: transform 0.15s, background 0.2s, box-shadow 0.2s; }
-  .pl-btn:hover:not(:disabled) { transform: scale(1.05); }
-  .pl-btn:active:not(:disabled) { transform: scale(0.96); }
-  .pl-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  .pl-btn svg { width: 38px; height: 38px; }
-  .pl-btn .i-stop, .pl-btn .pl-spin { display: none; }
-  .pl-btn:disabled { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.4); box-shadow: none; cursor: default; }
-  /* Live and not yet listening: a pulsing ring says "tap me". */
-  [data-state='ready'] .pl-btn::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--orange); animation: ring 1.6s ease-out infinite; }
   @keyframes ring { from { transform: scale(0.9); opacity: 0.9; } to { transform: scale(1.35); opacity: 0; } }
-  [data-state='playing'] .pl-btn { background: #fff; }
-  [data-state='playing'] .i-play, [data-state='connecting'] .i-play, [data-state='reconnecting'] .i-play { display: none; }
-  [data-state='playing'] .i-stop { display: block; }
-  [data-state='connecting'] .pl-spin, [data-state='reconnecting'] .pl-spin { display: block; width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(26, 18, 8, 0.25); border-top-color: #1a1208; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .pl-text { display: grid; gap: 0.25rem; min-width: 0; }
-  .pl-name { font-size: var(--step--1); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(243, 241, 247, 0.6); }
-  .pl-state { font-family: var(--font-serif); font-size: var(--step-2); line-height: 1.15; }
-  [data-state='playing'] .pl-state { color: #ffb14a; }
-  .pl-hint { font-size: var(--step--1); color: rgba(243, 241, 247, 0.6); min-height: 1.2em; }
-  @media (prefers-reduced-motion: reduce) { [data-state='ready'] .pl-btn::after { animation: none; } }
-  .al-foot { display: grid; gap: var(--space-xs); margin-top: var(--space-m); }
-  .al-btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .al-btns .btn-ghost { color: #fff; display: inline-flex; gap: 0.5rem; align-items: center; }
-  .al-note, .al-small { font-size: var(--step--1); color: rgba(255, 255, 255, 0.6); }
-  /* On-air monitor */
-  .onair { display: grid; align-content: space-between; gap: 0.7rem; min-height: 182px; padding: 1.1rem 1.3rem; border-radius: var(--radius-lg); background: linear-gradient(160deg, #1d1a24, #121016); border: 1px solid rgba(255, 255, 255, 0.08); color: #f3f1f7; transition: border-color 0.4s, box-shadow 0.4s; }
-  .onair.on { border-color: rgba(255, 59, 48, 0.45); box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.15), 0 18px 50px -20px rgba(255, 59, 48, 0.55); }
-  .oa-top { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
-  .oa-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: var(--step--1); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-  .oa-rec { width: 10px; height: 10px; border-radius: 50%; background: #8d8a99; }
-  .onair.on .oa-badge { background: #ff3b30; color: #fff; }
-  .onair.on .oa-rec { background: #fff; animation: rec 1.2s ease-in-out infinite; }
   @keyframes rec { 50% { opacity: 0.25; } }
-  .oa-time { font-variant-numeric: tabular-nums; font-weight: 800; font-size: var(--step-1); letter-spacing: 0.04em; color: #ffd7d4; }
-  .oa-wave { display: flex; align-items: center; gap: 3px; height: 56px; padding: 0 2px; }
-  .oa-wave i { flex: 1; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); transition: height 0.5s, background 0.5s; }
-  .onair.on .oa-wave i { background: linear-gradient(to top, #ff6a1a, #ffb14a); height: calc(var(--h) * 100%); animation: wave 1.1s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1); transform-origin: center; }
   @keyframes wave { 0% { transform: scaleY(0.18); } 40% { transform: scaleY(0.9); } 70% { transform: scaleY(0.45); } 100% { transform: scaleY(1); } }
-  .oa-foot { display: flex; gap: var(--space-l); }
-  .oa-stat { display: grid; }
-  .oa-stat strong { font-size: var(--step-1); line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .oa-stat small { font-size: var(--step--1); color: rgba(243, 241, 247, 0.65); }
-  .oa-stat[hidden] { display: none; }
-  .oa-off { font-size: var(--step--1); color: rgba(243, 241, 247, 0.72); line-height: 1.5; }
-  .onair.on .oa-off { display: none; }
-  .onair:not(.on) .oa-foot { display: none; }
-  @media (prefers-reduced-motion: reduce) { .onair.on .oa-wave i, .onair.on .oa-rec { animation: none; } }
-  .al-also { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); }
-  .al-also p { color: rgba(255, 255, 255, 0.82); }
-  .audio-cta { gap: 0.4rem; }
-  .audio-cta[hidden] { display: none; }
-  .last-ex { display: grid; gap: 0.4rem; padding: var(--space-s) var(--space-m); border-radius: var(--radius); background: rgba(255, 255, 255, 0.07); border-left: 4px solid var(--orange); color: #fff; text-decoration: none; }
-  .last-ex[hidden] { display: none; }
-  .le-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
-  .le-dl { font-weight: 700; font-size: var(--step--1); color: #fff; text-decoration: none; padding: 0.35rem 0.8rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
-  .le-dl:hover { background: rgba(255, 255, 255, 0.2); }
-  .le-dl[hidden] { display: none; }
-  .le-day { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); }
-  .le-text { font-family: var(--font-serif); font-size: var(--step--1); line-height: 1.5; color: rgba(255, 255, 255, 0.85); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .le-img { display: block; width: 100%; aspect-ratio: auto; border-radius: 8px; }
-  .le-more { font-weight: 700; font-size: var(--step--1); color: var(--gold); text-decoration: none; }
-  .le-more:hover { text-decoration: underline; }
-  .points { margin-top: var(--space-l); padding: var(--space-m) var(--space-l); border-radius: var(--radius); background: rgba(255, 255, 255, 0.07); border-left: 4px solid var(--gold); }
-  .points[hidden] { display: none; }
-  .pt-head { font-weight: 800; letter-spacing: 0.04em; }
-  .pt-theme { color: var(--gold); font-weight: 700; }
-  .pt-scr { font-family: var(--font-serif); font-style: italic; color: rgba(255, 255, 255, 0.75); margin-top: 0.2rem; }
-  .points ol { margin: var(--space-s) 0 0; padding-left: 1.3rem; display: grid; gap: 0.45rem; color: rgba(255, 255, 255, 0.9); }
-  .points li::marker { color: var(--gold); font-weight: 800; }
-  .cal { position: relative; margin-top: var(--space-xs); }
-  .cal summary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0 1rem; border-radius: 999px; background: rgba(20, 18, 24, 0.12); font-weight: 800; font-size: var(--step--1); cursor: pointer; list-style: none; }
-  .cal summary::-webkit-details-marker { display: none; }
-  .cal-menu { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; min-width: 16rem; display: grid; padding: 0.4rem; border-radius: 14px; background: var(--d-surface, #fff); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3); }
-  .cal-menu a { padding: 0.7rem 0.8rem; border-radius: 10px; color: var(--text); font-weight: 700; font-size: var(--step--1); text-decoration: none; }
-  .cal-menu a:hover { background: var(--cream); }
-  .cal.light summary { background: var(--cream); color: var(--text); border: 1px solid var(--line-dark); }
-  .cal.light .cal-menu { left: auto; right: 0; }
-  .times-head { display: flex; flex-wrap: wrap; gap: var(--space-s); justify-content: space-between; align-items: center; margin-bottom: var(--space-l); }
-  .times-head .section-title { margin-bottom: 0; }
-  .give-bank { margin-top: var(--space-m); max-width: 28rem; }
-  .give-bank summary { cursor: pointer; font-weight: 700; color: rgba(255, 255, 255, 0.85); list-style: none; }
-  .give-bank summary::-webkit-details-marker { display: none; }
-  .give-bank[open] summary { margin-bottom: var(--space-xs); }
-  .times .section-title { margin-bottom: var(--space-l); }
-  .t-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-m); }
-  .t-grid li { display: grid; align-content: start; gap: 0.35rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
-  .t-grid .d { font-size: var(--step--1); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); }
-  .t-grid strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); line-height: 1.15; }
-  .t-grid small { color: var(--muted); }
 </style>

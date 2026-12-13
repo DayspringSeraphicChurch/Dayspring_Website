@@ -5,51 +5,52 @@ import { pageContent } from '../../lib/content';
 const c = pageContent('respond');
 const choices = c.list('salvation.choices').filter((x) => x.label);
 const opt = '<span class="opt">(optional)</span>';
+const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m';
 ---
 
 <section id="respond" class="respond section bg-cream" aria-labelledby="respond-title">
-  <div class="container r-grid">
-    <header>
+  <div class="container tw:grid tw:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] tw:items-start tw:gap-space-2xl tw:max-[901px]:grid-cols-1 tw:max-[901px]:gap-space-xl">
+    <header class="tw:sticky tw:top-[calc(var(--header-h)+1.5rem)] tw:grid tw:gap-space-m tw:max-[901px]:static">
       <p class="eyebrow">{c.t('head.eyebrow')}</p>
       <h2 id="respond-title" class="section-title">{c.t('head.title')}</h2>
       <p class="section-intro" set:html={c.html('head.intro')} />
     </header>
 
-    <div class="panel">
-      <div class="tabs" role="tablist" aria-label="Respond">
-        <button role="tab" id="t-salv" aria-controls="p-salv" aria-selected="true" type="button">{c.t('head.tabSalvation')}</button>
-        <button role="tab" id="t-pray" aria-controls="p-pray" aria-selected="false" type="button" tabindex="-1">{c.t('head.tabPrayer')}</button>
+    <div class="tw:overflow-hidden tw:rounded-site-lg tw:bg-surface tw:shadow-site">
+      <div class="tw:grid tw:grid-cols-2 tw:border-b tw:border-line" role="tablist" aria-label="Respond">
+        <button class="tw:min-h-[56px] tw:border-0 tw:border-b-[3px] tw:border-transparent tw:bg-transparent tw:px-4 tw:py-2 tw:text-step--1 tw:font-bold tw:text-muted tw:aria-selected:border-b-orange tw:aria-selected:text-text" role="tab" id="t-salv" aria-controls="p-salv" aria-selected="true" type="button">{c.t('head.tabSalvation')}</button>
+        <button class="tw:min-h-[56px] tw:border-0 tw:border-b-[3px] tw:border-transparent tw:bg-transparent tw:px-4 tw:py-2 tw:text-step--1 tw:font-bold tw:text-muted tw:aria-selected:border-b-orange tw:aria-selected:text-text" role="tab" id="t-pray" aria-controls="p-pray" aria-selected="false" type="button" tabindex="-1">{c.t('head.tabPrayer')}</button>
       </div>
 
-      <form id="p-salv" role="tabpanel" aria-labelledby="t-salv" class="rform" data-kind="salvation" data-done={c.t('salvation.done')}>
-        <fieldset class="choices">
-          <legend>{c.t('salvation.legend')}</legend>
-          {choices.map((ch, i) => <label><input type="radio" name="response" value={ch.label.charAt(0).toUpperCase() + ch.label.slice(1)} required={i === 0} /> {ch.label}</label>)}
+      <form id="p-salv" role="tabpanel" aria-labelledby="t-salv" class="rform tw:grid tw:gap-space-m tw:p-space-l" data-kind="salvation" data-done={c.t('salvation.done')}>
+        <fieldset class="tw:m-0 tw:grid tw:gap-space-xs tw:border-0 tw:p-0">
+          <legend class="tw:mb-space-xs tw:font-serif tw:text-step-1">{c.t('salvation.legend')}</legend>
+          {choices.map((ch, i) => <label class="tw:flex tw:cursor-pointer tw:items-center tw:gap-[0.6rem] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.9rem] tw:py-[0.7rem] tw:text-step-0 tw:font-medium tw:has-checked:border-orange tw:has-checked:bg-(--d-warm,#fff6ef)"><input class="tw:size-[20px] tw:flex-none tw:accent-orange" type="radio" name="response" value={ch.label.charAt(0).toUpperCase() + ch.label.slice(1)} required={i === 0} /> {ch.label}</label>)}
         </fieldset>
-        <div class="two">
-          <label>{c.t('salvation.name')}<input name="name" required maxlength="80" autocomplete="name" /></label>
-          <label>{c.t('salvation.phone')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+        <div class={two}>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('salvation.name')}<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="name" required maxlength="80" autocomplete="name" /></label>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('salvation.phone')}<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
         </div>
-        <div class="two">
-          <label><span>{c.t('salvation.email')} <Fragment set:html={opt} /></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-          <label>{c.t('salvation.location')}<input name="location" maxlength="80" autocomplete="address-level2" /></label>
+        <div class={two}>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>{c.t('salvation.email')} <Fragment set:html={opt} /></span><input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="email" type="email" maxlength="120" autocomplete="email" /></label>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('salvation.location')}<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="location" maxlength="80" autocomplete="address-level2" /></label>
         </div>
-        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <button class="btn btn-primary" type="submit">{c.t('salvation.button')}</button>
-        <p class="status" role="status" aria-live="polite"></p>
+        <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn btn-primary tw:justify-self-start" type="submit">{c.t('salvation.button')}</button>
+        <p class="status tw:font-semibold tw:text-purple-text tw:empty:hidden" role="status" aria-live="polite"></p>
       </form>
 
-      <form id="p-pray" role="tabpanel" aria-labelledby="t-pray" class="rform" data-kind="prayer" data-done={c.t('prayer.done')} hidden>
-        <div class="two">
-          <label>{c.t('prayer.name')}<input name="name" required maxlength="80" autocomplete="name" /></label>
-          <label><span>{c.t('prayer.phone')} <Fragment set:html={opt} /></span><input name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+      <form id="p-pray" role="tabpanel" aria-labelledby="t-pray" class="rform tw:grid tw:gap-space-m tw:p-space-l" data-kind="prayer" data-done={c.t('prayer.done')} hidden>
+        <div class={two}>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('prayer.name')}<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="name" required maxlength="80" autocomplete="name" /></label>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>{c.t('prayer.phone')} <Fragment set:html={opt} /></span><input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" /></label>
         </div>
-        <label><span>{c.t('prayer.email')} <Fragment set:html={opt} /></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-        <label>{c.t('prayer.request')}<textarea name="request" required rows="5" maxlength="2000"></textarea></label>
-        <label class="check"><input type="checkbox" name="share" value="yes" /> {c.t('prayer.share')}</label>
-        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <button class="btn btn-primary" type="submit">{c.t('prayer.button')}</button>
-        <p class="status" role="status" aria-live="polite"></p>
+        <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>{c.t('prayer.email')} <Fragment set:html={opt} /></span><input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="email" type="email" maxlength="120" autocomplete="email" /></label>
+        <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('prayer.request')}<textarea class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="request" required rows="5" maxlength="2000"></textarea></label>
+        <label class="tw:flex tw:cursor-pointer tw:items-center tw:gap-[0.35rem] tw:text-step--1 tw:font-medium"><input class="tw:size-[20px] tw:flex-none tw:accent-orange" type="checkbox" name="share" value="yes" /> {c.t('prayer.share')}</label>
+        <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn btn-primary tw:justify-self-start" type="submit">{c.t('prayer.button')}</button>
+        <p class="status tw:font-semibold tw:text-purple-text tw:empty:hidden" role="status" aria-live="polite"></p>
       </form>
     </div>
   </div>
@@ -102,30 +103,3 @@ const opt = '<span class="opt">(optional)</span>';
     }),
   );
 </script>
-
-<style>
-  .r-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: start; }
-  .r-grid header { display: grid; gap: var(--space-m); position: sticky; top: calc(var(--header-h) + 1.5rem); }
-  @media (max-width: 900px) { .r-grid { grid-template-columns: 1fr; gap: var(--space-xl); } .r-grid header { position: static; } }
-  .panel { background: var(--d-surface, #fff); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line-dark); }
-  .tabs button { min-height: 56px; padding: 0.5rem 1rem; border: 0; background: none; font-weight: 700; font-size: var(--step--1); color: var(--muted); border-bottom: 3px solid transparent; }
-  .tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--orange); }
-  .rform { display: grid; gap: var(--space-m); padding: var(--space-l); }
-  .rform[hidden] { display: none; }
-  .rform label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
-  .opt { font-weight: 400; color: var(--muted); }
-  .rform input:not([type=radio]):not([type=checkbox]), .rform textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
-  .rform input:focus, .rform textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
-  .choices { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
-  .choices legend { font-family: var(--font-serif); font-size: var(--step-1); margin-bottom: var(--space-xs); }
-  .choices label, .check { display: flex !important; align-items: center; gap: 0.6rem; font-weight: 500 !important; font-size: var(--step-0) !important; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; cursor: pointer; }
-  .check { border: 0 !important; padding: 0 !important; font-size: var(--step--1) !important; }
-  .choices label:has(input:checked) { border-color: var(--orange); background: var(--d-warm, #fff6ef); }
-  .choices input, .check input { accent-color: var(--orange); width: 20px; height: 20px; flex: none; }
-  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  .rform .btn { justify-self: start; }
-  .status { font-weight: 600; color: var(--purple-text); }
-  .status:empty { display: none; }
-</style>
