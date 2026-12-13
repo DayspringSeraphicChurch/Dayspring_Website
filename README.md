@@ -13,6 +13,7 @@ The church's public website plus the team's admin tools (finance, treasury, atte
 | Layer | What we use | Notes |
 |---|---|---|
 | Framework | **[Astro](https://astro.build) 7** (TypeScript) | Public pages are `.astro` pages/components with plain TS scripts — no React on them, so they stay light on phones. |
+| Styling | **Tailwind CSS 4** with the `tw:` prefix (`src/styles/tw.css`), **`global.css` as fallback** | Tailwind is the default for new and rebuilt markup; `global.css` keeps the brand variables, base typography, `.btn`/`.section`/`.eyebrow` and pages not yet converted. See [Styling rules](#styling-rules-public-pages). |
 | Admin UI | **React 19** (`@astrojs/react`) + **Tailwind CSS 4** (`@tailwindcss/vite`) + **shadcn/ui** (Radix UI, lucide icons, sonner toasts) | Used only for new admin screens (React "islands", e.g. Admin → Page content). See [React, Tailwind & shadcn rules](#react-tailwind--shadcnui-rules). |
 | Hosting | **Vercel** via `@astrojs/vercel` 11 | `output: 'server'` with **ISR**: pages are drawn on first visit, cached, and refreshed at most once a minute. `/api/*` and `/ics/*` always run fresh. Push to `main` → live in about 70 s. |
 | Database & sign-in | **Supabase** (Postgres + Auth + Realtime + Storage), project `dtypthmohkihaqvwocnz`, eu-west-1 | Row-level security everywhere; team access through `has_access(section)`. |
@@ -56,7 +57,16 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 2. In the page, `const c = pageContent('<id>')` and swap the fixed text for `c.t('section.field')`, `set:html={c.html(…)}` for multi-line text, `c.list(…)` for lists, and `c.img(…)` (uploaded photo, else the built-in `<Image>`).
 3. It appears in Admin → Page content automatically. Record it in the change log.
 
-### React, Tailwind & shadcn/ui rules
+### Styling rules (public pages)
+
+- Write new styles as Tailwind classes with the `tw:` prefix; variants go before it: `tw:md:grid-cols-2`, `tw:hover:border-orange`, `tw:dark:bg-surface`.
+- **Brand colours are unchanged and only come from `global.css`.** Tailwind's stock colours are switched off; the palette is `orange`, `orange-hover`, `gold`, `purple`, `purple-deep`, `purple-ink`, `ink`, `cream`, `paper`, plus theme-aware `text`, `muted`, `purple-text`, `line`, `surface`, `tint`, `on-orange`, and `white`/`black`.
+- Site tokens: type `tw:text-step--1 … tw:text-step-5`; spacing `tw:p-space-2xs … tw:p-space-3xl`, `tw:px-gutter`; radius `tw:rounded-site`, `tw:rounded-site-lg`; `tw:shadow-site`; fonts `tw:font-serif`/`tw:font-sans`.
+- Breakpoints match the site: `sm` 600px, `md` 900px, `lg` 1080px, `xl` 1280px, `2xl` 1920px.
+- Tailwind classes win over `global.css` (`!important`); there's no global reset, so unconverted pages are untouched. Keep using `.container`, `.section`, `.btn`, `.eyebrow` from `global.css` where they fit.
+- Convert a page when it's rebuilt or made editable; delete its old `<style>` rules once they're replaced. First converted page: 404.
+
+### React, Tailwind & shadcn/ui rules (admin)
 
 - React only for admin screens: `client:only="react"` islands under `src/components/cms/`. Public pages stay Astro.
 - `src/styles/ui.css` is imported only by those islands. It has **no global Tailwind reset** (a small reset applies only inside `.ui` and shadcn parts with `data-slot`), utilities are `!important`, and Tailwind scans **only** `src/components/ui` and `src/components/cms` (`source(none)`) so it never generates classes like `container`/`hidden` that clash with the site's own.
@@ -160,6 +170,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (Tailwind for the public site)
+- **Tailwind CSS is now the main styling for public pages** (`src/styles/tw.css`, `tw:` prefix, loaded after `global.css`, which stays as the fallback). Brand colours unchanged and locked: only the site palette is available. Site breakpoints, fluid type/spacing and dark mode are Tailwind tokens. No reset, so existing pages are unchanged. The 404 page is the first page converted.
 
 ### 2026-12-13 (later)
 - **Stack: React 19, Tailwind CSS 4 and shadcn/ui added — admin screens only.** No global Tailwind reset, `--ui-*` colour tokens mapped to the brand, Tailwind scans only the React folders; public pages load no React or Tailwind (checked).

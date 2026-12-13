@@ -1,0 +1,102 @@
+/*
+  Tailwind CSS for the public website.
+
+  • Every class is written with the `tw:` prefix (tw:flex, tw:gap-4, md:tw:grid-cols-2 → see note below).
+    The prefix means Tailwind can never clash with the site's own classes (container, section, btn, hidden…).
+  • Tailwind is the main way to style new and rebuilt pages. global.css stays as the fallback: brand
+    variables, base typography, .btn / .section / .eyebrow and every page that isn't converted yet.
+  • Tailwind classes win over global.css when both set the same thing (they're `!important`).
+  • No global reset: existing pages look exactly as before.
+  • Brand colours are NOT redefined here — they come from global.css (--orange, --purple, --gold…),
+    so light/dark mode and the brand stay in one place.
+
+  Variants go before the prefix in Tailwind 4: `tw:md:grid-cols-2`, `tw:hover:bg-orange-hover`, `tw:dark:bg-surface`.
+*/
+@import 'tailwindcss/theme.css' layer(theme) prefix(tw);
+@import 'tailwindcss/utilities.css' layer(utilities) important source(none);
+@import 'tw-animate-css';
+
+/* Scan the public site only (admin React screens have their own Tailwind in ui.css). */
+@source '../pages';
+@source '../components';
+@source '../layouts';
+@source not '../components/ui';
+@source not '../components/cms';
+
+/* `tw:dark:` follows the site: the header switch (data-theme) first, else the device setting. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']) *) { @slot; }
+  }
+}
+
+@theme {
+  /* Only the brand palette (below) — Tailwind's stock colours (orange-500, blue-600…) are switched
+     off so pages can't drift from the brand by accident. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* The site's breakpoints (phones < 600px, tablets < 1080px, big screens ≥ 1920px). */
+  --breakpoint-sm: 37.5rem;   /* 600px */
+  --breakpoint-md: 56.25rem;  /* 900px */
+  --breakpoint-lg: 67.5rem;   /* 1080px */
+  --breakpoint-xl: 80rem;     /* 1280px */
+  --breakpoint-2xl: 120rem;   /* 1920px */
+}
+
+/* Site tokens as Tailwind names. `inline` = the class uses the site variable directly,
+   so dark mode and any change in global.css flow through. */
+@theme inline {
+  /* Brand colours (unchanged — defined in global.css) */
+  --color-orange: var(--orange);
+  --color-orange-hover: var(--orange-hover);
+  --color-gold: var(--gold);
+  --color-purple: var(--purple);
+  --color-purple-deep: var(--purple-deep);
+  --color-purple-ink: var(--purple-ink);
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  /* Theme-aware colours (switch with dark mode) */
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-purple-text: var(--purple-text);
+  --color-line: var(--line-dark);
+  --color-line-light: var(--line);
+  --color-surface: var(--d-surface, #ffffff);
+  --color-tint: var(--d-tint, #f4f1f9);
+  --color-on-orange: var(--on-orange);
+
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+
+  /* Fluid type scale: tw:text-step-2 … */
+  --text-step--1: var(--step--1);
+  --text-step-0: var(--step-0);
+  --text-step-1: var(--step-1);
+  --text-step-2: var(--step-2);
+  --text-step-3: var(--step-3);
+  --text-step-4: var(--step-4);
+  --text-step-5: var(--step-5);
+
+  /* Fluid spacing: tw:p-space-m, tw:gap-space-s, tw:py-space-2xl … */
+  --spacing-space-2xs: var(--space-2xs);
+  --spacing-space-xs: var(--space-xs);
+  --spacing-space-s: var(--space-s);
+  --spacing-space-m: var(--space-m);
+  --spacing-space-l: var(--space-l);
+  --spacing-space-xl: var(--space-xl);
+  --spacing-space-2xl: var(--space-2xl);
+  --spacing-space-3xl: var(--space-3xl);
+  --spacing-gutter: var(--gutter);
+  --spacing-header: var(--header-h);
+
+  --radius-site: var(--radius);
+  --radius-site-lg: var(--radius-lg);
+  --shadow-site: var(--shadow);
+  --ease-site: var(--ease);
+  --container-site: var(--container);
+  --container-site-wide: var(--container-wide);
+}

@@ -1,5 +1,5 @@
 ---
-// Shown for any address that doesn't exist on the site.
+// Shown for any address that doesn't exist on the site. Styled with Tailwind (tw: classes).
 import Base from '../layouts/Base.astro';
 
 import { pageContent } from '../lib/content';
@@ -9,26 +9,15 @@ const links = c.list('main.links').filter((l) => l.label && l.href);
 ---
 
 <Base title="Page not found" description="This page doesn't exist on the Dayspring Seraphic Church website.">
-  <section class="section nf">
-    <div class="container nf-in">
+  <section class="section tw:grid tw:min-h-[60vh] tw:items-center">
+    <div class="container tw:grid tw:max-w-2xl tw:gap-space-s">
       <p class="eyebrow">404 · Page not found</p>
-      <h1>{c.t('main.title')}</h1>
-      <p class="lead" set:html={c.html('main.lead')} />
-      <ul class="nf-links">
-        {links.map((l) => <li><a href={l.href}><span aria-hidden="true">{l.icon}</span>{l.label}</a></li>)}
+      <h1 class="tw:text-step-4 tw:leading-[1.1]">{c.t('main.title')}</h1>
+      <p class="tw:text-step-1 tw:leading-relaxed tw:text-muted" set:html={c.html('main.lead')} />
+      <ul class="tw:mt-space-s tw:grid tw:list-none tw:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] tw:gap-2.5 tw:p-0">
+        {links.map((l) => <li><a class="tw:flex tw:items-center tw:gap-2.5 tw:rounded-site tw:border tw:border-transparent tw:bg-cream tw:px-4 tw:py-3.5 tw:font-bold tw:text-text tw:no-underline tw:transition tw:hover:-translate-y-px tw:hover:border-orange" href={l.href}><span aria-hidden="true">{l.icon}</span>{l.label}</a></li>)}
       </ul>
-      <p class="nf-note" set:html={c.html('main.note')} />
+      <p class="tw:mt-space-s tw:text-step--1 tw:text-muted" set:html={c.html('main.note')} />
     </div>
   </section>
 </Base>
-
-<style>
-  .nf { min-height: 60vh; display: grid; align-items: center; }
-  .nf-in { max-width: 42rem; display: grid; gap: var(--space-s); }
-  .nf h1 { font-size: var(--step-4); line-height: 1.1; }
-  .lead { color: var(--muted); font-size: var(--step-1); line-height: 1.55; }
-  .nf-links { list-style: none; margin: var(--space-s) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; }
-  .nf-links a { display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border-radius: 14px; background: var(--cream); color: var(--text); font-weight: 700; text-decoration: none; border: 1px solid transparent; transition: border-color 0.15s, transform 0.15s; }
-  .nf-links a:hover { border-color: var(--orange); transform: translateY(-1px); }
-  .nf-note { color: var(--muted); font-size: var(--step--1); margin-top: var(--space-s); }
-</style>

@@ -4,6 +4,8 @@ import '@fontsource/libre-baskerville/400-italic.css';
 import '@fontsource/libre-baskerville/700.css';
 import '@fontsource-variable/dm-sans';
 import '../styles/global.css';
+// Tailwind (tw: prefix) after global.css so its classes win; global.css is the fallback.
+import '../styles/tw.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TodayBar from '../components/TodayBar.astro';
