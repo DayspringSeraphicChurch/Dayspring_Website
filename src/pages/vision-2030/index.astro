@@ -16,52 +16,53 @@ import { googleLink, visionRec } from '../../lib/ics';
 
 const fmt = (n: number) => n.toLocaleString('en-GB');
 const gcal = googleLink(visionRec());
+const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:font-extrabold tw:tracking-[0.02em] tw:uppercase";
 ---
 
 <Base title="Vision 2030" description="Seven kingdom goals God has given Dayspring Seraphic Church for 2030 — pray with us daily at 9 PM, go with us, and give towards the vision.">
   <div class="v30">
     <!-- ── Hero ── -->
-    <section class="hero">
-      <div class="glow" aria-hidden="true"></div>
-      <span class="big" aria-hidden="true">2030</span>
-      <div class="container hero-in">
-        <p class="eyebrow">{c.t('hero.eyebrow')}</p>
-        <h1>{c.t('hero.title')}</h1>
-        <p class="lede" set:html={c.html('hero.lede')} />
-        <blockquote class="verse">“{vision.verse.text}” <cite>{vision.verse.ref}</cite></blockquote>
-        <div class="hero-stats">
-          <div class="count">
+    <section class="tw:relative tw:overflow-hidden tw:bg-[radial-gradient(120%_80%_at_50%_120%,#ff7a1a55_0%,transparent_55%),linear-gradient(180deg,#120f1f_0%,#241d45_60%,#3a2a55_100%)] tw:pt-space-3xl tw:pb-space-2xl tw:text-white tw:max-sm:pt-space-2xl tw:max-sm:pb-space-xl">
+      <div class="tw:pointer-events-none tw:absolute tw:-bottom-[40%] tw:left-1/2 tw:h-[60vmax] tw:w-[120vmax] tw:-translate-x-1/2 tw:bg-[radial-gradient(closest-side,#ffb34766,transparent_70%)] tw:blur-[10px]" aria-hidden="true"></div>
+      <span class="tw:pointer-events-none tw:absolute tw:top-1/2 tw:-right-[2vw] tw:-translate-y-1/2 tw:font-serif tw:text-[clamp(9rem,30vw,26rem)] tw:leading-none tw:text-transparent tw:select-none tw:[-webkit-text-stroke:1.5px_rgba(255,255,255,0.08)]" aria-hidden="true">2030</span>
+      <div class="container tw:relative tw:grid tw:max-w-[60rem] tw:gap-space-m">
+        <p class="eyebrow tw:text-gold">{c.t('hero.eyebrow')}</p>
+        <h1 class="tw:text-[length:var(--step-6,clamp(2.6rem,6vw,5rem))] tw:leading-[1.02]">{c.t('hero.title')}</h1>
+        <p class="tw:max-w-[40ch] tw:text-step-1 tw:text-white/85" set:html={c.html('hero.lede')} />
+        <blockquote class="tw:m-0 tw:max-w-[48ch] tw:border-l-[3px] tw:border-orange tw:pl-4 tw:font-serif tw:text-step-1 tw:text-white/88 tw:italic">“{vision.verse.text}” <cite class="tw:mt-[0.3rem] tw:font-sans tw:text-[0.85rem] tw:text-gold">{vision.verse.ref}</cite></blockquote>
+        <div class="tw:mt-space-s tw:flex tw:flex-wrap tw:items-center tw:gap-space-l tw:max-sm:gap-space-m">
+          <div class="tw:grid tw:[&_span]:text-[0.75rem] tw:[&_span]:text-white/70 tw:[&_strong]:font-serif tw:[&_strong]:text-step-4 tw:[&_strong]:leading-none">
             <strong data-days>—</strong>
             <span>days to the end of 2030</span>
           </div>
-          <div class="count">
+          <div class="tw:grid tw:[&_span]:text-[0.75rem] tw:[&_span]:text-white/70 tw:[&_strong]:font-serif tw:[&_strong]:text-step-4 tw:[&_strong]:leading-none">
             <strong>9:00 PM</strong>
             <span>we pray for the vision, every day</span>
           </div>
         </div>
-        <nav class="verbs" aria-label="How to take part">
-          <a href="#pray"><b>Groan</b> with us<span>Pray every night, 9 PM</span></a>
-          <a href="/vision-2030/report/"><b>Go</b> with us<span>Win souls · report them</span></a>
-          <a href="#give"><b>Give</b> to us<span>Fund the vision</span></a>
+        <nav class="tw:mt-space-m tw:grid tw:grid-cols-3 tw:gap-[0.6rem] tw:max-sm:grid-cols-1" aria-label="How to take part">
+          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[0.8rem] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="#pray"><b>Groan</b> with us<span>Pray every night, 9 PM</span></a>
+          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[0.8rem] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="/vision-2030/report/"><b>Go</b> with us<span>Win souls · report them</span></a>
+          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[0.8rem] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="#give"><b>Give</b> to us<span>Fund the vision</span></a>
         </nav>
       </div>
     </section>
 
     <!-- ── This month: target and souls won (from the evangelism reports) ── -->
-    <section class="month-band" id="go" data-month hidden>
-      <div class="container mb-in">
-        <div class="mb-text">
-          <p class="eyebrow" data-mb-eyebrow>This month</p>
-          <h2 data-mb-title>Our target this month</h2>
-          <p class="mb-msg" data-mb-msg></p>
+    <section class="tw:bg-linear-90 tw:from-[#ff6a1a] tw:to-[#ff9a3c] tw:text-[#1a1208]" id="go" data-month hidden>
+      <div class="container tw:grid tw:grid-cols-[1.2fr_1fr_auto] tw:items-center tw:gap-space-l tw:py-space-l tw:max-[901px]:grid-cols-1 tw:max-[901px]:gap-space-m">
+        <div class="tw:grid tw:gap-[0.3rem]">
+          <p class="eyebrow tw:text-[#3a1a00] tw:opacity-80" data-mb-eyebrow>This month</p>
+          <h2 class="tw:text-step-2 tw:leading-[1.15]" data-mb-title>Our target this month</h2>
+          <p class="tw:text-step--1 tw:leading-[1.5] tw:opacity-85" data-mb-msg></p>
         </div>
-        <div class="mb-nums">
-          <div class="mb-n"><strong data-mb-s>0</strong><span>of <b data-mb-st>0</b> souls won</span><div class="mb-bar"><i data-mb-bs></i></div></div>
-          <div class="mb-n"><strong data-mb-c>0</strong><span>of <b data-mb-ct>0</b> churched</span><div class="mb-bar ch"><i data-mb-bc></i></div></div>
+        <div class="tw:grid tw:gap-[0.7rem]">
+          <div class="tw:grid tw:grid-cols-[auto_1fr] tw:items-baseline tw:gap-x-[0.6rem] tw:[&>span]:text-step--1 tw:[&>span]:font-semibold tw:[&>strong]:font-serif tw:[&>strong]:text-step-3 tw:[&>strong]:leading-none tw:[&>strong]:tabular-nums"><strong data-mb-s>0</strong><span>of <b data-mb-st>0</b> souls won</span><div class="tw:col-span-full tw:mt-[0.35rem] tw:h-[8px] tw:overflow-hidden tw:rounded-[99px] tw:bg-[rgba(26,18,8,0.18)] tw:[&_i]:block tw:[&_i]:h-full tw:[&_i]:rounded-[inherit] tw:[&_i]:transition-[width] tw:[&_i]:duration-900 tw:[&_i]:ease-site tw:[&_i]:bg-[#1a1208]"><i style="width:0" data-mb-bs></i></div></div>
+          <div class="tw:grid tw:grid-cols-[auto_1fr] tw:items-baseline tw:gap-x-[0.6rem] tw:[&>span]:text-step--1 tw:[&>span]:font-semibold tw:[&>strong]:font-serif tw:[&>strong]:text-step-3 tw:[&>strong]:leading-none tw:[&>strong]:tabular-nums"><strong data-mb-c>0</strong><span>of <b data-mb-ct>0</b> churched</span><div class="tw:col-span-full tw:mt-[0.35rem] tw:h-[8px] tw:overflow-hidden tw:rounded-[99px] tw:bg-[rgba(26,18,8,0.18)] tw:[&_i]:block tw:[&_i]:h-full tw:[&_i]:rounded-[inherit] tw:[&_i]:transition-[width] tw:[&_i]:duration-900 tw:[&_i]:ease-site tw:[&_i]:bg-white"><i style="width:0" data-mb-bc></i></div></div>
         </div>
-        <div class="mb-act">
-          <a class="btn btn-primary" href="/vision-2030/report/">Report souls won</a>
-          <p>{c.t('report.text')}</p>
+        <div class="tw:grid tw:max-w-[16rem] tw:justify-items-start tw:gap-2 tw:max-[901px]:max-w-none">
+          <a class="btn btn-primary tw:border-[#1a1208] tw:bg-[#1a1208] tw:text-white" href="/vision-2030/report/">Report souls won</a>
+          <p class="tw:text-step--1 tw:leading-[1.45] tw:opacity-85">{c.t('report.text')}</p>
         </div>
       </div>
     </section>
@@ -69,23 +70,23 @@ const gcal = googleLink(visionRec());
     <!-- ── The seven goals ── -->
     <section class="section" id="goals">
       <div class="container">
-        <header class="head">
+        <header class="tw:mb-space-xl tw:grid tw:gap-space-s">
           <p class="eyebrow">{c.t('goals.eyebrow')}</p>
           <h2 class="section-title">{c.t('goals.title')}</h2>
           <p class="section-intro" set:html={c.html('goals.intro')} />
         </header>
-        <ul class="goals">
+        <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] tw:gap-space-m tw:p-0 tw:max-sm:grid-cols-2 tw:max-sm:gap-[0.6rem]">
           {goals.map((g, i) => (
-            <li class="goal" style={`--c:${g.color};--ink:${g.ink}`} data-goal={g.key} data-target={g.target}>
-              <div class="g-top">
-                <span class="g-num">{String(i + 1).padStart(2, '0')}</span>
+            <li class="goal tw:grid tw:translate-y-[14px] tw:content-start tw:gap-2 tw:rounded-site-lg tw:bg-(--c) tw:p-space-l tw:text-(--ink) tw:opacity-0 tw:shadow-[0_14px_30px_-22px_rgba(20,18,24,0.6)] tw:transition-[opacity,translate] tw:duration-600 tw:ease-site tw:first:border tw:first:border-line tw:max-sm:gap-[0.35rem] tw:max-sm:p-[0.9rem] tw:motion-reduce:translate-none tw:motion-reduce:opacity-100 tw:[&.done]:outline-[3px] tw:[&.done]:outline-offset-3 tw:[&.done]:outline-gold tw:[&.done]:outline-solid tw:[&.in]:translate-none tw:[&.in]:opacity-100" style={`--c:${g.color};--ink:${g.ink}`} data-goal={g.key} data-target={g.target}>
+              <div class="tw:flex tw:items-center tw:justify-between tw:text-[0.85rem] tw:font-extrabold tw:opacity-85">
+                <span>{String(i + 1).padStart(2, '0')}</span>
               </div>
-              <p class="g-target"><strong>{fmt(g.target)}</strong> {g.label}</p>
-              <p class="g-line">{g.line}</p>
-              <div class="g-bar" aria-hidden="true"><span data-bar></span></div>
-              <p class="g-now"><strong data-now>0</strong> so far · <span data-left>{fmt(g.target)} to go</span></p>
-              <p class="g-note" data-note hidden></p>
-              <div class="g-act">
+              <p class="tw:mx-0 tw:mt-1 tw:mb-0 tw:text-step-1 tw:leading-[1.15] tw:max-sm:text-[0.9rem]"><strong class="tw:block tw:font-serif tw:text-step-5 tw:leading-none tw:font-normal tw:max-sm:text-step-3">{fmt(g.target)}</strong> {g.label}</p>
+              <p class="tw:text-[0.92rem] tw:opacity-85 tw:max-sm:hidden">{g.line}</p>
+              <div class="tw:h-[8px] tw:overflow-hidden tw:rounded-full tw:bg-[color-mix(in_srgb,var(--ink)_16%,transparent)]" aria-hidden="true"><span style="width:0" class="tw:block tw:h-full tw:rounded-[inherit] tw:bg-(--ink) tw:transition-[width] tw:duration-1400 tw:ease-site" data-bar></span></div>
+              <p class="tw:text-[0.88rem]"><strong data-now>0</strong> so far · <span data-left>{fmt(g.target)} to go</span></p>
+              <p class="tw:text-[0.85rem] tw:italic tw:opacity-85 tw:max-sm:hidden" data-note hidden></p>
+              <div class="tw:mt-1 tw:flex tw:flex-wrap tw:gap-x-4 tw:gap-y-[0.4rem] tw:max-sm:flex-col tw:max-sm:gap-[0.2rem] tw:[&_a]:text-[0.9rem] tw:[&_a]:font-bold tw:[&_a]:text-inherit tw:[&_a]:underline-offset-3 tw:max-sm:[&_a]:text-[0.8rem]">
                 <a href={`#p-${g.key}`} data-pray-goal={g.key}>Pray for this</a>
                 <a href={g.help.href}>{g.help.text} →</a>
               </div>
@@ -96,62 +97,62 @@ const gcal = googleLink(visionRec());
     </section>
 
     <!-- ── Groan with us: the Global Intercessory Network ── -->
-    <section class="section net" id="pray">
-      <div class="container net-grid">
-        <div class="net-copy">
-          <p class="eyebrow">{c.t('network.eyebrow')}</p>
+    <section class="section tw:bg-linear-160 tw:from-[#13235a] tw:to-[#0d1638] tw:text-white" id="pray">
+      <div class="container tw:grid tw:grid-cols-[1.2fr_0.8fr] tw:items-center tw:gap-space-2xl tw:max-[861px]:grid-cols-1">
+        <div class="tw:grid tw:gap-space-s">
+          <p class="eyebrow tw:text-gold">{c.t('network.eyebrow')}</p>
           <h2 class="section-title">{c.t('network.name')}</h2>
-          <div class="live-pill" data-net-status><span class="dot"></span><span data-net-text>Every day, 9:00 – 9:30 PM (WAT)</span></div>
-          <p class="local" data-local hidden></p>
-          {callParas.map((p) => <p>{p}</p>)}
+          <div class="tw:inline-flex tw:items-center tw:gap-2 tw:justify-self-start tw:rounded-full tw:bg-white/10 tw:px-[0.9rem] tw:py-[0.45rem] tw:font-bold tw:[&.live]:bg-[#e0313b]" data-net-status><span class="tw:size-[10px] tw:rounded-full tw:bg-gold tw:[.live>&]:animate-[v30-pulse_1.2s_infinite] tw:[.live>&]:bg-white"></span><span data-net-text>Every day, 9:00 – 9:30 PM (WAT)</span></div>
+          <p class="tw:text-[0.9rem] tw:text-gold" data-local hidden></p>
+          {callParas.map((p) => <p class="tw:text-white/85">{p}</p>)}
           <div class="btn-row">
             <a class="btn btn-primary" href={vision.network.whatsapp} target="_blank" rel="noopener">Join the WhatsApp group</a>
-            <a class="btn btn-ghost" href="/ics/praying-the-vision.ics">Daily reminder (calendar)</a>
-            <a class="btn btn-ghost" href={gcal} target="_blank" rel="noopener">Google Calendar</a>
+            <a class="btn btn-ghost tw:border-white/45 tw:text-white" href="/ics/praying-the-vision.ics">Daily reminder (calendar)</a>
+            <a class="btn btn-ghost tw:border-white/45 tw:text-white" href={gcal} target="_blank" rel="noopener">Google Calendar</a>
           </div>
-          <p class="small" set:html={c.html('network.welcome')} />
+          <p class="tw:text-[0.9rem] tw:text-white/70" set:html={c.html('network.welcome')} />
         </div>
-        <a class="net-flyer" href={flyer.src} target="_blank" rel="noopener" aria-label="Open the flyer">
+        <a class="tw:max-[861px]:max-w-[22rem] tw:max-[861px]:justify-self-center tw:[&_img]:h-auto tw:[&_img]:w-full tw:[&_img]:rounded-site-lg tw:[&_img]:shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)] tw:[&_img]:[transform:rotate(2deg)] tw:[&_img]:[transition:transform_0.3s_var(--ease)] tw:hover:[&_img]:[transform:rotate(0)]" href={flyer.src} target="_blank" rel="noopener" aria-label="Open the flyer">
           <Image src={flyer} alt="Praying the Vision into Reality — Dayspring Global Intercessory Network, 9 PM to 9:30 PM daily" widths={[420, 720]} sizes="(max-width: 860px) 90vw, 420px" quality={78} />
         </a>
       </div>
     </section>
 
     <!-- ── Tonight's prayer focus ── -->
-    <section class="section focus-sec">
-      <div class="container focus-grid">
-        <article class="tonight" data-tonight>
+    <section class="section">
+      <div class="container tw:grid tw:grid-cols-[1.3fr_1fr] tw:items-start tw:gap-space-xl tw:max-[861px]:grid-cols-1">
+        <article class="tonight tw:grid tw:gap-space-s tw:rounded-site-lg tw:bg-cream tw:p-space-xl tw:max-sm:p-space-l" data-tonight>
           <p class="eyebrow">Tonight’s prayer focus</p>
-          <h2 data-t-title>{prayers[0].title}</h2>
-          <ol data-t-points>{prayers[0].points.map((p) => <li>{p.text}{p.refs && <cite>{p.refs}</cite>}</li>)}</ol>
-          <button type="button" class="more-pts" data-more-pts hidden></button>
-          <p class="amen">Amen!</p>
-          <div class="prayed">
+          <h2 class="tw:text-step-3" data-t-title>{prayers[0].title}</h2>
+          <ol class="tw:m-0 tw:grid tw:gap-[0.6rem] tw:pl-[1.3rem]" data-t-points>{prayers[0].points.map((p) => <li class="tw:leading-[1.55]">{p.text}{p.refs && <cite>{p.refs}</cite>}</li>)}</ol>
+          <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:border-0 tw:bg-transparent tw:p-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-purple-text" data-more-pts hidden></button>
+          <p class="tw:font-serif tw:text-step-2 tw:text-orange">Amen!</p>
+          <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
             <button type="button" class="btn btn-primary" data-pray>🙏 I prayed tonight</button>
-            <span data-pray-note>Tap after you pray tonight.</span>
+            <span class="tw:text-[0.9rem] tw:text-muted" data-pray-note>Tap after you pray tonight.</span>
           </div>
         </article>
 
-        <aside class="manual">
-          <div class="book" aria-hidden="true">
-            <div class="b-cover">
-              <span class="b-t1">Praying</span>
-              <span class="b-t2">the Vision</span>
-              <span class="b-t3">into reality</span>
-              <span class="b-sub">{vision.book.subtitle}</span>
-              <span class="b-sun"></span>
-              <span class="b-author">{vision.book.author}</span>
+        <aside class="tw:sticky tw:top-[calc(var(--header-h,72px)+1rem)] tw:grid tw:gap-space-s tw:max-[861px]:static">
+          <div class="tw:group/b tw:justify-self-start tw:perspective-[900px]" aria-hidden="true">
+            <div class="tw:relative tw:grid tw:h-[240px] tw:w-[170px] tw:[transform:rotateY(-14deg)] tw:content-start tw:justify-items-center tw:overflow-hidden tw:rounded-[4px_10px_10px_4px] tw:bg-[linear-gradient(180deg,#fbfaf7_0_52%,#f3b33d_70%,#d25a18_100%)] tw:px-[10px] tw:pt-[18px] tw:pb-0 tw:text-center tw:text-[#6b3a14] tw:shadow-[inset_6px_0_10px_-6px_rgba(0,0,0,0.35),14px_18px_30px_-14px_rgba(0,0,0,0.55)] tw:[transition:transform_0.3s_var(--ease)] tw:group-hover/b:[transform:rotateY(-4deg)]">
+              <span class={`${bt} tw:text-[1.55rem] tw:text-[#c86a1f]`}>Praying</span>
+              <span class={`${bt} tw:text-[1.4rem] tw:text-[#5b2f10]`}>the Vision</span>
+              <span class="tw:mt-[2px] tw:text-[0.6rem] tw:font-extrabold tw:tracking-[0.15em] tw:text-[#5b2f10] tw:uppercase">into reality</span>
+              <span class="tw:mt-[3px] tw:text-[0.45rem] tw:text-[#333]">{vision.book.subtitle}</span>
+              <span class="tw:absolute tw:bottom-[26px] tw:h-[70px] tw:w-[56px] tw:rounded-[40%_40%_8px_8px] tw:bg-[#2a1e1a]"></span>
+              <span class="tw:absolute tw:bottom-[6px] tw:rounded-[10px] tw:bg-white tw:px-[10px] tw:py-px tw:text-[0.55rem] tw:font-extrabold tw:tracking-[0.08em] tw:text-[#2a1e1a] tw:uppercase">{vision.book.author}</span>
             </div>
           </div>
-          <h3>{vision.book.title}</h3>
-          <p class="small">{vision.book.subtitle} — by {vision.book.author}. Every point below comes from it, with its scriptures.</p>
-          <a class="btn btn-outline" href={vision.book.pdf} download>Download the prayer focus (PDF)</a>
-          <div class="all" id="prayer">
-            <p class="all-h">All prayer focuses</p>
+          <h3 class="tw:text-step-2">{vision.book.title}</h3>
+          <p class="tw:text-[0.92rem] tw:text-muted">{vision.book.subtitle} — by {vision.book.author}. Every point below comes from it, with its scriptures.</p>
+          <a class="btn btn-outline tw:justify-self-start tw:border-line tw:text-text" href={vision.book.pdf} download>Download the prayer focus (PDF)</a>
+          <div class="tw:mt-space-s tw:grid tw:gap-[0.4rem]" id="prayer">
+            <p class="tw:font-extrabold">All prayer focuses</p>
             {prayers.map((f) => (
-              <details id={`p-${f.key}`} data-focus={f.key}>
-                <summary>{f.title}{f.intro && <span> · {f.intro}</span>}</summary>
-                <ol>{f.points.map((p) => <li>{p.text}{p.refs && <cite>{p.refs}</cite>}</li>)}</ol>
+              <details class="tw:group/d tw:rounded-[12px] tw:border tw:border-line tw:bg-surface" id={`p-${f.key}`} data-focus={f.key}>
+                <summary class="tw:cursor-pointer tw:list-none tw:px-4 tw:py-3 tw:font-bold tw:after:float-right tw:after:font-extrabold tw:after:text-orange tw:after:content-['+'] tw:group-open/d:after:content-['–'] tw:[&::-webkit-details-marker]:hidden">{f.title}{f.intro && <span class="tw:font-medium tw:text-muted"> · {f.intro}</span>}</summary>
+                <ol class="tw:m-0 tw:grid tw:gap-[0.6rem] tw:pt-0 tw:pr-4 tw:pb-4 tw:pl-[2.2rem] tw:text-[0.95rem]">{f.points.map((p) => <li class="tw:leading-[1.55]">{p.text}{p.refs && <cite>{p.refs}</cite>}</li>)}</ol>
               </details>
             ))}
           </div>
@@ -160,29 +161,29 @@ const gcal = googleLink(visionRec());
     </section>
 
     <!-- ── Journey (milestones) ── -->
-    <section class="section journey" data-journey hidden>
+    <section class="section tw:bg-cream" data-journey hidden>
       <div class="container">
-        <header class="head">
+        <header class="tw:mb-space-xl tw:grid tw:gap-space-s">
           <p class="eyebrow">{c.t('journey.eyebrow')}</p>
           <h2 class="section-title">{c.t('journey.title')}</h2>
         </header>
-        <ol class="timeline" data-timeline></ol>
+        <ol class="timeline tw:m-0 tw:grid tw:list-none tw:gap-space-m tw:border-l-2 tw:border-line tw:p-0" data-timeline></ol>
       </div>
     </section>
 
     <!-- ── Give to us ── -->
-    <section class="section give" id="give">
-      <div class="container give-grid">
+    <section class="section tw:bg-linear-160 tw:from-purple tw:to-purple-ink tw:text-white" id="give">
+      <div class="container tw:grid tw:grid-cols-[1.3fr_1fr] tw:items-center tw:gap-space-xl tw:max-[861px]:grid-cols-1">
         <div>
-          <p class="eyebrow">{c.t('give.eyebrow')}</p>
+          <p class="eyebrow tw:text-gold">{c.t('give.eyebrow')}</p>
           <h2 class="section-title">{c.t('give.title')}</h2>
-          <p class="section-intro" set:html={c.html('give.intro').replace('Vision 2030 as the purpose', '<strong>Vision 2030</strong> as the purpose')} />
+          <p class="section-intro tw:text-white/85" set:html={c.html('give.intro').replace('Vision 2030 as the purpose', '<strong>Vision 2030</strong> as the purpose')} />
           <div class="btn-row">
             <a class="btn btn-primary" href={giving.naira} target="_blank" rel="noopener">Give in Naira</a>
-            <a class="btn btn-ghost" href={giving.foreign} target="_blank" rel="noopener">Foreign currency or crypto</a>
+            <a class="btn btn-ghost tw:border-white/45 tw:text-white" href={giving.foreign} target="_blank" rel="noopener">Foreign currency or crypto</a>
           </div>
         </div>
-        <div class="give-bank">
+        <div>
           <BankAccount tone="dark" label="Or transfer — add “Vision 2030” as the note" bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
         </div>
       </div>
@@ -328,161 +329,15 @@ const gcal = googleLink(visionRec());
 </script>
 
 <style>
-  /* Hero */
-  .month-band { background: linear-gradient(90deg, #ff6a1a, #ff9a3c); color: #1a1208; }
-  .month-band[hidden] { display: none; }
-  .mb-in { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: var(--space-l); align-items: center; padding-block: var(--space-l); }
-  .mb-text { display: grid; gap: 0.3rem; }
-  .month-band .eyebrow { color: #3a1a00; opacity: 0.8; }
-  .mb-text h2 { font-size: var(--step-2); line-height: 1.15; }
-  .mb-msg { font-size: var(--step--1); line-height: 1.5; opacity: 0.85; }
-  .mb-nums { display: grid; gap: 0.7rem; }
-  .mb-n { display: grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; align-items: baseline; }
-  .mb-n strong { font-family: var(--font-serif); font-size: var(--step-3); line-height: 1; font-variant-numeric: tabular-nums; }
-  .mb-n span { font-weight: 600; font-size: var(--step--1); }
-  .mb-bar { grid-column: 1 / -1; height: 8px; margin-top: 0.35rem; border-radius: 99px; background: rgba(26, 18, 8, 0.18); overflow: hidden; }
-  .mb-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: #1a1208; transition: width 0.9s var(--ease); }
-  .mb-bar.ch i { background: #fff; }
-  .mb-act { display: grid; gap: 0.5rem; justify-items: start; max-width: 16rem; }
-  .mb-act .btn-primary { background: #1a1208; color: #fff; border-color: #1a1208; }
-  .mb-act p { font-size: var(--step--1); line-height: 1.45; opacity: 0.85; }
-  @media (max-width: 900px) { .mb-in { grid-template-columns: 1fr; gap: var(--space-m); } .mb-act { max-width: none; } }
-  .hero { position: relative; overflow: hidden; color: #fff; background: radial-gradient(120% 80% at 50% 120%, #ff7a1a55 0%, transparent 55%), linear-gradient(180deg, #120f1f 0%, #241d45 60%, #3a2a55 100%); padding: var(--space-3xl) 0 var(--space-2xl); }
-  .glow { position: absolute; left: 50%; bottom: -40%; width: 120vmax; height: 60vmax; transform: translateX(-50%); background: radial-gradient(closest-side, #ffb34766, transparent 70%); filter: blur(10px); pointer-events: none; }
-  .big { position: absolute; right: -2vw; top: 50%; transform: translateY(-50%); font-family: var(--font-serif); font-size: clamp(9rem, 30vw, 26rem); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.08); pointer-events: none; user-select: none; }
-  .hero-in { position: relative; display: grid; gap: var(--space-m); max-width: 60rem; }
-  .hero .eyebrow { color: var(--gold); }
-  .hero h1 { font-size: var(--step-6, clamp(2.6rem, 6vw, 5rem)); line-height: 1.02; }
-  .lede { font-size: var(--step-1); color: rgba(255, 255, 255, 0.85); max-width: 40ch; }
-  .verse { margin: 0; padding-left: 1rem; border-left: 3px solid var(--orange); font-family: var(--font-serif); font-style: italic; font-size: var(--step-1); color: rgba(255, 255, 255, 0.88); max-width: 48ch; }
-  .verse cite { display: block; margin-top: 0.3rem; font-family: var(--font-sans); font-style: normal; font-size: 0.85rem; color: var(--gold); }
-  .hero-stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-l); margin-top: var(--space-s); }
-  .ring { position: relative; width: 120px; height: 120px; }
-  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .ring circle { fill: none; stroke-width: 10; }
-  .ring .track { stroke: rgba(255, 255, 255, 0.12); }
-  .ring .bar { stroke: var(--orange); stroke-linecap: round; stroke-dasharray: calc(var(--p) * 1) 100; transition: stroke-dasharray 1.4s var(--ease); }
-  .ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .ring strong { font-size: 1.6rem; }
-  .ring span, .count span { font-size: 0.75rem; color: rgba(255, 255, 255, 0.7); }
-  .count { display: grid; }
-  .count strong { font-family: var(--font-serif); font-size: var(--step-4); line-height: 1; }
-  .verbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: var(--space-m); }
-  .verbs a { display: grid; gap: 0.15rem; padding: 0.9rem 1rem; border-radius: 16px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; text-decoration: none; font-size: var(--step-1); transition: background-color 0.2s var(--ease), transform 0.2s var(--ease); }
-  .verbs a:hover { background: rgba(255, 255, 255, 0.13); transform: translateY(-2px); }
-  .verbs b { color: var(--gold); font-family: var(--font-serif); font-weight: 400; font-size: 1.2em; }
-  .verbs span { font-size: 0.8rem; color: rgba(255, 255, 255, 0.7); }
-
-  /* Goals */
-  .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
-  .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-m); list-style: none; margin: 0; padding: 0; }
-  .goal { display: grid; gap: 0.5rem; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--c); color: var(--ink); box-shadow: 0 14px 30px -22px rgba(20, 18, 24, 0.6); opacity: 0; transform: translateY(14px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
-  .goal.in { opacity: 1; transform: none; }
-  .goal:first-child { border: 1px solid var(--line-dark); }
-  .g-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.85rem; opacity: 0.85; }
-  .g-pct { padding: 0.15rem 0.55rem; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
-  .g-target { margin: 0.25rem 0 0; font-size: var(--step-1); line-height: 1.15; }
-  .g-target strong { display: block; font-family: var(--font-serif); font-weight: 400; font-size: var(--step-5); line-height: 1; }
-  .g-line { font-size: 0.92rem; opacity: 0.85; }
-  .g-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 16%, transparent); overflow: hidden; }
-  .g-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--ink); transition: width 1.4s var(--ease); }
-  .g-now { font-size: 0.88rem; }
-  .g-note { font-size: 0.85rem; font-style: italic; opacity: 0.85; }
-  .g-act { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.25rem; }
-  .g-act a { color: inherit; font-weight: 700; font-size: 0.9rem; text-underline-offset: 3px; }
-  .goal.done { outline: 3px solid var(--gold); outline-offset: 3px; }
-
-  /* Network */
-  .net { background: linear-gradient(160deg, #13235a, #0d1638); color: #fff; }
-  .net-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: var(--space-2xl); align-items: center; }
-  .net-copy { display: grid; gap: var(--space-s); }
-  .net .eyebrow { color: var(--gold); }
-  .net p { color: rgba(255, 255, 255, 0.85); }
-  .net .small { font-size: 0.9rem; color: rgba(255, 255, 255, 0.7); }
-  .live-pill { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; padding: 0.45rem 0.9rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-weight: 700; }
-  .live-pill .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
-  .live-pill.live { background: #e0313b; }
-  .live-pill.live .dot { background: #fff; animation: v30-pulse 1.2s infinite; }
+  /* Keyframes, scripture refs, and the prayer points and milestones the script writes in. */
   @keyframes v30-pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
-  .local { font-size: 0.9rem; color: var(--gold) !important; }
-  .net-flyer img { width: 100%; height: auto; border-radius: var(--radius-lg); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8); transform: rotate(2deg); transition: transform 0.3s var(--ease); }
-  .net-flyer:hover img { transform: rotate(0); }
-
-  /* Tonight's focus + manual */
-  .focus-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-xl); align-items: start; }
-  .tonight { display: grid; gap: var(--space-s); padding: var(--space-xl); border-radius: var(--radius-lg); background: var(--cream); }
-  .tonight h2 { font-size: var(--step-3); }
-  .tonight ol, .all ol { display: grid; gap: 0.6rem; margin: 0; padding-left: 1.3rem; }
-  .tonight li, .all li { line-height: 1.55; }
-  .tonight li::marker { color: var(--orange); font-weight: 800; }
   .v30 :global(cite) { display: block; font-style: normal; font-size: 0.82rem; font-weight: 600; color: var(--purple-text); margin-top: 0.15rem; }
   .tonight :global(li::marker) { color: var(--orange); font-weight: 800; }
   .tonight.short :global(li:nth-child(n + 7)) { display: none; }
-  .more-pts { justify-self: start; border: 0; background: none; color: var(--purple-text); font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
-  .manual .btn-outline { justify-self: start; border-color: var(--line-dark); color: var(--text); }
-  .amen { font-family: var(--font-serif); font-size: var(--step-2); color: var(--orange); }
-  .prayed { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-  .prayed span { color: var(--muted); font-size: 0.9rem; }
-  .manual { display: grid; gap: var(--space-s); position: sticky; top: calc(var(--header-h, 72px) + 1rem); }
-  .manual h3 { font-size: var(--step-2); }
-  .small { color: var(--muted); font-size: 0.92rem; }
-  .book { perspective: 900px; justify-self: start; }
-  .b-cover { position: relative; display: grid; justify-items: center; align-content: start; width: 170px; height: 240px; padding: 18px 10px 0; border-radius: 4px 10px 10px 4px; overflow: hidden; background: linear-gradient(180deg, #fbfaf7 0 52%, #f3b33d 70%, #d25a18 100%); color: #6b3a14; box-shadow: inset 6px 0 10px -6px rgba(0, 0, 0, 0.35), 14px 18px 30px -14px rgba(0, 0, 0, 0.55); transform: rotateY(-14deg); transition: transform 0.3s var(--ease); text-align: center; }
-  .book:hover .b-cover { transform: rotateY(-4deg); }
-  .b-t1, .b-t2 { font-family: 'Impact', 'Oswald', var(--font-sans); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; line-height: 0.95; }
-  .b-t1 { font-size: 1.55rem; color: #c86a1f; }
-  .b-t2 { font-size: 1.4rem; color: #5b2f10; }
-  .b-t3 { margin-top: 2px; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: #5b2f10; }
-  .b-sub { margin-top: 3px; font-size: 0.45rem; color: #333; }
-  .b-sun { position: absolute; bottom: 26px; width: 56px; height: 70px; border-radius: 40% 40% 8px 8px; background: #2a1e1a; }
-  .b-author { position: absolute; bottom: 6px; padding: 1px 10px; border-radius: 10px; background: #fff; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; color: #2a1e1a; text-transform: uppercase; }
-  .all { display: grid; gap: 0.4rem; margin-top: var(--space-s); }
-  .all-h { font-weight: 800; }
-  .all details { border-radius: 12px; background: var(--d-surface, #fff); border: 1px solid var(--line-dark); }
-  .all summary { cursor: pointer; padding: 0.75rem 1rem; font-weight: 700; list-style: none; }
-  .all summary::-webkit-details-marker { display: none; }
-  .all summary::after { content: '+'; float: right; color: var(--orange); font-weight: 800; }
-  .all details[open] summary::after { content: '–'; }
-  .all summary span { font-weight: 500; color: var(--muted); }
-  .all ol { padding: 0 1rem 1rem 2.2rem; font-size: 0.95rem; }
-
-  /* Journey */
-  .journey { background: var(--cream); }
-  .timeline { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line-dark); display: grid; gap: var(--space-m); }
   .timeline :global(li) { position: relative; display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding-left: 1.5rem; }
   .timeline :global(li::before) { content: ''; position: absolute; left: -8px; top: 0.3rem; width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid var(--paper); }
   .timeline :global(time) { font-weight: 700; color: var(--muted); }
   .timeline :global(.tag) { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--c); color: #fff; font-size: 0.75rem; font-weight: 700; vertical-align: middle; }
   .timeline :global(p) { color: var(--muted); margin-top: 0.2rem; }
-
-  /* Give */
-  .give { background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; }
-  .give .eyebrow { color: var(--gold); }
-  .give .section-intro { color: rgba(255, 255, 255, 0.85); }
-  .give-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-xl); align-items: center; }
-  .give .btn-ghost, .net .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.45); }
-
-  @media (max-width: 860px) {
-    .net-grid, .focus-grid, .give-grid { grid-template-columns: 1fr; }
-    .manual { position: static; }
-    .net-flyer { max-width: 22rem; justify-self: center; }
-  }
-  @media (max-width: 599px) {
-    .hero { padding: var(--space-2xl) 0 var(--space-xl); }
-    .verbs { grid-template-columns: 1fr; }
-    .verbs a { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 0.5rem; padding: 0.7rem 0.9rem; font-size: var(--step-0); }
-    .verbs span { grid-column: 1 / -1; }
-    .ring { width: 96px; height: 96px; }
-    .hero-stats { gap: var(--space-m); }
-    .goals { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-    .goal { padding: 0.9rem; gap: 0.35rem; }
-    .g-target strong { font-size: var(--step-3); }
-    .g-target { font-size: 0.9rem; }
-    .g-line, .g-note { display: none; }
-    .g-act { flex-direction: column; gap: 0.2rem; }
-    .g-act a { font-size: 0.8rem; }
-    .tonight { padding: var(--space-l); }
-    .timeline :global(li) { grid-template-columns: 1fr; gap: 0.2rem; }
-  }
-  @media (prefers-reduced-motion: reduce) { .goal { opacity: 1; transform: none; } }
+  @media (max-width: 599px) { .timeline :global(li) { grid-template-columns: 1fr; gap: 0.2rem; } }
 </style>
