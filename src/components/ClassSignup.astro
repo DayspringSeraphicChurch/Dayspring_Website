@@ -7,25 +7,26 @@ import { pageContent } from '../lib/content';
 // Wording: Admin → Page content → Class sign-up form.
 const c = pageContent('classform');
 const opt = '<span class="opt">(optional)</span>';
+const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m';
 ---
 
-<form class="signup" data-signup data-done={c.t('form.done')}>
-  <div class="two">
-    <label>Full name<input name="name" required maxlength="80" autocomplete="name" /></label>
-    <label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
+<form class="tw:grid tw:gap-space-m" data-signup data-done={c.t('form.done')}>
+  <div class={two}>
+    <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Full name<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="name" required maxlength="80" autocomplete="name" /></label>
+    <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">Phone / WhatsApp<input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
   </div>
-  <div class="two">
-    <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-    <label>{c.t('form.course')}
-      <select name="course" required>
+  <div class={two}>
+    <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>Email <span class="tw:font-normal tw:text-muted">(optional)</span></span><input class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="email" type="email" maxlength="120" autocomplete="email" /></label>
+    <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold">{c.t('form.course')}
+      <select class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="course" required>
         {courses.map((c) => <option value={c.title} selected={c.slug === course}>{c.title}</option>)}
       </select>
     </label>
   </div>
-  <label><span>{c.t('form.message')} <Fragment set:html={opt} /></span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
-  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-  <button class="btn btn-primary" type="submit">{c.t('form.button')}</button>
-  <p class="status" role="status" aria-live="polite"></p>
+  <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold"><span>{c.t('form.message')} <Fragment set:html={opt} /></span><textarea class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="message" rows="3" maxlength="1000"></textarea></label>
+  <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:min-h-0 tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <button class="btn btn-primary tw:justify-self-start" type="submit">{c.t('form.button')}</button>
+  <p class="status tw:font-semibold tw:text-purple-text tw:empty:hidden" role="status" aria-live="polite"></p>
 </form>
 
 <script>
@@ -54,16 +55,3 @@ const opt = '<span class="opt">(optional)</span>';
     }),
   );
 </script>
-
-<style>
-  .signup { display: grid; gap: var(--space-m); }
-  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
-  .opt { font-weight: 400; color: var(--muted); }
-  input, select, textarea { width: 100%; min-height: 48px; padding: 0.7rem 0.9rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
-  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  .btn { justify-self: start; }
-  .status { font-weight: 600; color: var(--purple-text); }
-  .status:empty { display: none; }
-</style>

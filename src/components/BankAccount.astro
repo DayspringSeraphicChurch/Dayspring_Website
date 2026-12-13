@@ -4,13 +4,13 @@ interface Props { bank: string; number: string; name: string; label?: string; to
 const { bank, number, name, label, tone = 'light' } = Astro.props;
 ---
 
-<div class:list={['acct', tone]}>
-  {label && <p class="a-label">{label}</p>}
-  <p class="a-bank">{bank}</p>
-  <p class="a-num"><span>{number.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</span>
-    <button type="button" class="copy" data-copy={number} aria-label={`Copy account number ${number}`}>Copy</button>
+<div class:list={['acct tw:grid tw:gap-[0.2rem] tw:rounded-site-lg tw:px-space-l tw:py-space-m tw:max-[720px]:px-4 tw:max-[720px]:py-[0.85rem]', tone === 'dark' ? 'tw:border tw:border-white/16 tw:bg-white/8 tw:text-white' : 'tw:border tw:border-line tw:bg-surface tw:text-text']}>
+  {label && <p class:list={['tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.14em] tw:uppercase', tone === 'dark' ? 'tw:text-gold' : 'tw:text-orange']}>{label}</p>}
+  <p class="tw:font-bold">{bank}</p>
+  <p class="a-num tw:group/n tw:flex tw:cursor-pointer tw:flex-wrap tw:items-center tw:gap-[0.6rem] tw:font-sans tw:text-step-3 tw:leading-[1.1] tw:font-extrabold tw:tracking-[0.04em] tw:tabular-nums tw:[-webkit-tap-highlight-color:transparent] tw:max-[720px]:text-step-2"><span>{number.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</span>
+    <button type="button" class="copy tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-current tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.8rem] tw:font-bold tw:tracking-normal tw:text-inherit tw:max-[720px]:min-h-[38px] tw:max-[720px]:px-4 tw:group-[.done]/n:border-orange tw:group-[.done]/n:bg-orange tw:group-[.done]/n:text-ink" data-copy={number} aria-label={`Copy account number ${number}`}>Copy</button>
   </p>
-  <p class="a-name">{name}</p>
+  <p class="tw:text-step--1 tw:opacity-80">{name}</p>
 </div>
 
 <script>
@@ -23,18 +23,3 @@ const { bank, number, name, label, tone = 'light' } = Astro.props;
     }),
   );
 </script>
-
-<style>
-  .acct { display: grid; gap: 0.2rem; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); }
-  .acct.light { background: var(--d-surface, #fff); border: 1px solid var(--line-dark); color: var(--text); }
-  .acct.dark { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; }
-  .a-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
-  .dark .a-label { color: var(--gold); }
-  .a-bank { font-weight: 700; }
-  .a-num { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-family: var(--font-sans); font-size: var(--step-3); font-weight: 800; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .copy { min-height: 34px; padding: 0 0.85rem; border-radius: 999px; border: 1.5px solid currentColor; background: none; color: inherit; font: inherit; font-size: 0.8rem; font-weight: 700; letter-spacing: 0; cursor: pointer; }
-  .a-num { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .a-num.done .copy { background: var(--orange); border-color: var(--orange); color: var(--ink); }
-  .a-name { font-size: var(--step--1); opacity: 0.8; }
-  @media (max-width: 719px) { .acct { padding: 0.85rem 1rem; } .a-num { font-size: var(--step-2); } .copy { min-height: 38px; padding: 0 1rem; } }
-</style>

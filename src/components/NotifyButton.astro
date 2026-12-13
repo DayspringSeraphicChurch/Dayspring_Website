@@ -5,13 +5,13 @@ interface Props { tone?: 'dark' | 'light'; telegram?: boolean }
 const { tone = 'dark', telegram = true } = Astro.props;
 ---
 
-<div class:list={['notify', tone]} data-notify data-state="off">
-  <button type="button" aria-pressed="false">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" fill="currentColor" /></svg>
+<div class="tw:grid tw:justify-items-start tw:gap-[0.4rem]" data-notify data-state="off">
+  <button type="button" class:list={['tw:inline-flex tw:min-h-[48px] tw:items-center tw:gap-[0.55rem] tw:rounded-full tw:border-2 tw:border-current tw:bg-transparent tw:px-[1.3em] tw:py-[0.7em] tw:text-step-0 tw:font-bold tw:text-inherit tw:transition-[background-color,color] tw:duration-200 tw:ease-site tw:[[data-state=busy]>&]:opacity-70 tw:[[data-state=on]>&]:border-orange tw:[[data-state=on]>&]:bg-orange tw:[[data-state=on]>&]:text-ink', tone === 'dark' ? 'tw:hover:bg-white/10' : 'tw:hover:bg-[rgba(20,18,24,0.06)]']} aria-pressed="false">
+    <svg class="tw:origin-[50%_10%] tw:[[data-state=on]_&]:animate-[notify-ring_0.6s_ease_1]" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" fill="currentColor" /></svg>
     <span data-notify-label>Notify me when we go live</span>
   </button>
-  <p class="hint" data-notify-hint aria-live="polite"></p>
-  {telegram && <p class="tg">or <a href={site.socials.telegram} target="_blank" rel="noopener">join our Telegram group</a></p>}
+  <p class="tw:max-w-[40ch] tw:text-step--1 tw:opacity-80 tw:empty:hidden" data-notify-hint aria-live="polite"></p>
+  {telegram && <p class="tw:text-step--1 tw:opacity-75">or <a class="tw:font-semibold tw:text-inherit" href={site.socials.telegram} target="_blank" rel="noopener">join our Telegram group</a></p>}
 </div>
 
 <script>
@@ -20,16 +20,5 @@ const { tone = 'dark', telegram = true } = Astro.props;
 </script>
 
 <style>
-  .notify { display: grid; gap: 0.4rem; justify-items: start; }
-  button { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0.7em 1.3em; border-radius: 999px; border: 2px solid currentColor; background: transparent; color: inherit; font-weight: 700; font-size: var(--step-0); transition: background-color .2s var(--ease), color .2s var(--ease); }
-  .dark button:hover { background: rgba(255, 255, 255, 0.1); }
-  .light button:hover { background: rgba(20, 18, 24, 0.06); }
-  [data-state='on'] button { background: var(--orange); border-color: var(--orange); color: var(--ink); }
-  [data-state='busy'] button { opacity: 0.7; }
-  [data-state='on'] svg { animation: ring 0.6s ease 1; transform-origin: 50% 10%; }
-  @keyframes ring { 25% { rotate: 14deg; } 50% { rotate: -12deg; } 75% { rotate: 6deg; } }
-  .hint { font-size: var(--step--1); max-width: 40ch; opacity: 0.8; }
-  .hint:empty { display: none; }
-  .tg { font-size: var(--step--1); opacity: 0.75; }
-  .tg a { color: inherit; font-weight: 600; }
+  @keyframes notify-ring { 25% { rotate: 14deg; } 50% { rotate: -12deg; } 75% { rotate: 6deg; } }
 </style>
