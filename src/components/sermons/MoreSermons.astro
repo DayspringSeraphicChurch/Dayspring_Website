@@ -4,19 +4,20 @@ import SermonCard from './SermonCard.astro';
 import type { Sermon } from '../../data/sermons';
 interface Props { items: Sermon[]; title?: string }
 const { items, title = 'More sermons' } = Astro.props;
+const arr = 'arr tw:grid tw:size-[40px] tw:place-items-center tw:rounded-full tw:border-[1.5px] tw:border-line tw:bg-surface tw:text-text tw:hover:border-text tw:max-[521px]:hidden';
 ---
 
-<section class="more-s" aria-labelledby="more-title">
-  <header>
-    <h2 id="more-title">{title}</h2>
-    <div class="ctl">
-      <a href="/sermons/" class="all">See all</a>
-      <button type="button" class="arr" data-dir="-1" aria-label="Previous"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
-      <button type="button" class="arr" data-dir="1" aria-label="Next"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+<section class="more-s tw:border-t tw:border-line tw:py-space-2xl" aria-labelledby="more-title">
+  <header class="tw:mb-space-l tw:flex tw:items-center tw:justify-between tw:gap-space-s">
+    <h2 class="tw:text-step-3" id="more-title">{title}</h2>
+    <div class="tw:flex tw:items-center tw:gap-space-xs">
+      <a href="/sermons/" class="tw:mr-space-xs tw:text-step--1 tw:font-bold tw:no-underline tw:hover:text-orange">See all</a>
+      <button type="button" class={arr} data-dir="-1" aria-label="Previous"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+      <button type="button" class={arr} data-dir="1" aria-label="Next"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
     </div>
   </header>
-  <div class="track">
-    {items.map((s) => <div class="slide"><SermonCard sermon={s} /></div>)}
+  <div class="track tw:grid tw:auto-cols-[calc((100%_-_3_*_var(--space-l))_/_4)] tw:grid-flow-col tw:snap-x tw:snap-mandatory tw:gap-space-l tw:overflow-x-auto tw:overscroll-x-contain tw:pb-4 tw:[scrollbar-width:none] tw:max-[1101px]:auto-cols-[calc((100%_-_2_*_var(--space-l))_/_3)] tw:max-[801px]:auto-cols-[calc((100%_-_var(--space-l))_/_2)] tw:max-[521px]:auto-cols-[82%] tw:[&::-webkit-scrollbar]:hidden">
+    {items.map((s) => <div class="tw:min-w-0 tw:snap-start"><SermonCard sermon={s} /></div>)}
   </div>
 </section>
 
@@ -28,20 +29,3 @@ const { items, title = 'More sermons' } = Astro.props;
     );
   });
 </script>
-
-<style>
-  .more-s { padding-block: var(--space-2xl); border-top: 1px solid var(--line-dark); }
-  header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); margin-bottom: var(--space-l); }
-  h2 { font-size: var(--step-3); }
-  .ctl { display: flex; align-items: center; gap: var(--space-xs); }
-  .all { font-weight: 700; font-size: var(--step--1); text-decoration: none; margin-right: var(--space-xs); }
-  .all:hover { color: var(--orange); }
-  .arr { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
-  .arr:hover { border-color: var(--text); }
-  .track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * var(--space-l)) / 4); gap: var(--space-l); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 1rem; overscroll-behavior-x: contain; }
-  .track::-webkit-scrollbar { display: none; }
-  .slide { scroll-snap-align: start; min-width: 0; }
-  @media (max-width: 1100px) { .track { grid-auto-columns: calc((100% - 2 * var(--space-l)) / 3); } }
-  @media (max-width: 800px) { .track { grid-auto-columns: calc((100% - var(--space-l)) / 2); } }
-  @media (max-width: 520px) { .track { grid-auto-columns: 82%; } .arr { display: none; } }
-</style>

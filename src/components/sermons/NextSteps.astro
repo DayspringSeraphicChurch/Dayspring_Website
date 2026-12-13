@@ -7,30 +7,18 @@ const steps = [
 ];
 ---
 
-<section class="next" aria-labelledby="next-title">
-  <h2 id="next-title">Take your next step of faith</h2>
-  <div class="grid">
+<section class="tw:border-t tw:border-line tw:py-space-2xl" aria-labelledby="next-title">
+  <h2 class="tw:mb-space-xl tw:text-center tw:text-step-3" id="next-title">Take your next step of faith</h2>
+  <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] tw:gap-space-l">
     {
       steps.map((s) => (
-        <div class="step">
-          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d={s.icon} fill="currentColor" /></svg>
-          <h3>{s.title}</h3>
-          <p>{s.text}</p>
-          <a class="btn btn-dark" href={s.href}>{s.cta}</a>
+        <div class="tw:grid tw:content-start tw:justify-items-start tw:gap-space-s tw:rounded-site-lg tw:bg-cream tw:p-space-l">
+          <svg class="tw:text-orange" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d={s.icon} fill="currentColor" /></svg>
+          <h3 class="tw:text-step-1">{s.title}</h3>
+          <p class="tw:text-muted">{s.text}</p>
+          <a class="btn tw:mt-auto tw:min-h-[44px] tw:bg-text tw:px-[1.3em] tw:text-step--1 tw:text-paper tw:hover:bg-purple" href={s.href}>{s.cta}</a>
         </div>
       ))
     }
   </div>
 </section>
-
-<style>
-  .next { padding-block: var(--space-2xl); border-top: 1px solid var(--line-dark); }
-  h2 { font-size: var(--step-3); text-align: center; margin-bottom: var(--space-xl); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-l); }
-  .step { display: grid; gap: var(--space-s); justify-items: start; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
-  .step svg { color: var(--orange); }
-  h3 { font-size: var(--step-1); }
-  p { color: var(--muted); }
-  .btn-dark { background: var(--text); color: var(--paper); min-height: 44px; padding-inline: 1.3em; margin-top: auto; font-size: var(--step--1); }
-  .btn-dark:hover { background: var(--purple); }
-</style>

@@ -7,10 +7,10 @@ interface Props { sermon: Sermon }
 const { sermon } = Astro.props;
 ---
 
-<div class="player" data-yt={sermon.id}>
-  <button type="button" class="play" aria-label={`Play: ${sermon.title}`}>
-    <SermonThumb sermon={sermon} size="lg" eager />
-    <span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+<div class="player tw:relative tw:aspect-video tw:overflow-hidden tw:rounded-site-lg tw:bg-ink tw:shadow-[0_30px_60px_-30px_rgba(20,18,24,0.55)] tw:[&_iframe]:absolute tw:[&_iframe]:inset-0 tw:[&_iframe]:size-full tw:[&_iframe]:border-0" data-yt={sermon.id}>
+  <button type="button" class="play tw:group/p tw:absolute tw:inset-0 tw:m-0 tw:block tw:cursor-pointer tw:appearance-none tw:border-0 tw:bg-transparent tw:p-0 tw:text-left tw:text-inherit tw:focus-visible:outline-[3px] tw:focus-visible:-outline-offset-3 tw:focus-visible:outline-gold tw:focus-visible:outline-solid" aria-label={`Play: ${sermon.title}`}>
+    <SermonThumb sermon={sermon} size="lg" eager flush fill />
+    <span class="tw:absolute tw:top-1/2 tw:left-[80%] tw:grid tw:aspect-square tw:w-[clamp(64px,9vw,96px)] tw:-translate-1/2 tw:place-items-center tw:rounded-full tw:bg-orange tw:text-ink tw:shadow-[0_10px_30px_-6px_rgba(0,0,0,0.5)] tw:transition-[scale] tw:duration-200 tw:ease-site tw:group-hover/p:scale-108 tw:group-focus-visible/p:scale-108" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
   </button>
 </div>
 
@@ -27,13 +27,3 @@ const { sermon } = Astro.props;
     }, { once: true });
   });
 </script>
-
-<style>
-  .player { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: var(--ink); box-shadow: 0 30px 60px -30px rgba(20, 18, 24, 0.55); }
-  .player :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .play { all: unset; position: absolute; inset: 0; cursor: pointer; display: block; }
-  .play :global(.thumb) { border-radius: 0; height: 100%; }
-  .pbtn { position: absolute; left: 80%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: clamp(64px, 9vw, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--orange); color: var(--ink); box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.5); transition: scale .2s var(--ease); }
-  .play:hover .pbtn, .play:focus-visible .pbtn { scale: 1.08; }
-  .play:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
-</style>

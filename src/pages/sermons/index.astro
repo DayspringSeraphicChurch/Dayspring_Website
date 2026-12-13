@@ -9,20 +9,21 @@ const [latest, ...rest] = sermons;
 // Filter chips: the first word-group of each label ("Victory Service", "Camp Nehemiah 2026", …)
 const groups = [...new Set(sermons.map((s) => s.label.split(' · ')[0]))];
 const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_confirmation=1`;
+const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[1.1rem] tw:py-0 tw:text-step--1 tw:font-semibold tw:text-text tw:hover:border-text tw:[&.on]:border-text tw:[&.on]:bg-text tw:[&.on]:text-paper';
 ---
 
 <Base title="Sermons" description="Watch the latest messages from Dayspring Seraphic Church, Akure — Victory Service, Camp Nehemiah, conferences and more.">
-  <section class="lib-hero">
-    <div class="container hero-grid">
-      <a class="feat" href={`/sermons/${latest.slug}/`}>
-        <SermonThumb sermon={latest} size="lg" eager />
-        <span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+  <section class="tw:bg-ink tw:py-space-2xl tw:text-white">
+    <div class="container tw:grid tw:grid-cols-[1.35fr_1fr] tw:items-center tw:gap-space-2xl tw:max-[861px]:grid-cols-1 tw:max-[861px]:gap-space-l">
+      <a class="tw:group/f tw:relative tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30px_60px_-30px_#000]" href={`/sermons/${latest.slug}/`}>
+        <SermonThumb sermon={latest} size="lg" eager flush />
+        <span class="tw:absolute tw:top-1/2 tw:left-[80%] tw:grid tw:aspect-square tw:w-[clamp(56px,7vw,84px)] tw:-translate-1/2 tw:place-items-center tw:rounded-full tw:bg-orange tw:text-ink tw:transition-[scale] tw:duration-200 tw:ease-site tw:group-hover/f:scale-108" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
       </a>
-      <div class="feat-copy">
+      <div class="tw:grid tw:justify-items-start tw:gap-space-s">
         <p class="eyebrow">Latest message</p>
-        <h1>{latest.title}</h1>
-        <p class="meta">{latest.speaker ?? latest.label} · {formatSermonDate(latest.published)}</p>
-        <div class="btn-row">
+        <h1 class="tw:text-step-4">{latest.title}</h1>
+        <p class="tw:text-white/72">{latest.speaker ?? latest.label} · {formatSermonDate(latest.published)}</p>
+        <div class="btn-row tw:mt-space-xs">
           <a class="btn btn-primary" href={`/sermons/${latest.slug}/`}>Watch now</a>
           <a class="btn btn-ghost" href="/sermons/audio/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1v-5zm16 0h-3v6h2a1 1 0 0 0 1-1v-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>Audio library</a>
           <a class="btn btn-ghost" href={subscribe} target="_blank" rel="noopener">Subscribe on YouTube</a>
@@ -31,27 +32,27 @@ const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_
     </div>
   </section>
 
-  <section class="section lib">
+  <section class="section">
     <div class="container">
-      <div class="bar">
+      <div class="tw:mb-space-m tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-space-m">
         <h2 class="section-title">All sermons</h2>
-        <label class="search">
+        <label class="tw:flex tw:min-h-[48px] tw:flex-[0_1_22rem] tw:items-center tw:gap-2 tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:text-muted tw:focus-within:border-text">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.7 10.7l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="currentColor" /></svg>
-          <span class="sr-only">Search sermons</span>
-          <input type="search" placeholder="Search sermons" id="q" autocomplete="off" />
+          <span class="tw:sr-only">Search sermons</span>
+          <input class="tw:min-w-0 tw:flex-1 tw:border-0 tw:bg-transparent tw:[font:inherit] tw:text-text tw:outline-0" type="search" placeholder="Search sermons" id="q" autocomplete="off" />
         </label>
       </div>
-      <div class="chips" role="group" aria-label="Filter by service or event">
-        <button type="button" class="chip on" data-g="">All</button>
-        {groups.map((g) => <button type="button" class="chip" data-g={g}>{g}</button>)}
+      <div class="tw:flex tw:gap-space-xs tw:overflow-x-auto tw:pb-space-l tw:[scrollbar-width:none]" role="group" aria-label="Filter by service or event">
+        <button type="button" class={`chip on ${chipCls}`} data-g="">All</button>
+        {groups.map((g) => <button type="button" class={`chip ${chipCls}`} data-g={g}>{g}</button>)}
       </div>
 
-      <div class="grid" id="grid">
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] tw:gap-x-space-l tw:gap-y-space-xl" id="grid">
         {sermons.map((s) => <div class="cell" data-g={s.label.split(' · ')[0]} data-t={`${s.title} ${s.label} ${s.speaker ?? ''}`.toLowerCase()}><SermonCard sermon={s} /></div>)}
       </div>
-      <p class="empty" hidden>No sermons match that search.</p>
+      <p class="empty tw:py-space-xl tw:text-center tw:text-muted" hidden>No sermons match that search.</p>
 
-      <p class="older">Looking for older messages? Find them <a href={site.socials.telegram} target="_blank" rel="noopener">on our Telegram</a>, <a href="/sermons/audio/">listen here</a>, or <a href={site.socials.youtube} target="_blank" rel="noopener">see everything on YouTube</a>.</p>
+      <p class="tw:mt-space-2xl tw:text-center tw:text-muted tw:[&_a]:font-semibold tw:[&_a]:text-text">Looking for older messages? Find them <a href={site.socials.telegram} target="_blank" rel="noopener">on our Telegram</a>, <a href="/sermons/audio/">listen here</a>, or <a href={site.socials.youtube} target="_blank" rel="noopener">see everything on YouTube</a>.</p>
     </div>
   </section>
 </Base>
@@ -81,32 +82,3 @@ const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_
     }),
   );
 </script>
-
-<style>
-  .lib-hero { background: var(--ink); color: #fff; padding-block: var(--space-2xl); }
-  .hero-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--space-2xl); align-items: center; }
-  .feat { position: relative; display: block; border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 30px 60px -30px #000; }
-  .feat :global(.thumb) { border-radius: 0; }
-  .pbtn { position: absolute; left: 80%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: clamp(56px, 7vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--orange); color: var(--ink); transition: scale .2s var(--ease); }
-  .feat:hover .pbtn { scale: 1.08; }
-  .feat-copy { display: grid; gap: var(--space-s); justify-items: start; }
-  .feat-copy h1 { font-size: var(--step-4); }
-  .meta { color: rgba(255, 255, 255, 0.72); }
-  .feat-copy .btn-row { margin-top: var(--space-xs); }
-  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; gap: var(--space-l); } }
-
-  .bar { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: center; margin-bottom: var(--space-m); }
-  .search { display: flex; align-items: center; gap: 0.5rem; flex: 0 1 22rem; min-height: 48px; padding-inline: 1rem; border: 1.5px solid var(--line-dark); border-radius: 999px; color: var(--muted); }
-  .search:focus-within { border-color: var(--text); }
-  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; background: none; color: var(--text); }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .chips { display: flex; gap: var(--space-xs); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--space-l); }
-  .chip { flex: none; min-height: 40px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); background: var(--d-surface, #fff); font-weight: 600; font-size: var(--step--1); color: var(--text); }
-  .chip:hover { border-color: var(--text); }
-  .chip.on { background: var(--text); border-color: var(--text); color: var(--paper); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-xl) var(--space-l); }
-  .cell[hidden] { display: none; }
-  .empty { padding-block: var(--space-xl); color: var(--muted); text-align: center; }
-  .older { margin-top: var(--space-2xl); text-align: center; color: var(--muted); }
-  .older a { color: var(--text); font-weight: 600; }
-</style>

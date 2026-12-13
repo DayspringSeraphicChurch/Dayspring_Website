@@ -7,42 +7,23 @@ const { sermon } = Astro.props;
 const url = `/sermons/${sermon.slug}/`;
 ---
 
-<article class="card">
-  <a href={url} class="cover" aria-label={sermon.title}><SermonThumb sermon={sermon} /></a>
-  <div class="meta">
+<article class="tw:grid tw:min-w-0 tw:gap-space-s">
+  <a href={url} class="tw:block tw:rounded-site tw:transition-[transform,box-shadow] tw:duration-250 tw:ease-site tw:hover:-translate-y-[3px] tw:hover:shadow-site" aria-label={sermon.title}><SermonThumb sermon={sermon} /></a>
+  <div class="tw:flex tw:items-start tw:justify-between tw:gap-space-xs">
     <div>
-      <h3><a href={url}>{sermon.title}</a></h3>
-      <p>{sermon.speaker ?? sermon.label}</p>
-      <p class="d">{formatSermonDate(sermon.published)}</p>
+      <h3 class="tw:font-sans tw:text-step-0 tw:leading-[1.3] tw:font-bold"><a class="tw:no-underline tw:hover:text-orange" href={url}>{sermon.title}</a></h3>
+      <p class="tw:text-step--1 tw:text-muted">{sermon.speaker ?? sermon.label}</p>
+      <p class="tw:text-step--1 tw:text-muted tw:opacity-80">{formatSermonDate(sermon.published)}</p>
     </div>
-    <details class="more">
-      <summary aria-label={`More options for ${sermon.title}`}>
+    <details class="tw:group/m tw:relative tw:flex-none">
+      <summary class="tw:grid tw:size-[36px] tw:cursor-pointer tw:list-none tw:place-items-center tw:rounded-full tw:fill-current tw:text-muted tw:hover:bg-[rgba(20,18,24,0.07)] tw:hover:text-text tw:group-open/m:bg-[rgba(20,18,24,0.07)] tw:group-open/m:text-text tw:[&::-webkit-details-marker]:hidden" aria-label={`More options for ${sermon.title}`}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
       </summary>
-      <ul>
-        <li><a href={url}>Watch here</a></li>
-        <li><a href={`https://www.youtube.com/watch?v=${sermon.id}`} target="_blank" rel="noopener">Open on YouTube</a></li>
-        <li><button type="button" data-share={url} data-title={sermon.title}>Share</button></li>
+      <ul class="tw:absolute tw:top-[40px] tw:right-0 tw:z-5 tw:m-0 tw:min-w-[170px] tw:list-none tw:rounded-[12px] tw:bg-surface tw:p-[0.4rem] tw:shadow-[0_14px_40px_-10px_rgba(20,18,24,0.4)]">
+        <li><a class="tw:block tw:w-full tw:rounded-[8px] tw:border-0 tw:bg-transparent tw:px-3 tw:py-[0.55rem] tw:text-left tw:text-step--1 tw:font-semibold tw:text-text tw:no-underline tw:hover:bg-cream" href={url}>Watch here</a></li>
+        <li><a class="tw:block tw:w-full tw:rounded-[8px] tw:border-0 tw:bg-transparent tw:px-3 tw:py-[0.55rem] tw:text-left tw:text-step--1 tw:font-semibold tw:text-text tw:no-underline tw:hover:bg-cream" href={`https://www.youtube.com/watch?v=${sermon.id}`} target="_blank" rel="noopener">Open on YouTube</a></li>
+        <li><button class="tw:block tw:w-full tw:rounded-[8px] tw:border-0 tw:bg-transparent tw:px-3 tw:py-[0.55rem] tw:text-left tw:text-step--1 tw:font-semibold tw:text-text tw:no-underline tw:hover:bg-cream" type="button" data-share={url} data-title={sermon.title}>Share</button></li>
       </ul>
     </details>
   </div>
 </article>
-
-<style>
-  .card { display: grid; gap: var(--space-s); min-width: 0; }
-  .cover { display: block; border-radius: var(--radius); transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-  .cover:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-  .meta { display: flex; gap: var(--space-xs); justify-content: space-between; align-items: start; }
-  h3 { font-family: var(--font-sans); font-weight: 700; font-size: var(--step-0); line-height: 1.3; }
-  h3 a { text-decoration: none; }
-  h3 a:hover { color: var(--orange); }
-  .meta p { font-size: var(--step--1); color: var(--muted); }
-  .meta .d { opacity: 0.8; }
-  .more { position: relative; flex: none; }
-  .more summary { list-style: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; fill: currentColor; color: var(--muted); }
-  .more summary::-webkit-details-marker { display: none; }
-  .more summary:hover, .more[open] summary { background: rgba(20, 18, 24, 0.07); color: var(--text); }
-  .more ul { position: absolute; right: 0; top: 40px; z-index: 5; min-width: 170px; list-style: none; margin: 0; padding: 0.4rem; background: var(--d-surface, #fff); border-radius: 12px; box-shadow: 0 14px 40px -10px rgba(20, 18, 24, 0.4); }
-  .more li a, .more li button { display: block; width: 100%; text-align: left; padding: 0.55rem 0.75rem; border: 0; background: none; border-radius: 8px; font-size: var(--step--1); font-weight: 600; text-decoration: none; color: var(--text); }
-  .more li a:hover, .more li button:hover { background: var(--cream); }
-</style>
