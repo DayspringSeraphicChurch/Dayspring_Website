@@ -4,6 +4,10 @@ import PageHeader from '../components/PageHeader.astro';
 import congregation from '../assets/photos/hero-worship.jpg';
 import { giving } from '../data/site';
 import BankAccount from '../components/BankAccount.astro';
+import { pageContent } from '../lib/content';
+// Text: Admin → Page content → Give (accounts and links: Site settings → Giving).
+const c = pageContent('give');
+const purposesLine = `Each option lets you choose what your gift is for — ${giving.purposes.join(', ').replace(/, ([^,]*)$/, ' or $1')} — and you can make it a recurring gift.`;
 
 const options = [
   {
@@ -27,16 +31,14 @@ const options = [
 ---
 
 <Base title="Give" description="Give to Dayspring Seraphic Church — tithes, offerings, evangelism and Vision 2030, in Naira, foreign currencies or crypto.">
-  <PageHeader title="Give" image={congregation} focus="50% 30%" intro="New season, new doings. Partnering with Dayspring Seraphic Church is made easier." crumbs={[{ label: 'Give' }]} />
+  <PageHeader title={c.t('header.title')} image={congregation} imageUrl={c.img('header.photo')} focus="50% 30%" intro={c.t('header.intro')} crumbs={[{ label: c.t('header.title') }]} />
 
   <section class="section">
     <div class="container give">
       <header class="head">
-        <p class="eyebrow">Giving made easy</p>
-        <h2 class="section-title">Choose how you'd like to give</h2>
-        <p class="section-intro">
-          Each option lets you choose what your gift is for — {giving.purposes.join(', ').replace(/, ([^,]*)$/, ' or $1')} — and you can make it a recurring gift.
-        </p>
+        <p class="eyebrow">{c.t('intro.eyebrow')}</p>
+        <h2 class="section-title">{c.t('intro.title')}</h2>
+        <p class="section-intro" set:html={c.t('intro.text') ? c.html('intro.text') : purposesLine} />
       </header>
 
       <div class="options">
@@ -54,7 +56,7 @@ const options = [
                   <p class="ic-head">Transfer from your bank app <span>Tap the number to copy</span></p>
                   <BankAccount tone="dark" label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
                   <BankAccount tone="dark" label={giving.camp.for} bank={giving.camp.bank} number={giving.camp.number} name={giving.camp.name} />
-                  <p class="ic-note">Add a short note such as “Tithe” or “Offering” so we know what it’s for.</p>
+                  <p class="ic-note">{c.t('notes.transfer')}</p>
                   <p class="ic-or"><span>or pay online with a card</span></p>
                 </div>
               )}
@@ -67,7 +69,7 @@ const options = [
       <div class="banks">
         <div class="banks-head">
           <h3>Or give by bank transfer</h3>
-          <p class="note">From any Nigerian bank app. Add a short note such as “Tithe” or “Offering” so we know what it’s for.</p>
+          <p class="note">From any Nigerian bank app. {c.t('notes.transfer')}</p>
         </div>
         <div class="bank-grid">
           <BankAccount label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
@@ -78,10 +80,10 @@ const options = [
       <div class="purposes">
         <h3>Give towards</h3>
         <ul class="chips big">{giving.purposes.map((p) => <li>{p === 'Vision 2030' ? <a href="/vision-2030/">{p} →</a> : p}</li>)}</ul>
-        <p class="note">Payments are processed securely by Axra. You'll pick the purpose and amount on the next page.</p>
+        <p class="note">{c.t('notes.online')}</p>
       </div>
 
-      <p class="closing">Share with others — God is supplying our needs as a church. <strong>Amen!</strong></p>
+      <p class="closing" set:html={c.html('notes.closing').replace(/Amen!$/, '<strong>Amen!</strong>')} />
     </div>
   </section>
 </Base>

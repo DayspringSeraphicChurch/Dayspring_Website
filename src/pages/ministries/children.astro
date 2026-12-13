@@ -5,26 +5,24 @@ import EventCard from '../../components/EventCard.astro';
 import children from '../../assets/photos/children.jpg';
 import { events } from '../../data/events';
 import { site } from '../../data/site';
+import { pageContent } from '../../lib/content';
+// Text: Admin → Page content → Children’s Church.
+const c = pageContent('children');
 
 const childrensSunday = events.find((e) => e.slug.startsWith('childrens-sunday'));
 ---
 
 <Base title="Children's Church" description="Children's Church at Dayspring Seraphic Church, Akure — teaching our children to know and love Jesus.">
-  <PageHeader title="Children's Church" intro="Teaching our children to know and love Jesus." image={children} focus="50% 45%" crumbs={[{ label: 'Ministries', href: '/ministries/' }, { label: "Children's Church" }]} />
+  <PageHeader title={c.t('header.title')} intro={c.t('header.intro')} image={children} imageUrl={c.img('header.photo')} focus="50% 45%" crumbs={[{ label: 'Ministries', href: '/ministries/' }, { label: c.t('header.title') }]} />
 
   <section class="section">
     <div class="container kids">
       <div class="copy">
-        <p class="eyebrow">For the next generation</p>
-        <h2 class="section-title">A place for our children to grow</h2>
-        <p class="section-intro">
-          Our mission includes empowering families and nurturing the next generation of faithful leaders. Bring your children along on
-          Sunday — there's a place for them here.
-        </p>
+        <p class="eyebrow">{c.t('main.eyebrow')}</p>
+        <h2 class="section-title">{c.t('main.title')}</h2>
+        <p class="section-intro" set:html={c.html('main.intro')} />
         <dl class="facts">
-          <div><dt>When</dt><dd>Every Sunday, during the Victory Service (8:00 AM)</dd></div>
-          <div><dt>Where</dt><dd>Laibuga House, Ilesha Garage, Akure</dd></div>
-          <div><dt>Led by</dt><dd>Mrs Adedoyin Akande</dd></div>
+          {c.list('main.facts').filter((f) => f.label || f.value).map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
         </dl>
         <div class="btn-row">
           <a class="btn btn-primary" href="/plan-a-visit/">Plan your visit</a>

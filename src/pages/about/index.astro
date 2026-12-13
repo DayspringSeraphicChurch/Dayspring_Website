@@ -5,31 +5,28 @@ import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
 import hero from '../../assets/photos/congregation.jpg';
 import sam from '../../assets/photos/pastor-sam.jpg';
-import { intro, vision, mission, values } from '../../data/about';
+import { pageContent } from '../../lib/content';
+// Text and photos: Admin → Page content → About Us.
+const c = pageContent('about');
+const values = c.list('values.items');
+const samPhoto = c.img('who.photo');
+const cards = c.list('more.cards').filter((x) => x.title);
 
-const cards = [
-  { title: 'What to Expect', text: 'Planning your first visit? Here’s what a Sunday with us looks like.', href: '/visit/' },
-  { title: 'Mission & Vision', text: 'Our vision, our mission and the 7 streams that guide everything we do.', href: '/about/mission-vision/' },
-  { title: 'Our Pledge', text: 'Who we are, in our own words — said together every Sunday.', href: '/about/pledge/' },
-  { title: 'Our History', text: 'From a living-room gathering in May 2020 to two locations in Akure.', href: '/about/history/' },
-  { title: 'Statement of Faith', text: 'What we believe about God, Scripture, salvation and the Church.', href: '/about/statement-of-faith/' },
-  { title: 'Leadership', text: 'Meet the pastors who serve the Dayspring family.', href: '/about/leadership/' },
-];
 ---
 
 <Base title="About Us" description="Dayspring Seraphic Church is a Christ-centred Cherubim & Seraphim community in Akure, born in worship and growing in grace.">
-  <PageHeader title="About Us" intro={intro} image={hero} focus="50% 35%" />
+  <PageHeader title={c.t('header.title')} intro={c.t('header.intro')} image={hero} imageUrl={c.img('header.photo')} focus="50% 35%" />
   <AboutNav />
 
   <section class="section">
     <div class="container split">
       <div class="copy">
-        <p class="eyebrow">Who we are</p>
-        <h2 class="section-title">Heralds of the New Dawn</h2>
-        <p class="lead">{mission.statement}</p>
+        <p class="eyebrow">{c.t('who.eyebrow')}</p>
+        <h2 class="section-title">{c.t('who.title')}</h2>
+        <p class="lead" set:html={c.html('who.lead')} />
         <blockquote>
-          <p>“{vision.statement}”</p>
-          <cite>Our vision — {vision.scriptures.join(' · ')}</cite>
+          <p>“{c.t('who.quote')}”</p>
+          <cite>{c.t('who.quoteBy')}</cite>
         </blockquote>
         <div class="btn-row">
           <a class="btn btn-primary" href="/plan-a-visit/">Plan your visit</a>
@@ -37,31 +34,31 @@ const cards = [
         </div>
       </div>
       <figure class="portrait">
-        <Image src={sam} alt="Pastor Sam Makanju, lead pastor" widths={[310, 620]} sizes="310px" quality={85} />
-        <figcaption>Pastor Sam Makanju<br /><span>Lead Pastor</span></figcaption>
+        {samPhoto ? <img src={samPhoto} alt={`${c.t('who.name')}, ${c.t('who.role')}`} loading="lazy" decoding="async" /> : <Image src={sam} alt={`${c.t('who.name')}, ${c.t('who.role')}`} widths={[310, 620]} sizes="310px" quality={85} />}
+        <figcaption>{c.t('who.name')}<br /><span>{c.t('who.role')}</span></figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="section bg-cream">
+  {c.shown('values') && <section class="section bg-cream">
     <div class="container">
-      <h2 class="section-title center">Our core values</h2>
+      <h2 class="section-title center">{c.t('values.title')}</h2>
       <ul class="values">
         {values.map((v) => <li><h3>{v.title}</h3><p>{v.text}</p></li>)}
       </ul>
     </div>
-  </section>
+  </section>}
 
-  <section class="section">
+  {c.shown('more') && <section class="section">
     <div class="container">
-      <h2 class="section-title">Learn more about us</h2>
+      <h2 class="section-title">{c.t('more.title')}</h2>
       <ul class="cards">
-        {cards.map((c) => (
-          <li><a href={c.href}><h3>{c.title}</h3><p>{c.text}</p><span class="link-arrow">Read more</span></a></li>
+        {cards.map((k) => (
+          <li><a href={k.href}><h3>{k.title}</h3><p>{k.text}</p><span class="link-arrow">Read more</span></a></li>
         ))}
       </ul>
     </div>
-  </section>
+  </section>}
 </Base>
 
 <style>

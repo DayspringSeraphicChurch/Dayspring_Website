@@ -2,18 +2,20 @@
 import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
-import { statementOfFaith } from '../../data/about';
+import { pageContent } from '../../lib/content';
+// Text: Admin → Page content → Statement of Faith.
+const c = pageContent('faith');
 import headerPhoto from '../../assets/photos/bible-study.jpg';
 ---
 
 <Base title="Statement of Faith" description="What Dayspring Seraphic Church believes about God, Scripture, salvation and the Church.">
-  <PageHeader image={headerPhoto} focus="50% 40%" title="Statement of Faith" intro="What we believe." />
+  <PageHeader image={headerPhoto} imageUrl={c.img('header.photo')} focus="50% 40%" title={c.t('header.title')} intro={c.t('header.intro')} />
   <AboutNav />
 
   <section class="section">
     <div class="container">
       <ol class="faith">
-        {statementOfFaith.map((s) => <li><p>{s}</p></li>)}
+        {c.list('beliefs.items').filter((s) => s.text).map((s) => <li><p>{s.text}</p></li>)}
       </ol>
     </div>
   </section>

@@ -2,27 +2,24 @@
 import { Image } from 'astro:assets';
 import hands from '../assets/photos/hands.jpg';
 
-const steps = [
-  { step: 'Accept that you are a sinner who needs a Saviour', ref: '1 John 1:8', verse: 'If we say we have no sin, we deceive ourselves, and the truth is not in us.' },
-  { step: 'Believe that Jesus died for your sins and was raised for your justification', ref: 'Romans 4:25', verse: 'He was delivered up for our trespasses, and raised for our justification.' },
-  { step: 'Confess the Lordship of Jesus with your mouth', ref: 'Romans 10:9–10', verse: 'If you declare with your mouth, “Jesus is Lord,” and believe in your heart that God raised him from the dead, you will be saved. For it is with your heart that you believe and are justified, and it is with your mouth that you profess your faith and are saved.' },
-  { step: 'Decide to turn away from your ungodly ways' },
-  { step: 'Embrace by faith the gift of eternal life' },
-  { step: 'Join a Bible-believing church', ref: 'Hebrews 10:25', verse: 'Not forsaking the assembling of ourselves together, as the manner of some is; but exhorting one another: and so much the more, as ye see the day approaching.' },
-];
+import { pageContent } from '../lib/content';
+// Text: Admin → Page content → New life in Christ.
+const c = pageContent('newlife');
+const steps = c.list('main.steps').filter((s) => s.step);
+const photo = c.img('main.photo');
 ---
 
 <section id="salvation" class="salvation section" aria-labelledby="salvation-title">
   <div class="container salv-grid">
     <div class="salv-media reveal">
-      <Image src={hands} alt="Worshippers with hands raised in prayer" widths={[400, 640, 854]} sizes="(max-width: 900px) 100vw, 40vw" quality={70} />
+      {photo ? <img src={photo} alt="" loading="lazy" decoding="async" /> : <Image src={hands} alt="Worshippers with hands raised in prayer" widths={[400, 640, 854]} sizes="(max-width: 900px) 100vw, 40vw" quality={70} />}
     </div>
 
     <div class="salv-copy">
       <header class="reveal">
-        <p class="eyebrow">New life in Christ</p>
-        <h2 id="salvation-title" class="section-title">Do you want to give your life to Christ?</h2>
-        <p class="section-intro">Follow these steps.</p>
+        <p class="eyebrow">{c.t('main.eyebrow')}</p>
+        <h2 id="salvation-title" class="section-title">{c.t('main.title')}</h2>
+        <p class="section-intro">{c.t('main.intro')}</p>
       </header>
 
       <ol class="steps">
@@ -34,7 +31,7 @@ const steps = [
                   <summary>
                     <span class="num">{i + 1}</span>
                     <span>
-                      {s.step} <em>({s.ref})</em>
+                      {s.step} {s.ref && <em>({s.ref})</em>}
                     </span>
                   </summary>
                   <p class="verse">“{s.verse}”</p>
@@ -53,15 +50,11 @@ const steps = [
       </ol>
 
       <div class="prayer reveal">
-        <h3>Pray this prayer of faith</h3>
-        <p>
-          Father, I am a sinner who needs a Saviour. Thank You for giving Jesus to save me. I believe He died for my sin, and by His
-          resurrection I receive pardon. I confess Jesus as my Lord, and I turn from every way of life not pleasing to You, and walk in
-          the light of the new life given me. Thank You, Father — in Jesus' name I have received.
-        </p>
-        <p class="amen">Amen!</p>
+        <h3>{c.t('prayer.title')}</h3>
+        <p set:html={c.html('prayer.text')} />
+        <p class="amen">{c.t('prayer.amen')}</p>
         <div class="btn-row">
-          <a class="btn btn-primary" href="/new-life/#respond">I prayed this prayer — tell us</a>
+          <a class="btn btn-primary" href="/new-life/#respond">{c.t('prayer.button')}</a>
         </div>
       </div>
     </div>

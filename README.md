@@ -38,7 +38,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 ## How content gets onto the site
 
 1. **Admin → Site settings** (`/admin/settings/`, section `settings`) — church name & description, contact numbers, socials, service times, Travailing Prayer times, branches & exact map pins, the "New here?" bar, giving links & bank accounts, SEO (home title, share picture, keywords, Search Console code, per-page title/description/noindex) and location (geo). Saved in Supabase `site_settings` / `page_seo`. **Live within about a minute — no rebuild.**
-2. **Admin → Page content** (`/admin/pages/`, section `content`) — the words, lists, photos and section order/on-off of each editable page (Homepage, What to Expect, Mission & Vision, Footer, 404 so far). Saved in Supabase `page_content` (one row per page, only the changes from the built-in text); photos go to the public Storage bucket `site-media`. **Live within about a minute.**
+2. **Admin → Page content** (`/admin/pages/`, section `content`) — the words, lists, photos and section order/on-off of each editable page (Homepage, What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge, New life in Christ, Give, Ministries, Children’s Church, Footer, 404). Saved in Supabase `page_content` (one row per page, only the changes from the built-in text); photos go to the public Storage bucket `site-media`. **Live within about a minute.**
 3. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
 4. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 5. **Code-only content** (for now): event pages (`src/data/events.ts`), courses (`src/data/learn.ts`), and the text of pages not yet in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
@@ -159,7 +159,7 @@ No API key needed for video. The LIVE badge and homepage Watch card show "live" 
 CMS / admin-editable site (requested 13 Dec 2026):
 
 1. ✅ **Site settings & SEO/geo** (this release).
-2. 🔄 **Page text & sections** — done for Homepage (incl. section order/on-off and tiles), What to Expect, Mission & Vision, Footer and 404. Next pages: About, History, Leadership, Statement of Faith, Our Pledge, Plan a visit, Give, New life, Ministries, Children's Church, Learn, Live, Vision 2030 text, Power For Exploit.
+2. 🔄 **Page text & sections** — done for Homepage (incl. section order/on-off and tiles), What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge (heading), New life in Christ, Give, Ministries, Children's Church, Footer and 404. Still to add: History, Leadership, Plan a visit, Learn, Live, Vision 2030 text, Power For Exploit, Events.
 3. ⏳ **Form builder** — any form (fields, required, options) editable in admin; answers in admin + Telegram alerts + Sheet & e-mail copies; existing prayer, testimony, visit, class, book and souls forms migrated.
 4. ⏳ **Lists** — events, leaders, ministries, branches, giving accounts, courses as admin CRUD.
 
@@ -170,6 +170,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (more editable pages)
+- Page content now also covers **About Us** (incl. pastor photo, values and cards, each section switchable), **Statement of Faith**, **Our Pledge** heading, **New life in Christ** (steps with verses, prayer, button), **Give** (headings and notes; accounts stay in Site settings), **Ministries** (list with photos; empty "When" uses the service time from Site settings; old #prayer / #bible-study links kept) and **Children's Church** (details list). Page headers on these pages take an uploaded photo.
 
 ### 2026-12-13 (Tailwind for the public site)
 - **Tailwind CSS is now the main styling for public pages** (`src/styles/tw.css`, `tw:` prefix, loaded after `global.css`, which stays as the fallback). Brand colours unchanged and locked: only the site palette is available. Site breakpoints, fluid type/spacing and dark mode are Tailwind tokens. No reset, so existing pages are unchanged. The 404 page is the first page converted.

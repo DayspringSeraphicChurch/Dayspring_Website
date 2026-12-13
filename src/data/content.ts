@@ -5,7 +5,7 @@
 // Keys are "section.field". A field left empty in admin uses the default below.
 // Images: the default is the photo built into the site; an uploaded photo replaces it.
 // Plain data only (no imports from astro:assets) so the admin editor can use it in the browser.
-import { vision, mission, streams, values } from './about';
+import { intro as aboutIntro, vision, mission, streams, values, statementOfFaith } from './about';
 
 export type ItemField = { key: string; label: string; type?: 'text' | 'textarea' | 'link' | 'image'; help?: string };
 export type Field =
@@ -13,6 +13,13 @@ export type Field =
   | { key: string; label: string; type: 'list'; item: ItemField[]; itemName: string; default: Record<string, string>[]; help?: string; max?: number };
 export type Section = { id: string; title: string; hideable?: boolean; fields: Field[] };
 export type CmsPage = { id: string; title: string; path: string; group: string; note?: string; orderable?: boolean; sections: Section[] };
+
+/** The standard page heading block (title, line under it, header photo). */
+const header = (title: string, intro: string): Section => ({ id: 'header', title: 'Page heading', fields: [
+  { key: 'title', label: 'Title', default: title },
+  { key: 'intro', label: 'Line under the title', type: 'textarea', default: intro },
+  { key: 'photo', label: 'Header photo', type: 'image', help: 'A wide photo. Leave empty to keep the built-in one.' },
+] });
 
 const tile = (title: string, text: string, href: string): Record<string, string> => ({ title, text, href, image: '' });
 
@@ -107,6 +114,129 @@ export const cmsPages: CmsPage[] = [
       { id: 'values', title: 'Core values', fields: [
         { key: 'title', label: 'Heading', default: 'Core values' },
         { key: 'items', label: 'Values', type: 'list', itemName: 'value', item: [{ key: 'title', label: 'Value' }, { key: 'text', label: 'Text', type: 'textarea' }], default: values.map((s) => ({ ...s })) },
+      ] },
+    ],
+  },
+  {
+    id: 'about', title: 'About Us', path: '/about/', group: 'About',
+    sections: [
+      header('About Us', aboutIntro),
+      { id: 'who', title: 'Who we are', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Who we are' },
+        { key: 'title', label: 'Heading', default: 'Heralds of the New Dawn' },
+        { key: 'lead', label: 'Main paragraph', type: 'textarea', default: mission.statement },
+        { key: 'quote', label: 'Quote', type: 'textarea', default: vision.statement },
+        { key: 'quoteBy', label: 'Under the quote', default: `Our vision — ${vision.scriptures.join(' · ')}` },
+        { key: 'photo', label: 'Pastor’s photo', type: 'image' },
+        { key: 'name', label: 'Name under the photo', default: 'Pastor Sam Makanju' },
+        { key: 'role', label: 'Role under the name', default: 'Lead Pastor' },
+      ] },
+      { id: 'values', title: 'Core values', hideable: true, fields: [
+        { key: 'title', label: 'Heading', default: 'Our core values' },
+        { key: 'items', label: 'Values', type: 'list', itemName: 'value', item: [{ key: 'title', label: 'Value' }, { key: 'text', label: 'Text', type: 'textarea' }], default: values.map((v) => ({ ...v })) },
+      ] },
+      { id: 'more', title: 'Learn more about us', hideable: true, fields: [
+        { key: 'title', label: 'Heading', default: 'Learn more about us' },
+        { key: 'cards', label: 'Cards', type: 'list', itemName: 'card', max: 9, item: [{ key: 'title', label: 'Title' }, { key: 'text', label: 'Text', type: 'textarea' }, { key: 'href', label: 'Goes to', type: 'link' }],
+          default: [
+            { title: 'What to Expect', text: 'Planning your first visit? Here’s what a Sunday with us looks like.', href: '/visit/' },
+            { title: 'Mission & Vision', text: 'Our vision, our mission and the 7 streams that guide everything we do.', href: '/about/mission-vision/' },
+            { title: 'Our Pledge', text: 'Who we are, in our own words — said together every Sunday.', href: '/about/pledge/' },
+            { title: 'Our History', text: 'From a living-room gathering in May 2020 to two locations in Akure.', href: '/about/history/' },
+            { title: 'Statement of Faith', text: 'What we believe about God, Scripture, salvation and the Church.', href: '/about/statement-of-faith/' },
+            { title: 'Leadership', text: 'Meet the pastors who serve the Dayspring family.', href: '/about/leadership/' },
+          ] },
+      ] },
+    ],
+  },
+  {
+    id: 'faith', title: 'Statement of Faith', path: '/about/statement-of-faith/', group: 'About',
+    sections: [
+      header('Statement of Faith', 'What we believe.'),
+      { id: 'beliefs', title: 'What we believe', fields: [
+        { key: 'items', label: 'Beliefs', type: 'list', itemName: 'belief', max: 40, item: [{ key: 'text', label: 'Belief', type: 'textarea' }], default: statementOfFaith.map((text) => ({ text })) },
+      ] },
+    ],
+  },
+  {
+    id: 'pledge', title: 'Our Pledge', path: '/about/pledge/', group: 'About',
+    sections: [header('Our Pledge', 'Who we are, in our own words — said together every Sunday.')],
+  },
+  {
+    id: 'newlife', title: 'New life in Christ', path: '/new-life/', group: 'Main pages',
+    sections: [
+      { id: 'main', title: 'Give your life to Christ', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'New life in Christ' },
+        { key: 'title', label: 'Heading', default: 'Do you want to give your life to Christ?' },
+        { key: 'intro', label: 'Line under the heading', default: 'Follow these steps.' },
+        { key: 'photo', label: 'Photo', type: 'image' },
+        { key: 'steps', label: 'Steps', type: 'list', itemName: 'step', max: 12,
+          help: 'Steps with a Bible verse open to show it when tapped.',
+          item: [{ key: 'step', label: 'Step', type: 'textarea' }, { key: 'ref', label: 'Bible reference (optional)' }, { key: 'verse', label: 'Verse (optional)', type: 'textarea' }],
+          default: [
+            { step: 'Accept that you are a sinner who needs a Saviour', ref: '1 John 1:8', verse: 'If we say we have no sin, we deceive ourselves, and the truth is not in us.' },
+            { step: 'Believe that Jesus died for your sins and was raised for your justification', ref: 'Romans 4:25', verse: 'He was delivered up for our trespasses, and raised for our justification.' },
+            { step: 'Confess the Lordship of Jesus with your mouth', ref: 'Romans 10:9–10', verse: 'If you declare with your mouth, “Jesus is Lord,” and believe in your heart that God raised him from the dead, you will be saved. For it is with your heart that you believe and are justified, and it is with your mouth that you profess your faith and are saved.' },
+            { step: 'Decide to turn away from your ungodly ways', ref: '', verse: '' },
+            { step: 'Embrace by faith the gift of eternal life', ref: '', verse: '' },
+            { step: 'Join a Bible-believing church', ref: 'Hebrews 10:25', verse: 'Not forsaking the assembling of ourselves together, as the manner of some is; but exhorting one another: and so much the more, as ye see the day approaching.' },
+          ] },
+      ] },
+      { id: 'prayer', title: 'Prayer of faith', fields: [
+        { key: 'title', label: 'Heading', default: 'Pray this prayer of faith' },
+        { key: 'text', label: 'Prayer', type: 'textarea', default: 'Father, I am a sinner who needs a Saviour. Thank You for giving Jesus to save me. I believe He died for my sin, and by His resurrection I receive pardon. I confess Jesus as my Lord, and I turn from every way of life not pleasing to You, and walk in the light of the new life given me. Thank You, Father — in Jesus’ name I have received.' },
+        { key: 'amen', label: 'Closing word', default: 'Amen!' },
+        { key: 'button', label: 'Button text', default: 'I prayed this prayer — tell us' },
+      ] },
+    ],
+  },
+  {
+    id: 'give', title: 'Give', path: '/give/', group: 'Main pages',
+    note: 'Bank accounts, giving links and purposes are in Admin → Site settings → Giving.',
+    sections: [
+      header('Give', 'New season, new doings. Partnering with Dayspring Seraphic Church is made easier.'),
+      { id: 'intro', title: 'Choose how to give', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Giving made easy' },
+        { key: 'title', label: 'Heading', default: 'Choose how you’d like to give' },
+        { key: 'text', label: 'Text', type: 'textarea', default: '', help: 'Leave empty to list the giving purposes from Site settings automatically.' },
+      ] },
+      { id: 'notes', title: 'Notes', fields: [
+        { key: 'transfer', label: 'Bank transfer note', type: 'textarea', default: 'Add a short note such as “Tithe” or “Offering” so we know what it’s for.' },
+        { key: 'online', label: 'Online payment note', type: 'textarea', default: 'Payments are processed securely by Axra. You’ll pick the purpose and amount on the next page.' },
+        { key: 'closing', label: 'Closing line', type: 'textarea', default: 'Share with others — God is supplying our needs as a church. Amen!' },
+      ] },
+    ],
+  },
+  {
+    id: 'ministries', title: 'Ministries', path: '/ministries/', group: 'Ministries',
+    sections: [
+      header('Ministries', 'Places to grow, serve and belong.'),
+      { id: 'list', title: 'Ministries', fields: [
+        { key: 'items', label: 'Ministries', type: 'list', itemName: 'ministry', max: 12,
+          help: 'Leave “When” empty on Prayer Meeting and Bible Study to show the service time from Site settings. Leave the photo empty to keep the built-in one.',
+          item: [{ key: 'title', label: 'Name' }, { key: 'when', label: 'When' }, { key: 'text', label: 'Text', type: 'textarea' }, { key: 'cta', label: 'Button text' }, { key: 'href', label: 'Button goes to', type: 'link' }, { key: 'image', label: 'Photo', type: 'image' }],
+          default: [
+            { title: 'Children’s Church', when: 'Sundays', text: 'Teaching our children to know and love Jesus from an early age.', cta: 'Visit Children’s Church', href: '/ministries/children/', image: '' },
+            { title: 'Prayer Meeting', when: '', text: 'Consistent, effective and fervent communication with God — together.', cta: 'Plan your visit', href: '/plan-a-visit/', image: '' },
+            { title: 'Bible Study', when: '', text: 'Explaining the faith to ground us in the truth of God’s Word.', cta: 'Plan your visit', href: '/plan-a-visit/', image: '' },
+          ] },
+      ] },
+    ],
+  },
+  {
+    id: 'children', title: 'Children’s Church', path: '/ministries/children/', group: 'Ministries',
+    sections: [
+      header('Children’s Church', 'Teaching our children to know and love Jesus.'),
+      { id: 'main', title: 'About Children’s Church', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'For the next generation' },
+        { key: 'title', label: 'Heading', default: 'A place for our children to grow' },
+        { key: 'intro', label: 'Text', type: 'textarea', default: 'Our mission includes empowering families and nurturing the next generation of faithful leaders. Bring your children along on Sunday — there’s a place for them here.' },
+        { key: 'facts', label: 'Details', type: 'list', itemName: 'detail', max: 8, item: [{ key: 'label', label: 'Label' }, { key: 'value', label: 'Detail' }],
+          default: [
+            { label: 'When', value: 'Every Sunday, during the Victory Service (8:00 AM)' },
+            { label: 'Where', value: 'Laibuga House, Ilesha Garage, Akure' },
+            { label: 'Led by', value: 'Mrs Adedoyin Akande' },
+          ] },
       ] },
     ],
   },
