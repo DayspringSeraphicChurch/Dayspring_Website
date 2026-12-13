@@ -2,12 +2,12 @@
 // Sonship-style page title band: dark, centred serif title, optional photo behind.
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-interface Props { title: string; intro?: string; image?: ImageMetadata; focus?: string; /** Blur and darken a busy photo so the title stays readable. */ dim?: boolean; crumbs?: { label: string; href?: string }[] }
-const { title, intro, image, focus = '50% 35%', dim = false, crumbs = [] } = Astro.props;
+interface Props { title: string; intro?: string; image?: ImageMetadata; /** An uploaded photo (Admin → Page content) that replaces the built-in one. */ imageUrl?: string; focus?: string; /** Blur and darken a busy photo so the title stays readable. */ dim?: boolean; crumbs?: { label: string; href?: string }[] }
+const { title, intro, image, imageUrl = '', focus = '50% 35%', dim = false, crumbs = [] } = Astro.props;
 ---
 
-<section class="page-header" class:list={{ 'has-image': !!image, dim }}>
-  {image && <Image src={image} alt="" class="ph-bg" style={`object-position:${focus}`} widths={[640, 1280, 1920]} sizes="100vw" loading="eager" quality={65} />}
+<section class="page-header" class:list={{ 'has-image': !!(image || imageUrl), dim }}>
+  {imageUrl ? <img src={imageUrl} alt="" class="ph-bg" style={`object-position:${focus}`} loading="eager" decoding="async" /> : image && <Image src={image} alt="" class="ph-bg" style={`object-position:${focus}`} widths={[640, 1280, 1920]} sizes="100vw" loading="eager" quality={65} />}
   <div class="container ph-inner">
     <h1>{title}</h1>
     {intro && <p>{intro}</p>}

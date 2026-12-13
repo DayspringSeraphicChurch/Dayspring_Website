@@ -1,18 +1,17 @@
 ---
-// Homepage — kept short on phones: the welcome (with the next service), live now / latest
-// message, Vision 2030, and one tile grid to every other part of church life (each has its own page).
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import QuickLinks from '../components/QuickLinks.astro';
 import WatchLive from '../components/WatchLive.astro';
 import VisionBand from '../components/VisionBand.astro';
 import Explore from '../components/Explore.astro';
+import { pageContent } from '../lib/content';
+// Order and on/off come from Admin → Page content → Homepage. The welcome section always shows.
+const c = pageContent('home');
+const parts = { quick: QuickLinks, hero: Hero, watch: WatchLive, vision: VisionBand, explore: Explore } as const;
+const order = c.order().filter((id) => id === 'hero' || c.shown(id)) as (keyof typeof parts)[];
 ---
 
 <Base showBack={false}>
-  <QuickLinks />
-  <Hero />
-  <WatchLive />
-  <VisionBand />
-  <Explore />
+  {order.map((id) => { const Part = parts[id]; return <Part />; })}
 </Base>

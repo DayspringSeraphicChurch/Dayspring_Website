@@ -81,6 +81,8 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
 </script>
 
 <style is:global>
+  /* The visitor 'Today' pill isn't needed on team screens (and covered save bars). */
+  body:has(.adm-shell) .today { display: none !important; }
   .adm-shell .other-box { margin-top: 0.35rem; }
   .adm-shell .other-box[hidden] { display: none !important; }
   .adm-shell { background: var(--cream); padding-block: var(--space-l) var(--space-3xl); min-height: 80vh; }
@@ -100,11 +102,11 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
   .as-loading { color: var(--muted); }
 
   /* Shared bits for the dashboards */
-  .adm-shell label { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
+  .adm-shell label:not(.ui *) { display: grid; gap: 0.3rem; font-weight: 600; font-size: var(--step--1); }
   .adm-shell input[type=checkbox], .adm-shell input[type=radio] { accent-color: var(--orange); width: 1.1rem; height: 1.1rem; margin: 0; flex: none; }
-  .adm-shell input:not([type=checkbox]):not([type=radio]), .adm-shell select, .adm-shell textarea { width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
-  .adm-shell textarea { min-height: 5rem; resize: vertical; }
-  .adm-shell input:not([type=checkbox]):not([type=radio]):focus, .adm-shell select:focus, .adm-shell textarea:focus { outline: 2px solid var(--orange); outline-offset: 1px; border-color: transparent; }
+  .adm-shell input:not([type=checkbox]):not([type=radio]):not(.ui *), .adm-shell select:not(.ui *), .adm-shell textarea:not(.ui *) { width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
+  .adm-shell textarea:not(.ui *) { min-height: 5rem; resize: vertical; }
+  .adm-shell input:not([type=checkbox]):not([type=radio]):not(.ui *):focus, .adm-shell select:not(.ui *):focus, .adm-shell textarea:not(.ui *):focus { outline: 2px solid var(--orange); outline-offset: 1px; border-color: transparent; }
   .panel { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); }
   .panel h2 { font-size: var(--step-1); margin-bottom: var(--space-s); }
   .panel + .panel { margin-top: var(--space-l); }

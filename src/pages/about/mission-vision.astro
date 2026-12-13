@@ -3,7 +3,9 @@ import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import AboutNav from '../../components/AboutNav.astro';
 import hero from '../../assets/photos/hero-worship.jpg';
-import { vision, mission, streams, values } from '../../data/about';
+import { pageContent } from '../../lib/content';
+// Text: Admin → Page content → Mission & Vision.
+const c = pageContent('mission');
 ---
 
 <Base title="Mission & Vision" description="The vision, mission, 7 streams and core values of Dayspring Seraphic Church.">
@@ -14,12 +16,12 @@ import { vision, mission, streams, values } from '../../data/about';
     <div class="container mv">
       <article class="panel vision">
         <p class="eyebrow">Our vision</p>
-        <p class="big">“{vision.statement}”</p>
-        <p class="refs">Rooted in {vision.scriptures.join(' and ')}</p>
+        <p class="big">“{c.t('vision.statement')}”</p>
+        {c.t('vision.scriptures') && <p class="refs">Rooted in {c.t('vision.scriptures')}</p>}
       </article>
       <article class="panel">
         <p class="eyebrow">Our mission</p>
-        <p class="big small">{mission.statement}</p>
+        <p class="big small" set:html={c.html('mission.statement')} />
       </article>
     </div>
   </section>
@@ -27,28 +29,28 @@ import { vision, mission, streams, values } from '../../data/about';
   <section class="section bg-cream" aria-labelledby="streams-title">
     <div class="container streams-wrap">
       <p class="eyebrow">How we live it out</p>
-      <h2 id="streams-title" class="section-title">The 7 streams of our vision</h2>
-      <p class="section-intro">Seven fundamental streams guide our church's mission and purpose. Each represents a vital part of our faith and service to God.</p>
+      <h2 id="streams-title" class="section-title">{c.t('streams.title')}</h2>
+      <p class="section-intro" set:html={c.html('streams.intro')} />
       <ol class="streams">
-        {streams.map((s, i) => <li><span class="n">{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
+        {c.list('streams.items').map((s, i) => <li><span class="n">{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
       </ol>
     </div>
   </section>
 
   <section class="section" aria-labelledby="pillars-title">
     <div class="container">
-      <h2 id="pillars-title" class="section-title">Our mission in practice</h2>
+      <h2 id="pillars-title" class="section-title">{c.t('pillars.title')}</h2>
       <ul class="pillars">
-        {mission.pillars.map((p) => <li><h3>{p.title}</h3><p>{p.text}</p></li>)}
+        {c.list('pillars.items').map((p) => <li><h3>{p.title}</h3><p>{p.text}</p></li>)}
       </ul>
     </div>
   </section>
 
   <section class="section bg-purple" aria-labelledby="values-title">
     <div class="container">
-      <h2 id="values-title" class="section-title">Core values</h2>
+      <h2 id="values-title" class="section-title">{c.t('values.title')}</h2>
       <ul class="vals">
-        {values.map((v) => <li><strong>{v.title}</strong><span>{v.text}</span></li>)}
+        {c.list('values.items').map((v) => <li><strong>{v.title}</strong><span>{v.text}</span></li>)}
       </ul>
     </div>
   </section>

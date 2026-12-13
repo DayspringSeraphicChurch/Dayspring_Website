@@ -29,7 +29,7 @@ const defaults = {
 /** The built-in values (src/data/site.ts) before any saved settings — shown in Admin as the defaults. */
 export const settingsDefaults = () => clone({ ...defaults.objects, ...defaults.arrays });
 
-let cache: { at: number; rows: { key: string; value: unknown }[]; pages: Map<string, PageSeo> } | null = null;
+let cache: { at: number; rows: { key: string; value: unknown }[]; pages: Map<string, PageSeo>; content: Map<string, unknown> } | null = null;
 let inflight: Promise<void> | null = null;
 const TTL = 60_000;
 
@@ -75,9 +75,10 @@ export async function loadSettings(): Promise<void> {
   if (cache && Date.now() - cache.at < TTL) return;
   if (inflight) return inflight;
   inflight = (async () => {
-    const [rows, pages] = await Promise.all([
+    const [rows, pages, content] = await Promise.all([
       rest<{ key: string; value: unknown }[]>('site_settings?select=key,value'),
       rest<(PageSeo & { path: string })[]>('page_seo?select=path,title,description,og_image,noindex'),
+      rest<{ page: string; value: unknown }[]>('page_content?select=page,value'),
     ]);
     // If the database can't be reached, keep whatever we had (or the defaults).
     if (rows) apply(rows);
@@ -85,6 +86,7 @@ export async function loadSettings(): Promise<void> {
       at: Date.now(),
       rows: rows ?? cache?.rows ?? [],
       pages: pages ? new Map(pages.map((p) => [normal(p.path), p])) : cache?.pages ?? new Map(),
+      content: content ? new Map(content.map((c) => [c.page, c.value])) : cache?.content ?? new Map(),
     };
   })().finally(() => { inflight = null; });
   return inflight;
@@ -95,4 +97,9 @@ const normal = (p: string) => (p.replace(/\/+$/, '') || '/').toLowerCase();
 /** Title/description/image overrides for one page, if an admin set any. */
 export function pageSeo(path: string): PageSeo | undefined {
   return cache?.pages.get(normal(path));
+}
+
+/** Saved Admin → Page content for one page (see src/lib/content.ts). */
+export function savedPage(id: string): unknown {
+  return cache?.content.get(id);
 }

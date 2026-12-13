@@ -1,6 +1,8 @@
 ---
 // Homepage band for Vision 2030: the seven goals at a glance and tonight's 9 PM prayer.
 import { goals, vision } from '../data/vision';
+import { pageContent } from '../lib/content';
+const c = pageContent('home');
 const fmt = (n: number) => n.toLocaleString('en-GB');
 ---
 
@@ -8,8 +10,8 @@ const fmt = (n: number) => n.toLocaleString('en-GB');
   <div class="container vb-in">
     <div class="vb-copy">
       <p class="eyebrow">Vision 2030</p>
-      <h2 id="vband-title" class="section-title">Seven goals. One praying church.</h2>
-      <p>What God has told us to build by 2030 — and the nightly prayer that carries it.</p>
+      <h2 id="vband-title" class="section-title">{c.t('vision.title')}</h2>
+      <p set:html={c.html('vision.intro')} />
       <p class="vb-live" data-vb-live><span class="dot"></span><span data-vb-text>Praying the Vision · every day, 9:00 – 9:30 PM (WAT)</span></p>
       <div class="btn-row">
         <a class="btn btn-primary" href="/vision-2030/">See the vision</a>

@@ -1,0 +1,21 @@
+---
+// Admin → Page content (CMS stage 2): words, lists, photos and section order for the website's pages.
+// The editor is a React + shadcn/ui island (src/components/cms/PageEditor.tsx); which pages and
+// fields can be edited is listed in src/data/content.ts.
+import Admin from '../../layouts/Admin.astro';
+import PageEditor from '../../components/cms/PageEditor.tsx';
+import { cmsPages } from '../../data/content';
+---
+
+<Admin title="Page content" section="content" wide eyebrow="Dayspring admin · Page content" lead="Change the words, lists, photos and order of sections on the website. Saved changes show within about a minute.">
+  <div data-cms-mount hidden>
+    <PageEditor client:only="react" pages={cmsPages} />
+  </div>
+</Admin>
+
+<script>
+  // Show the editor only after the sign-in and access check in the admin frame.
+  document.addEventListener('ds-admin-ready', () => {
+    document.querySelector<HTMLElement>('[data-cms-mount]')!.hidden = false;
+  });
+</script>

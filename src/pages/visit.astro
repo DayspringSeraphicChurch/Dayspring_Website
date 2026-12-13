@@ -9,41 +9,37 @@ import welcome from '../assets/photos/worship-singing.jpg';
 import worship from '../assets/photos/taking-notes.jpg';
 import { site, giveHref } from '../data/site';
 
-// Order follows Sonship's "What to Expect": worship, prayer, message, offering, fellowship.
-const parts = [
-  { title: 'Worship', text: 'Our services open with heartfelt praise and worship. Sing along, lift your hands, or simply take it all in — for us, worship is reverence for God in all we do.' },
-  { title: 'Prayer', text: 'Prayer is at the heart of Dayspring: consistent, effective and fervent communication with God. We pray together for the church, our families and our nation, and for anyone in need.' },
-  { title: 'The Word', text: "God's Word is taught with simplicity — explaining the faith to ground us in the truth and equipping every believer for the work of ministry. We hope you leave with something to live out all week." },
-  { title: 'Offering', text: "Giving is a voluntary act of worship. If you're our guest, please don't feel any pressure to give. If you'd like to, you can give during the service or online.", link: { label: 'Ways to give', href: giveHref } },
-  { title: 'Fellowship', text: "Don't rush off after the service — we'd love to meet you, pray with you, and help you find your place in the Dayspring family." },
-  { title: 'Your children', text: "Children are welcome. Our Children's Church teaches them to know and love Jesus from an early age.", link: { label: "Children's Church", href: '/ministries/children/' } },
-];
+import { pageContent } from '../lib/content';
+// Text and photos: Admin → Page content → What to Expect.
+const c = pageContent('visit');
+const parts = c.list('expect.parts').filter((p) => p.title || p.text);
+const headerPhoto = c.img('header.photo');
+const sidePhoto = c.img('expect.photo');
+void giveHref;
 ---
 
 <Base title="What to Expect" description="Planning a visit to Dayspring Seraphic Church in Akure? Here's what to expect on a Sunday — worship, prayer, the Word, offering and fellowship.">
-  <PageHeader title="What to Expect" intro="We can't wait to welcome you." image={welcome} focus="50% 25%" />
+  <PageHeader title={c.t('header.title')} intro={c.t('header.intro')} image={welcome} imageUrl={headerPhoto} focus="50% 25%" />
   <AboutNav />
 
   <section class="section">
     <div class="container expect">
       <div class="copy">
-        <p class="section-intro intro">
-          Whether you're new to Akure or looking for a church home, you'll find a family here. Every Sunday we gather to worship God together. Here's what a service with us looks like.
-        </p>
+        <p class="section-intro intro" set:html={c.html('expect.intro')} />
         <ol class="parts">
           {
             parts.map((p) => (
               <li>
                 <h2>{p.title}</h2>
                 <p>{p.text}</p>
-                {p.link && <a class="link-arrow" href={p.link.href}>{p.link.label}</a>}
+                {p.linkLabel && p.href && <a class="link-arrow" href={p.href}>{p.linkLabel}</a>}
               </li>
             ))
           }
         </ol>
       </div>
       <figure class="media">
-        <Image src={worship} alt="The Dayspring choir leading worship" widths={[480, 800]} sizes="(max-width: 900px) 100vw, 40vw" quality={70} />
+        {sidePhoto ? <img src={sidePhoto} alt="" loading="lazy" decoding="async" /> : <Image src={worship} alt="The Dayspring choir leading worship" widths={[480, 800]} sizes="(max-width: 900px) 100vw, 40vw" quality={70} />}
         <figcaption>
           Can't make it in person? <a href="/live/">Join us live online</a>.
         </figcaption>
@@ -51,14 +47,14 @@ const parts = [
     </div>
   </section>
 
-  <ServiceTimes id="times" heading="When & where we meet" />
+  <ServiceTimes id="times" heading={c.t('times.title')} />
   <ComingUp />
 
   <section class="section" aria-labelledby="contact-title">
     <div class="container contact">
       <div>
-        <p class="eyebrow">Questions?</p>
-        <h2 id="contact-title" class="section-title">Talk to us before you come</h2>
+        <p class="eyebrow">{c.t('contact.eyebrow')}</p>
+        <h2 id="contact-title" class="section-title">{c.t('contact.title')}</h2>
       </div>
       <div class="contact-actions">
         <a class="btn btn-primary" href={`tel:${site.contact.phone}`}>Call {site.contact.phoneDisplay}</a>

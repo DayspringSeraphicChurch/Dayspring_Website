@@ -3,26 +3,17 @@ import { Image } from 'astro:assets';
 import logo from '../assets/logo-white.png';
 import { site, services, branches, giveHref, formatTime, directions } from '../data/site';
 const year = new Date().getFullYear();
-const explore = [
-  { label: 'About Us', href: '/about/' },
-  { label: 'What to Expect', href: '/visit/' },
-  { label: 'Ministries', href: '/ministries/' },
-  { label: "Children's Church", href: '/ministries/children/' },
-  { label: 'Sermons', href: '/sermons/' },
-  { label: 'Calendar', href: '/calendar/' },
-  { label: 'Special Events', href: '/events/' },
-  { label: 'Vision 2030', href: '/vision-2030/' },
-  { label: 'Announcements', href: '/announcements/' },
-  { label: 'Contact Us', href: '/Contact_Us/contact.html' },
-  { label: 'Give / Partner', href: giveHref },
-];
+import { pageContent } from '../lib/content';
+const c = pageContent('footer');
+const explore = c.list<{ label: string; href: string }>('explore.links').filter((l) => l.label && l.href);
+void giveHref;
 ---
 
 <footer class="site-footer on-dark">
   <div class="container footer-grid">
     <div class="footer-brand">
       <Image src={logo} alt="Dayspring Seraphic Church — Heralds of the New Dawn" width={180} height={178} />
-      <p>A Christ-centred Cherubim &amp; Seraphim church in Akure, Ondo State.</p>
+      <p set:html={c.html('brand.line')} />
       <ul class="socials" aria-label="Social media">
         <li><a href={site.socials.youtube} aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15V9l5.8 3-5.8 3Z"/></svg></a></li>
         <li><a href={site.socials.facebook} aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V6.6c0-.9.2-1.4 1.6-1.4H18V1.5h-3.3C10.9 1.5 10 3.7 10 6.4v2.1H7.5V12H10v10.5h4V12h3.3l.5-3.5H14Z"/></svg></a></li>
@@ -32,7 +23,7 @@ const explore = [
     </div>
 
     <div>
-      <h2 class="footer-h">Explore</h2>
+      <h2 class="footer-h">{c.t('explore.title')}</h2>
       <ul class="footer-links">
         {explore.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
       </ul>

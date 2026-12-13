@@ -12,7 +12,8 @@ The church's public website plus the team's admin tools (finance, treasury, atte
 
 | Layer | What we use | Notes |
 |---|---|---|
-| Framework | **[Astro](https://astro.build) 7** (TypeScript) | `.astro` pages/components, plain TS scripts in the browser. No React/Vue. |
+| Framework | **[Astro](https://astro.build) 7** (TypeScript) | Public pages are `.astro` pages/components with plain TS scripts — no React on them, so they stay light on phones. |
+| Admin UI | **React 19** (`@astrojs/react`) + **Tailwind CSS 4** (`@tailwindcss/vite`) + **shadcn/ui** (Radix UI, lucide icons, sonner toasts) | Used only for new admin screens (React "islands", e.g. Admin → Page content). See [React, Tailwind & shadcn rules](#react-tailwind--shadcnui-rules). |
 | Hosting | **Vercel** via `@astrojs/vercel` 11 | `output: 'server'` with **ISR**: pages are drawn on first visit, cached, and refreshed at most once a minute. `/api/*` and `/ics/*` always run fresh. Push to `main` → live in about 70 s. |
 | Database & sign-in | **Supabase** (Postgres + Auth + Realtime + Storage), project `dtypthmohkihaqvwocnz`, eu-west-1 | Row-level security everywhere; team access through `has_access(section)`. |
 | AI | **Google Gemini** (`GEMINI_API_KEY`) | Sermon transcripts and discussion guides, announcements sorting, receipt/bank-statement reading, exam papers and marking, letter proofreading, prayer-excerpt checks. |
@@ -36,16 +37,31 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 ## How content gets onto the site
 
 1. **Admin → Site settings** (`/admin/settings/`, section `settings`) — church name & description, contact numbers, socials, service times, Travailing Prayer times, branches & exact map pins, the "New here?" bar, giving links & bank accounts, SEO (home title, share picture, keywords, Search Console code, per-page title/description/noindex) and location (geo). Saved in Supabase `site_settings` / `page_seo`. **Live within about a minute — no rebuild.**
-2. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
-3. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
-4. **Code-only content** (for now): event pages (`src/data/events.ts`), courses (`src/data/learn.ts`), page text. These move into the CMS in later stages (see [Roadmap](#roadmap)).
+2. **Admin → Page content** (`/admin/pages/`, section `content`) — the words, lists, photos and section order/on-off of each editable page (Homepage, What to Expect, Mission & Vision, Footer, 404 so far). Saved in Supabase `page_content` (one row per page, only the changes from the built-in text); photos go to the public Storage bucket `site-media`. **Live within about a minute.**
+3. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
+4. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
+5. **Code-only content** (for now): event pages (`src/data/events.ts`), courses (`src/data/learn.ts`), and the text of pages not yet in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
 ### How settings reach every page (architecture)
 
 - `src/middleware.ts` → `loadSettings()` in `src/lib/settings.ts` reads `site_settings` and `page_seo` with the public key (2.5 s timeout, cached 60 s per server instance) and writes the saved values **into the same shared objects** exported by `src/data/site.ts` (`site`, `services`, `branches`, `announcement`, `giving`, `dailyPrayer`, `seo`, `geo`). So the ~30 components that import them need no changes. If the database can't be reached, the last good values (or the defaults) stay.
 - `src/layouts/Base.astro` applies per-page SEO overrides, adds geo meta tags and `GeoCoordinates`/`Place` to the Church JSON-LD, and embeds the settings as `<script id="ds-settings">` so browser scripts (service countdowns, "Today" bar) match the page.
 - Vercel ISR (`isr: { expiration: 60 }` in `astro.config.mjs`) keeps pages fast: the cached copy is served, and refreshed in the background at most once a minute.
+- Page content works the same way: the middleware also loads `page_content`, and pages call `pageContent('home')` (`src/lib/content.ts`) → `t()`, `html()`, `list()`, `img()`, `shown()`, `order()`, each falling back to the defaults in `src/data/content.ts`.
 - Item pages (`/sermons/[slug]`, `/events/[slug]`, `/pastors-desk/[slug]`, `/sermon-discussions/[slug]`, `/learn/[course]`) look their item up per request and show the 404 page if it doesn't exist. They're listed for Google through `customPages` in the sitemap config. `/events/[slug].ics` is still prerendered.
+
+### Making another page editable
+
+1. Add the page to `cmsPages` in `src/data/content.ts`: sections, fields (`text`, `textarea`, `link`, `image`, or `list` with item fields) and the current text as `default`.
+2. In the page, `const c = pageContent('<id>')` and swap the fixed text for `c.t('section.field')`, `set:html={c.html(…)}` for multi-line text, `c.list(…)` for lists, and `c.img(…)` (uploaded photo, else the built-in `<Image>`).
+3. It appears in Admin → Page content automatically. Record it in the change log.
+
+### React, Tailwind & shadcn/ui rules
+
+- React only for admin screens: `client:only="react"` islands under `src/components/cms/`. Public pages stay Astro.
+- `src/styles/ui.css` is imported only by those islands. It has **no global Tailwind reset** (a small reset applies only inside `.ui` and shadcn parts with `data-slot`), utilities are `!important`, and Tailwind scans **only** `src/components/ui` and `src/components/cms` (`source(none)`) so it never generates classes like `container`/`hidden` that clash with the site's own.
+- shadcn colours are `--ui-*` variables mapped to the brand (`--orange`, `--paper`, `--text`, `--line-dark`…), so light/dark follow the site switch. Primary buttons use dark text on orange (contrast).
+- shadcn components live in `src/components/ui/` (copied from the official repo; the online registry is blocked in our build environment — copy new ones from `github.com/shadcn-ui/ui`, `apps/v4/registry/new-york-v4/ui`, and change `@/registry/new-york-v4/ui/` imports to `@/components/ui/`). Helper: `cn()` in `src/lib/utils.ts`. Import alias `@/` → `src/` (`tsconfig.json`).
 
 ---
 
@@ -55,6 +71,8 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 |---|---|
 | Default church facts (service times, branches, phones, socials, giving, "New here?" bar, SEO & geo defaults) | `src/data/site.ts` — overridden by Admin → Site settings |
 | Settings loader / per-page SEO | `src/lib/settings.ts`, `src/middleware.ts` |
+| Editable pages registry (sections, fields, defaults) / page text helper | `src/data/content.ts`, `src/lib/content.ts` |
+| React admin islands / shadcn components / Tailwind entry | `src/components/cms/`, `src/components/ui/`, `src/styles/ui.css` |
 | Page shell, `<head>`, SEO, JSON-LD | `src/layouts/Base.astro`; admin frame `src/layouts/Admin.astro` |
 | Colours, fonts, spacing (design system, light & dark) | `src/styles/global.css` |
 | Header (back arrow, LIVE badge, menu, drawer) / footer / Today bar | `src/components/Header.astro`, `Footer.astro`, `TodayBar.astro` |
@@ -79,7 +97,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 
 ## Admin sections (who can do what)
 
-Owners ("Full access") see everything. Everyone else sees only the sections ticked for them in **Team & access**. Sections: `live`, `sermons`, `pastors_desk`, `testimonies`, `announcements`, `learn_fc`, `learn_dc`, `learn_som`, `treasury`, `finance`, `approve`, `requests` (everyone), `attendance`, `followup`, `vision`, `settings`. Presets: Pastor's Office, Media, Treasury, Finance office, Pastor, Department head, Protocol…
+Owners ("Full access") see everything. Everyone else sees only the sections ticked for them in **Team & access**. Sections: `live`, `sermons`, `pastors_desk`, `testimonies`, `announcements`, `learn_fc`, `learn_dc`, `learn_som`, `treasury`, `finance`, `approve`, `requests` (everyone), `attendance`, `followup`, `vision`, `content` (Page content; in the Media preset), `settings`. Presets: Pastor's Office, Media, Treasury, Finance office, Pastor, Department head, Protocol…
 
 Telegram alerts per person: first timers, planned visits, salvation responses & souls won, prayer requests, testimonies, class registrations, book orders.
 
@@ -105,7 +123,9 @@ Never paste secrets into chat or commit them. Use the **Secret/Sensitive** type 
 
 ## Database scripts
 
-Each `setup/supabase-*.sql` is additive and safe to run again. Applied on the live project so far: admin roles, chat, announcements, office alerts, learning (+ classes, content, extras, trash), exams, finance, sheets sync, prayer excerpts (+ tidy), testimonies move, live extras, more, vision, **vision-souls**, **cms-settings**.
+Each `setup/supabase-*.sql` is additive and safe to run again. Applied on the live project so far: admin roles, chat, announcements, office alerts, learning (+ classes, content, extras, trash), exams, finance, sheets sync, prayer excerpts (+ tidy), testimonies move, live extras, more, vision, **vision-souls**, **cms-settings**, **cms-pages**.
+
+`supabase-cms-pages.sql` — table `page_content (page, value jsonb {text, hidden, order}, updated_at, updated_by)`; anyone reads, `has_access('content')` writes; public Storage bucket `site-media` (JPG/PNG/WebP, 8 MB) that the content and settings teams can upload to.
 
 `supabase-cms-settings.sql` — tables `site_settings (key, value jsonb, updated_at, updated_by)` and `page_seo (path, title, description, og_image, noindex…)`; anyone can read, `has_access('settings')` can write; a trigger stamps who changed it.
 
@@ -129,7 +149,7 @@ No API key needed for video. The LIVE badge and homepage Watch card show "live" 
 CMS / admin-editable site (requested 13 Dec 2026):
 
 1. ✅ **Site settings & SEO/geo** (this release).
-2. ⏳ **Page text & sections** — headings, paragraphs, buttons and photos on each page editable in admin.
+2. 🔄 **Page text & sections** — done for Homepage (incl. section order/on-off and tiles), What to Expect, Mission & Vision, Footer and 404. Next pages: About, History, Leadership, Statement of Faith, Our Pledge, Plan a visit, Give, New life, Ministries, Children's Church, Learn, Live, Vision 2030 text, Power For Exploit.
 3. ⏳ **Form builder** — any form (fields, required, options) editable in admin; answers in admin + Telegram alerts + Sheet & e-mail copies; existing prayer, testimony, visit, class, book and souls forms migrated.
 4. ⏳ **Lists** — events, leaders, ministries, branches, giving accounts, courses as admin CRUD.
 
@@ -140,6 +160,12 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (later)
+- **Stack: React 19, Tailwind CSS 4 and shadcn/ui added — admin screens only.** No global Tailwind reset, `--ui-*` colour tokens mapped to the brand, Tailwind scans only the React folders; public pages load no React or Tailwind (checked).
+- **CMS stage 2 — Admin → Page content** (`/admin/pages/`, new section `content`): edit words, lists (add/remove/reorder), photos (upload, shrunk to WebP in the browser) and, for the homepage, section order and on/off. First pages: Homepage, What to Expect, Mission & Vision, Footer, 404. Only changes from the built-in text are saved (`page_content`, migration `cms_pages`; bucket `site-media`). Unsaved-change warning, undo, "back to built-in text".
+- Homepage tiles: small tiles always start on their own row; a photo tile without a photo gets a purple fill. "Watch online" text is editable, with the next live time added automatically.
+- The visitor "Today" pill is hidden on admin screens.
 
 ### 2026-12-13
 - **CMS stage 1 — Site settings & SEO/geo.** New `/admin/settings/` (section `settings`): church details, contact, socials, service times, Travailing Prayer, branches & map pins, "New here?" bar (with on/off), giving, search & sharing (home title, share picture, keywords, Search Console code, per-page title/description/share picture/hide from Google) and location. Saved in Supabase `site_settings`/`page_seo` (migration `cms_settings`), live within a minute.

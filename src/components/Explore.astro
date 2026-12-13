@@ -10,39 +10,58 @@ import hands from '../assets/photos/hands.jpg';
 import book from '../assets/book.jpg';
 import { giveHref } from '../data/site';
 
-const photo = [
-  { title: 'Sermons', text: 'Watch & listen to recent messages', href: '/sermons/', img: preaching, focus: '60% 30%' },
-  { title: 'Visit us', text: 'Service times, places & what to expect', href: '/visit/', img: prayer, focus: '50% 45%' },
-  { title: 'Events', text: 'Camp Nehemiah & what’s coming up', href: '/events/', img: campWorship, focus: '50% 30%' },
-  { title: 'Testimonies', text: 'Read and share what God has done', href: '/testimonies/', img: testimony, focus: '50% 25%' },
+import { pageContent } from '../lib/content';
+// Text, links and photos come from Admin → Page content → Homepage → Find your place.
+// Built-in photos stay on the first tiles unless a new photo is uploaded.
+const c = pageContent('home');
+const photoDefaults = [
+  { img: preaching, focus: '60% 30%' },
+  { img: prayer, focus: '50% 45%' },
+  { img: campWorship, focus: '50% 30%' },
+  { img: testimony, focus: '50% 25%' },
 ];
-const plain = [
-  { title: 'New life in Christ', text: 'Give your life to Jesus today', href: '/new-life/', img: hands, focus: '50% 40%' },
-  { title: 'Learn & grow', text: 'Foundational Class, Discipleship, School of Ministry', href: '/learn/', icon: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5' },
-  { title: 'Give', text: 'Naira, foreign currencies or crypto', href: giveHref, icon: 'M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.3 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21Z' },
-  { title: 'Power For Exploit', text: 'The book by Pastor Sam Makanju', href: '/power-for-exploit/', img: book, focus: '50% 30%', book: true },
+const smallDefaults: { img?: typeof hands; focus?: string; book?: boolean; icon?: string }[] = [
+  { img: hands, focus: '50% 40%' },
+  { icon: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5' },
+  { icon: 'M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.3 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21Z' },
+  { img: book, focus: '50% 30%', book: true },
 ];
+const arrow = 'M5 12h14M13 6l6 6-6 6';
+const photo = c.list('explore.tiles').filter((t) => t.title).map((t, i) => ({ ...t, url: t.image, ...(t.image ? {} : photoDefaults[i] ?? {}) }));
+const plain = c.list('explore.small').filter((t) => t.title).map((t, i) => {
+  const d = smallDefaults[i] ?? {};
+  return { ...t, url: t.image, img: t.image ? undefined : d.img, focus: d.focus, book: !t.image && d.book, icon: d.icon ?? arrow };
+});
+void giveHref;
 ---
 
 <section id="explore" class="explore section" aria-labelledby="explore-title">
   <div class="container">
     <header class="ex-head">
       <p class="eyebrow">Explore</p>
-      <h2 id="explore-title" class="section-title">Find your place with us</h2>
+      <h2 id="explore-title" class="section-title">{c.t('explore.title')}</h2>
     </header>
     <ul class="tiles">
       {photo.map((t) => (
         <li>
           <a class="tile photo" href={t.href}>
-            <Image src={t.img} alt="" widths={[320, 480, 640]} sizes="(max-width: 700px) 50vw, 25vw" quality={65} style={`object-position:${t.focus}`} />
+            {t.url ? (
+              <img src={t.url} alt="" loading="lazy" decoding="async" />
+            ) : t.img ? (
+              <Image src={t.img} alt="" widths={[320, 480, 640]} sizes="(max-width: 700px) 50vw, 25vw" quality={65} style={`object-position:${t.focus}`} />
+            ) : (
+              <span class="t-fill" aria-hidden="true" />
+            )}
             <span class="t-text"><strong>{t.title}</strong><small>{t.text}</small></span>
           </a>
         </li>
       ))}
-      {plain.map((t) => (
-        <li>
-          <a class:list={['tile', 'small', { withimg: !!t.img, book: t.book }]} href={t.href}>
-            {t.img ? (
+      {plain.map((t, i) => (
+        <li class:list={{ 'row-start': i === 0 }}>
+          <a class:list={['tile', 'small', { withimg: !!(t.img || t.url), book: t.book }]} href={t.href}>
+            {t.url ? (
+              <img src={t.url} alt="" loading="lazy" decoding="async" class="t-thumb" />
+            ) : t.img ? (
               <Image src={t.img} alt="" widths={[160, 240]} sizes="80px" quality={65} class="t-thumb" style={`object-position:${t.focus}`} />
             ) : (
               <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d={t.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
@@ -72,6 +91,10 @@ const plain = [
   .t-text { display: grid; gap: 0.2rem; min-width: 0; }
   .t-text strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); line-height: 1.1; }
   .t-text small { font-size: var(--step--1); line-height: 1.4; opacity: 0.85; }
+
+  /* Small tiles always start on a new row, however many photo tiles there are. */
+  .row-start { grid-column-start: 1; }
+  .photo .t-fill { position: absolute; inset: 0; background: linear-gradient(135deg, var(--purple), var(--purple-deep)); }
 
   /* Small tiles */
   .small { align-items: center; gap: 0.85rem; padding: 0.9rem 1rem; background: var(--cream); border: 1px solid var(--line-dark); height: 100%; }

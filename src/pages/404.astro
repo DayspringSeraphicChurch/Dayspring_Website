@@ -2,26 +2,22 @@
 // Shown for any address that doesn't exist on the site.
 import Base from '../layouts/Base.astro';
 
-const links = [
-  { href: '/', label: 'Home', icon: '🏠' },
-  { href: '/live/', label: 'Watch & listen live', icon: '📺' },
-  { href: '/sermons/', label: 'Sermons', icon: '🎧' },
-  { href: '/give/', label: 'Give', icon: '💛' },
-  { href: '/plan-a-visit/', label: 'Plan your visit', icon: '📍' },
-  { href: '/calendar/', label: 'Calendar', icon: '📅' },
-];
+import { pageContent } from '../lib/content';
+// Text: Admin → Page content → Page not found.
+const c = pageContent('notfound');
+const links = c.list('main.links').filter((l) => l.label && l.href);
 ---
 
 <Base title="Page not found" description="This page doesn't exist on the Dayspring Seraphic Church website.">
   <section class="section nf">
     <div class="container nf-in">
       <p class="eyebrow">404 · Page not found</p>
-      <h1>We couldn’t find that page.</h1>
-      <p class="lead">It may have moved when we updated the website, or the link may have a typo. These will get you where you’re going:</p>
+      <h1>{c.t('main.title')}</h1>
+      <p class="lead" set:html={c.html('main.lead')} />
       <ul class="nf-links">
         {links.map((l) => <li><a href={l.href}><span aria-hidden="true">{l.icon}</span>{l.label}</a></li>)}
       </ul>
-      <p class="nf-note">Still stuck? Call or WhatsApp the church office and we’ll point you the right way.</p>
+      <p class="nf-note" set:html={c.html('main.note')} />
     </div>
   </section>
 </Base>

@@ -3,25 +3,23 @@ import { Image } from 'astro:assets';
 import heroImg from '../assets/photos/hero-worship.jpg';
 import logo from '../assets/logo-white.png';
 import { site } from '../data/site';
+import { pageContent } from '../lib/content';
+const c = pageContent('home');
+const photo = c.img('hero.photo');
 ---
 
 <section class="hero" aria-labelledby="hero-title">
-  <Image
-    src={heroImg}
-    alt=""
-    class="hero-bg"
-    widths={[640, 960, 1280, 1920, 2400]}
-    sizes="100vw"
-    loading="eager"
-    fetchpriority="high"
-    quality={70}
-  />
+  {photo ? (
+    <img src={photo} alt="" class="hero-bg" loading="eager" fetchpriority="high" decoding="async" />
+  ) : (
+    <Image src={heroImg} alt="" class="hero-bg" widths={[640, 960, 1280, 1920, 2400]} sizes="100vw" loading="eager" fetchpriority="high" quality={70} />
+  )}
   <div class="hero-overlay" aria-hidden="true"></div>
 
   <div class="hero-content container">
     <h1 id="hero-title" class="visually-hidden">{site.name} — {site.tagline}</h1>
     <Image src={logo} alt="" class="hero-logo" widths={[220, 340, 440, 700]} sizes="(max-width: 600px) 220px, (min-width: 1920px) 440px, 340px" loading="eager" />
-    <p class="hero-line">A Christ-centred Cherubim &amp; Seraphim church in Akure, Ondo State.</p>
+    <p class="hero-line" set:html={c.html('hero.line')} />
     <div class="hero-actions">
       <a class="btn-circle" href="/visit/#times">Service<br />times</a>
       <a class="btn-circle" href="/plan-a-visit/">Plan your<br />visit</a>

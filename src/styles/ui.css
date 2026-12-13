@@ -1,0 +1,112 @@
+/*
+  Tailwind CSS + shadcn/ui — for the React admin screens only.
+
+  Rules that keep the public site unchanged:
+  • No global Tailwind reset ("preflight"). A small reset applies only inside `.ui` wrappers and
+    shadcn's own pieces (they all carry `data-slot`, including popups rendered at the end of <body>).
+  • Utilities are `!important` so they beat the site's older global rules (global.css, Admin.astro).
+  • Colours come from the site's own variables, so light/dark follow the site switch automatically.
+
+  Import this file only from React admin islands (never from Base.astro or public pages).
+*/
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) important source(none);
+@import 'tw-animate-css';
+
+/* Only scan the React UI. Scanning .astro pages would generate classes like `container` and `hidden`
+   that clash with the site's own classes of the same name. */
+@source '../components/ui';
+@source '../components/cms';
+
+/* `dark:` follows the site: the header switch (data-theme) first, else the device setting. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']) *) { @slot; }
+  }
+}
+
+/* shadcn tokens → Dayspring brand variables (global.css switches these for dark mode).
+   Prefixed --ui- so they never clash with the site's own variables (e.g. the site's --muted is a text colour). */
+:root {
+  --ui-background: var(--paper);
+  --ui-foreground: var(--text);
+  --ui-card: var(--d-surface, #ffffff);
+  --ui-card-foreground: var(--text);
+  --ui-popover: var(--d-surface, #ffffff);
+  --ui-popover-foreground: var(--text);
+  --ui-primary: var(--orange);
+  --ui-primary-foreground: var(--ink); /* dark text on orange: white fails contrast */
+  --ui-secondary: var(--d-tint, #f4f1f9);
+  --ui-secondary-foreground: var(--text);
+  --ui-muted: var(--d-tint, #f4f1f9);
+  --ui-muted-foreground: var(--muted); /* the site's --muted is its grey text colour */
+  --ui-accent: var(--d-tint, #f4f1f9);
+  --ui-accent-foreground: var(--text);
+  --ui-destructive: #d92d20;
+  --ui-border: var(--line-dark);
+  --ui-input: var(--line-dark);
+  --ui-ring: var(--orange);
+  --radius-ui: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--ui-background);
+  --color-foreground: var(--ui-foreground);
+  --color-card: var(--ui-card);
+  --color-card-foreground: var(--ui-card-foreground);
+  --color-popover: var(--ui-popover);
+  --color-popover-foreground: var(--ui-popover-foreground);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-secondary: var(--ui-secondary);
+  --color-secondary-foreground: var(--ui-secondary-foreground);
+  --color-muted: var(--ui-muted);
+  --color-muted-foreground: var(--ui-muted-foreground);
+  --color-accent: var(--ui-accent);
+  --color-accent-foreground: var(--ui-accent-foreground);
+  --color-destructive: var(--ui-destructive);
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-input);
+  --color-ring: var(--ui-ring);
+  --color-brand-purple: var(--purple);
+  --color-brand-gold: var(--gold);
+  --color-cream: var(--cream);
+  --radius-sm: calc(var(--radius-ui) - 4px);
+  --radius-md: calc(var(--radius-ui) - 2px);
+  --radius-lg: var(--radius-ui);
+  --radius-xl: calc(var(--radius-ui) + 4px);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+}
+
+
+/* Scoped reset (what Tailwind's preflight would do), only for React admin UI. */
+@layer base {
+  :where(.ui, .ui *, [data-slot], [data-slot] *), :where(.ui, .ui *, [data-slot], [data-slot] *)::before, :where(.ui, .ui *, [data-slot], [data-slot] *)::after {
+    box-sizing: border-box;
+    border: 0 solid var(--ui-border);
+    margin: 0;
+    padding: 0;
+  }
+  :where(.ui, [data-slot]) :where(button, input, select, textarea), :where([data-slot]):where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    letter-spacing: inherit;
+    border-radius: 0;
+  }
+  :where(.ui, [data-slot]) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.ui, [data-slot]) :where(ol, ul) { list-style: none; }
+  :where(.ui, [data-slot]) :where(button, [role='button']) { cursor: pointer; }
+  :where(.ui, [data-slot]) :where(:disabled) { cursor: default; }
+  :where(.ui, [data-slot]) ::placeholder { color: color-mix(in srgb, var(--text) 45%, transparent); opacity: 1; }
+}
+
+/* Phones: form fields stay at 16px so iPhones don't zoom in (matches global.css). */
+@layer utilities {
+  @media (max-width: 599px) {
+    :where(.ui, [data-slot]) :is(input, select, textarea), [data-slot]:is(input, select, textarea) { font-size: 16px !important; }
+    [data-slot='input'], [data-slot='native-select'] { height: auto !important; min-height: 44px; padding-block: 0.5rem !important; }
+  }
+}

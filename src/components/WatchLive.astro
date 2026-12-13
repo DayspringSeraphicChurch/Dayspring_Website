@@ -4,6 +4,8 @@ import poster from '../assets/photos/worship-live.jpg';
 import { site } from '../data/site';
 import NotifyButton from './NotifyButton.astro';
 import { sermons } from '../data/sermons';
+import { pageContent } from '../lib/content';
+const c = pageContent('home');
 // The card shows the most recent message (its own YouTube thumbnail and title); the choir photo is only a fallback.
 const latest = sermons[0];
 const when = latest ? new Date(latest.published).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }) : '';
@@ -16,9 +18,9 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
 <section id="watch" class="watch section bg-cream" aria-labelledby="watch-title">
   <div class="container watch-grid">
     <div class="watch-copy reveal">
-      <p class="eyebrow" data-watch-eyebrow>Watch online</p>
-      <h2 id="watch-title" class="section-title" data-watch-title>Worship with us live</h2>
-      <p class="section-intro" data-watch-status>Every service streams live on our YouTube channel.</p>
+      <p class="eyebrow" data-watch-eyebrow>{c.t('watch.eyebrow')}</p>
+      <h2 id="watch-title" class="section-title" data-watch-title>{c.t('watch.title')}</h2>
+      <p class="section-intro"><span data-watch-intro set:html={c.html('watch.intro')} /> <span data-watch-status></span></p>
       <div class="btn-row">
         <a class="btn btn-primary" href="#player" data-watch-play>Watch now</a>
         <a class="btn btn-ghost dark" href="/live/">Open the live page</a>
@@ -88,13 +90,14 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
   const note = document.querySelector('[data-player-note]');
 
   const next = nextService();
-  if (status) status.textContent = `Next live service: ${next.dayName}, ${formatTime(next.start)} (WAT). Until then, catch up on recent messages.`;
+  if (status) status.textContent = `Next live service: ${next.dayName}, ${formatTime(next.start)} (WAT).`;
   onAir().then((s) => {
     if (!s.video || player?.querySelector('iframe')) return;
     live = { videoId: s.videoId };
     if (eyebrow) eyebrow.textContent = '● Live now';
     if (title) title.textContent = s.title ? s.title : 'We’re live';
     if (status) status.textContent = 'Join the congregation online right now.';
+    document.querySelector<HTMLElement>('[data-watch-intro]')?.setAttribute('hidden', '');
     if (note) note.textContent = '● Live now — tap to join';
   });
 
