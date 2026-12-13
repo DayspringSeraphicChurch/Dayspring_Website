@@ -1,0 +1,23 @@
+---
+// Admin → Menu: top menu, phone menu, and the automatic Special Events dropdown.
+// React + shadcn/ui island: src/components/cms/MenuAdmin.tsx. Saved in Supabase site_settings.
+import Admin from '../../layouts/Admin.astro';
+import MenuAdmin from '../../components/cms/MenuAdmin.tsx';
+import { settingsDefaults } from '../../lib/settings';
+import { drawerIconNames } from '../../data/site';
+
+const d = settingsDefaults() as Record<string, unknown>;
+const defaults = { nav: d.nav, drawer: d.drawer, menu_options: d.menu_options } as never;
+---
+
+<Admin title="Menu" section="settings" wide eyebrow="Dayspring admin · Menu" lead="The links at the top of every page and in the phone menu. Saved changes show within about a minute.">
+  <div data-cms-mount hidden>
+    <MenuAdmin client:only="react" defaults={defaults} icons={[...drawerIconNames]} />
+  </div>
+</Admin>
+
+<script>
+  document.addEventListener('ds-admin-ready', () => {
+    document.querySelector<HTMLElement>('[data-cms-mount]')!.hidden = false;
+  });
+</script>

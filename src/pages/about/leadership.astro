@@ -6,7 +6,14 @@ import AboutNav from '../../components/AboutNav.astro';
 import sam from '../../assets/photos/pastor-sam.jpg';
 import tife from '../../assets/photos/pastor-tife.jpg';
 import collins from '../../assets/photos/pastor-collins.jpg';
-import { leaders } from '../../data/about';
+import { leaders as builtIn } from '../../data/about';
+import { pageContent } from '../../lib/content';
+// Text and photos: Admin → Page content → Leadership. Built-in portraits stay unless a new photo is uploaded.
+const c = pageContent('leadership');
+const leaders = c.list('main.people').filter((l) => l.name).map((l) => {
+  const was = builtIn.find((b) => b.name === l.name);
+  return { name: l.name, role: l.role, url: l.photo, photo: l.photo ? undefined : was?.photo, bio: (l.bio ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) };
+});
 
 const photos = { sam, tife, collins };
 const initials = (n: string) => n.replace(/^Pastor\s+/i, '').split(/\s+/).map((w) => w.replace(/[^A-Za-z]/g, '')[0]).join('').slice(0, 2);
@@ -14,22 +21,21 @@ import headerPhoto from '../../assets/photos/preaching.jpg';
 ---
 
 <Base title="Leadership" description="Meet the pastors of Dayspring Seraphic Church, Akure — Pastor Sam Makanju, Pastor 'Tife Makanju and Pastor Collins Ademakinwa.">
-  <PageHeader image={headerPhoto} focus="50% 30%" title="Leadership" intro="A team called to serve God and His people." />
+  <PageHeader image={headerPhoto} imageUrl={c.img('header.photo')} focus="50% 30%" title={c.t('header.title')} intro={c.t('header.intro')} />
   <AboutNav />
 
   <section class="section">
     <div class="container">
-      <p class="section-intro intro">
-        Our leadership team is a group of dedicated individuals called to serve God. Each brings unique gifts, experience and a passion for
-        spreading the message of Christ — together creating a nurturing, faith-filled home where everyone can grow and thrive in their walk with God.
-      </p>
+      <p class="section-intro intro" set:html={c.html('main.intro')} />
 
       <div class="leaders">
         {
           leaders.map((l, i) => (
-            <article class:list={['leader', { flip: i % 2 === 1, short: !l.bio.length && !l.photo, nobio: !l.bio.length }]}>
+            <article class:list={['leader', { flip: i % 2 === 1, short: !l.bio.length && !l.photo && !l.url, nobio: !l.bio.length }]}>
               <div class="photo">
-                {l.photo ? (
+                {l.url ? (
+                  <img src={l.url} alt={l.name} loading="lazy" decoding="async" />
+                ) : l.photo ? (
                   <Image src={photos[l.photo]} alt={l.name} widths={[310, 620]} sizes="310px" quality={85} />
                 ) : (
                   <span class="mono" aria-hidden="true">{initials(l.name)}</span>

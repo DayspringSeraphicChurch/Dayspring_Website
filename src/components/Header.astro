@@ -1,7 +1,21 @@
 ---
 import { Image } from 'astro:assets';
 import logoMark from '../assets/logo-mark.png';
-import { nav, giveHref, announcement, drawer, site, type NavItem } from '../data/site';
+import { nav as navItems, giveHref, announcement, drawer, site, menuOptions, type NavItem } from '../data/site';
+import { events, upcoming } from '../data/events';
+
+// Menu (Admin → Menu). Links to events that were hidden or removed are dropped, and — if switched on —
+// the Special Events dropdown lists the next few events automatically.
+const liveSlugs = new Set(events.map((e) => e.slug));
+const eventSlug = (href: string) => href.match(/^\/events\/([^/#?]+)\/?$/)?.[1];
+const todayIso = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+const nav: NavItem[] = navItems.map((item) => {
+  if (menuOptions.autoEvents && item.href.replace(/\/$/, '') === '/events') {
+    const next = upcoming(todayIso).filter((e) => !e.href).slice(0, Number(menuOptions.autoEventsCount) || 4);
+    return { ...item, children: [{ label: 'All Special Events', href: '/events/' }, ...next.map((e) => ({ label: e.title, href: `/events/${e.slug}/` }))] };
+  }
+  return item.children ? { ...item, children: item.children.filter((c) => { const s = eventSlug(c.href); return !s || liveSlugs.has(s); }) } : item;
+});
 
 // Simple line icons for the phone menu (24×24, stroked).
 const ICON: Record<string, string> = {

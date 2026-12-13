@@ -139,6 +139,11 @@ export const nav: NavItem[] = [
 
 export const giveHref = '/give/';
 
+/** Top-menu options (Admin → Menu). autoEvents: fill the Special Events dropdown with the next events. */
+export const menuOptions = { autoEvents: true, autoEventsCount: 4 };
+/** Icons the phone menu can show (drawn in Header.astro). */
+export const drawerIconNames = ['home', 'live', 'give', 'calendar', 'star', 'pray', 'spark', 'play', 'audio', 'pen', 'chat', 'book', 'seed', 'steps', 'cap', 'user', 'target'] as const;
+
 /** Online giving (Axra) — used until the church's own Paystack account is set up. */
 export const giving = {
   naira: 'https://pay.useaxra.com/church/dayspring-seraphic-churc-naira',

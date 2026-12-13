@@ -3,15 +3,18 @@
 // "DSC VISION 2030 – GOING (Evangelism) Report" Google Form). Several souls per outing.
 // Converts who agree to follow-up go straight into Admin → Follow-up.
 import Base from '../../layouts/Base.astro';
+import { pageContent } from '../../lib/content';
+// Wording: Admin → Page content → Souls won report.
+const c = pageContent('soulsform');
 ---
 
 <Base title="Report souls won · Vision 2030" description="After each evangelism outing, record the souls you won for Christ — Vision 2030, Dayspring Seraphic Church.">
   <section class="rp-hero">
     <div class="container rp-hero-in">
       <a class="back" href="/vision-2030/">← Vision 2030</a>
-      <p class="eyebrow">Vision 2030 · Go with us</p>
-      <h1>Report souls won</h1>
-      <p class="lede">Fill this after each evangelism outing so we can follow up every soul and track our harvest together. May God bless your labour.</p>
+      <p class="eyebrow">{c.t('head.eyebrow')}</p>
+      <h1>{c.t('head.title')}</h1>
+      <p class="lede" set:html={c.html('head.lede')} />
       <div class="month" data-month hidden>
         <p class="m-title" data-m-title></p>
         <div class="m-rows">
@@ -65,8 +68,8 @@ import Base from '../../layouts/Base.astro';
 
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
         <p class="err" data-err role="alert"></p>
-        <button class="btn btn-primary submit" type="submit" data-submit>Send report</button>
-        <p class="small privacy">Converts’ names and numbers are only seen by the follow-up and Vision 2030 teams.</p>
+        <button class="btn btn-primary submit" type="submit" data-submit>{c.t('end.button')}</button>
+        <p class="small privacy">{c.t('end.privacy')}</p>
       </form>
 
       <div class="card done" data-done hidden>

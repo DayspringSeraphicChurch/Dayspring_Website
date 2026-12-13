@@ -3,24 +3,28 @@
 import { courses } from '../data/learn';
 interface Props { course?: string }
 const { course } = Astro.props;
+import { pageContent } from '../lib/content';
+// Wording: Admin → Page content → Class sign-up form.
+const c = pageContent('classform');
+const opt = '<span class="opt">(optional)</span>';
 ---
 
-<form class="signup" data-signup>
+<form class="signup" data-signup data-done={c.t('form.done')}>
   <div class="two">
     <label>Full name<input name="name" required maxlength="80" autocomplete="name" /></label>
     <label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></label>
   </div>
   <div class="two">
     <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="120" autocomplete="email" /></label>
-    <label>Class
+    <label>{c.t('form.course')}
       <select name="course" required>
         {courses.map((c) => <option value={c.title} selected={c.slug === course}>{c.title}</option>)}
       </select>
     </label>
   </div>
-  <label><span>Anything we should know? <span class="opt">(optional)</span></span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
+  <label><span>{c.t('form.message')} <Fragment set:html={opt} /></span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
   <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-  <button class="btn btn-primary" type="submit">Register</button>
+  <button class="btn btn-primary" type="submit">{c.t('form.button')}</button>
   <p class="status" role="status" aria-live="polite"></p>
 </form>
 
@@ -41,7 +45,7 @@ const { course } = Astro.props;
         if (FORMS) await fetch(FORMS, { method: 'POST', mode: 'no-cors', body: data });
         const course = data.get('course');
         f.reset();
-        status.textContent = `Thank you! You’re registered for the ${course}. We’ll contact you with the start date.` + (FORMS ? '' : ' (Preview: not sent yet — connected during setup.)');
+        status.textContent = `${f.dataset.done || 'Thank you!'} (${course})` + (FORMS ? '' : ' (Preview: not sent yet — connected during setup.)');
       } catch {
         status.textContent = 'Something went wrong. Please try again, or call or WhatsApp the church.';
       } finally {

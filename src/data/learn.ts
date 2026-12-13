@@ -103,6 +103,9 @@ export const courses: Course[] = [
     ],
   },
 ];
+/** The courses as written here, before any changes saved in Admin → Page content. */
+export const courseDefaults: Course[] = JSON.parse(JSON.stringify(courses));
+
 
 /**
  * Dayspring School of Ministry — details for its own pages (/learn/school-of-ministry/).

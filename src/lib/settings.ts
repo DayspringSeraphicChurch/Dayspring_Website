@@ -3,7 +3,8 @@
 // (at most once a minute) and apply them onto those same shared objects, so every page and
 // component that imports them shows the latest values without needing its own database call.
 // Server only.
-import { site, services, branches, announcement, giving, dailyPrayer, seo, geo } from '../data/site';
+import { site, services, branches, announcement, giving, dailyPrayer, seo, geo, nav, drawer, menuOptions } from '../data/site';
+import { courses, courseDefaults, type Course } from '../data/learn';
 import { events, sortedEvents, firstDate, type ChurchEvent } from '../data/events';
 
 export interface PageSeo { title: string; description: string; og_image: string; noindex: boolean }
@@ -19,8 +20,9 @@ const objects = {
   daily_prayer: { target: dailyPrayer as Record<string, unknown>, keys: ['name', 'tagline', 'start', 'end', 'when'] },
   seo: { target: seo as Record<string, unknown>, keys: Object.keys(seo) },
   geo: { target: geo as Record<string, unknown>, keys: Object.keys(geo) },
+  menu_options: { target: menuOptions as Record<string, unknown>, keys: Object.keys(menuOptions) },
 } as const;
-const arrays = { services: services as unknown as unknown[], branches: branches as unknown as unknown[] };
+const arrays = { services: services as unknown as unknown[], branches: branches as unknown as unknown[], nav: nav as unknown[], drawer: drawer as unknown[] };
 const defaults = {
   objects: Object.fromEntries(Object.entries(objects).map(([k, o]) => [k, clone(Object.fromEntries(o.keys.map((key) => [key, o.target[key]])))])),
   arrays: Object.fromEntries(Object.entries(arrays).map(([k, a]) => [k, clone(a)])),
@@ -31,6 +33,25 @@ const defaults = {
 export const settingsDefaults = () => clone({ ...defaults.objects, ...defaults.arrays });
 
 let cache: { at: number; rows: { key: string; value: unknown }[]; pages: Map<string, PageSeo>; content: Map<string, unknown> } | null = null;
+
+// ── Courses (Admin → Page content → Learn: <course>) ──
+function applyCourses(saved: Map<string, unknown>) {
+  const list = clone(courseDefaults) as Course[];
+  for (const c of list) {
+    const text = ((saved.get(`course-${c.slug}`) ?? {}) as { text?: Record<string, unknown> }).text ?? {};
+    const str = (k: string) => (typeof text[k] === 'string' && (text[k] as string).trim() ? (text[k] as string).trim() : undefined);
+    const arr = <T,>(k: string) => (Array.isArray(text[k]) && (text[k] as unknown[]).length ? (text[k] as T[]) : undefined);
+    c.title = str('main.title') ?? c.title;
+    c.short = str('main.short') ?? c.short;
+    c.forWho = str('main.forWho') ?? c.forWho;
+    c.intro = str('main.intro') ?? c.intro;
+    c.outcomes = arr<{ text: string }>('main.outcomes')?.map((o) => o.text).filter(Boolean) ?? c.outcomes;
+    c.facts = arr<{ label: string; value: string }>('facts.items') ?? c.facts;
+    c.modulesTitle = str('modules.title') ?? c.modulesTitle;
+    c.modules = arr<{ title: string; text: string; tag?: string }>('modules.items')?.map((m) => ({ title: m.title, text: m.text, ...(m.tag ? { tag: m.tag } : {}) })) ?? c.modules;
+  }
+  courses.splice(0, courses.length, ...list);
+}
 
 // ── Events (Admin → Events) ──
 const eventDefaults: ChurchEvent[] = clone(events);
@@ -106,6 +127,7 @@ export async function loadSettings(): Promise<void> {
     // If the database can't be reached, keep whatever we had (or the defaults).
     if (rows) apply(rows);
     if (eventRows) applyEvents(eventRows);
+    if (content) applyCourses(new Map(content.map((c) => [c.page, c.value])));
     cache = {
       at: Date.now(),
       rows: rows ?? cache?.rows ?? [],

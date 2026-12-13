@@ -5,7 +5,9 @@
 // Keys are "section.field". A field left empty in admin uses the default below.
 // Images: the default is the photo built into the site; an uploaded photo replaces it.
 // Plain data only (no imports from astro:assets) so the admin editor can use it in the browser.
-import { intro as aboutIntro, vision, mission, streams, values, statementOfFaith } from './about';
+import { intro as aboutIntro, vision, mission, streams, values, statementOfFaith, leaders } from './about';
+import { courseDefaults } from './learn';
+import { categories as testimonyCategories } from './testimonies';
 
 export type ItemField = { key: string; label: string; type?: 'text' | 'textarea' | 'link' | 'image'; help?: string };
 /** 'form' = pick a form made in Admin → Forms (its web address is stored). */
@@ -161,6 +163,19 @@ export const cmsPages: CmsPage[] = [
     ],
   },
   {
+    id: 'leadership', title: 'Leadership', path: '/about/leadership/', group: 'About',
+    sections: [
+      header('Leadership', 'A team called to serve God and His people.'),
+      { id: 'main', title: 'Leaders', fields: [
+        { key: 'intro', label: 'Opening paragraph', type: 'textarea', default: 'Our leadership team is a group of dedicated individuals called to serve God. Each brings unique gifts, experience and a passion for spreading the message of Christ — together creating a nurturing, faith-filled home where everyone can grow and thrive in their walk with God.' },
+        { key: 'people', label: 'Leaders', type: 'list', itemName: 'leader', max: 20,
+          help: 'Photo: a portrait on a plain background works best. Leave it empty to keep the built-in portrait (or initials). Bio: one paragraph per empty line.',
+          item: [{ key: 'name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'photo', label: 'Photo', type: 'image' }, { key: 'bio', label: 'Bio', type: 'textarea' }],
+          default: leaders.map((l) => ({ name: l.name, role: l.role, photo: '', bio: l.bio.join('\n\n') })) },
+      ] },
+    ],
+  },
+  {
     id: 'faith', title: 'Statement of Faith', path: '/about/statement-of-faith/', group: 'About',
     sections: [
       header('Statement of Faith', 'What we believe.'),
@@ -254,6 +269,27 @@ export const cmsPages: CmsPage[] = [
       formSlot(),
     ],
   },
+  ...courseDefaults.map((c): CmsPage => ({
+    id: `course-${c.slug}`, title: c.title, path: c.slug === 'school-of-ministry' ? '/learn/' : `/learn/${c.slug}/`, group: 'Learn',
+    note: c.slug === 'school-of-ministry' ? 'These words show on the Learn page card. The School of Ministry’s own pages are still fixed.' : 'Shows on this class’s page, the Learn page and sign-up forms.',
+    sections: [
+      { id: 'main', title: 'About the class', fields: [
+        { key: 'title', label: 'Name', default: c.title },
+        { key: 'short', label: 'One-line description', default: c.short },
+        { key: 'forWho', label: 'Who it’s for', default: c.forWho },
+        { key: 'intro', label: 'Introduction', type: 'textarea', default: c.intro },
+        { key: 'outcomes', label: 'What you’ll gain', type: 'list', itemName: 'point', max: 12, item: [{ key: 'text', label: 'Point' }], default: c.outcomes.map((text) => ({ text })) },
+      ] },
+      { id: 'facts', title: 'Key facts', fields: [
+        { key: 'items', label: 'Facts', type: 'list', itemName: 'fact', max: 10, help: 'e.g. Duration · 12 weeks. Leave a value empty to hide it.', item: [{ key: 'label', label: 'Label' }, { key: 'value', label: 'Value' }], default: c.facts.map((f) => ({ ...f })) },
+      ] },
+      { id: 'modules', title: 'Lessons / courses', fields: [
+        { key: 'title', label: 'Heading', default: c.modulesTitle ?? '' },
+        { key: 'items', label: 'Lessons', type: 'list', itemName: 'lesson', max: 40, item: [{ key: 'title', label: 'Title' }, { key: 'text', label: 'What it covers', type: 'textarea' }, { key: 'tag', label: 'Tag (optional)' }],
+          default: (c.modules ?? []).map((m) => ({ title: m.title, text: m.text, tag: m.tag ?? '' })) },
+      ] },
+    ],
+  })),
   {
     id: 'respond', title: 'Salvation & prayer form', path: '/new-life/#respond', group: 'Forms on the site',
     note: 'The response form on New life in Christ and the Live page. You can change the wording and the choices; the answers still go to the Sheet, e-mail and Telegram as before.',
@@ -312,6 +348,80 @@ export const cmsPages: CmsPage[] = [
       { id: 'first', title: '“First time?” card', fields: [
         { key: 'text', label: 'Text', type: 'textarea', default: 'See what a Sunday at Dayspring looks like — worship, prayer, the Word and fellowship.' },
         { key: 'link', label: 'Link text', default: 'What to expect' },
+      ] },
+    ],
+  },
+  {
+    id: 'testimonyform', title: 'Testimonies (page & form)', path: '/testimonies/', group: 'Forms on the site',
+    note: 'Testimonies still arrive in Admin → Testimonies for review, and in the Sheet and e-mail as before.',
+    sections: [
+      header('Testimonies', '“They overcame him by the blood of the Lamb, and by the word of their testimony.” — Revelation 12:11'),
+      { id: 'form', title: 'The form', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Share your testimony' },
+        { key: 'title', label: 'Heading', default: 'What has God done for you?' },
+        { key: 'lead', label: 'Text', type: 'textarea', default: 'Every testimony is read by our pastors. You choose whether it stays private or encourages others.' },
+        { key: 'category', label: '“About” question', default: 'What is your testimony about?' },
+        { key: 'categories', label: 'Kinds of testimony', type: 'list', itemName: 'kind', max: 30, item: [{ key: 'label', label: 'Kind' }], default: testimonyCategories.map((label) => ({ label })) },
+        { key: 'body', label: 'Testimony box label', default: 'Your testimony' },
+        { key: 'bodyHint', label: 'Testimony box example', default: 'Tell us what God did — when, how, and what changed.' },
+        { key: 'privateTitle', label: '“Private” choice', default: 'Keep it private' },
+        { key: 'privateText', label: '“Private” line', default: 'Only our pastors will read it.' },
+        { key: 'publicTitle', label: '“Share” choice', default: 'Share it to encourage others' },
+        { key: 'publicText', label: '“Share” line', default: 'After review, it may appear on this page and be read in church.' },
+        { key: 'button', label: 'Button', default: 'Send my testimony' },
+        { key: 'donePublic', label: 'Thank-you (shared)', type: 'textarea', default: 'Glory to God! Thank you for sharing. Our team will review your testimony before it appears on the website.' },
+        { key: 'donePrivate', label: 'Thank-you (private)', type: 'textarea', default: 'Glory to God! Thank you. Your testimony has been sent privately to our pastors.' },
+      ] },
+      { id: 'side', title: 'Side cards', fields: [
+        { key: 'how', label: '“How it works” steps', type: 'list', itemName: 'step', max: 6, item: [{ key: 'title', label: 'Bold start' }, { key: 'text', label: 'Rest of the line' }],
+          default: [
+            { title: 'You share.', text: 'Your testimony goes straight to our pastors.' },
+            { title: 'We review.', text: 'Public ones are read before anything is posted.' },
+            { title: 'God is glorified.', text: 'Shared testimonies appear below and may be read on a Sunday.' },
+          ] },
+        { key: 'privacy', label: '“Your privacy” text', type: 'textarea', default: 'Your phone number and email are never shown. Private testimonies are never published. Want one taken down? Call or WhatsApp the church and we’ll remove it.' },
+      ] },
+    ],
+  },
+  {
+    id: 'bookform', title: 'Book order form (Power For Exploit)', path: '/power-for-exploit/#order', group: 'Forms on the site',
+    sections: [
+      { id: 'form', title: 'Order form', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Get your copy' },
+        { key: 'title', label: 'Heading', default: 'Order Power For Exploit' },
+        { key: 'lead', label: 'Text', type: 'textarea', default: 'Fill this in and we’ll contact you with the price and how to receive your copy — pick it up at church or have it delivered.' },
+        { key: 'delivery', label: 'Delivery question', default: 'How would you like to receive it?' },
+        { key: 'pickup', label: '“Pick up” choice', default: 'Pick up at church' },
+        { key: 'deliver', label: '“Deliver” choice', default: 'Deliver to me' },
+        { key: 'button', label: 'Button', default: 'Send my order' },
+        { key: 'done', label: 'Thank-you message', type: 'textarea', default: 'Thank you! Your order has been received. We’ll contact you shortly with the price and delivery details.' },
+      ] },
+    ],
+  },
+  {
+    id: 'classform', title: 'Class sign-up form', path: '/learn/', group: 'Forms on the site',
+    note: 'The “Register” form on the Learn and class pages. Class names come from each class in the Learn group.',
+    sections: [
+      { id: 'form', title: 'Sign-up form', fields: [
+        { key: 'course', label: 'Class question', default: 'Class' },
+        { key: 'message', label: 'Message label', default: 'Anything we should know?' },
+        { key: 'button', label: 'Button', default: 'Register' },
+        { key: 'done', label: 'Thank-you message', type: 'textarea', default: 'Thank you! You’re registered. We’ll contact you with the start date.', help: 'The class name is added after this automatically.' },
+      ] },
+    ],
+  },
+  {
+    id: 'soulsform', title: 'Souls won report (Vision 2030)', path: '/vision-2030/report/', group: 'Forms on the site',
+    note: 'The wording around the report. The questions themselves feed Follow-up and the Vision 2030 numbers, so they stay as they are.',
+    sections: [
+      { id: 'head', title: 'Top of the page', fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'Vision 2030 · Go with us' },
+        { key: 'title', label: 'Heading', default: 'Report souls won' },
+        { key: 'lede', label: 'Text', type: 'textarea', default: 'Fill this after each evangelism outing so we can follow up every soul and track our harvest together. May God bless your labour.' },
+      ] },
+      { id: 'end', title: 'Sending', fields: [
+        { key: 'button', label: 'Button', default: 'Send report' },
+        { key: 'privacy', label: 'Privacy line', default: 'Converts’ names and numbers are only seen by the follow-up and Vision 2030 teams.' },
       ] },
     ],
   },
