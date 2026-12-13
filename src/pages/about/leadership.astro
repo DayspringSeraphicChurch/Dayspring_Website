@@ -10,6 +10,9 @@ import { leaders as builtIn } from '../../data/about';
 import { pageContent } from '../../lib/content';
 // Text and photos: Admin → Page content → Leadership. Built-in portraits stay unless a new photo is uploaded.
 const c = pageContent('leadership');
+// Tailwind (tw:) class helpers.
+const portrait = 'tw:aspect-[3/4] tw:w-full tw:max-w-[300px] tw:rounded-site-lg tw:object-cover tw:object-[50%_12%] tw:shadow-site';
+const short = (l: { bio: string[]; photo?: string; url?: string }) => !l.bio.length && !l.photo && !l.url;
 const leaders = c.list('main.people').filter((l) => l.name).map((l) => {
   const was = builtIn.find((b) => b.name === l.name);
   return { name: l.name, role: l.role, url: l.photo, photo: l.photo ? undefined : was?.photo, bio: (l.bio ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) };
@@ -26,24 +29,28 @@ import headerPhoto from '../../assets/photos/preaching.jpg';
 
   <section class="section">
     <div class="container">
-      <p class="section-intro intro" set:html={c.html('main.intro')} />
+      <p class="section-intro tw:mb-space-2xl tw:max-w-[60ch]" set:html={c.html('main.intro')} />
 
-      <div class="leaders">
+      <div class="tw:grid tw:gap-space-3xl">
         {
           leaders.map((l, i) => (
-            <article class:list={['leader', { flip: i % 2 === 1, short: !l.bio.length && !l.photo && !l.url, nobio: !l.bio.length }]}>
-              <div class="photo">
+            <article class:list={[
+              'tw:grid tw:gap-space-2xl tw:max-[760px]:grid-cols-1 tw:max-[760px]:gap-space-l',
+              short(l) ? 'tw:grid-cols-[minmax(0,180px)_minmax(0,1fr)]' : i % 2 === 1 ? 'tw:grid-cols-[minmax(0,1fr)_minmax(0,300px)]' : 'tw:grid-cols-[minmax(0,300px)_minmax(0,1fr)]',
+              short(l) || !l.bio.length ? 'tw:items-center' : 'tw:items-start',
+            ]}>
+              <div class:list={[i % 2 === 1 && 'tw:order-2 tw:max-[760px]:order-none']}>
                 {l.url ? (
-                  <img src={l.url} alt={l.name} loading="lazy" decoding="async" />
+                  <img class={portrait} src={l.url} alt={l.name} loading="lazy" decoding="async" />
                 ) : l.photo ? (
-                  <Image src={photos[l.photo]} alt={l.name} widths={[310, 620]} sizes="310px" quality={85} />
+                  <Image class={portrait} src={photos[l.photo]} alt={l.name} widths={[310, 620]} sizes="310px" quality={85} />
                 ) : (
-                  <span class="mono" aria-hidden="true">{initials(l.name)}</span>
+                  <span class:list={['tw:grid tw:w-full tw:place-items-center tw:rounded-site-lg tw:bg-linear-160 tw:from-purple tw:to-purple-ink tw:font-serif tw:text-gold tw:shadow-site', short(l) ? 'tw:aspect-square tw:max-w-[180px] tw:text-[3rem]' : 'tw:aspect-[3/4] tw:max-w-[300px] tw:text-[4rem]']} aria-hidden="true">{initials(l.name)}</span>
                 )}
               </div>
-              <div class="bio">
+              <div class="tw:grid tw:max-w-[62ch] tw:gap-space-s tw:[&_p:not(.eyebrow)]:text-step-1 tw:[&_p:not(.eyebrow)]:text-(--d-text-soft,#3c3a44)">
                 <p class="eyebrow">{l.role}</p>
-                <h2>{l.name}</h2>
+                <h2 class="tw:text-step-4">{l.name}</h2>
                 {l.bio.map((p) => <p>{p}</p>)}
               </div>
             </article>
@@ -53,25 +60,3 @@ import headerPhoto from '../../assets/photos/preaching.jpg';
     </div>
   </section>
 </Base>
-
-<style>
-  .intro { max-width: 60ch; margin-bottom: var(--space-2xl); }
-  .leaders { display: grid; gap: var(--space-3xl); }
-  .leader { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
-  .leader.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
-  .leader.flip .photo { order: 2; }
-  .photo img, .mono { width: 100%; max-width: 300px; aspect-ratio: 3 / 4; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
-  .photo img { object-fit: cover; object-position: 50% 12%; }
-  .mono { display: grid; place-items: center; background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: var(--gold); font-family: var(--font-serif); font-size: 4rem; }
-  .leader.short .mono { aspect-ratio: 1; max-width: 180px; font-size: 3rem; }
-  .leader.nobio { align-items: center; }
-  .leader.short { grid-template-columns: minmax(0, 180px) minmax(0, 1fr); align-items: center; }
-  .bio { display: grid; gap: var(--space-s); max-width: 62ch; }
-  .bio h2 { font-size: var(--step-4); }
-  .bio p:not(.eyebrow) { font-size: var(--step-1); color: var(--d-text-soft, #3c3a44); }
-  .muted { color: var(--muted) !important; }
-  @media (max-width: 760px) {
-    .leader, .leader.flip, .leader.short { grid-template-columns: 1fr; gap: var(--space-l); }
-    .leader.flip .photo { order: 0; }
-  }
-</style>

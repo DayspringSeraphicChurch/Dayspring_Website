@@ -24,25 +24,25 @@ void giveHref;
   <AboutNav />
 
   <section class="section">
-    <div class="container expect">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] tw:items-start tw:gap-space-2xl tw:max-md:grid-cols-1">
       <div class="copy">
-        <p class="section-intro intro" set:html={c.html('expect.intro')} />
-        <ol class="parts">
+        <p class="section-intro tw:mb-space-xl tw:max-w-[58ch]" set:html={c.html('expect.intro')} />
+        <ol class="tw:m-0 tw:grid tw:list-none tw:gap-space-xl tw:p-0 tw:[counter-reset:p]">
           {
             parts.map((p) => (
-              <li>
-                <h2>{p.title}</h2>
-                <p>{p.text}</p>
-                {p.linkLabel && p.href && <a class="link-arrow" href={p.href}>{p.linkLabel}</a>}
+              <li class="tw:relative tw:grid tw:gap-space-xs tw:pl-16 tw:[counter-increment:p] tw:before:absolute tw:before:top-[0.2rem] tw:before:left-0 tw:before:font-serif tw:before:text-step-2 tw:before:text-orange tw:before:content-[counter(p,decimal-leading-zero)]">
+                <h2 class="tw:text-step-3">{p.title}</h2>
+                <p class="tw:max-w-[60ch] tw:text-step-1 tw:text-(--d-text-soft,#3c3a44)">{p.text}</p>
+                {p.linkLabel && p.href && <a class="link-arrow tw:text-purple-text" href={p.href}>{p.linkLabel}</a>}
               </li>
             ))
           }
         </ol>
       </div>
-      <figure class="media">
+      <figure class="tw:sticky tw:top-[calc(var(--header-h)+var(--space-l))] tw:m-0 tw:grid tw:gap-space-s tw:max-md:static tw:max-md:-order-1 tw:[&_img]:aspect-[4/5] tw:[&_img]:w-full tw:[&_img]:rounded-site-lg tw:[&_img]:object-cover tw:[&_img]:object-[50%_30%] tw:[&_img]:shadow-site tw:max-md:[&_img]:aspect-[16/10]">
         {sidePhoto ? <img src={sidePhoto} alt="" loading="lazy" decoding="async" /> : <Image src={worship} alt="The Dayspring choir leading worship" widths={[480, 800]} sizes="(max-width: 900px) 100vw, 40vw" quality={70} />}
-        <figcaption>
-          Can't make it in person? <a href="/live/">Join us live online</a>.
+        <figcaption class="tw:text-muted">
+          Can't make it in person? <a class="tw:font-semibold tw:text-purple-text" href="/live/">Join us live online</a>.
         </figcaption>
       </figure>
     </div>
@@ -52,43 +52,18 @@ void giveHref;
   <ComingUp />
 
   <section class="section" aria-labelledby="contact-title">
-    <div class="container contact">
+    <div class="container tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-space-l">
       <div>
         <p class="eyebrow">{c.t('contact.eyebrow')}</p>
         <h2 id="contact-title" class="section-title">{c.t('contact.title')}</h2>
       </div>
-      <div class="contact-actions">
+      <div class="tw:flex tw:flex-wrap tw:gap-space-s">
         <a class="btn btn-primary" href={`tel:${site.contact.phone}`}>Call {site.contact.phoneDisplay}</a>
-        <a class="btn btn-ghost dark" href={`mailto:${site.contact.email}`}>Send an email</a>
-        <a class="btn btn-ghost dark" href="/Contact_Us/contact.html">Contact form</a>
-        <p class="more-lines">Also: {site.contact.phones.slice(1).map((p, i) => <>{i > 0 && ' · '}<a href={`tel:${p.tel}`}>{p.display}</a></>)}</p>
+        <a class="btn btn-ghost tw:text-text" href={`mailto:${site.contact.email}`}>Send an email</a>
+        <a class="btn btn-ghost tw:text-text" href="/Contact_Us/contact.html">Contact form</a>
+        <p class="tw:basis-full tw:text-step--1 tw:text-muted">Also: {site.contact.phones.slice(1).map((p, i) => <>{i > 0 && ' · '}<a class="tw:font-semibold tw:text-text" href={`tel:${p.tel}`}>{p.display}</a></>)}</p>
       </div>
     </div>
   </section>
   <FormSlot page="visit" />
 </Base>
-
-<style>
-  .more-lines { flex-basis: 100%; font-size: var(--step--1); color: var(--muted); }
-  .more-lines a { color: var(--text); font-weight: 600; }
-  .expect { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: start; }
-  .intro { max-width: 58ch; margin-bottom: var(--space-xl); }
-  .parts { list-style: none; margin: 0; padding: 0; counter-reset: p; display: grid; gap: var(--space-xl); }
-  .parts li { counter-increment: p; position: relative; padding-left: 4rem; display: grid; gap: var(--space-xs); }
-  .parts li::before { content: counter(p, decimal-leading-zero); position: absolute; left: 0; top: 0.2rem; font-family: var(--font-serif); font-size: var(--step-2); color: var(--orange); }
-  .parts h2 { font-size: var(--step-3); }
-  .parts p { font-size: var(--step-1); color: var(--d-text-soft, #3c3a44); max-width: 60ch; }
-  .parts .link-arrow { color: var(--purple-text); }
-  .media { position: sticky; top: calc(var(--header-h) + var(--space-l)); margin: 0; display: grid; gap: var(--space-s); }
-  .media img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
-  .media figcaption { color: var(--muted); }
-  .media a { color: var(--purple-text); font-weight: 600; }
-  .contact { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-l); }
-  .contact-actions { display: flex; flex-wrap: wrap; gap: var(--space-s); }
-  .btn-ghost.dark { color: var(--text); }
-  @media (max-width: 900px) {
-    .expect { grid-template-columns: 1fr; }
-    .media { position: static; order: -1; }
-    .media img { aspect-ratio: 16 / 10; }
-  }
-</style>

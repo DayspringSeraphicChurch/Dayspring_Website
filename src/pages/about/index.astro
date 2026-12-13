@@ -20,23 +20,23 @@ const cards = c.list('more.cards').filter((x) => x.title);
   <AboutNav />
 
   <section class="section">
-    <div class="container split">
-      <div class="copy">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] tw:items-center tw:gap-space-2xl tw:max-[860px]:grid-cols-1">
+      <div class="tw:grid tw:gap-space-m">
         <p class="eyebrow">{c.t('who.eyebrow')}</p>
         <h2 class="section-title">{c.t('who.title')}</h2>
-        <p class="lead" set:html={c.html('who.lead')} />
-        <blockquote>
-          <p>“{c.t('who.quote')}”</p>
-          <cite>{c.t('who.quoteBy')}</cite>
+        <p class="tw:text-step-1 tw:text-muted" set:html={c.html('who.lead')} />
+        <blockquote class="tw:m-0 tw:rounded-r-site tw:border-l-4 tw:border-orange tw:bg-cream tw:px-space-l tw:py-space-m">
+          <p class="tw:font-serif tw:text-step-2">“{c.t('who.quote')}”</p>
+          <cite class="tw:mt-[0.4rem] tw:block tw:text-[0.85rem] tw:font-semibold tw:text-purple-text tw:not-italic">{c.t('who.quoteBy')}</cite>
         </blockquote>
         <div class="btn-row">
           <a class="btn btn-primary" href="/plan-a-visit/">Plan your visit</a>
-          <a class="btn btn-ghost dark" href="/about/leadership/">Meet our pastors</a>
+          <a class="btn btn-ghost tw:text-text" href="/about/leadership/">Meet our pastors</a>
         </div>
       </div>
-      <figure class="portrait">
+      <figure class="tw:m-0 tw:grid tw:justify-self-center tw:gap-space-s tw:[&_img]:aspect-[3/4] tw:[&_img]:w-[min(100%,300px)] tw:[&_img]:rounded-site-lg tw:[&_img]:object-cover tw:[&_img]:object-[50%_15%] tw:[&_img]:shadow-site">
         {samPhoto ? <img src={samPhoto} alt={`${c.t('who.name')}, ${c.t('who.role')}`} loading="lazy" decoding="async" /> : <Image src={sam} alt={`${c.t('who.name')}, ${c.t('who.role')}`} widths={[310, 620]} sizes="310px" quality={85} />}
-        <figcaption>{c.t('who.name')}<br /><span>{c.t('who.role')}</span></figcaption>
+        <figcaption class="tw:font-serif tw:text-step-1">{c.t('who.name')}<br /><span class="tw:font-sans tw:text-[0.85rem] tw:text-muted">{c.t('who.role')}</span></figcaption>
       </figure>
     </div>
   </section>
@@ -44,8 +44,8 @@ const cards = c.list('more.cards').filter((x) => x.title);
   {c.shown('values') && <section class="section bg-cream">
     <div class="container">
       <h2 class="section-title center">{c.t('values.title')}</h2>
-      <ul class="values">
-        {values.map((v) => <li><h3>{v.title}</h3><p>{v.text}</p></li>)}
+      <ul class="tw:mt-space-xl tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m tw:p-0">
+        {values.map((v) => <li class="tw:rounded-site tw:border-t-4 tw:border-orange tw:bg-surface tw:p-space-l"><h3 class="tw:mb-[0.3rem] tw:text-step-2">{v.title}</h3><p class="tw:text-muted">{v.text}</p></li>)}
       </ul>
     </div>
   </section>}
@@ -53,9 +53,9 @@ const cards = c.list('more.cards').filter((x) => x.title);
   {c.shown('more') && <section class="section">
     <div class="container">
       <h2 class="section-title">{c.t('more.title')}</h2>
-      <ul class="cards">
+      <ul class="tw:mt-space-xl tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] tw:gap-space-m tw:p-0">
         {cards.map((k) => (
-          <li><a href={k.href}><h3>{k.title}</h3><p>{k.text}</p><span class="link-arrow">Read more</span></a></li>
+          <li><a class="tw:grid tw:h-full tw:gap-space-xs tw:rounded-site tw:border tw:border-line tw:p-space-l tw:no-underline tw:transition-[border-color,box-shadow] tw:duration-200 tw:hover:border-orange tw:hover:shadow-site" href={k.href}><h3 class="tw:text-step-2">{k.title}</h3><p class="tw:text-muted">{k.text}</p><span class="link-arrow tw:mt-auto tw:text-purple-text">Read more</span></a></li>
         ))}
       </ul>
     </div>
@@ -63,27 +63,3 @@ const cards = c.list('more.cards').filter((x) => x.title);
   <FormSlot page="about" />
 </Base>
 
-<style>
-  .split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-2xl); align-items: center; }
-  .copy { display: grid; gap: var(--space-m); }
-  .lead { font-size: var(--step-1); color: var(--muted); }
-  blockquote { margin: 0; padding: var(--space-m) var(--space-l); border-left: 4px solid var(--orange); background: var(--cream); border-radius: 0 var(--radius) var(--radius) 0; }
-  blockquote p { font-family: var(--font-serif); font-size: var(--step-2); }
-  cite { display: block; margin-top: 0.4rem; font-style: normal; font-size: 0.85rem; font-weight: 600; color: var(--purple-text); }
-  .btn-ghost.dark { color: var(--text); }
-  .portrait { margin: 0; justify-self: center; display: grid; gap: var(--space-s); }
-  .portrait img { width: min(100%, 300px); aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 15%; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
-  .portrait figcaption { font-family: var(--font-serif); font-size: var(--step-1); }
-  .portrait span { font-family: var(--font-sans); font-size: 0.85rem; color: var(--muted); }
-  .values { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
-  .values li { padding: var(--space-l); border-radius: var(--radius); background: var(--d-surface, #fff); border-top: 4px solid var(--orange); }
-  .values h3 { font-size: var(--step-2); margin-bottom: 0.3rem; }
-  .values p { color: var(--muted); }
-  .cards { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-m); }
-  .cards a { display: grid; gap: var(--space-xs); height: 100%; padding: var(--space-l); border-radius: var(--radius); border: 1px solid var(--line-dark); text-decoration: none; transition: border-color .2s, box-shadow .2s; }
-  .cards a:hover { border-color: var(--orange); box-shadow: var(--shadow); }
-  .cards h3 { font-size: var(--step-2); }
-  .cards p { color: var(--muted); }
-  .cards .link-arrow { color: var(--purple-text); margin-top: auto; }
-  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
-</style>

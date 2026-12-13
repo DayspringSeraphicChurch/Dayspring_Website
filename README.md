@@ -72,7 +72,8 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 - Site tokens: type `tw:text-step--1 … tw:text-step-5`; spacing `tw:p-space-2xs … tw:p-space-3xl`, `tw:px-gutter`; radius `tw:rounded-site`, `tw:rounded-site-lg`; `tw:shadow-site`; fonts `tw:font-serif`/`tw:font-sans`.
 - Breakpoints match the site: `sm` 600px, `md` 900px, `lg` 1080px, `xl` 1280px, `2xl` 1920px.
 - Tailwind classes win over `global.css` (`!important`); there's no global reset, so unconverted pages are untouched. Keep using `.container`, `.section`, `.btn`, `.eyebrow` from `global.css` where they fit.
-- Convert a page when it's rebuilt or made editable; delete its old `<style>` rules once they're replaced. First converted page: 404.
+- Convert a page when it's rebuilt or made editable; delete its old `<style>` rules once they're replaced, and compare screenshots before/after (phone, desktop, dark) — conversions so far match the old look pixel for pixel. Use exact pixel values where the old CSS used px (`tw:size-[48px]`, not `tw:size-12`, because the site's rem shrinks on phones), and `tw:px-0` on lists that only set vertical padding.
+- Converted so far: homepage (Hero, QuickLinks, WatchLive, VisionBand, Explore), PageHeader + breadcrumbs, AboutNav, About Us, Mission & Vision, Statement of Faith, Our Pledge, Our History, Leadership, Ministries, Children's Church, What to Expect, New life (Salvation), 404, builder forms. Only tiny `<style>` blocks remain where Tailwind can't reach (keyframes, the YouTube iframe added by script).
 
 ### React, Tailwind & shadcn/ui rules (admin)
 
@@ -174,7 +175,7 @@ CMS / admin-editable site (requested 13 Dec 2026):
 2. 🔄 **Page text & sections** — done for Homepage (incl. section order/on-off and tiles), What to Expect, About Us, Mission & Vision, Statement of Faith, Our Pledge (heading), New life in Christ, Give, Ministries, Children's Church, Footer and 404. Still to add: History, Leadership, Plan a visit, Learn, Live, Vision 2030 text, Power For Exploit, Events.
 3. ✅ **Form builder** — build/publish any form, answers in admin + Telegram + Sheet & e-mail copies; place a form on the Homepage, What to Expect, About, Mission & Vision, Give, Ministries or Children's Church ("A form on this page"); wording (and where safe, choices) of every built-in form editable — salvation/prayer, Plan your visit, testimony (incl. kinds of testimony), book order, class sign-up, souls won. Their questions' field names stay fixed because they feed Testimonies, E-learning, Follow-up and the Sheet.
 4. ✅ **Lists** — special events (Admin → Special events); branches & giving accounts (Site settings); ministries, leaders and the three classes (Page content); menus (Admin → Menu).
-5. ⏳ **Next** — convert pages to Tailwind (homepage first). (Live and Sermons are filled automatically from YouTube/Telegram and need no text editing.)
+5. ⏳ **Next** — convert the remaining pages to Tailwind as they're touched (Give, Events, Testimonies, Plan a visit, Learn, Live, Sermons, Vision 2030, header/footer). (Live and Sermons are filled automatically from YouTube/Telegram and need no text editing.)
 
 Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp testimonials, two Vision 2030 branch prayer-point verses, December souls target and theme.
 
@@ -183,6 +184,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (Tailwind pages)
+- **Homepage and 12 content pages moved to Tailwind** (see Styling rules for the list). Their scoped CSS was replaced by `tw:` classes; screenshots before/after (phone, desktop, dark mode) match. Shared pieces converted: PageHeader (incl. breadcrumbs) and AboutNav, so every page that uses them is on Tailwind for its header.
 
 ### 2026-12-13 (goal wording, portal date)
 - Page content → Vision 2030 → **Wording of each goal** (sentence, label after the number, short name) — applied site-wide (Vision 2030 page, homepage band). Targets/progress unchanged in Admin → Vision 2030.

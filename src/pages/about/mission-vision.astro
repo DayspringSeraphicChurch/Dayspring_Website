@@ -14,15 +14,15 @@ const c = pageContent('mission');
   <AboutNav />
 
   <section class="section">
-    <div class="container mv">
-      <article class="panel vision">
-        <p class="eyebrow">Our vision</p>
-        <p class="big">“{c.t('vision.statement')}”</p>
-        {c.t('vision.scriptures') && <p class="refs">Rooted in {c.t('vision.scriptures')}</p>}
+    <div class="container tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] tw:gap-space-m">
+      <article class="tw:grid tw:content-start tw:gap-space-s tw:rounded-site-lg tw:bg-linear-160 tw:from-purple tw:to-purple-ink tw:p-space-xl tw:text-white">
+        <p class="eyebrow tw:text-gold">Our vision</p>
+        <p class="tw:font-serif tw:text-step-3 tw:leading-[1.25]">“{c.t('vision.statement')}”</p>
+        {c.t('vision.scriptures') && <p class="tw:font-semibold tw:text-white/75">Rooted in {c.t('vision.scriptures')}</p>}
       </article>
-      <article class="panel">
+      <article class="tw:grid tw:content-start tw:gap-space-s tw:rounded-site-lg tw:border tw:border-line tw:p-space-xl">
         <p class="eyebrow">Our mission</p>
-        <p class="big small" set:html={c.html('mission.statement')} />
+        <p class="tw:font-serif tw:text-step-2 tw:leading-[1.25]" set:html={c.html('mission.statement')} />
       </article>
     </div>
   </section>
@@ -30,10 +30,10 @@ const c = pageContent('mission');
   <section class="section bg-cream" aria-labelledby="streams-title">
     <div class="container streams-wrap">
       <p class="eyebrow">How we live it out</p>
-      <h2 id="streams-title" class="section-title">{c.t('streams.title')}</h2>
-      <p class="section-intro" set:html={c.html('streams.intro')} />
-      <ol class="streams">
-        {c.list('streams.items').map((s, i) => <li><span class="n">{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
+      <h2 id="streams-title" class="section-title tw:mt-space-xs">{c.t('streams.title')}</h2>
+      <p class="section-intro tw:mt-space-s" set:html={c.html('streams.intro')} />
+      <ol class="tw:mt-space-xl tw:mb-0 tw:flex tw:list-none tw:flex-wrap tw:justify-center tw:gap-space-m tw:p-0">
+        {c.list('streams.items').map((s, i) => <li class="tw:relative tw:shrink tw:grow-0 tw:basis-[calc((100%-3*var(--space-m))/4)] tw:rounded-site tw:bg-surface tw:p-space-l tw:max-[1100px]:basis-[calc((100%-var(--space-m))/2)] tw:max-[560px]:basis-full"><span class="tw:mb-space-s tw:grid tw:size-10 tw:place-items-center tw:rounded-full tw:bg-linear-135 tw:from-gold tw:to-orange tw:font-serif tw:text-[1.1rem] tw:text-ink">{i + 1}</span><h3 class="tw:mb-[0.3rem] tw:text-step-2">{s.title}</h3><p class="tw:text-muted">{s.text}</p></li>)}
       </ol>
     </div>
   </section>
@@ -41,8 +41,8 @@ const c = pageContent('mission');
   <section class="section" aria-labelledby="pillars-title">
     <div class="container">
       <h2 id="pillars-title" class="section-title">{c.t('pillars.title')}</h2>
-      <ul class="pillars">
-        {c.list('pillars.items').map((p) => <li><h3>{p.title}</h3><p>{p.text}</p></li>)}
+      <ul class="tw:mt-space-xl tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] tw:gap-x-space-xl tw:gap-y-space-l tw:p-0">
+        {c.list('pillars.items').map((p) => <li class="tw:border-t-2 tw:border-orange tw:pt-space-s"><h3 class="tw:mb-[0.3rem] tw:text-step-2">{p.title}</h3><p class="tw:text-muted">{p.text}</p></li>)}
       </ul>
     </div>
   </section>
@@ -50,36 +50,10 @@ const c = pageContent('mission');
   <section class="section bg-purple" aria-labelledby="values-title">
     <div class="container">
       <h2 id="values-title" class="section-title">{c.t('values.title')}</h2>
-      <ul class="vals">
-        {c.list('values.items').map((v) => <li><strong>{v.title}</strong><span>{v.text}</span></li>)}
+      <ul class="tw:mt-space-xl tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m tw:p-0">
+        {c.list('values.items').map((v) => <li class="tw:grid tw:gap-[0.3rem] tw:rounded-site tw:border tw:border-line-light tw:bg-white/7 tw:p-space-l"><strong class="tw:font-serif tw:text-step-2 tw:font-normal tw:text-gold">{v.title}</strong><span class="tw:text-white/85">{v.text}</span></li>)}
       </ul>
     </div>
   </section>
   <FormSlot page="mission" />
 </Base>
-
-<style>
-  .mv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-m); }
-  .panel { display: grid; gap: var(--space-s); align-content: start; padding: var(--space-xl); border-radius: var(--radius-lg); border: 1px solid var(--line-dark); }
-  .panel.vision { background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; border: 0; }
-  .panel.vision .eyebrow { color: var(--gold); }
-  .big { font-family: var(--font-serif); font-size: var(--step-3); line-height: 1.25; }
-  .big.small { font-size: var(--step-2); }
-  .refs { color: rgba(255, 255, 255, 0.75); font-weight: 600; }
-  .bg-cream .section-title { margin-top: var(--space-xs); }
-  .bg-cream .section-intro { margin-top: var(--space-s); }
-  /* 7 cards: balanced rows (4 + 3 on wide screens, 2 + 2 + 2 + 1 on tablets), short rows centred */
-  .streams { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-m); }
-  .streams li { position: relative; flex: 0 1 calc((100% - 3 * var(--space-m)) / 4); padding: var(--space-l); border-radius: var(--radius); background: var(--d-surface, #fff); }
-  @media (max-width: 1100px) { .streams li { flex-basis: calc((100% - var(--space-m)) / 2); } }
-  @media (max-width: 560px) { .streams li { flex-basis: 100%; } }
-  .n { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); font-family: var(--font-serif); font-size: 1.1rem; margin-bottom: var(--space-s); }
-  .streams h3, .pillars h3 { font-size: var(--step-2); margin-bottom: 0.3rem; }
-  .streams p, .pillars p { color: var(--muted); }
-  .pillars { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-l) var(--space-xl); }
-  .pillars li { padding-top: var(--space-s); border-top: 2px solid var(--orange); }
-  .vals { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
-  .vals li { display: grid; gap: 0.3rem; padding: var(--space-l); border-radius: var(--radius); background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); }
-  .vals strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); color: var(--gold); }
-  .vals span { color: rgba(255, 255, 255, 0.85); }
-</style>

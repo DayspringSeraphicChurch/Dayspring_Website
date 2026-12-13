@@ -14,8 +14,8 @@ const paras = c.t('story.paragraphs').split(/\n\s*\n/).map((p) => p.trim()).filt
   <AboutNav />
 
   <section class="section">
-    <div class="container hist">
-      <div class="story">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] tw:items-start tw:gap-space-2xl tw:max-[860px]:grid-cols-1">
+      <div class="tw:grid tw:max-w-[68ch] tw:gap-space-m tw:[&_p:not(.eyebrow)]:text-step-1 tw:[&_p:not(.eyebrow)]:text-(--d-text-soft,#3c3a44) tw:[&_h3]:mt-space-m tw:[&_h3]:text-step-2">
         <p class="eyebrow">{c.t('story.eyebrow')}</p>
         <h2 class="section-title">{c.t('story.title')}</h2>
         {paras.map((p) => <p>{p}</p>)}
@@ -24,25 +24,11 @@ const paras = c.t('story.paragraphs').split(/\n\s*\n/).map((p) => p.trim()).filt
         <h3>{c.t('story.futureTitle')}</h3>
         <p set:html={c.html('story.future')} />
       </div>
-      <aside class="timeline" aria-label="Timeline">
-        <ol>
-          {c.list('timeline.items').filter((t) => t.year || t.text).map((t) => <li><span class="yr">{t.year}</span><p>{t.text}</p></li>)}
+      <aside class="tw:sticky tw:top-[calc(var(--header-h)+var(--space-l))] tw:rounded-site-lg tw:bg-purple tw:p-space-xl tw:text-white tw:max-[860px]:static" aria-label="Timeline">
+        <ol class="tw:m-0 tw:grid tw:list-none tw:gap-space-l tw:border-l-2 tw:border-[rgba(255,201,60,0.5)] tw:p-0">
+          {c.list('timeline.items').filter((t) => t.year || t.text).map((t) => <li class="tw:relative tw:pl-space-l tw:before:absolute tw:before:top-[0.45rem] tw:before:-left-[7px] tw:before:size-[12px] tw:before:rounded-full tw:before:bg-orange tw:before:shadow-[0_0_0_4px_var(--purple)] tw:before:content-['']"><span class="tw:font-serif tw:text-step-2 tw:text-gold">{t.year}</span><p class="tw:text-white/85">{t.text}</p></li>)}
         </ol>
       </aside>
     </div>
   </section>
 </Base>
-
-<style>
-  .hist { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-2xl); align-items: start; }
-  .story { display: grid; gap: var(--space-m); max-width: 68ch; }
-  .story p:not(.eyebrow) { font-size: var(--step-1); color: var(--d-text-soft, #3c3a44); }
-  .story h3 { font-size: var(--step-2); margin-top: var(--space-m); }
-  .timeline { position: sticky; top: calc(var(--header-h) + var(--space-l)); padding: var(--space-xl); border-radius: var(--radius-lg); background: var(--purple); color: #fff; }
-  .timeline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-l); border-left: 2px solid rgba(255, 201, 60, 0.5); }
-  .timeline li { position: relative; padding-left: var(--space-l); }
-  .timeline li::before { content: ''; position: absolute; left: -7px; top: 0.45rem; width: 12px; height: 12px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px var(--purple); }
-  .yr { font-family: var(--font-serif); font-size: var(--step-2); color: var(--gold); }
-  .timeline p { color: rgba(255, 255, 255, 0.85); }
-  @media (max-width: 860px) { .hist { grid-template-columns: 1fr; } .timeline { position: static; } }
-</style>

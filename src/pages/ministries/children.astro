@@ -17,22 +17,22 @@ const childrensSunday = events.find((e) => e.slug.startsWith('childrens-sunday')
   <PageHeader title={c.t('header.title')} intro={c.t('header.intro')} image={children} imageUrl={c.img('header.photo')} focus="50% 45%" crumbs={[{ label: 'Ministries', href: '/ministries/' }, { label: c.t('header.title') }]} />
 
   <section class="section">
-    <div class="container kids">
-      <div class="copy">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] tw:items-start tw:gap-space-2xl tw:max-[860px]:grid-cols-1">
+      <div class="tw:grid tw:gap-space-m">
         <p class="eyebrow">{c.t('main.eyebrow')}</p>
         <h2 class="section-title">{c.t('main.title')}</h2>
         <p class="section-intro" set:html={c.html('main.intro')} />
-        <dl class="facts">
-          {c.list('main.facts').filter((f) => f.label || f.value).map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+        <dl class="tw:my-space-m tw:grid tw:gap-2 tw:rounded-site tw:bg-cream tw:p-space-m">
+          {c.list('main.facts').filter((f) => f.label || f.value).map((f) => <div class="tw:grid tw:grid-cols-[6rem_1fr] tw:gap-3"><dt class="tw:text-step--1 tw:font-bold tw:tracking-[0.12em] tw:text-orange tw:uppercase">{f.label}</dt><dd class="tw:m-0 tw:font-semibold">{f.value}</dd></div>)}
         </dl>
         <div class="btn-row">
           <a class="btn btn-primary" href="/plan-a-visit/">Plan your visit</a>
-          <a class="btn btn-ghost dark" href={`tel:${site.contact.phone}`}>Call {site.contact.phoneDisplay}</a>
+          <a class="btn btn-ghost tw:text-text" href={`tel:${site.contact.phone}`}>Call {site.contact.phoneDisplay}</a>
         </div>
       </div>
       {
         childrensSunday && (
-          <div class="feature">
+          <div class="tw:grid tw:gap-space-m">
             <p class="eyebrow">Special Sunday</p>
             <EventCard event={childrensSunday} />
           </div>
@@ -43,18 +43,6 @@ const childrensSunday = events.find((e) => e.slug.startsWith('childrens-sunday')
   <FormSlot page="children" />
 </Base>
 
-<style>
-  .kids { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: start; }
-  .copy, .feature { display: grid; gap: var(--space-m); }
-  .btn-ghost.dark { color: var(--text); }
-  @media (max-width: 860px) {
-    .kids { grid-template-columns: 1fr; }
-  }
-  .facts { display: grid; gap: 0.5rem; margin: var(--space-m) 0; padding: var(--space-m); border-radius: var(--radius); background: var(--cream); }
-  .facts div { display: grid; grid-template-columns: 6rem 1fr; gap: 0.75rem; }
-  .facts dt { font-size: var(--step--1); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); }
-  .facts dd { margin: 0; font-weight: 600; }
-</style>
 
 <script>
   import { lagosToday } from '../../scripts/schedule';

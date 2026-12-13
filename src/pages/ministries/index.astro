@@ -35,14 +35,14 @@ import headerPhoto from '../../assets/photos/congregation.jpg';
   <PageHeader image={headerPhoto} imageUrl={c.img('header.photo')} focus="50% 35%" title={c.t('header.title')} intro={c.t('header.intro')} crumbs={[{ label: c.t('header.title') }]} />
 
   <section class="section">
-    <div class="container list">
+    <div class="container tw:grid tw:gap-space-3xl">
       {
         ministries.map((m, i) => (
-          <article id={m.id} class:list={['ministry', { flip: i % 2 === 1 }]}>
-            <div class="media">
+          <article id={m.id} class="tw:grid tw:scroll-mt-[calc(var(--header-h)+1rem)] tw:grid-cols-2 tw:items-center tw:gap-space-2xl tw:max-[860px]:grid-cols-1 tw:max-[860px]:gap-space-l">
+            <div class:list={['tw:overflow-hidden tw:rounded-site-lg tw:shadow-site tw:[&_img]:aspect-[4/3] tw:[&_img]:w-full tw:[&_img]:object-cover', i % 2 === 1 && 'tw:order-2 tw:max-[860px]:order-none']}>
               {m.url ? <img src={m.url} alt="" loading="lazy" decoding="async" /> : m.image ? <Image src={m.image} alt="" style={`object-position:${m.focus}`} widths={[480, 800, 1200]} sizes="(max-width: 860px) 100vw, 50vw" quality={65} /> : <span class="tw:block tw:h-full tw:min-h-64 tw:bg-linear-to-br tw:from-purple tw:to-purple-deep" aria-hidden="true" />}
             </div>
-            <div class="copy">
+            <div class="tw:grid tw:gap-space-m">
               {m.when && <p class="eyebrow">{m.when}</p>}
               <h2 class="section-title">{m.title}</h2>
               <p class="section-intro">{m.text}</p>
@@ -57,17 +57,3 @@ import headerPhoto from '../../assets/photos/congregation.jpg';
   </section>
   <FormSlot page="ministries" />
 </Base>
-
-<style>
-  .list { display: grid; gap: var(--space-3xl); }
-  .ministry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl); align-items: center; scroll-margin-top: calc(var(--header-h) + 1rem); }
-  .ministry.flip .media { order: 2; }
-  .media { border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
-  .media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-  .media img.gray { filter: grayscale(1); }
-  .copy { display: grid; gap: var(--space-m); }
-  @media (max-width: 860px) {
-    .ministry { grid-template-columns: 1fr; gap: var(--space-l); }
-    .ministry.flip .media { order: 0; }
-  }
-</style>

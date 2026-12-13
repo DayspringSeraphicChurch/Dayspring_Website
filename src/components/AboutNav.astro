@@ -12,17 +12,8 @@ const links = [
 const here = Astro.url.pathname.replace(/\/?$/, '/');
 ---
 
-<nav class="about-nav container" aria-label="About us">
-  <ul>
-    {links.map((l) => <li><a href={l.href} aria-current={here === l.href ? 'page' : undefined}>{l.label}</a></li>)}
+<nav class="container tw:border-b tw:border-line tw:py-space-m" aria-label="About us">
+  <ul class="tw:m-0 tw:flex tw:list-none tw:gap-2 tw:overflow-x-auto tw:p-0 tw:[scrollbar-width:none] tw:[&::-webkit-scrollbar]:hidden">
+    {links.map((l) => <li><a class="tw:inline-flex tw:min-h-[40px] tw:items-center tw:rounded-full tw:border tw:border-line tw:px-4 tw:py-[0.4rem] tw:text-[0.78rem] tw:font-semibold tw:tracking-[0.1em] tw:whitespace-nowrap tw:text-purple-text tw:uppercase tw:no-underline tw:hover:border-orange tw:hover:text-orange tw:aria-[current=page]:border-purple tw:aria-[current=page]:bg-purple tw:aria-[current=page]:text-white" href={l.href} aria-current={here === l.href ? 'page' : undefined}>{l.label}</a></li>)}
   </ul>
 </nav>
-
-<style>
-  .about-nav { padding-block: var(--space-m); border-bottom: 1px solid var(--line-dark); }
-  .about-nav ul { display: flex; gap: 0.5rem; list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
-  .about-nav ul::-webkit-scrollbar { display: none; }
-  .about-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0.4rem 1rem; border-radius: 999px; border: 1px solid var(--line-dark); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--purple-text); text-decoration: none; white-space: nowrap; }
-  .about-nav a:hover { border-color: var(--orange); color: var(--orange); }
-  .about-nav a[aria-current='page'] { background: var(--purple); border-color: var(--purple); color: #fff; }
-</style>
