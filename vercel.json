@@ -76,6 +76,11 @@
       "source": "/Camp-Nehemiah26(/.*)?",
       "destination": "/events/camp-nehemiah-2026/",
       "permanent": true
+    },
+    {
+      "source": "/souls(/.*)?",
+      "destination": "/vision-2030/report/",
+      "permanent": false
     }
   ]
 }

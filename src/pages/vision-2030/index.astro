@@ -37,9 +37,28 @@ const gcal = googleLink(visionRec());
         </div>
         <nav class="verbs" aria-label="How to take part">
           <a href="#pray"><b>Groan</b> with us<span>Pray every night, 9 PM</span></a>
-          <a href="#goals"><b>Go</b> with us<span>Serve where it’s needed</span></a>
+          <a href="/vision-2030/report/"><b>Go</b> with us<span>Win souls · report them</span></a>
           <a href="#give"><b>Give</b> to us<span>Fund the vision</span></a>
         </nav>
+      </div>
+    </section>
+
+    <!-- ── This month: target and souls won (from the evangelism reports) ── -->
+    <section class="month-band" id="go" data-month hidden>
+      <div class="container mb-in">
+        <div class="mb-text">
+          <p class="eyebrow" data-mb-eyebrow>This month</p>
+          <h2 data-mb-title>Our target this month</h2>
+          <p class="mb-msg" data-mb-msg></p>
+        </div>
+        <div class="mb-nums">
+          <div class="mb-n"><strong data-mb-s>0</strong><span>of <b data-mb-st>0</b> souls won</span><div class="mb-bar"><i data-mb-bs></i></div></div>
+          <div class="mb-n"><strong data-mb-c>0</strong><span>of <b data-mb-ct>0</b> churched</span><div class="mb-bar ch"><i data-mb-bc></i></div></div>
+        </div>
+        <div class="mb-act">
+          <a class="btn btn-primary" href="/vision-2030/report/">Report souls won</a>
+          <p>Went out evangelising? Record every soul so the follow-up team can reach them.</p>
+        </div>
       </div>
     </section>
 
@@ -232,16 +251,37 @@ const gcal = googleLink(visionRec());
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
   async function load() {
     if (!sb) return;
-    const [{ data: g }, { data: ms }, { data: pr }] = await Promise.all([
+    const first = today.slice(0, 8) + '01';
+    const [{ data: g }, { data: ms }, { data: pr }, { data: mon }, { data: st }] = await Promise.all([
       sb.from('vision_goals').select('key, current, note, updated_at'),
       sb.from('vision_milestones').select('day, goal, title, body').eq('published', true).order('day', { ascending: false }).limit(20),
       sb.from('vision_prayed').select('count').eq('day', today).maybeSingle(),
+      sb.from('vision_months').select('title, souls_target, churched_target, message').eq('month', first).maybeSingle(),
+      sb.rpc('vision_soul_stats'),
     ]);
+    // Souls won and churched also count every evangelism report made on the website.
+    const stats = (st ?? {}) as { month_souls?: number; month_churched?: number; total_souls?: number; total_churched?: number };
+    const extra: Record<string, number> = { souls: stats.total_souls ?? 0, churched: stats.total_churched ?? 0 };
+    const m = mon as { title: string; souls_target: number; churched_target: number; message: string } | null;
+    if (m && (m.souls_target || m.churched_target)) {
+      const name = new Date(first + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+      $('[data-mb-eyebrow]').textContent = 'Vision 2030 · This month';
+      $('[data-mb-title]').textContent = m.title ? `${name} — ${m.title}` : `Our target for ${name}`;
+      $('[data-mb-msg]').textContent = m.message || 'How many souls should Jesus expect from you each week? Purpose in your heart to be a faithful labourer in His vineyard.';
+      const fill = (k: 's' | 'c', now: number, target: number) => {
+        $(`[data-mb-${k}]`).textContent = fmt(now);
+        $(`[data-mb-${k}t]`).textContent = fmt(target);
+        requestAnimationFrame(() => ($(`[data-mb-b${k}]`).style.width = `${target ? Math.min(100, (now / target) * 100) : 0}%`));
+      };
+      fill('s', stats.month_souls ?? 0, m.souls_target);
+      fill('c', stats.month_churched ?? 0, m.churched_target);
+      $('[data-month]').hidden = false;
+    }
     const rows = (g ?? []) as { key: string; current: number; note: string; updated_at: string }[];
     let sum = 0;
     for (const goal of goals) {
       const r = rows.find((x) => x.key === goal.key);
-      const now = r?.current ?? 0;
+      const now = (r?.current ?? 0) + (extra[goal.key] ?? 0);
       const pct = Math.min(100, (now / goal.target) * 100);
       sum += pct;
       const card = $(`[data-goal="${goal.key}"]`);
@@ -285,6 +325,24 @@ const gcal = googleLink(visionRec());
 
 <style>
   /* Hero */
+  .month-band { background: linear-gradient(90deg, #ff6a1a, #ff9a3c); color: #1a1208; }
+  .month-band[hidden] { display: none; }
+  .mb-in { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: var(--space-l); align-items: center; padding-block: var(--space-l); }
+  .mb-text { display: grid; gap: 0.3rem; }
+  .month-band .eyebrow { color: #3a1a00; opacity: 0.8; }
+  .mb-text h2 { font-size: var(--step-2); line-height: 1.15; }
+  .mb-msg { font-size: var(--step--1); line-height: 1.5; opacity: 0.85; }
+  .mb-nums { display: grid; gap: 0.7rem; }
+  .mb-n { display: grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; align-items: baseline; }
+  .mb-n strong { font-family: var(--font-serif); font-size: var(--step-3); line-height: 1; font-variant-numeric: tabular-nums; }
+  .mb-n span { font-weight: 600; font-size: var(--step--1); }
+  .mb-bar { grid-column: 1 / -1; height: 8px; margin-top: 0.35rem; border-radius: 99px; background: rgba(26, 18, 8, 0.18); overflow: hidden; }
+  .mb-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: #1a1208; transition: width 0.9s var(--ease); }
+  .mb-bar.ch i { background: #fff; }
+  .mb-act { display: grid; gap: 0.5rem; justify-items: start; max-width: 16rem; }
+  .mb-act .btn-primary { background: #1a1208; color: #fff; border-color: #1a1208; }
+  .mb-act p { font-size: var(--step--1); line-height: 1.45; opacity: 0.85; }
+  @media (max-width: 900px) { .mb-in { grid-template-columns: 1fr; gap: var(--space-m); } .mb-act { max-width: none; } }
   .hero { position: relative; overflow: hidden; color: #fff; background: radial-gradient(120% 80% at 50% 120%, #ff7a1a55 0%, transparent 55%), linear-gradient(180deg, #120f1f 0%, #241d45 60%, #3a2a55 100%); padding: var(--space-3xl) 0 var(--space-2xl); }
   .glow { position: absolute; left: 50%; bottom: -40%; width: 120vmax; height: 60vmax; transform: translateX(-50%); background: radial-gradient(closest-side, #ffb34766, transparent 70%); filter: blur(10px); pointer-events: none; }
   .big { position: absolute; right: -2vw; top: 50%; transform: translateY(-50%); font-family: var(--font-serif); font-size: clamp(9rem, 30vw, 26rem); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.08); pointer-events: none; user-select: none; }

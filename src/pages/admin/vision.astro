@@ -18,20 +18,55 @@ import { goals } from '../../data/vision';
     <p class="muted small">“Prayed” counts taps on <em>I prayed tonight</em> on the Vision 2030 page (one per phone per day).</p>
   </section>
 
+  <section class="panel" data-souls-panel>
+    <div class="sw-head">
+      <h2>Souls won <small class="muted">· evangelism reports from <a href="/vision-2030/report/" target="_blank">dayspringsc.org/souls</a></small></h2>
+      <label class="mo">Month<input type="month" data-mo /></label>
+    </div>
+    <p class="err" data-sw-err hidden>Souls won isn’t set up yet — run <b>supabase-vision-souls.sql</b> in Supabase.</p>
+
+    <form class="tg" data-tg>
+      <label class="grow">Month theme<input name="title" maxlength="80" placeholder="e.g. Month of Remembrance" /></label>
+      <label>Souls to win<input name="souls_target" type="number" min="0" inputmode="numeric" placeholder="210" /></label>
+      <label>To be churched<input name="churched_target" type="number" min="0" inputmode="numeric" placeholder="21" /></label>
+      <label class="full">Message on the public page (optional)<input name="message" maxlength="600" placeholder="How many souls should Jesus expect from you each week this month?" /></label>
+      <div class="foot full"><span data-tg-msg></span><button class="btn btn-primary btn-sm" type="submit">Save target</button></div>
+    </form>
+
+    <div class="vstats sw-stats">
+      <div><span>Souls won</span><strong data-k-souls>—</strong><small data-k-souls-t></small></div>
+      <div><span>Churched</span><strong data-k-ch>—</strong><small data-k-ch-t></small></div>
+      <div><span>Agreed to follow-up</span><strong data-k-fu>—</strong></div>
+      <div><span>Labourers reporting</span><strong data-k-lab>—</strong></div>
+    </div>
+    <p class="muted small">A soul counts as <b>churched</b> when the follow-up team marks them “Came back” or “Member” in <a href="/admin/followup/">Follow-up</a>.</p>
+
+    <div class="sw-cols">
+      <div>
+        <h3>Labourers this month</h3>
+        <ol class="lab" data-lab></ol>
+      </div>
+      <div class="sw-list">
+        <div class="sw-bar"><h3>Souls <span class="muted" data-sw-n></span></h3><input type="search" data-sw-q placeholder="Search name, phone, place, labourer" /><button type="button" class="btn btn-ghost btn-sm" data-csv>⬇ Download (CSV)</button></div>
+        <div class="tbl-wrap"><table class="sw-tbl"><thead><tr><th>Date</th><th>Convert</th><th>Details</th><th>Follow-up</th><th>Won by</th><th></th></tr></thead><tbody data-sw-rows></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
   <section class="panel">
     <h2>Progress on the seven goals</h2>
     <form class="vgoals" data-goals>
       {goals.map((g) => (
         <div class="vg" style={`--c:${g.color};--ink:${g.ink}`} data-row={g.key}>
           <span class="sw" aria-hidden="true"></span>
-          <div class="vg-name"><strong>{g.target.toLocaleString('en-GB')} {g.label} <span class="pct" data-pct></span></strong><small data-upd></small></div>
-          <label>So far<input type="number" min="0" inputmode="numeric" name={`n-${g.key}`} /></label>
+          <div class="vg-name"><strong>{g.target.toLocaleString('en-GB')} {g.label} <span class="pct" data-pct></span></strong><small data-upd></small><small class="plus" data-plus></small></div>
+          <label>{g.key === 'souls' || g.key === 'churched' ? 'Before reports' : 'So far'}<input type="number" min="0" inputmode="numeric" name={`n-${g.key}`} /></label>
           <label class="grow">Short note (optional)<input name={`t-${g.key}`} maxlength="300" placeholder="e.g. 3 outreaches in November" /></label>
         </div>
       ))}
       <div class="foot"><span data-gmsg></span><button class="btn btn-primary btn-sm" type="submit">Save progress</button></div>
     </form>
-    <p class="muted small">Tip: souls won can follow the salvation responses in Follow-up; ministers raised can follow School of Ministry graduates.</p>
+    <p class="muted small">Souls won and churched: the public counter adds every website report to the number here, so enter only souls won <b>before</b> online reporting started. Ministers raised can follow School of Ministry graduates.</p>
   </section>
 
   <section class="panel">
@@ -57,7 +92,11 @@ import { goals } from '../../data/vision';
   const goalsForm = $<HTMLFormElement>('[data-goals]');
   const msForm = $<HTMLFormElement>('[data-ms]');
 
+  let extra: Record<string, number> = {};
   async function load() {
+    const { data: st } = await sb().rpc('vision_soul_stats');
+    extra = { souls: (st as any)?.total_souls ?? 0, churched: (st as any)?.total_churched ?? 0 };
+    for (const k of ['souls', 'churched']) { const el = document.querySelector<HTMLElement>(`[data-row="${k}"] [data-plus]`); if (el) el.textContent = extra[k] ? `+ ${extra[k].toLocaleString('en-GB')} from website reports` : ''; }
     const { data, error } = await sb().from('vision_goals').select('*');
     if (error) { $('[data-gmsg]').textContent = 'Vision 2030 isn’t set up yet — run supabase-vision.sql in Supabase.'; return; }
     for (const r of data ?? []) {
@@ -70,7 +109,7 @@ import { goals } from '../../data/vision';
     let sum = 0;
     for (const g of goals) {
       const r = (data ?? []).find((x: any) => x.key === g.key);
-      const pct = Math.min(100, ((r?.current ?? 0) / g.target) * 100);
+      const pct = Math.min(100, (((r?.current ?? 0) + (extra[g.key] ?? 0)) / g.target) * 100);
       sum += pct;
       const el = document.querySelector<HTMLElement>(`[data-row="${g.key}"] [data-pct]`);
       if (el) el.textContent = `${pct > 0 && pct < 1 ? '<1' : Math.round(pct)}%`;
@@ -110,7 +149,83 @@ import { goals } from '../../data/vision';
     if (!error) { f.title.value = ''; f.body.value = ''; load(); }
   });
 
+
+  // ── Souls won: monthly target, reports, labourers ──
+  type Soul = { id: number; outing_date: string; reporter_name: string; reporter_phone: string; branch: string; location: string; mode: string; convert_name: string; convert_phone: string; gender: string; age_group: string; follow_up: boolean; will_attend: boolean; service: string; followup_id: number | null; followup_people: { status: string } | null };
+  const moIn = $<HTMLInputElement>('[data-mo]');
+  const tg = $<HTMLFormElement>('[data-tg]');
+  const AGE: Record<string, string> = { teenager: 'Teenager', young_adult: 'Young adult', adult: 'Adult' };
+  const SVC: Record<string, string> = { sunday: 'Sunday service', tuesday: 'Tuesday prayer', thursday: 'Thursday Bible Study', other: 'Other' };
+  const ST: Record<string, string> = { new: 'Not called yet', contacted: 'Called', visited: 'Visited', returned: 'Came back ✓', member: 'Member ✓', unreachable: 'Unreachable', not_interested: 'Not interested' };
+  let souls: Soul[] = [];
+  const churched = (x: Soul) => ['returned', 'member'].includes(x.followup_people?.status ?? '');
+  const range = () => { const [y, m] = moIn.value.split('-').map(Number); const end = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10); return { start: `${moIn.value}-01`, end }; };
+
+  async function loadSouls() {
+    const { start, end } = range();
+    const [{ data: mon }, { data, error }] = await Promise.all([
+      sb().from('vision_months').select('*').eq('month', start).maybeSingle(),
+      sb().from('vision_souls').select('*, followup_people(status)').gte('outing_date', start).lt('outing_date', end).order('outing_date', { ascending: false }).order('id', { ascending: false }),
+    ]);
+    $('[data-sw-err]').hidden = !error;
+    if (error) return;
+    const f = tg.elements as any;
+    f.title.value = (mon as any)?.title ?? ''; f.souls_target.value = (mon as any)?.souls_target || ''; f.churched_target.value = (mon as any)?.churched_target || ''; f.message.value = (mon as any)?.message ?? '';
+    souls = (data ?? []) as Soul[];
+    const ch = souls.filter(churched).length;
+    $('[data-k-souls]').textContent = String(souls.length);
+    $('[data-k-ch]').textContent = String(ch);
+    $('[data-k-souls-t]').textContent = (mon as any)?.souls_target ? `of ${(mon as any).souls_target}` : '';
+    $('[data-k-ch-t]').textContent = (mon as any)?.churched_target ? `of ${(mon as any).churched_target}` : '';
+    $('[data-k-fu]').textContent = String(souls.filter((x) => x.follow_up).length);
+    const byWho = new Map<string, { name: string; n: number }>();
+    souls.forEach((x) => { const k = x.reporter_phone.replace(/\D/g, '').slice(-10) || x.reporter_name.toLowerCase(); const e = byWho.get(k) ?? { name: x.reporter_name, n: 0 }; e.n++; byWho.set(k, e); });
+    $('[data-k-lab]').textContent = String(byWho.size);
+    $('[data-lab]').innerHTML = [...byWho.values()].sort((a, b) => b.n - a.n).map((l) => `<li><span>${esc(l.name)}</span><strong>${l.n}</strong></li>`).join('') || '<li class="muted">No reports yet this month.</li>';
+    renderSouls();
+  }
+  function renderSouls() {
+    const q = $<HTMLInputElement>('[data-sw-q]').value.trim().toLowerCase();
+    const rows = souls.filter((x) => !q || `${x.convert_name} ${x.convert_phone} ${x.location} ${x.reporter_name}`.toLowerCase().includes(q));
+    $('[data-sw-n]').textContent = `(${rows.length})`;
+    $('[data-sw-rows]').innerHTML = rows.map((x) => {
+      const st = x.followup_people?.status;
+      const fu = x.followup_id ? `<a href="/admin/followup/" class="st ${churched(x) ? 'ok' : ''}">${ST[st ?? 'new'] ?? st}</a>` : x.follow_up ? '<span class="muted">Agreed (no contact given)</span>' : '<span class="muted">Declined</span>';
+      return `<tr>
+        <td>${new Date(x.outing_date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
+        <td><strong>${esc(x.convert_name || 'Name not given')}</strong>${x.convert_phone ? `<br><a href="tel:${esc(x.convert_phone)}">${esc(x.convert_phone)}</a>` : ''}</td>
+        <td>${x.gender === 'male' ? 'Male' : 'Female'} · ${AGE[x.age_group] ?? ''}<br><small>${esc(x.location)}${x.will_attend ? ` · will attend${x.service ? ` (${SVC[x.service] ?? x.service})` : ''}` : ''}</small></td>
+        <td>${fu}</td>
+        <td>${esc(x.reporter_name)}<br><small>${x.mode === 'team' ? 'with a team' : x.mode === 'partner' ? 'with a partner' : 'alone'} · ${x.branch === 'oke-aro' ? 'Oke-Aro' : 'Laibuga'}</small></td>
+        <td><button type="button" class="link danger" data-sdel="${x.id}">Delete</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="6" class="muted">No souls reported for this month yet.</td></tr>';
+    document.querySelectorAll<HTMLButtonElement>('[data-sdel]').forEach((b) => (b.onclick = async () => {
+      const x = souls.find((s) => s.id === Number(b.dataset.sdel))!;
+      if (!confirm(`Delete “${x.convert_name || 'this soul'}” (reported by ${x.reporter_name})?\n\nUse this only for mistakes or duplicates. Their Follow-up record is kept.`)) return;
+      await sb().from('vision_souls').delete().eq('id', x.id);
+      loadSouls(); load();
+    }));
+  }
+  $('[data-sw-q]').addEventListener('input', renderSouls);
+  moIn.addEventListener('change', loadSouls);
+  tg.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = tg.elements as any;
+    const { error } = await sb().from('vision_months').upsert({ month: range().start, title: f.title.value.trim(), souls_target: Math.max(0, Math.round(+f.souls_target.value || 0)), churched_target: Math.max(0, Math.round(+f.churched_target.value || 0)), message: f.message.value.trim(), updated_at: new Date().toISOString() });
+    $('[data-tg-msg]').textContent = error ? 'Could not save: ' + error.message : 'Saved ✓ — it shows on the Vision 2030 page now.';
+  });
+  $('[data-csv]').addEventListener('click', () => {
+    const head = ['Date', 'Convert', 'Convert phone', 'Gender', 'Age group', 'Agreed to follow-up', 'Agreed to attend', 'Service invited to', 'Follow-up status', 'Location', 'Won by', 'Their phone', 'Branch', 'Alone/partner/team'];
+    const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = souls.map((x) => [x.outing_date, x.convert_name, x.convert_phone, x.gender, AGE[x.age_group] ?? '', x.follow_up ? 'Yes' : 'No', x.will_attend ? 'Yes' : 'No', SVC[x.service] ?? '', x.followup_id ? ST[x.followup_people?.status ?? 'new'] : '', x.location, x.reporter_name, x.reporter_phone, x.branch, x.mode].map(cell).join(','));
+    const blob = new Blob(['﻿' + [head.map(cell).join(','), ...lines].join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `souls-won-${moIn.value}.csv`; a.click();
+  });
+
   document.addEventListener('ds-admin-ready', () => {
+    moIn.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()).slice(0, 7);
+    loadSouls();
     (msForm.elements as any).day.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
     load();
   });
@@ -141,6 +256,38 @@ import { goals } from '../../data/vision';
   .adm-shell .ms-list .row { display: flex; gap: 0.75rem; }
   .adm-shell .link { border: 0; background: none; color: var(--purple-text); font: inherit; font-weight: 700; cursor: pointer; }
   .adm-shell .link.danger { color: var(--d-red-ink, #b42318); }
+  .adm-shell .sw-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.6rem; margin-bottom: var(--space-s); }
+  .adm-shell .sw-head h2 { margin: 0; }
+  .adm-shell .sw-head small { font-size: 0.85rem; font-weight: 400; }
+  .adm-shell .mo, .adm-shell .tg label { display: grid; gap: 0.25rem; font-size: 0.85rem; font-weight: 600; }
+  .adm-shell .mo input, .adm-shell .tg input, .adm-shell .sw-bar input { min-height: 42px; padding: 0.5rem 0.7rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: max(16px, 1rem); background: var(--d-surface, #fff); color: var(--text); width: 100%; }
+  .adm-shell .tg { display: grid; grid-template-columns: 1fr 9rem 9rem; gap: 0.75rem; padding: 0.9rem; border-radius: 12px; background: var(--cream); margin-bottom: var(--space-m); }
+  .adm-shell .tg .full { grid-column: 1 / -1; }
+  .adm-shell .err { padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); }
+  .adm-shell .err[hidden] { display: none; }
+  .adm-shell .sw-stats div { align-content: start; }
+  .adm-shell .sw-stats small { color: var(--muted); font-size: 0.8rem; }
+  .adm-shell .sw-stats + p { margin-top: 0.6rem; }
+  .adm-shell .sw-cols { display: grid; grid-template-columns: 15rem 1fr; gap: var(--space-l); margin-top: var(--space-m); align-items: start; }
+  .adm-shell .sw-cols h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+  .adm-shell .lab { margin: 0; padding: 0; list-style: none; counter-reset: l; display: grid; gap: 0.3rem; }
+  .adm-shell .lab li { counter-increment: l; display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.45rem 0.7rem; border-radius: 10px; background: var(--cream); }
+  .adm-shell .lab li span::before { content: counter(l) '. '; color: var(--muted); }
+  .adm-shell .lab li.muted::before, .adm-shell .lab li.muted span::before { content: none; }
+  .adm-shell .sw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+  .adm-shell .sw-bar h3 { margin: 0 auto 0 0; }
+  .adm-shell .sw-bar input { width: auto; flex: 1 1 14rem; }
+  .adm-shell .btn-ghost { border-color: var(--line-dark); color: var(--text); }
+  .adm-shell .sw-tbl { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .adm-shell .sw-tbl th { text-align: left; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.5rem; border-bottom: 1px solid var(--line-dark); }
+  .adm-shell .sw-tbl td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--line-dark); vertical-align: top; line-height: 1.4; }
+  .adm-shell .sw-tbl small { color: var(--muted); }
+  .adm-shell .sw-tbl .st { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: 0.78rem; font-weight: 700; text-decoration: none; }
+  .adm-shell .sw-tbl .st.ok { background: var(--d-green, #e7f6ec); color: var(--d-green-ink, #1b6b3a); }
+  .adm-shell .tbl-wrap { overflow-x: auto; }
+  .adm-shell .vg-name .plus { color: var(--d-green-ink, #1b6b3a); font-weight: 600; }
+  @media (max-width: 960px) { .adm-shell .sw-cols { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .adm-shell .tg { grid-template-columns: 1fr 1fr; } .adm-shell .tg .grow { grid-column: 1 / -1; } }
   @media (max-width: 760px) {
     .adm-shell .vg { grid-template-columns: auto 1fr; }
     .adm-shell .vg label { grid-column: 2; }

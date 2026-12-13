@@ -1,0 +1,287 @@
+---
+// Vision 2030 · "Go with us": report souls won after an evangelism outing (replaces the
+// "DSC VISION 2030 – GOING (Evangelism) Report" Google Form). Several souls per outing.
+// Converts who agree to follow-up go straight into Admin → Follow-up.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Report souls won · Vision 2030" description="After each evangelism outing, record the souls you won for Christ — Vision 2030, Dayspring Seraphic Church.">
+  <section class="rp-hero">
+    <div class="container rp-hero-in">
+      <a class="back" href="/vision-2030/">← Vision 2030</a>
+      <p class="eyebrow">Vision 2030 · Go with us</p>
+      <h1>Report souls won</h1>
+      <p class="lede">Fill this after each evangelism outing so we can follow up every soul and track our harvest together. May God bless your labour.</p>
+      <div class="month" data-month hidden>
+        <p class="m-title" data-m-title></p>
+        <div class="m-rows">
+          <div class="m-row"><span class="m-lbl">Souls won</span><div class="m-bar"><span data-m-bar-s></span></div><strong data-m-s></strong></div>
+          <div class="m-row"><span class="m-lbl">Churched</span><div class="m-bar ch"><span data-m-bar-c></span></div><strong data-m-c></strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section rp">
+    <div class="container rp-in">
+      <form class="card" data-form novalidate>
+        <fieldset>
+          <h2 class="lg"><span class="n">1</span> About you</h2>
+          <div class="grid2">
+            <label>Full name<input name="reporter_name" required maxlength="80" autocomplete="name" /></label>
+            <label>Phone number<input name="reporter_phone" required type="tel" maxlength="30" autocomplete="tel" /></label>
+          </div>
+          <div class="q">
+            <span class="ql">Your branch</span>
+            <div class="pills">
+              <label><input type="radio" name="branch" value="laibuga" checked /><span>Laibuga House</span></label>
+              <label><input type="radio" name="branch" value="oke-aro" /><span>Oke-Aro</span></label>
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" name="remember" checked /> Remember my details on this phone</label>
+        </fieldset>
+
+        <fieldset>
+          <h2 class="lg"><span class="n">2</span> The outing</h2>
+          <div class="grid2">
+            <label>Date of evangelism<input type="date" name="outing_date" required /></label>
+            <label>Location<input name="location" required maxlength="120" placeholder="e.g. Oba-Ile market, FUTA south gate" /></label>
+          </div>
+          <div class="q">
+            <span class="ql">Did you go alone or with others?</span>
+            <div class="pills">
+              <label><input type="radio" name="mode" value="alone" checked /><span>Alone</span></label>
+              <label><input type="radio" name="mode" value="partner" /><span>With a partner</span></label>
+              <label><input type="radio" name="mode" value="team" /><span>With a team</span></label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <h2 class="lg"><span class="n">3</span> Souls won <small data-soul-count></small></h2>
+          <div data-souls></div>
+          <button type="button" class="add" data-add>+ Add another soul</button>
+        </fieldset>
+
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <p class="err" data-err role="alert"></p>
+        <button class="btn btn-primary submit" type="submit" data-submit>Send report</button>
+        <p class="small privacy">Converts’ names and numbers are only seen by the follow-up and Vision 2030 teams.</p>
+      </form>
+
+      <div class="card done" data-done hidden>
+        <p class="d-ic" aria-hidden="true">🔥</p>
+        <h2 data-d-title>Thank you!</h2>
+        <p data-d-text></p>
+        <div class="d-btns">
+          <button type="button" class="btn btn-primary" data-again>Report another outing</button>
+          <a class="btn btn-ghost" href="/vision-2030/">Back to Vision 2030</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <template data-soul-tpl>
+    <div class="soul">
+      <div class="s-head"><strong class="s-n"></strong><button type="button" class="s-del" data-del aria-label="Remove this soul">Remove</button></div>
+      <div class="grid2">
+        <label><span>Name of convert <small>(optional)</small></span><input data-f="name" maxlength="80" /></label>
+        <label><span>Phone of convert <small>(optional)</small></span><input data-f="phone" type="tel" maxlength="30" /></label>
+      </div>
+      <div class="grid2">
+        <div class="q"><span class="ql">Gender</span><div class="pills" data-g="gender"><label><input type="radio" value="male" /><span>Male</span></label><label><input type="radio" value="female" /><span>Female</span></label></div></div>
+        <div class="q"><span class="ql">Age group</span><div class="pills" data-g="age_group"><label><input type="radio" value="teenager" /><span>Teenager</span></label><label><input type="radio" value="young_adult" /><span>Young adult</span></label><label><input type="radio" value="adult" /><span>Adult</span></label></div></div>
+      </div>
+      <div class="grid2">
+        <div class="q"><span class="ql">Agreed to follow-up?</span><div class="pills" data-g="follow_up"><label><input type="radio" value="yes" /><span>Yes</span></label><label><input type="radio" value="no" /><span>No</span></label></div></div>
+        <div class="q"><span class="ql">Agreed to attend our church?</span><div class="pills" data-g="will_attend"><label><input type="radio" value="yes" /><span>Yes</span></label><label><input type="radio" value="no" /><span>No</span></label></div></div>
+      </div>
+      <label class="svc" hidden>Service they were invited to
+        <select data-f="service">
+          <option value="">Choose…</option>
+          <option value="sunday">Sunday service</option>
+          <option value="tuesday">Tuesday prayer meeting</option>
+          <option value="thursday">Thursday Bible Study</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+    </div>
+  </template>
+</Base>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
+  const form = $<HTMLFormElement>('[data-form]');
+  const list = $('[data-souls]');
+  const tpl = $<HTMLTemplateElement>('[data-soul-tpl]');
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const KEY = 'ds-v30-reporter';
+  let uid = 0;
+
+  const dateIn = form.elements.namedItem('outing_date') as HTMLInputElement;
+  dateIn.value = today; dateIn.max = today;
+
+  // Remember the reporter on this phone.
+  try {
+    const me = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (me) {
+      (form.elements.namedItem('reporter_name') as HTMLInputElement).value = me.name ?? '';
+      (form.elements.namedItem('reporter_phone') as HTMLInputElement).value = me.phone ?? '';
+      if (me.branch) (form.querySelector<HTMLInputElement>(`input[name=branch][value="${me.branch}"]`)!).checked = true;
+    }
+  } catch {}
+
+  function renumber() {
+    const souls = [...list.querySelectorAll<HTMLElement>('.soul')];
+    souls.forEach((el, i) => { $('.s-n', el).textContent = `Soul ${i + 1}`; $<HTMLButtonElement>('[data-del]', el).hidden = souls.length === 1; });
+    $('[data-soul-count]').textContent = souls.length > 1 ? `· ${souls.length}` : '';
+    $('[data-submit]').textContent = `Send report (${souls.length} soul${souls.length === 1 ? '' : 's'})`;
+  }
+  function addSoul(focus = false) {
+    const el = (tpl.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+    const n = ++uid;
+    el.querySelectorAll<HTMLElement>('[data-g]').forEach((g) => g.querySelectorAll('input').forEach((i) => (i.name = `${g.dataset.g}-${n}`)));
+    el.querySelectorAll<HTMLInputElement>(`input[name="will_attend-${n}"]`).forEach((i) => i.addEventListener('change', () => { $<HTMLElement>('.svc', el).hidden = i.value !== 'yes' || !i.checked; }));
+    $('[data-del]', el).addEventListener('click', () => { el.remove(); renumber(); });
+    list.append(el);
+    renumber();
+    if (focus) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); $<HTMLInputElement>('[data-f="name"]', el).focus({ preventScroll: true }); }
+  }
+  $('[data-add]').addEventListener('click', () => addSoul(true));
+  addSoul();
+
+  const pick = (el: HTMLElement, g: string) => el.querySelector<HTMLInputElement>(`[data-g="${g}"] input:checked`)?.value ?? '';
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('[data-err]'); err.textContent = '';
+    const f = new FormData(form);
+    const souls = [...list.querySelectorAll<HTMLElement>('.soul')].map((el) => ({
+      name: $<HTMLInputElement>('[data-f="name"]', el).value.trim(),
+      phone: $<HTMLInputElement>('[data-f="phone"]', el).value.trim(),
+      gender: pick(el, 'gender'), age_group: pick(el, 'age_group'),
+      follow_up: pick(el, 'follow_up'), will_attend: pick(el, 'will_attend'),
+      service: $<HTMLSelectElement>('[data-f="service"]', el).value,
+    }));
+    // Check on the phone first, so people don't wait for the server to tell them.
+    const need = (v: FormDataEntryValue | null) => String(v ?? '').trim();
+    const missing = !need(f.get('reporter_name')) ? 'Enter your full name.' : need(f.get('reporter_phone')).replace(/\D/g, '').length < 10 ? 'Enter your phone number.' : !need(f.get('location')) ? 'Where did you evangelise?' : '';
+    if (missing) { err.textContent = missing; return; }
+    for (const [i, s] of souls.entries()) {
+      const q = !s.gender ? 'gender' : !s.age_group ? 'age group' : !s.follow_up ? 'whether they agreed to follow-up' : !s.will_attend ? 'whether they agreed to attend' : '';
+      if (q) { err.textContent = `Soul ${i + 1}: choose ${q}.`; list.querySelectorAll('.soul')[i].scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    }
+    const btn = $<HTMLButtonElement>('[data-submit]');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const body = { reporter_name: f.get('reporter_name'), reporter_phone: f.get('reporter_phone'), branch: f.get('branch'), outing_date: f.get('outing_date'), location: f.get('location'), mode: f.get('mode'), website: f.get('website'), souls };
+      const r = await fetch('/api/vision/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({ error: 'The website didn’t answer. Please try again.' }));
+      if (!r.ok || j.error) { err.textContent = j.error ?? 'Something went wrong. Please try again.'; return; }
+      try {
+        if (f.get('remember')) localStorage.setItem(KEY, JSON.stringify({ name: f.get('reporter_name'), phone: f.get('reporter_phone'), branch: f.get('branch') }));
+        else localStorage.removeItem(KEY);
+      } catch {}
+      form.hidden = true;
+      $('[data-done]').hidden = false;
+      $('[data-d-title]').textContent = `${j.saved} soul${j.saved === 1 ? '' : 's'} recorded — thank you!`;
+      $('[data-d-text]').textContent = `${j.followup ? `${j.followup} ${j.followup === 1 ? 'has' : 'have'} been passed to the follow-up team, who will call within 24 hours. ` : ''}Heaven rejoices over every one (Luke 15:7). May God bless your labour.`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      loadMonth();
+    } finally { btn.disabled = false; renumber(); }
+  });
+  $('[data-again]').addEventListener('click', () => {
+    list.innerHTML = ''; addSoul();
+    (form.elements.namedItem('location') as HTMLInputElement).value = '';
+    dateIn.value = today;
+    $('[data-done]').hidden = true; form.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // This month's target and progress (numbers only).
+  async function loadMonth() {
+    const sb = supabase(); if (!sb) return;
+    const first = today.slice(0, 8) + '01';
+    const [{ data: m }, { data: st }] = await Promise.all([
+      sb.from('vision_months').select('title,souls_target,churched_target').eq('month', first).maybeSingle(),
+      sb.rpc('vision_soul_stats'),
+    ]);
+    if (!m || !(m.souls_target || m.churched_target)) return;
+    const s = (st ?? {}) as { month_souls?: number; month_churched?: number };
+    const name = new Date(first + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+    $('[data-m-title]').textContent = `${name}${m.title ? ` · ${m.title}` : ''} — our target`;
+    const set = (k: 's' | 'c', now: number, target: number) => {
+      $(`[data-m-${k}]`).textContent = `${now} of ${target}`;
+      $(`[data-m-bar-${k}]`).style.width = `${target ? Math.min(100, (now / target) * 100) : 0}%`;
+    };
+    set('s', s.month_souls ?? 0, m.souls_target); set('c', s.month_churched ?? 0, m.churched_target);
+    $('[data-month]').hidden = false;
+  }
+  loadMonth().catch(() => {});
+</script>
+
+<style>
+  .rp-hero { color: #fff; background: radial-gradient(120% 90% at 50% 130%, #ff7a1a55 0%, transparent 55%), linear-gradient(180deg, #120f1f 0%, #241d45 70%, #3a2a55 100%); padding: var(--space-2xl) 0 var(--space-xl); }
+  .rp-hero-in { display: grid; gap: var(--space-s); max-width: 44rem; }
+  .back { color: rgba(255, 255, 255, 0.75); font-weight: 600; font-size: var(--step--1); text-decoration: none; }
+  .back:hover { color: #fff; }
+  .rp-hero .eyebrow { color: #ffb14a; }
+  .rp-hero h1 { font-size: var(--step-4); line-height: 1.05; }
+  .lede { color: rgba(255, 255, 255, 0.82); font-size: var(--step-1); line-height: 1.5; }
+  .month { margin-top: var(--space-xs); padding: 1rem 1.1rem; border-radius: 16px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); display: grid; gap: 0.6rem; }
+  .month[hidden] { display: none; }
+  .m-title { font-weight: 800; font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; color: #ffd9a8; }
+  .m-rows { display: grid; gap: 0.5rem; }
+  .m-row { display: grid; grid-template-columns: 6.5rem 1fr auto; align-items: center; gap: 0.8rem; }
+  .m-lbl { font-size: var(--step--1); color: rgba(255, 255, 255, 0.75); }
+  .m-bar { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+  .m-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #ff6a1a, #ffb14a); transition: width 0.8s var(--ease); }
+  .m-bar.ch span { background: linear-gradient(90deg, #2f9a55, #7fd69b); }
+  .m-row strong { font-variant-numeric: tabular-nums; min-width: 5.5rem; text-align: right; }
+
+  .rp { padding-top: var(--space-l); }
+  .rp-in { max-width: 44rem; }
+  .card { background: var(--d-surface, #fff); border-radius: var(--radius-lg); padding: var(--space-l); box-shadow: 0 20px 50px -30px rgba(20, 10, 40, 0.35); display: grid; gap: var(--space-m); }
+  fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-s); }
+  fieldset + fieldset { border-top: 1px solid var(--line-dark); padding-top: var(--space-l); }
+  .lg { display: flex; margin: 0 0 0.2rem; align-items: center; gap: 0.6rem; font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); line-height: 1.2; }
+  .lg small { font-family: inherit; font-size: var(--step-0); color: var(--muted); }
+  .n { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--orange); color: #1a1208; font-family: var(--font-sans, inherit); font-size: 0.95rem; font-weight: 800; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-s); }
+  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  label small { color: var(--muted); font-weight: 400; }
+  input:not([type=radio]):not([type=checkbox]), select { font: inherit; font-weight: 400; font-size: max(16px, 1rem); padding: 0.65rem 0.8rem; border: 1px solid var(--line-dark); border-radius: 12px; background: var(--d-surface, #fff); color: var(--text); min-width: 0; width: 100%; }
+  input:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+  .q { display: grid; gap: 0.4rem; }
+  .ql { font-weight: 600; font-size: var(--step--1); }
+  .pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .pills label { display: block; font-weight: 600; }
+  .pills input { position: absolute; opacity: 0; pointer-events: none; }
+  .pills span { display: inline-block; padding: 0.55rem 1rem; border-radius: 999px; border: 1.5px solid var(--line-dark); cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+  .pills input:checked + span { background: var(--orange); border-color: var(--orange); color: #1a1208; }
+  .pills input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .check { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+  .check input { width: 18px; height: 18px; accent-color: var(--orange); }
+  :global(.soul) { display: grid; gap: var(--space-s); padding: var(--space-m); border-radius: 16px; background: var(--d-tint, #faf6f0); border: 1px solid var(--line-dark); }
+  :global(.soul + .soul) { margin-top: var(--space-s); }
+  .s-head { display: flex; justify-content: space-between; align-items: center; }
+  .s-n { font-size: var(--step-1); }
+  .s-del { border: 0; background: none; color: var(--d-red, #b42318); font: inherit; font-weight: 700; font-size: var(--step--1); cursor: pointer; }
+  .s-del[hidden], .svc[hidden] { display: none; }
+  .add { justify-self: start; border: 1.5px dashed var(--orange); background: none; color: var(--orange); font: inherit; font-weight: 700; padding: 0.7rem 1.2rem; border-radius: 999px; cursor: pointer; }
+  .add:hover { background: rgba(255, 102, 0, 0.08); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .err { color: var(--d-red, #b42318); font-weight: 600; min-height: 1.2em; }
+  .submit { justify-self: stretch; font-size: var(--step-1); padding: 0.95rem; }
+  .privacy { color: var(--muted); text-align: center; }
+  .done { justify-items: center; text-align: center; }
+  .card[hidden], .done[hidden] { display: none; }
+  .d-ic { font-size: 3rem; line-height: 1; }
+  .done h2 { font-size: var(--step-3); }
+  .done p { color: var(--muted); line-height: 1.6; max-width: 32rem; }
+  .d-btns { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+  .btn-ghost { border-color: var(--line-dark); color: var(--text); }
+  @media (max-width: 600px) { .card { padding: var(--space-m); } .m-row { grid-template-columns: 5.2rem 1fr auto; gap: 0.5rem; } }
+</style>

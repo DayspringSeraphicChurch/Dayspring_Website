@@ -26,7 +26,7 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
 export const alertKinds = [
   { id: 'firsttimer', title: 'First timers', text: 'Each new first-timer card (Google Form), with their phone.' },
   { id: 'visit', title: 'Planned visits', text: 'Someone booked a visit on the website.' },
-  { id: 'salvation', title: 'Salvation responses', text: 'Gave their life to Christ / rededicated on the website.' },
+  { id: 'salvation', title: 'Salvation responses & souls won', text: 'Gave their life to Christ on the website, and Vision 2030 evangelism reports.' },
   { id: 'prayer', title: 'Prayer requests', text: 'New prayer requests from the website.' },
   { id: 'testimony', title: 'Testimonies', text: 'New testimonies waiting to be read.' },
   { id: 'class', title: 'Class registrations', text: 'Sign-ups for Foundational, Discipleship and School of Ministry.' },
