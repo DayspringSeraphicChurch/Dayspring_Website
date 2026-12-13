@@ -19,101 +19,101 @@ const ICON = {
 <Base title="Listen" description="Sermons, teachings and prayers from Dayspring Seraphic Church, Akure — stream or download, search by speaker or series.">
   <PageHeader title="Listen" intro="Sermons, teachings and prayers — stream or download, search by speaker or series." image={prayer} dim crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Listen' }]} />
 
-  <section class="lib" data-lib>
+  <section class="lib tw:[--bg:var(--purple-ink)] tw:[--ln:rgba(255,255,255,0.09)] tw:[--mu:rgba(243,241,248,0.62)] tw:[--tx:#f3f1f8] tw:[background:radial-gradient(1200px_400px_at_20%_-10%,rgba(255,102,0,0.12),transparent_60%),var(--bg)] tw:pb-space-xl tw:text-(--tx)" data-lib>
     <div class="container">
-      <div class="lib-top">
+      <div class="tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-space-m tw:pt-space-xl tw:pb-space-l">
         <div>
-          <p class="eyebrow">Listen</p>
-          <h2>Audio library</h2>
-          <p class="sub">Messages and prayers to stream or download.</p>
+          <p class="eyebrow tw:text-orange">Listen</p>
+          <h2 class="tw:font-serif tw:text-step-4 tw:leading-[1.05]">Audio library</h2>
+          <p class="tw:mt-[0.4rem] tw:text-(--mu)">Messages and prayers to stream or download.</p>
         </div>
-        <label class="search">
+        <label class="tw:flex tw:min-h-[50px] tw:flex-[0_1_26rem] tw:items-center tw:gap-[0.55rem] tw:rounded-full tw:border tw:border-white/18 tw:bg-white/3 tw:px-[1.1rem] tw:text-(--mu) tw:focus-within:border-orange">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.7 10.7l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="currentColor" /></svg>
-          <span class="sr-only">Search audio</span>
-          <input type="search" data-q placeholder="Search titles, speakers, series" autocomplete="off" />
+          <span class="tw:sr-only">Search audio</span>
+          <input class="tw:min-w-0 tw:flex-1 tw:border-0 tw:bg-transparent tw:font-[inherit] tw:leading-[inherit] tw:[font-weight:inherit] tw:text-[16px] tw:text-(--tx) tw:outline-0 tw:placeholder:text-(--mu)" type="search" data-q placeholder="Search titles, speakers, series" autocomplete="off" />
         </label>
       </div>
     </div>
 
-    <div class="tabs-bar">
-      <div class="container tabs-row">
-        <div class="tabs" role="tablist" aria-label="Type">
-          <button type="button" role="tab" aria-selected="true" data-tab="all">All <span data-count="all">0</span></button>
-          <button type="button" role="tab" aria-selected="false" data-tab="Message">Messages <span data-count="Message">0</span></button>
-          <button type="button" role="tab" aria-selected="false" data-tab="Prayer">Prayer <span data-count="Prayer">0</span></button>
-          <button type="button" role="tab" aria-selected="false" data-tab="series">Series <span data-count="series">0</span></button>
+    <div class="tw:sticky tw:top-(--header-h) tw:z-5 tw:border-y tw:border-(--ln) tw:bg-[rgba(24,22,38,0.94)] tw:backdrop-blur-[8px] tw:max-[901px]:static">
+      <div class="container tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-x-4 tw:gap-y-2">
+        <div class="tw:flex tw:gap-1 tw:overflow-x-auto tw:[scrollbar-width:none]" role="tablist" aria-label="Type">
+          <button type="button" class="tw:relative tw:min-h-[54px] tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-[0.9rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:whitespace-nowrap tw:text-(--mu) tw:aria-selected:text-(--tx) tw:aria-selected:after:absolute tw:aria-selected:after:right-[0.9rem] tw:aria-selected:after:bottom-0 tw:aria-selected:after:left-[0.9rem] tw:aria-selected:after:h-[3px] tw:aria-selected:after:rounded-[3px] tw:aria-selected:after:bg-orange tw:aria-selected:after:content-[''] tw:[&_span]:ml-1 tw:[&_span]:text-[0.8em] tw:[&_span]:font-medium tw:[&_span]:opacity-80" role="tab" aria-selected="true" data-tab="all">All <span data-count="all">0</span></button>
+          <button type="button" class="tw:relative tw:min-h-[54px] tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-[0.9rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:whitespace-nowrap tw:text-(--mu) tw:aria-selected:text-(--tx) tw:aria-selected:after:absolute tw:aria-selected:after:right-[0.9rem] tw:aria-selected:after:bottom-0 tw:aria-selected:after:left-[0.9rem] tw:aria-selected:after:h-[3px] tw:aria-selected:after:rounded-[3px] tw:aria-selected:after:bg-orange tw:aria-selected:after:content-[''] tw:[&_span]:ml-1 tw:[&_span]:text-[0.8em] tw:[&_span]:font-medium tw:[&_span]:opacity-80" role="tab" aria-selected="false" data-tab="Message">Messages <span data-count="Message">0</span></button>
+          <button type="button" class="tw:relative tw:min-h-[54px] tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-[0.9rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:whitespace-nowrap tw:text-(--mu) tw:aria-selected:text-(--tx) tw:aria-selected:after:absolute tw:aria-selected:after:right-[0.9rem] tw:aria-selected:after:bottom-0 tw:aria-selected:after:left-[0.9rem] tw:aria-selected:after:h-[3px] tw:aria-selected:after:rounded-[3px] tw:aria-selected:after:bg-orange tw:aria-selected:after:content-[''] tw:[&_span]:ml-1 tw:[&_span]:text-[0.8em] tw:[&_span]:font-medium tw:[&_span]:opacity-80" role="tab" aria-selected="false" data-tab="Prayer">Prayer <span data-count="Prayer">0</span></button>
+          <button type="button" class="tw:relative tw:min-h-[54px] tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-[0.9rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:whitespace-nowrap tw:text-(--mu) tw:aria-selected:text-(--tx) tw:aria-selected:after:absolute tw:aria-selected:after:right-[0.9rem] tw:aria-selected:after:bottom-0 tw:aria-selected:after:left-[0.9rem] tw:aria-selected:after:h-[3px] tw:aria-selected:after:rounded-[3px] tw:aria-selected:after:bg-orange tw:aria-selected:after:content-[''] tw:[&_span]:ml-1 tw:[&_span]:text-[0.8em] tw:[&_span]:font-medium tw:[&_span]:opacity-80" role="tab" aria-selected="false" data-tab="series">Series <span data-count="series">0</span></button>
         </div>
-        <div class="controls">
-          <label class="sel"><span class="sr-only">Speaker</span>
-            <select data-speaker><option value="">All speakers</option></select>
+        <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-[0.6rem] tw:py-2 tw:max-[901px]:w-full">
+          <label class="tw:max-[901px]:flex-1"><span class="tw:sr-only">Speaker</span>
+            <select class="tw:min-h-[40px] tw:max-w-[15rem] tw:appearance-none tw:rounded-full tw:border tw:border-white/18 tw:bg-white/4 tw:bg-[url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%20fill=%27%23ccc%27%3E%3Cpath%20d=%27M7%2010l5%205%205-5z%27/%3E%3C/svg%3E)] tw:bg-size-[18px] tw:bg-position-[right_0.6rem_center] tw:bg-no-repeat tw:py-0 tw:pr-8 tw:pl-[0.9rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-weight:inherit] tw:text-[0.9rem] tw:text-(--tx) tw:scheme-dark tw:max-[901px]:w-full tw:max-[901px]:max-w-none tw:[&_option]:bg-[#232036] tw:[&_option]:text-white" data-speaker><option value="">All speakers</option></select>
           </label>
-          <div class="seg" role="group" aria-label="Sort">
-            <button type="button" aria-pressed="true" data-sort="new">Newest</button>
-            <button type="button" aria-pressed="false" data-sort="old">Oldest</button>
-            <button type="button" aria-pressed="false" data-sort="az">A–Z</button>
-            <button type="button" aria-pressed="false" data-sort="long">Longest</button>
+          <div class="tw:flex tw:rounded-full tw:border tw:border-white/14 tw:p-[3px]" role="group" aria-label="Sort">
+            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.85rem] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="true" data-sort="new">Newest</button>
+            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.85rem] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="old">Oldest</button>
+            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.85rem] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="az">A–Z</button>
+            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.85rem] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="long">Longest</button>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="container body">
-      <p class="note" data-note hidden></p>
-      <div class="chips" data-chips hidden></div>
-      <div class="series-grid" data-series hidden></div>
+    <div class="container tw:pt-space-l">
+      <p class="tw:mb-space-m tw:rounded-[10px] tw:bg-[rgba(255,201,60,0.12)] tw:px-4 tw:py-[0.7rem] tw:text-step--1 tw:text-gold" data-note hidden></p>
+      <div class="tw:mb-space-m tw:flex tw:flex-wrap tw:gap-2" data-chips hidden></div>
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] tw:gap-space-m" data-series hidden></div>
 
-      <div class="table" data-table>
-        <div class="thead" aria-hidden="true">
+      <div class="tw:overflow-hidden tw:rounded-site-lg tw:border tw:border-(--ln) tw:bg-white/[0.015]" data-table>
+        <div class="tw:grid tw:min-h-[46px] tw:grid-cols-[52px_minmax(0,1fr)_minmax(0,13rem)_6.5rem_5rem_auto] tw:items-center tw:gap-4 tw:border-b tw:border-(--ln) tw:px-[1.1rem] tw:py-0 tw:text-[0.72rem] tw:font-bold tw:tracking-[0.12em] tw:text-(--mu) tw:uppercase tw:max-[901px]:hidden" aria-hidden="true">
           <span>#</span><span>Title</span><span>Speaker</span><span>Type</span><span>Length</span><span></span>
         </div>
-        <ol class="rows" data-rows aria-live="polite"></ol>
-        <p class="found" data-found></p>
-        <button type="button" class="btn more" data-more hidden>Show more</button>
-        <p class="empty" data-empty hidden>No audio matches your search.</p>
+        <ol class="tw:m-0 tw:list-none tw:p-0" data-rows aria-live="polite"></ol>
+        <p class="tw:px-[1.1rem] tw:py-[0.9rem] tw:text-[0.85rem] tw:text-(--mu)" data-found></p>
+        <button type="button" class="btn tw:mx-auto tw:mb-space-m tw:flex tw:bg-white/8 tw:text-(--tx)" data-more hidden>Show more</button>
+        <p class="tw:p-space-xl tw:text-center tw:text-(--mu)" data-empty hidden>No audio matches your search.</p>
       </div>
-      <p class="tg">Older messages are also on our <a href={site.socials.telegram} target="_blank" rel="noopener">Telegram channel</a>.</p>
+      <p class="tw:mt-space-l tw:text-center tw:text-[0.9rem] tw:text-(--mu) tw:[&_a]:font-bold tw:[&_a]:text-orange">Older messages are also on our <a href={site.socials.telegram} target="_blank" rel="noopener">Telegram channel</a>.</p>
     </div>
   </section>
 
   <!-- Player -->
-  <div class="player" data-player hidden>
-    <div class="pl">
-      <div class="pl-now">
-        <span class="art" aria-hidden="true"><img src="/icon-192.png" alt="" width="44" height="44" /></span>
-        <div class="pl-text">
-          <p class="pl-title" data-ptitle></p>
-          <p class="pl-sub" data-psub></p>
+  <div class="player tw:fixed tw:inset-x-0 tw:bottom-0 tw:z-60 tw:border-t tw:border-white/8 tw:bg-[#0f0d18] tw:pb-[env(safe-area-inset-bottom)] tw:text-white tw:shadow-[0_-14px_40px_-14px_rgba(0,0,0,0.7)]" data-player hidden>
+    <div class="tw:grid tw:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] tw:items-center tw:gap-space-m tw:px-gutter tw:py-[0.7rem] tw:max-[901px]:grid-cols-[minmax(0,1fr)_auto] tw:max-[901px]:gap-y-[0.4rem] tw:max-[901px]:py-[0.6rem] tw:max-[901px]:[grid-template-areas:'now_side'_'mid_mid']">
+      <div class="tw:flex tw:min-w-0 tw:items-center tw:gap-3 tw:max-[901px]:[grid-area:now]">
+        <span class="tw:max-[481px]:hidden" aria-hidden="true"><img class="tw:size-[46px] tw:rounded-[10px] tw:bg-surface" src="/icon-192.png" alt="" width="44" height="44" /></span>
+        <div class="tw:min-w-0">
+          <p class="tw:truncate tw:font-bold" data-ptitle></p>
+          <p class="tw:truncate tw:text-[0.8rem] tw:text-white/60" data-psub></p>
         </div>
       </div>
-      <div class="pl-mid">
-        <div class="pl-btns">
-          <button type="button" class="ib" data-skip="-15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
+      <div class="tw:grid tw:justify-items-center tw:gap-1 tw:max-[901px]:[grid-area:mid]">
+        <div class="tw:flex tw:items-center tw:gap-[0.35rem]">
+          <button type="button" class="ib tw:[&_text]:fill-current" data-skip="-15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
           <button type="button" class="ib" data-prev aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" /></svg></button>
-          <button type="button" class="pp" data-pp aria-label="Play"><svg viewBox="0 0 24 24"><path data-icon d={ICON.play} /></svg></button>
+          <button type="button" class="tw:grid tw:size-[50px] tw:cursor-pointer tw:place-items-center tw:rounded-full tw:border-0 tw:bg-orange tw:text-ink tw:[&_svg]:size-[26px] tw:[&_svg]:fill-current" data-pp aria-label="Play"><svg viewBox="0 0 24 24"><path data-icon d={ICON.play} /></svg></button>
           <button type="button" class="ib" data-next aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" /></svg></button>
-          <button type="button" class="ib" data-skip="15" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
+          <button type="button" class="ib tw:[&_text]:fill-current" data-skip="15" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
         </div>
-        <div class="seek">
-          <span data-cur>0:00</span>
-          <input type="range" min="0" max="100" step="1" value="0" data-seek aria-label="Seek" />
+        <div class="tw:grid tw:w-full tw:grid-cols-[3.4rem_1fr_3.4rem] tw:items-center tw:gap-[0.6rem] tw:text-[0.75rem] tw:text-white/60 tw:tabular-nums">
+          <span class="tw:text-right" data-cur>0:00</span>
+          <input class="tw:h-[4px] tw:w-full tw:cursor-pointer tw:appearance-none tw:rounded-[4px] tw:[background:linear-gradient(var(--orange),var(--orange))_0/var(--p,0%)_100%_no-repeat,rgba(255,255,255,0.18)] tw:[&::-moz-range-thumb]:size-[14px] tw:[&::-moz-range-thumb]:rounded-full tw:[&::-moz-range-thumb]:border-0 tw:[&::-moz-range-thumb]:bg-surface tw:[&::-webkit-slider-thumb]:size-[14px] tw:[&::-webkit-slider-thumb]:appearance-none tw:[&::-webkit-slider-thumb]:rounded-full tw:[&::-webkit-slider-thumb]:bg-surface" type="range" min="0" max="100" step="1" value="0" data-seek aria-label="Seek" />
           <span data-dur>0:00</span>
         </div>
       </div>
-      <div class="pl-side">
-        <button type="button" class="pill" data-qbtn aria-expanded="false" aria-label="Show queue"><svg viewBox="0 0 24 24"><path d={ICON.queue} /></svg><span data-qpos>1/1</span></button>
-        <button type="button" class="pill spd" data-speed aria-label="Playback speed">1×</button>
-        <button type="button" class="ib" data-pshare aria-label="Share"><svg viewBox="0 0 24 24"><path d={ICON.share} /></svg></button>
-        <button type="button" class="ib" data-pdl aria-label="Download"><svg viewBox="0 0 24 24"><path d={ICON.dl} /></svg></button>
+      <div class="tw:flex tw:items-center tw:justify-end tw:gap-[0.3rem] tw:max-[901px]:[grid-area:side]">
+        <button type="button" class="tw:inline-flex tw:min-h-[36px] tw:cursor-pointer tw:items-center tw:gap-[0.35rem] tw:rounded-full tw:border tw:px-3 tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.82rem] tw:font-bold tw:[&_svg]:size-[18px] tw:[&_svg]:fill-current tw:border-[rgba(255,102,0,0.6)] tw:bg-[rgba(255,102,0,0.08)] tw:text-orange" data-qbtn aria-expanded="false" aria-label="Show queue"><svg viewBox="0 0 24 24"><path d={ICON.queue} /></svg><span data-qpos>1/1</span></button>
+        <button type="button" class="tw:inline-flex tw:min-h-[36px] tw:cursor-pointer tw:items-center tw:gap-[0.35rem] tw:rounded-full tw:border tw:px-3 tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.82rem] tw:font-bold tw:[&_svg]:size-[18px] tw:[&_svg]:fill-current tw:min-w-[3rem] tw:justify-center tw:border-white/20 tw:bg-transparent tw:text-white" data-speed aria-label="Playback speed">1×</button>
+        <button type="button" class="ib tw:max-[901px]:hidden" data-pshare aria-label="Share"><svg viewBox="0 0 24 24"><path d={ICON.share} /></svg></button>
+        <button type="button" class="ib tw:max-[481px]:hidden" data-pdl aria-label="Download"><svg viewBox="0 0 24 24"><path d={ICON.dl} /></svg></button>
         <button type="button" class="ib" data-close aria-label="Close player"><svg viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" /></svg></button>
       </div>
     </div>
-    <div class="queue" data-queue hidden>
-      <div class="q-head"><p data-qtitle>Up next</p><button type="button" class="ib" data-qclose aria-label="Close queue"><svg viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" /></svg></button></div>
-      <ol class="q-list" data-qlist></ol>
+    <div class="tw:absolute tw:right-gutter tw:bottom-[calc(100%+10px)] tw:grid tw:max-h-[min(60vh,520px)] tw:w-[min(380px,calc(100vw-2rem))] tw:grid-rows-[auto_1fr] tw:overflow-hidden tw:rounded-site-lg tw:border tw:border-white/10 tw:bg-[#171424] tw:shadow-[0_20px_60px_rgba(0,0,0,0.55)]" data-queue hidden>
+      <div class="tw:flex tw:items-center tw:justify-between tw:border-b tw:border-white/8 tw:py-[0.6rem] tw:pr-[0.6rem] tw:pl-4 tw:text-[0.9rem] tw:font-bold"><p data-qtitle>Up next</p><button type="button" class="ib" data-qclose aria-label="Close queue"><svg viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" /></svg></button></div>
+      <ol class="tw:m-0 tw:list-none tw:overflow-y-auto tw:p-[0.3rem]" data-qlist></ol>
     </div>
     <audio data-audio preload="none"></audio>
   </div>
-  <p class="toast" data-toast role="status" aria-live="polite" hidden></p>
+  <p class="tw:fixed tw:bottom-[120px] tw:left-1/2 tw:z-70 tw:max-w-[calc(100vw-2rem)] tw:-translate-x-1/2 tw:rounded-[12px] tw:bg-surface tw:px-[1.1rem] tw:py-[0.7rem] tw:text-[0.9rem] tw:font-semibold tw:text-text tw:shadow-[0_10px_30px_rgba(0,0,0,0.35)]" data-toast role="status" aria-live="polite" hidden></p>
 </Base>
 
 <script>
@@ -608,45 +608,11 @@ const ICON = {
   }
   init();
 </script>
-
 <style>
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .lib { --bg: var(--purple-ink); --bg2: #232036; --tx: #f3f1f8; --mu: rgba(243, 241, 248, 0.62); --ln: rgba(255, 255, 255, 0.09);
-    background: radial-gradient(1200px 400px at 20% -10%, rgba(255, 102, 0, 0.12), transparent 60%), var(--bg); color: var(--tx); padding-bottom: var(--space-xl); }
-  .lib-top { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; padding-block: var(--space-xl) var(--space-l); }
-  .lib h2 { font-family: var(--font-serif); font-size: var(--step-4); line-height: 1.05; }
-  .lib .eyebrow { color: var(--orange); }
-  .sub { color: var(--mu); margin-top: 0.4rem; }
-  .search { display: flex; align-items: center; gap: 0.55rem; flex: 0 1 26rem; min-height: 50px; padding-inline: 1.1rem; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; color: var(--mu); background: rgba(255, 255, 255, 0.03); }
-  .search:focus-within { border-color: var(--orange); }
-  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 16px; background: none; color: var(--tx); }
-  .search input::placeholder { color: var(--mu); }
-
-  .tabs-bar { border-block: 1px solid var(--ln); background: rgba(24, 22, 38, 0.94); position: sticky; top: var(--header-h); z-index: 5; backdrop-filter: blur(8px); }
-  .tabs-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; }
-  .tabs { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
-  .tabs button { position: relative; min-height: 54px; padding: 0 0.9rem; border: 0; background: none; color: var(--mu); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
-  .tabs button span { font-weight: 500; font-size: 0.8em; margin-left: 0.25rem; opacity: 0.8; }
-  .tabs button[aria-selected='true'] { color: var(--tx); }
-  .tabs button[aria-selected='true']::after { content: ''; position: absolute; left: 0.9rem; right: 0.9rem; bottom: 0; height: 3px; border-radius: 3px; background: var(--orange); }
-  .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding-block: 0.5rem; }
-  .sel select { min-height: 40px; max-width: 15rem; padding: 0 2rem 0 0.9rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.04) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ccc'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 0.6rem center / 18px; color: var(--tx); font: inherit; font-size: 0.9rem; appearance: none; }
-  .sel select { color-scheme: dark; }
-  .sel option { background: #232036; color: #fff; }
-  .seg { display: flex; padding: 3px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
-  .seg button { min-height: 34px; padding: 0 0.85rem; border: 0; border-radius: 999px; background: none; color: var(--mu); font: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
-  .seg button[aria-pressed='true'] { background: var(--orange); color: var(--ink); }
-
-  .body { padding-top: var(--space-l); }
-  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: rgba(255, 201, 60, 0.12); color: var(--gold); font-size: var(--step--1); }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: var(--space-m); }
+  /* Rows, chips, series cards and queue items are built by the script above, so their styles stay here. */
   :global(.lib .chip) { min-height: 36px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: var(--tx); font: inherit; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
   :global(.lib .chip.play-all) { background: var(--orange); border-color: var(--orange); color: var(--ink); }
-
-  .table { border: 1px solid var(--ln); border-radius: var(--radius-lg); overflow: hidden; background: rgba(255, 255, 255, 0.015); }
   .thead, :global(.lib .r) { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 13rem) 6.5rem 5rem auto; gap: 1rem; align-items: center; padding: 0 1.1rem; }
-  .thead { min-height: 46px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mu); border-bottom: 1px solid var(--ln); }
-  .rows { list-style: none; margin: 0; padding: 0; }
   :global(.lib .r) { min-height: 68px; border-bottom: 1px solid var(--ln); transition: background 0.15s; }
   :global(.lib .r:hover) { background: rgba(255, 255, 255, 0.04); }
   :global(.lib .r.now) { background: linear-gradient(90deg, rgba(255, 102, 0, 0.2), rgba(255, 102, 0, 0.06)); }
@@ -672,61 +638,19 @@ const ICON = {
   :global(.lib .ib svg), :global(.player .ib svg) { width: 21px; height: 21px; fill: currentColor; }
   :global(.ib.busy) { opacity: 1; background: conic-gradient(var(--orange) var(--p, 0%), rgba(255, 255, 255, 0.1) 0) !important; }
   :global(.ib.busy svg) { background: var(--purple-ink); border-radius: 50%; padding: 3px; width: 28px !important; height: 28px !important; }
-  .found { padding: 0.9rem 1.1rem; font-size: 0.85rem; color: var(--mu); }
-  .more { display: flex; margin: 0 auto var(--space-m); background: rgba(255, 255, 255, 0.08); color: var(--tx); }
-  .more[hidden], .empty[hidden], .table[hidden], .series-grid[hidden], .chips[hidden], .note[hidden] { display: none; }
-  .empty { text-align: center; color: var(--mu); padding: var(--space-xl); }
-  .tg { margin-top: var(--space-l); font-size: 0.9rem; color: var(--mu); text-align: center; }
-  .tg a { color: var(--orange); font-weight: 700; }
-
-  .series-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--space-m); }
   :global(.lib .card-s) { display: grid; gap: 0.35rem; text-align: left; padding: var(--space-l); min-height: 10rem; align-content: end; border-radius: var(--radius-lg); border: 1px solid var(--ln); background: linear-gradient(160deg, rgba(255, 102, 0, 0.22), rgba(66, 62, 97, 0.35) 55%, rgba(255, 255, 255, 0.02)); color: var(--tx); font: inherit; cursor: pointer; transition: transform 0.2s var(--ease), border-color 0.2s; }
   :global(.lib .card-s:hover) { transform: translateY(-3px); border-color: var(--orange); }
   :global(.lib .cs-n) { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
   :global(.lib .cs-t) { font-family: var(--font-serif); font-size: var(--step-1); line-height: 1.2; }
   :global(.lib .cs-m) { font-size: 0.85rem; color: var(--mu); }
-
   @media (max-width: 900px) {
-    .thead { display: none; }
     :global(.lib .r) { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0.8rem; padding: 0 0.8rem; }
     :global(.lib .r-sp), :global(.lib .r-kind), :global(.lib .r-len) { display: none; }
     :global(.lib .m-mob) { display: block; font-size: 0.8rem; color: rgba(243, 241, 248, 0.8); margin-top: 0.1rem; }
     :global(.lib .r-act [data-a='next']) { display: none; }
     :global(.lib .adm) { margin: 0; }
-    .controls { width: 100%; }
-    .sel { flex: 1; }
-    .sel select { width: 100%; max-width: none; }
-    .tabs-bar { position: static; }
   }
-
-  /* Player */
-  .player { position: fixed; inset: auto 0 0 0; z-index: 60; background: #0f0d18; color: #fff; border-top: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 -14px 40px -14px rgba(0, 0, 0, 0.7); padding-bottom: env(safe-area-inset-bottom); }
-  .player[hidden] { display: none; }
   :global(body.has-player) { padding-bottom: 100px; }
-  .pl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-m); align-items: center; padding: 0.7rem var(--gutter); }
-  .pl-now { display: flex; gap: 0.75rem; align-items: center; min-width: 0; }
-  .art img { width: 46px; height: 46px; border-radius: 10px; background: var(--d-surface, #fff); }
-  .pl-text { min-width: 0; }
-  .pl-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pl-sub { font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pl-mid { display: grid; gap: 0.25rem; justify-items: center; }
-  .pl-btns { display: flex; align-items: center; gap: 0.35rem; }
-  .ib text { fill: currentColor; }
-  .pp { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--orange); color: var(--ink); cursor: pointer; }
-  .pp svg { width: 26px; height: 26px; fill: currentColor; }
-  .seek { width: 100%; display: grid; grid-template-columns: 3.4rem 1fr 3.4rem; gap: 0.6rem; align-items: center; font-size: 0.75rem; color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
-  .seek span:first-child { text-align: right; }
-  .seek input { width: 100%; height: 4px; appearance: none; border-radius: 4px; background: linear-gradient(var(--orange), var(--orange)) 0 / var(--p, 0%) 100% no-repeat, rgba(255, 255, 255, 0.18); cursor: pointer; }
-  .seek input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--d-surface, #fff); }
-  .seek input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--d-surface, #fff); }
-  .pl-side { display: flex; gap: 0.3rem; align-items: center; justify-content: end; }
-  .pill { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.75rem; border-radius: 999px; border: 1px solid rgba(255, 102, 0, 0.6); background: rgba(255, 102, 0, 0.08); color: var(--orange); font: inherit; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
-  .pill svg { width: 18px; height: 18px; fill: currentColor; }
-  .spd { border-color: rgba(255, 255, 255, 0.2); background: none; color: #fff; min-width: 3rem; justify-content: center; }
-  .queue { position: absolute; right: var(--gutter); bottom: calc(100% + 10px); width: min(380px, calc(100vw - 2rem)); max-height: min(60vh, 520px); display: grid; grid-template-rows: auto 1fr; border-radius: var(--radius-lg); background: #171424; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); overflow: hidden; }
-  .queue[hidden] { display: none; }
-  .q-head { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.6rem 0.6rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-weight: 700; font-size: 0.9rem; }
-  .q-list { list-style: none; margin: 0; padding: 0.3rem; overflow-y: auto; }
   :global(.player .q) { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0.6rem; align-items: center; padding: 0.55rem 0.6rem; border-radius: 10px; cursor: pointer; }
   :global(.player .q:hover) { background: rgba(255, 255, 255, 0.05); }
   :global(.player .q.now) { background: rgba(255, 102, 0, 0.16); }
@@ -737,17 +661,6 @@ const ICON = {
   :global(.player .qt b) { font-size: 0.88rem; }
   :global(.player .qt small) { font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); }
   @media (max-width: 900px) {
-    .pl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'now side' 'mid mid'; row-gap: 0.4rem; padding-block: 0.6rem; }
-    .pl-now { grid-area: now; }
-    .pl-side { grid-area: side; }
-    .pl-mid { grid-area: mid; }
-    .pl-side [data-pshare] { display: none; }
     :global(body.has-player) { padding-bottom: 170px; }
   }
-  @media (max-width: 480px) {
-    .art { display: none; }
-    .pl-side [data-pdl] { display: none; }
-  }
-  .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 70; max-width: calc(100vw - 2rem); padding: 0.7rem 1.1rem; border-radius: 12px; background: var(--d-surface, #fff); color: var(--text); font-weight: 600; font-size: 0.9rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
-  .toast[hidden] { display: none; }
 </style>
