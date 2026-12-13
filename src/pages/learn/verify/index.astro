@@ -5,14 +5,14 @@ import Base from '../../../layouts/Base.astro';
 
 <Base title="Verify a certificate" description="Check that a Dayspring Seraphic Church class certificate is genuine.">
   <section class="section ver">
-    <div class="container narrow">
+    <div class="container tw:grid tw:max-w-[36rem] tw:gap-space-m">
       <p class="eyebrow">Dayspring Seraphic Church</p>
       <h1>Verify a certificate</h1>
-      <form data-f>
-        <label>Certificate number<input name="no" placeholder="DSC-XXXXXXXX" required maxlength="20" /></label>
-        <button class="btn btn-primary" type="submit">Check</button>
+      <form class="tw:grid tw:gap-space-m" data-f>
+        <label class="tw:grid tw:gap-[0.35rem] tw:font-semibold">Certificate number<input class="tw:min-h-[48px] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.85rem] tw:py-[0.65rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:uppercase" name="no" placeholder="DSC-XXXXXXXX" required maxlength="20" /></label>
+        <button class="btn btn-primary tw:justify-self-start" type="submit">Check</button>
       </form>
-      <div class="res" data-res hidden></div>
+      <div class="tw:rounded-site tw:p-space-m tw:[&.ok]:bg-(--d-green,#e7f6ec) tw:[&.ok]:text-(--d-green-ink,#13693a) tw:[&.bad]:bg-(--d-red,#fde8e8) tw:[&.bad]:text-(--d-red-ink,#7a1d12)" data-res hidden></div>
     </div>
   </section>
 </Base>
@@ -27,21 +27,11 @@ import Base from '../../../layouts/Base.astro';
     if (!sb) return;
     const { data } = await sb.rpc('lms_verify', { p_no: no });
     res.hidden = false;
-    res.className = 'res ' + (data ? 'ok' : 'bad');
+    res.classList.toggle('ok', !!data);
+    res.classList.toggle('bad', !data);
     res.innerHTML = data ? `✓ <strong>Genuine.</strong> ${esc(data.name)} completed the <strong>${esc(courseTitle(data.course))}</strong> on ${fmtDate(data.completed_at)}.` : '✗ We could not find a certificate with that number.';
   }
   f.addEventListener('submit', (e) => { e.preventDefault(); check(String(new FormData(f).get('no')).trim()); });
   const no = new URLSearchParams(location.search).get('no');
   if (no) { (f.elements.namedItem('no') as HTMLInputElement).value = no; check(no); }
 </script>
-
-<style>
-  .narrow { max-width: 36rem; display: grid; gap: var(--space-m); }
-  form { display: grid; gap: var(--space-m); }
-  form .btn { justify-self: start; }
-  label { display: grid; gap: 0.35rem; font-weight: 600; }
-  input { min-height: 48px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; text-transform: uppercase; }
-  .res { padding: var(--space-m); border-radius: var(--radius); }
-  .res.ok { background: var(--d-green, #e7f6ec); color: var(--d-green-ink, #13693a); }
-  .res.bad { background: var(--d-red, #fde8e8); color: var(--d-red-ink, #7a1d12); }
-</style>

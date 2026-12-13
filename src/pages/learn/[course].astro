@@ -12,52 +12,55 @@ if (!c) return Astro.rewrite('/404');
 const photo = [welcome, bibleStudy, preaching][c.step - 1];
 const next = courses.find((x) => x.step === c.step + 1);
 const facts = c.facts.filter((f) => f.value);
+const fact = 'tw:border-b tw:border-line-light tw:py-space-s';
+const dt = 'tw:text-[0.72rem] tw:font-bold tw:tracking-[0.16em] tw:text-gold tw:uppercase';
+const dd = 'tw:mx-0 tw:mt-[0.2rem] tw:mb-0';
 ---
 
 <Base title={c.title} description={`${c.title} at Dayspring Seraphic Church — ${c.short}`}>
   <PageHeader title={c.title} intro={c.short} image={photo} crumbs={[{ label: 'Learn', href: '/learn/' }, { label: c.title }]} />
 
   <section class="section">
-    <div class="container grid">
-      <div class="main">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] tw:items-start tw:gap-space-2xl tw:max-[901px]:grid-cols-1">
+      <div class="tw:grid tw:gap-space-m">
         <p class="eyebrow">Step {c.step} of {courses.length}</p>
-        <p class="intro">{c.intro}</p>
-        <h2>What you’ll gain</h2>
-        <ul class="out">{c.outcomes.map((o) => <li>{o}</li>)}</ul>
-        {next && <p class="next">After this: <a href={`/learn/${next.slug}/`}>{next.title} →</a></p>}
+        <p class="tw:text-step-1 tw:leading-[1.6]">{c.intro}</p>
+        <h2 class="tw:mt-space-m tw:text-step-3">What you’ll gain</h2>
+        <ul class="tw:m-0 tw:grid tw:list-none tw:gap-space-s tw:p-0">{c.outcomes.map((o) => <li class="tw:relative tw:pl-8 tw:text-step-0 tw:before:absolute tw:before:top-0 tw:before:left-0 tw:before:grid tw:before:size-[1.4rem] tw:before:place-items-center tw:before:rounded-full tw:before:bg-orange tw:before:text-[0.8rem] tw:before:font-extrabold tw:before:text-ink tw:before:content-['✓']">{o}</li>)}</ul>
+        {next && <p class="tw:mt-space-m tw:font-semibold">After this: <a class="tw:text-purple-text" href={`/learn/${next.slug}/`}>{next.title} →</a></p>}
       </div>
-      <aside class="side">
-        <dl>
+      <aside class="tw:sticky tw:top-[calc(var(--header-h)+1.5rem)] tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-purple-deep tw:p-space-l tw:text-white tw:max-[901px]:static">
+        <dl class="tw:m-0 tw:grid">
           {facts.map((f) => (
-            <div>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
+            <div class={fact}>
+              <dt class={dt}>{f.label}</dt>
+              <dd class={dd}>{f.value}</dd>
             </div>
           ))}
-          <div>
-            <dt>Next class</dt>
-            <dd>Register and we’ll contact you with the start date</dd>
+          <div class={fact}>
+            <dt class={dt}>Next class</dt>
+            <dd class={dd}>Register and we’ll contact you with the start date</dd>
           </div>
         </dl>
         <a class="btn btn-primary" href={`/learn/portal/?apply=${c.slug}`}>Join online</a>
-        <p class="soon">Already a student? <a href="/learn/portal/">Sign in to the portal</a>.</p>
+        <p class="tw:text-step--1 tw:text-white/70">Already a student? <a href="/learn/portal/">Sign in to the portal</a>.</p>
       </aside>
     </div>
   </section>
 
   {
     c.modules?.length ? (
-      <section class="section modules-sec">
+      <section class="section">
         <div class="container">
           <p class="eyebrow">What you’ll learn</p>
           <h2 class="section-title">{c.modulesTitle ?? 'What you’ll learn'}</h2>
-          <ol class="modules">
+          <ol class="tw:mx-0 tw:mt-space-l tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] tw:gap-space-m tw:p-0">
             {c.modules.map((m, i) => (
-              <li>
-                <span class="m-n">{String(i + 1).padStart(2, '0')}</span>
+              <li class="tw:grid tw:grid-cols-[auto_1fr] tw:items-start tw:gap-space-m tw:rounded-site-lg tw:border tw:border-line tw:bg-surface tw:p-space-l">
+                <span class="tw:font-serif tw:text-step-3 tw:leading-none tw:text-orange">{String(i + 1).padStart(2, '0')}</span>
                 <div>
-                  <h3>{m.title}{m.tag && <span class="m-tag">{m.tag}</span>}</h3>
-                  <p>{m.text}</p>
+                  <h3 class="tw:text-step-1 tw:leading-[1.25]">{m.title}{m.tag && <span class="tw:ml-2 tw:inline-block tw:rounded-full tw:bg-cream tw:px-[0.55rem] tw:py-[0.1rem] tw:align-middle tw:font-sans tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.06em] tw:text-purple-text">{m.tag}</span>}</h3>
+                  <p class="tw:mt-[0.35rem] tw:leading-[1.6] tw:text-muted">{m.text}</p>
                 </div>
               </li>
             ))}
@@ -68,54 +71,22 @@ const facts = c.facts.filter((f) => f.value);
   }
 
   <section class="section bg-cream" id="register">
-    <div class="container narrow">
+    <div class="container tw:grid tw:max-w-[46rem] tw:gap-space-l">
       <h2 class="section-title">Join the {c.title}</h2>
-      <div class="portal-cta">
+      <div class="tw:mb-space-m tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-space-m tw:rounded-site-lg tw:bg-purple-deep tw:p-space-l tw:text-white">
         <div>
           <p><strong>Study online in the student portal</strong></p>
-          <p class="pc-sub">Create your account — once the coordinator approves your place you’ll get the lesson notes, a short quiz after each lesson, assignments and a certificate when you finish.</p>
+          <p class="tw:mt-[0.3rem] tw:max-w-[46ch] tw:text-white/80">Create your account — once the coordinator approves your place you’ll get the lesson notes, a short quiz after each lesson, assignments and a certificate when you finish.</p>
         </div>
-        <div class="pc-btns">
+        <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
           <a class="btn btn-primary" href={`/learn/portal/?apply=${c.slug}`}>Create my student account</a>
-          <a class="btn btn-ghost dark" href="/learn/portal/">I already have an account</a>
+          <a class="btn btn-ghost tw:text-white" href="/learn/portal/">I already have an account</a>
         </div>
       </div>
-      <details class="interest">
-        <summary>Not ready for an account? Just register your interest</summary>
-        <div class="card"><ClassSignup course={c.slug} /></div>
+      <details>
+        <summary class="tw:mb-space-s tw:cursor-pointer tw:font-bold tw:text-purple-text">Not ready for an account? Just register your interest</summary>
+        <div class="tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site"><ClassSignup course={c.slug} /></div>
       </details>
     </div>
   </section>
 </Base>
-
-<style>
-  .portal-cta { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: center; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple-deep); color: #fff; margin-bottom: var(--space-m); }
-  .portal-cta .pc-sub { color: rgba(255, 255, 255, 0.8); max-width: 46ch; margin-top: 0.3rem; }
-  .pc-btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .portal-cta .btn-ghost.dark { color: #fff; }
-  .interest summary { cursor: pointer; font-weight: 700; color: var(--purple-text); margin-bottom: var(--space-s); }
-  .grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-2xl); align-items: start; }
-  .main { display: grid; gap: var(--space-m); }
-  .intro { font-size: var(--step-1); line-height: 1.6; }
-  .main h2 { font-size: var(--step-3); margin-top: var(--space-m); }
-  .out { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
-  .out li { position: relative; padding-left: 2rem; font-size: var(--step-0); }
-  .out li::before { content: '✓'; position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--orange); color: var(--ink); font-size: 0.8rem; font-weight: 800; }
-  .next { margin-top: var(--space-m); font-weight: 600; }
-  .next a { color: var(--purple-text); }
-  .side { position: sticky; top: calc(var(--header-h) + 1.5rem); display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--purple-deep); color: #fff; }
-  dl { margin: 0; display: grid; }
-  dl > div { padding-block: var(--space-s); border-bottom: 1px solid var(--line); }
-  dt { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
-  dd { margin: 0.2rem 0 0; }
-  .soon { font-size: var(--step--1); color: rgba(255, 255, 255, 0.7); }
-  .narrow { max-width: 46rem; display: grid; gap: var(--space-l); }
-  .card { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: var(--shadow); }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .side { position: static; } }
-  .modules { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-m); counter-reset: none; }
-  .modules li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-m); align-items: start; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); border: 1px solid var(--line-dark); }
-  .m-n { font-family: var(--font-serif); font-size: var(--step-3); line-height: 1; color: var(--orange); }
-  .modules h3 { font-size: var(--step-1); line-height: 1.25; }
-  .m-tag { display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--cream); color: var(--purple-text); font-family: var(--font-sans); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; vertical-align: middle; }
-  .modules p { margin-top: 0.35rem; color: var(--muted); line-height: 1.6; }
-</style>

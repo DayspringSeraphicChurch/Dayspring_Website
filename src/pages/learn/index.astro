@@ -11,20 +11,20 @@ import { courses } from '../../data/learn';
 
   <section class="section">
     <div class="container">
-      <header class="head">
+      <header class="tw:mb-space-xl tw:grid tw:gap-space-s">
         <p class="eyebrow">Your growth path</p>
         <h2 class="section-title">Three steps, one journey</h2>
       </header>
-      <ol class="path">
+      <ol class="tw:relative tw:m-0 tw:grid tw:list-none tw:grid-cols-3 tw:gap-space-l tw:p-0 tw:before:absolute tw:before:top-[2.1rem] tw:before:right-[8%] tw:before:left-[8%] tw:before:z-0 tw:before:h-[2px] tw:before:bg-linear-90 tw:before:from-orange tw:before:to-gold tw:before:content-[''] tw:max-[901px]:grid-cols-1 tw:max-[901px]:before:top-4 tw:max-[901px]:before:right-auto tw:max-[901px]:before:bottom-4 tw:max-[901px]:before:left-[2.2rem] tw:max-[901px]:before:h-auto tw:max-[901px]:before:w-[2px] tw:max-[901px]:before:bg-linear-180">
         {
           courses.map((c) => (
-            <li>
-              <a href={`/learn/${c.slug}/`}>
-                <span class="num">Step {c.step}</span>
-                <h3>{c.title}</h3>
-                <p>{c.short}</p>
-                <p class="who">{c.forWho}</p>
-                <span class="go">Learn more →</span>
+            <li class="tw:group/s tw:relative tw:z-1">
+              <a class="tw:grid tw:h-full tw:content-start tw:gap-space-xs tw:rounded-site-lg tw:border tw:border-line tw:bg-surface tw:p-space-l tw:no-underline tw:transition-[transform,box-shadow] tw:duration-250 tw:ease-site tw:hover:-translate-y-1 tw:hover:shadow-site" href={`/learn/${c.slug}/`}>
+                <span class="tw:justify-self-start tw:rounded-full tw:bg-text tw:px-[0.9rem] tw:py-[0.35rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.14em] tw:text-paper tw:uppercase tw:group-nth-3/s:bg-orange tw:group-nth-3/s:text-ink">Step {c.step}</span>
+                <h3 class="tw:mt-space-xs tw:text-step-2">{c.title}</h3>
+                <p class="tw:text-(--d-text-soft,#3c3a46)">{c.short}</p>
+                <p class="tw:text-step--1 tw:text-muted">{c.forWho}</p>
+                <span class="tw:mt-space-xs tw:font-bold tw:text-purple-text">Learn more →</span>
               </a>
             </li>
           ))
@@ -34,43 +34,17 @@ import { courses } from '../../data/learn';
   </section>
 
   <section class="section bg-cream" id="register">
-    <div class="container reg">
-      <header>
+    <div class="container tw:grid tw:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] tw:items-start tw:gap-space-2xl tw:max-[901px]:grid-cols-1 tw:max-[901px]:gap-space-xl">
+      <header class="tw:grid tw:gap-space-m">
         <p class="eyebrow">Register</p>
         <h2 class="section-title">Join the next class</h2>
         <p class="section-intro">Study online in the <strong>student portal</strong>: lesson notes, a short quiz after each lesson, assignments with feedback, and a certificate when you finish.</p>
-        <div class="pbtns">
+        <div class="tw:mt-space-s tw:flex tw:flex-wrap tw:gap-space-xs">
           <a class="btn btn-primary" href="/learn/portal/?apply=foundational-class">Create my student account</a>
-          <a class="btn btn-ghost dark" href="/learn/portal/">Sign in</a>
+          <a class="btn btn-ghost tw:text-text" href="/learn/portal/">Sign in</a>
         </div>
       </header>
-      <details class="interest"><summary>Or just register your interest and we’ll contact you</summary><div class="card"><ClassSignup /></div></details>
+      <details><summary class="tw:mb-space-s tw:cursor-pointer tw:font-bold tw:text-purple-text">Or just register your interest and we’ll contact you</summary><div class="tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site"><ClassSignup /></div></details>
     </div>
   </section>
 </Base>
-
-<style>
-  .pbtns { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-s); }
-  .btn-ghost.dark { color: var(--text); }
-  .interest summary { cursor: pointer; font-weight: 700; color: var(--purple-text); margin-bottom: var(--space-s); }
-  .head { display: grid; gap: var(--space-s); margin-bottom: var(--space-xl); }
-  .path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-l); counter-reset: s; position: relative; }
-  .path::before { content: ''; position: absolute; left: 8%; right: 8%; top: 2.1rem; height: 2px; background: linear-gradient(90deg, var(--orange), var(--gold)); z-index: 0; }
-  .path li { position: relative; z-index: 1; }
-  .path a { display: grid; gap: var(--space-xs); height: 100%; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); border: 1px solid var(--line-dark); text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-  .path a:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
-  .num { justify-self: start; padding: 0.35rem 0.9rem; border-radius: 999px; background: var(--text); color: var(--paper); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-  .path li:nth-child(3) .num { background: var(--orange); color: var(--ink); }
-  .path h3 { font-size: var(--step-2); margin-top: var(--space-xs); }
-  .path p { color: var(--d-text-soft, #3c3a46); }
-  .who { font-size: var(--step--1); color: var(--muted) !important; }
-  .go { margin-top: var(--space-xs); font-weight: 700; color: var(--purple-text); }
-  @media (max-width: 900px) {
-    .path { grid-template-columns: 1fr; }
-    .path::before { left: 2.2rem; right: auto; top: 1rem; bottom: 1rem; width: 2px; height: auto; background: linear-gradient(180deg, var(--orange), var(--gold)); }
-  }
-  .reg { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: start; }
-  .reg header { display: grid; gap: var(--space-m); }
-  .card { padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: var(--shadow); }
-  @media (max-width: 900px) { .reg { grid-template-columns: 1fr; gap: var(--space-xl); } }
-</style>

@@ -28,116 +28,118 @@ const steps = [
   { t: 'Learn', d: 'Course notes, quizzes and assignments — in class and in the student portal.' },
   { t: 'Graduate', d: 'Finish every course and receive your certificate.' },
 ];
+const btns = 'tw:flex tw:flex-wrap tw:gap-space-xs';
+const way = 'tw:grid tw:content-start tw:gap-space-s tw:rounded-site-lg tw:px-space-l tw:py-space-xl tw:[&_.btn]:mt-space-s tw:[&_.btn]:justify-self-start';
 ---
 
 <Base title="Dayspring School of Ministry" description="Dayspring School of Ministry (Bible and Ministry Training School), Akure — 10 courses from Bible survey and systematic theology to pastoral ministry and the anointing. Study in person or online.">
-  <section class="hero">
-    <Image src={hero} alt="" class="hero-bg" widths={[640, 1280, 1920]} sizes="100vw" loading="eager" quality={65} />
-    <div class="container hero-in">
-      <p class="kicker"><span></span> {som.name}</p>
-      <h1>Trained and sent for the <em>work</em> of ministry.</h1>
-      <p class="ref">“…for the perfecting of the saints, for the work of the ministry.” — Ephesians 4:12</p>
-      <div class="btns">
+  <section class="tw:relative tw:isolate tw:grid tw:min-h-[min(86vh,760px)] tw:items-end tw:overflow-hidden tw:text-white tw:after:absolute tw:after:inset-0 tw:after:-z-1 tw:after:bg-[linear-gradient(180deg,rgba(43,40,66,0.55)_0%,rgba(28,26,44,0.85)_70%,var(--purple-ink)_100%),linear-gradient(90deg,rgba(66,62,97,0.65),transparent_70%)] tw:after:content-['']">
+    <Image src={hero} alt="" class="tw:absolute tw:inset-0 tw:-z-2 tw:size-full tw:object-cover tw:object-[50%_30%]" widths={[640, 1280, 1920]} sizes="100vw" loading="eager" quality={65} />
+    <div class="container tw:grid tw:gap-space-m tw:pt-space-3xl tw:pb-space-2xl">
+      <p class="tw:flex tw:items-center tw:gap-[0.8rem] tw:text-[0.8rem] tw:font-extrabold tw:tracking-[0.2em] tw:text-white/85 tw:uppercase"><span class="tw:h-[2px] tw:w-[36px] tw:bg-gold"></span> {som.name}</p>
+      <h1 class="tw:max-w-[14ch] tw:text-[clamp(2.6rem,7vw,5.6rem)] tw:leading-[1.02]">Trained and sent for the <em class="tw:text-gold">work</em> of ministry.</h1>
+      <p class="tw:font-serif tw:text-step-1 tw:text-white/85 tw:italic">“…for the perfecting of the saints, for the work of the ministry.” — Ephesians 4:12</p>
+      <div class={btns}>
         {som.admissionsOpen ? <a class="btn btn-primary" href={apply}>Apply now</a> : <a class="btn btn-primary" href={wa} target="_blank" rel="noopener">Ask about the next intake</a>}
-        <a class="btn btn-ghost" href="#courses">See the courses</a>
-        <a class="btn btn-ghost" href="/learn/portal/">Student login</a>
+        <a class="btn btn-ghost tw:text-white" href="#courses">See the courses</a>
+        <a class="btn btn-ghost tw:text-white" href="/learn/portal/">Student login</a>
       </div>
     </div>
   </section>
 
-  <nav class="subnav" aria-label="School of Ministry">
-    <div class="container sn-in">
+  <nav class="tw:sticky tw:top-(--header-h) tw:z-20 tw:border-b tw:border-white/8 tw:bg-purple-ink" aria-label="School of Ministry">
+    <div class="container tw:flex tw:min-h-[52px] tw:items-center tw:gap-x-[1.4rem] tw:gap-y-[0.2rem] tw:overflow-x-auto tw:[scrollbar-width:none] tw:[&_a]:text-step--1 tw:[&_a]:font-bold tw:[&_a]:whitespace-nowrap tw:[&_a]:no-underline tw:[&>a:not(:last-child)]:text-white/80 tw:[&>a:not(:last-child)]:hover:text-white">
       <a href="#about">About</a><a href="#courses">Courses</a><a href="#study">How you’ll study</a><a href="#faculty">Faculty</a><a href="#admissions">Admissions</a><a href="/learn/verify/">Verify a certificate</a>
-      <a class="sn-cta" href={som.admissionsOpen ? apply : wa}>{som.admissionsOpen ? 'Apply' : 'Enquire'}</a>
+      <a class="tw:ml-auto tw:rounded-full tw:bg-orange tw:px-4 tw:py-[0.4rem] tw:text-ink" href={som.admissionsOpen ? apply : wa}>{som.admissionsOpen ? 'Apply' : 'Enquire'}</a>
     </div>
   </nav>
 
-  <section class="section" id="about">
-    <div class="container about">
-      <div>
+  <section class="section tw:scroll-mt-[calc(var(--header-h)+60px)]" id="about">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] tw:items-start tw:gap-space-2xl tw:max-[901px]:grid-cols-1">
+      <div class="tw:grid tw:gap-space-m">
         <p class="eyebrow">About the school</p>
         <h2 class="section-title">Equipping believers for the Great Commission</h2>
-        <p class="lead">The {som.name} — our {som.alsoKnownAs} — exists to inspire, equip and impact believers for the fulfilment of the Great Commission. It is for workers, leaders and everyone sensing God’s call to serve: a place to be thoroughly grounded in the Word, formed in character and released into ministry.</p>
-        <div class="btns"><a class="btn btn-primary" href="#courses">The courses</a><a class="btn btn-outline" href="#faculty">Meet the faculty</a></div>
+        <p class="tw:text-step-1 tw:leading-[1.6] tw:text-muted">The {som.name} — our {som.alsoKnownAs} — exists to inspire, equip and impact believers for the fulfilment of the Great Commission. It is for workers, leaders and everyone sensing God’s call to serve: a place to be thoroughly grounded in the Word, formed in character and released into ministry.</p>
+        <div class={btns}><a class="btn btn-primary" href="#courses">The courses</a><a class="btn btn-outline tw:border-line tw:bg-surface tw:text-text" href="#faculty">Meet the faculty</a></div>
       </div>
-      <ul class="why">
-        {why.map((w) => <li><strong>{w.t}</strong><span>{w.d}</span></li>)}
+      <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-2 tw:gap-space-m tw:p-0 tw:max-[561px]:grid-cols-1">
+        {why.map((w) => <li class="tw:grid tw:gap-[0.35rem] tw:rounded-site-lg tw:bg-cream tw:p-space-l"><strong class="tw:font-serif tw:text-step-1 tw:font-normal tw:text-purple-text">{w.t}</strong><span class="tw:text-step--1 tw:leading-[1.6] tw:text-muted">{w.d}</span></li>)}
       </ul>
     </div>
   </section>
 
-  <section class="section courses-sec" id="courses">
+  <section class="section tw:bg-purple-ink tw:text-white tw:scroll-mt-[calc(var(--header-h)+60px)]" id="courses">
     <div class="container">
-      <div class="c-head">
+      <div class="tw:mb-space-l tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-space-m">
         <div>
-          <p class="eyebrow">The programme{som.session && ` · ${som.session}`}</p>
+          <p class="eyebrow tw:text-gold">The programme{som.session && ` · ${som.session}`}</p>
           <h2 class="section-title">{mods.length} courses</h2>
-          <p class="sub">From the whole story of Scripture to the anointing on a minister’s life.{som.duration && ` Duration: ${som.duration}.`}</p>
+          <p class="tw:mt-[0.4rem] tw:text-white/75">From the whole story of Scripture to the anointing on a minister’s life.{som.duration && ` Duration: ${som.duration}.`}</p>
         </div>
-        <span class="status">{som.admissionsOpen ? 'Now enrolling' : 'Admissions closed'}</span>
+        <span class="tw:rounded-full tw:bg-[rgba(255,201,60,0.15)] tw:px-4 tw:py-[0.4rem] tw:text-step--1 tw:font-extrabold tw:text-gold">{som.admissionsOpen ? 'Now enrolling' : 'Admissions closed'}</span>
       </div>
-      <ol class="cgrid">
+      <ol class="tw:m-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] tw:gap-space-m tw:p-0">
         {mods.map((m, i) => (
-          <li>
-            <span class="code">{som.codes[i] ?? `DSM ${101 + i}`}</span>
-            <h3>{m.title}</h3>
-            <p>{m.text}</p>
+          <li class="tw:grid tw:content-start tw:gap-[0.4rem] tw:rounded-site-lg tw:border tw:border-white/10 tw:bg-white/5 tw:p-space-l tw:transition-[border-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:border-orange">
+            <span class="tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.14em] tw:text-orange">{som.codes[i] ?? `DSM ${101 + i}`}</span>
+            <h3 class="tw:text-step-1 tw:leading-[1.25]">{m.title}</h3>
+            <p class="tw:text-step--1 tw:leading-[1.6] tw:text-white/72">{m.text}</p>
           </li>
         ))}
       </ol>
     </div>
   </section>
 
-  <section class="section" id="study">
+  <section class="section tw:scroll-mt-[calc(var(--header-h)+60px)]" id="study">
     <div class="container">
       <p class="eyebrow">How you can study</p>
       <h2 class="section-title">In class, online — or both</h2>
-      <div class="ways">
+      <div class="tw:mt-space-l tw:grid tw:grid-cols-3 tw:gap-space-m tw:max-[901px]:grid-cols-1">
         {ways.map((w, i) => (
-          <article class:list={['way', { dark: i === 1 }]}>
-            <h3>{w.title}</h3>
-            {w.fee && <p class="fee">{w.fee}</p>}
-            <ul>
+          <article class:list={[way, i === 1 ? 'tw:bg-purple tw:text-white tw:[&_li]:text-white/85' : 'tw:bg-cream']}>
+            <h3 class="tw:text-step-3">{w.title}</h3>
+            {w.fee && <p class="tw:font-serif tw:text-step-4 tw:leading-none tw:text-orange">{w.fee}</p>}
+            <ul class="tw:m-0 tw:grid tw:gap-[0.45rem] tw:pl-[1.1rem]">
               <li>{w.where}</li>
               {w.when && <li>{w.when}</li>}
               {i === 0 ? <><li>Lectures, discussion and practicals</li><li>Fellowship with fellow students</li></> : <><li>Course notes to read or download</li><li>A quiz after each course and assignments with feedback</li><li>Track your progress on any phone</li></>}
             </ul>
-            <a class:list={['btn', i === 1 ? 'btn-primary' : 'btn-outline']} href={som.admissionsOpen ? apply : wa}>{som.admissionsOpen ? 'Apply' : 'Enquire'}</a>
+            <a class:list={['btn', i === 1 ? 'btn-primary' : 'btn-outline tw:border-line tw:bg-surface tw:text-text']} href={som.admissionsOpen ? apply : wa}>{som.admissionsOpen ? 'Apply' : 'Enquire'}</a>
           </article>
         ))}
-        <figure class="way photo"><Image src={notes} alt="Students taking notes" widths={[480, 800]} sizes="(max-width: 900px) 100vw, 33vw" quality={65} /></figure>
+        <figure class="tw:m-0 tw:grid tw:content-start tw:overflow-hidden tw:rounded-site-lg tw:bg-cream tw:p-0 tw:[&_img]:size-full tw:[&_img]:object-cover"><Image src={notes} alt="Students taking notes" widths={[480, 800]} sizes="(max-width: 900px) 100vw, 33vw" quality={65} /></figure>
       </div>
       {som.startDate && (
-        <div class="kickoff">
+        <div class="tw:mt-space-l tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-space-m tw:rounded-site-lg tw:border-l-[5px] tw:border-l-orange tw:bg-surface tw:px-space-l tw:py-space-m">
           <p><strong>First class: {new Date(som.startDate + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</strong> · then every {som.classes.map((c) => `${c.label} ${c.time}`).join(' and ')}</p>
-          <a class="btn btn-outline" href="/ics/school-of-ministry.ics">📅 Add the class times to my calendar</a>
+          <a class="btn btn-outline tw:border-line tw:bg-surface tw:text-text" href="/ics/school-of-ministry.ics">📅 Add the class times to my calendar</a>
         </div>
       )}
     </div>
   </section>
 
-  <section class="section journey">
+  <section class="section tw:bg-cream">
     <div class="container">
       <p class="eyebrow">Begin your ministry journey</p>
       <h2 class="section-title">Four steps</h2>
-      <ol class="steps">
-        {steps.map((s, i) => <li><span class="n">{i + 1}</span><strong>{s.t}</strong><p>{s.d}</p></li>)}
+      <ol class="tw:mx-0 tw:mt-space-l tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] tw:gap-space-m tw:p-0">
+        {steps.map((s, i) => <li class="tw:relative tw:grid tw:gap-[0.4rem] tw:rounded-site-lg tw:bg-surface tw:p-space-l"><span class="tw:grid tw:size-[44px] tw:place-items-center tw:rounded-full tw:bg-purple tw:font-black tw:text-white">{i + 1}</span><strong class="tw:font-serif tw:text-step-2 tw:font-normal">{s.t}</strong><p class="tw:text-step--1 tw:text-muted">{s.d}</p></li>)}
       </ol>
     </div>
   </section>
 
-  <section class="section" id="faculty">
+  <section class="section tw:scroll-mt-[calc(var(--header-h)+60px)]" id="faculty">
     <div class="container">
       <p class="eyebrow">Faculty</p>
       <h2 class="section-title">Taught by servants of God</h2>
-      <div class="faculty">
+      <div class="tw:mt-space-l tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,30rem),1fr))] tw:gap-space-m">
         {som.faculty.map((f) => (
-          <article class="fac">
+          <article class="tw:grid tw:grid-cols-[160px_1fr] tw:items-center tw:gap-space-l tw:rounded-site-lg tw:bg-cream tw:p-space-l tw:max-[521px]:grid-cols-1 tw:[&_img]:aspect-[4/5] tw:[&_img]:w-[160px] tw:[&_img]:rounded-site tw:[&_img]:object-cover tw:[&_img]:object-[50%_10%]">
             {/^https?:\/\//.test(f.photo) ? <img src={f.photo} alt={f.name} loading="lazy" decoding="async" /> : f.photo && photos[f.photo as keyof typeof photos] && <Image src={photos[f.photo as keyof typeof photos]} alt={f.name} widths={[300, 600]} sizes="300px" quality={80} />}
             <div>
-              <h3>{f.name}</h3>
-              <p class="role">{f.role}</p>
-              <p>{f.bio}</p>
+              <h3 class="tw:text-step-2">{f.name}</h3>
+              <p class="tw:mb-[0.4rem] tw:text-step--1 tw:font-extrabold tw:tracking-[0.08em] tw:text-orange tw:uppercase">{f.role}</p>
+              <p class="tw:leading-[1.6] tw:text-(--d-text-soft,#3c3a46)">{f.bio}</p>
             </div>
           </article>
         ))}
@@ -145,104 +147,25 @@ const steps = [
     </div>
   </section>
 
-  <section class="section admissions" id="admissions">
-    <div class="container adm">
-      <div>
-        <p class="eyebrow">Admissions</p>
+  <section class="section tw:bg-linear-160 tw:from-purple tw:to-purple-ink tw:text-white tw:scroll-mt-[calc(var(--header-h)+60px)]" id="admissions">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] tw:items-start tw:gap-space-2xl tw:max-[901px]:grid-cols-1">
+      <div class="tw:grid tw:gap-space-m">
+        <p class="eyebrow tw:text-gold">Admissions</p>
         <h2 class="section-title">{som.admissionsOpen ? 'Applications are open' : 'Applications are closed for now'}</h2>
-        <p class="lead">{som.admissionsOpen ? 'Create your student account and choose the School of Ministry. The school coordinator will review your application and let you know.' : 'We are not taking new applications at the moment. Ask us about the next intake.'}</p>
-        {som.requirements.length > 0 && <><h3>Who can apply</h3><ul class="req">{som.requirements.map((r) => <li>{r}</li>)}</ul></>}
-        <div class="btns">
+        <p class="tw:text-step-1 tw:leading-[1.6] tw:text-white/80">{som.admissionsOpen ? 'Create your student account and choose the School of Ministry. The school coordinator will review your application and let you know.' : 'We are not taking new applications at the moment. Ask us about the next intake.'}</p>
+        {som.requirements.length > 0 && <><h3>Who can apply</h3><ul class="tw:m-0 tw:grid tw:gap-[0.4rem] tw:pl-[1.2rem] tw:text-white/85">{som.requirements.map((r) => <li>{r}</li>)}</ul></>}
+        <div class={btns}>
           {som.admissionsOpen && <a class="btn btn-primary" href={apply}>Apply now</a>}
-          <a class="btn btn-ghost" href={wa} target="_blank" rel="noopener">Ask on WhatsApp</a>
-          <a class="btn btn-ghost" href="/learn/portal/">Already a student? Log in</a>
+          <a class="btn btn-ghost tw:text-white" href={wa} target="_blank" rel="noopener">Ask on WhatsApp</a>
+          <a class="btn btn-ghost tw:text-white" href="/learn/portal/">Already a student? Log in</a>
         </div>
       </div>
-      <form class="verify" action="/learn/verify/" method="get">
-        <h3>Verify a certificate</h3>
-        <p>Enter the number printed at the foot of a Dayspring certificate.</p>
-        <input name="no" placeholder="DSC-XXXXXXXX" required maxlength="20" />
-        <button class="btn btn-primary" type="submit">Verify</button>
+      <form class="tw:grid tw:gap-space-s tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:text-text" action="/learn/verify/" method="get">
+        <h3 class="tw:text-step-2">Verify a certificate</h3>
+        <p class="tw:text-step--1 tw:text-muted">Enter the number printed at the foot of a Dayspring certificate.</p>
+        <input class="tw:min-h-[48px] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.85rem] tw:py-[0.65rem] tw:font-[inherit] tw:text-[16px] tw:leading-[inherit] tw:uppercase" name="no" placeholder="DSC-XXXXXXXX" required maxlength="20" />
+        <button class="btn btn-primary tw:justify-self-start" type="submit">Verify</button>
       </form>
     </div>
   </section>
 </Base>
-
-<style>
-  .hero { position: relative; isolation: isolate; min-height: min(86vh, 760px); display: grid; align-items: end; color: #fff; overflow: hidden; }
-  .hero-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-  .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(43, 40, 66, 0.55) 0%, rgba(28, 26, 44, 0.85) 70%, var(--purple-ink) 100%), linear-gradient(90deg, rgba(66, 62, 97, 0.65), transparent 70%); }
-  .hero-in { padding-block: var(--space-3xl, 5rem) var(--space-2xl); display: grid; gap: var(--space-m); }
-  .kicker { display: flex; align-items: center; gap: 0.8rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 255, 255, 0.85); }
-  .kicker span { width: 36px; height: 2px; background: var(--gold); }
-  .hero h1 { font-size: clamp(2.6rem, 7vw, 5.6rem); line-height: 1.02; max-width: 14ch; }
-  .hero h1 em { color: var(--gold); }
-  .ref { font-family: var(--font-serif); font-style: italic; color: rgba(255, 255, 255, 0.85); font-size: var(--step-1); }
-  .btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-  .hero .btn-ghost { color: #fff; }
-  .subnav { position: sticky; top: var(--header-h); z-index: 20; background: var(--purple-ink); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-  .sn-in { display: flex; gap: 0.2rem 1.4rem; align-items: center; overflow-x: auto; scrollbar-width: none; min-height: 52px; }
-  .sn-in a { color: rgba(255, 255, 255, 0.8); font-weight: 700; font-size: var(--step--1); text-decoration: none; white-space: nowrap; }
-  .sn-in a:hover { color: #fff; }
-  .sn-cta { margin-left: auto; padding: 0.4rem 1rem; border-radius: 999px; background: var(--orange); color: var(--ink) !important; }
-  section[id] { scroll-margin-top: calc(var(--header-h) + 60px); }
-  .btn-outline { border-color: var(--line-dark); background: var(--d-surface, #fff); color: var(--text); }
-  .about { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
-  @media (max-width: 900px) { .about { grid-template-columns: 1fr; } }
-  .about > div { display: grid; gap: var(--space-m); }
-  .lead { font-size: var(--step-1); color: var(--muted); line-height: 1.6; }
-  .why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-m); }
-  @media (max-width: 560px) { .why { grid-template-columns: 1fr; } }
-  .why li { display: grid; gap: 0.35rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
-  .why strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-1); color: var(--purple-text); }
-  .why span { color: var(--muted); font-size: var(--step--1); line-height: 1.6; }
-  .courses-sec { background: var(--purple-ink); color: #fff; }
-  .courses-sec .eyebrow { color: var(--gold); }
-  .c-head { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }
-  .sub { color: rgba(255, 255, 255, 0.75); margin-top: 0.4rem; }
-  .status { padding: 0.4rem 1rem; border-radius: 999px; background: rgba(255, 201, 60, 0.15); color: var(--gold); font-weight: 800; font-size: var(--step--1); }
-  .cgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-m); }
-  .cgrid li { display: grid; gap: 0.4rem; align-content: start; padding: var(--space-l); border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); transition: border-color 0.2s, transform 0.2s var(--ease); }
-  .cgrid li:hover { border-color: var(--orange); transform: translateY(-2px); }
-  .code { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: var(--orange); }
-  .cgrid h3 { font-size: var(--step-1); line-height: 1.25; }
-  .cgrid p { color: rgba(255, 255, 255, 0.72); font-size: var(--step--1); line-height: 1.6; }
-  .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-m); margin-top: var(--space-l); }
-  @media (max-width: 900px) { .ways { grid-template-columns: 1fr; } }
-  .way { display: grid; gap: var(--space-s); align-content: start; padding: var(--space-xl) var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
-  .way.dark { background: var(--purple); color: #fff; }
-  .way h3 { font-size: var(--step-3); }
-  .fee { font-family: var(--font-serif); font-size: var(--step-4); color: var(--orange); line-height: 1; }
-  .way ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
-  .way.dark li { color: rgba(255, 255, 255, 0.85); }
-  .way .btn { justify-self: start; margin-top: var(--space-s); }
-  .way.photo { padding: 0; overflow: hidden; margin: 0; }
-  .way.photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
-  .journey { background: var(--cream); }
-  .steps { list-style: none; margin: var(--space-l) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-m); counter-reset: none; }
-  .steps li { display: grid; gap: 0.4rem; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); position: relative; }
-  .steps .n { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--purple); color: #fff; font-weight: 900; }
-  .steps strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--step-2); }
-  .steps p { color: var(--muted); font-size: var(--step--1); }
-  .faculty { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: var(--space-m); margin-top: var(--space-l); }
-  .fac { display: grid; grid-template-columns: 160px 1fr; gap: var(--space-l); align-items: center; padding: var(--space-l); border-radius: var(--radius-lg); background: var(--cream); }
-  @media (max-width: 520px) { .fac { grid-template-columns: 1fr; } }
-  .fac :global(img) { width: 160px; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 10%; border-radius: var(--radius); }
-  .fac h3 { font-size: var(--step-2); }
-  .role { font-weight: 800; color: var(--orange); font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.4rem; }
-  .fac p:not(.role) { color: var(--d-text-soft, #3c3a46); line-height: 1.6; }
-  .admissions { background: linear-gradient(160deg, var(--purple), var(--purple-ink)); color: #fff; }
-  .admissions .eyebrow { color: var(--gold); }
-  .admissions .lead { color: rgba(255, 255, 255, 0.8); }
-  .admissions .btn-ghost { color: #fff; }
-  .adm { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
-  @media (max-width: 900px) { .adm { grid-template-columns: 1fr; } }
-  .adm > div { display: grid; gap: var(--space-m); }
-  .req { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; color: rgba(255, 255, 255, 0.85); }
-  .verify { display: grid; gap: var(--space-s); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); color: var(--text); }
-  .verify h3 { font-size: var(--step-2); }
-  .verify p { color: var(--muted); font-size: var(--step--1); }
-  .verify input { min-height: 48px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; text-transform: uppercase; }
-  .verify .btn { justify-self: start; }
-  .kickoff { display: flex; flex-wrap: wrap; gap: var(--space-m); align-items: center; justify-content: space-between; margin-top: var(--space-l); padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); border-left: 5px solid var(--orange); }
-</style>
