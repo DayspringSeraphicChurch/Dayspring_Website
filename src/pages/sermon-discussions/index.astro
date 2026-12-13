@@ -11,24 +11,16 @@ const list = sermons.filter((s) => discussions[s.id]);
 <Base title="Sermon Discussions" description="Summaries, scriptures and discussion questions for each sermon — for home cells and personal study.">
   <PageHeader title="Sermon Discussions" intro="Go deeper with each message — on your own, with your family or in your home cell." image={bibleStudy} crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Discussions' }]} />
   <section class="section">
-    <div class="container grid">
+    <div class="container tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] tw:gap-x-space-l tw:gap-y-space-xl">
       {
         list.map((s) => (
-          <a class="item" href={`/sermon-discussions/${s.slug}/`}>
+          <a class="tw:group/i tw:grid tw:gap-space-xs tw:no-underline" href={`/sermon-discussions/${s.slug}/`}>
             <SermonThumb sermon={s} />
-            <span class="t">{s.title}</span>
-            <span class="m">{s.speaker ?? s.label} · {formatSermonDate(s.published)}</span>
+            <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange">{s.title}</span>
+            <span class="tw:text-step--1 tw:text-muted">{s.speaker ?? s.label} · {formatSermonDate(s.published)}</span>
           </a>
         ))
       }
     </div>
   </section>
 </Base>
-
-<style>
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--space-xl) var(--space-l); }
-  .item { display: grid; gap: var(--space-xs); text-decoration: none; }
-  .item:hover .t { color: var(--orange); }
-  .t { font-weight: 700; font-size: var(--step-0); margin-top: var(--space-2xs); }
-  .m { font-size: var(--step--1); color: var(--muted); }
-</style>
