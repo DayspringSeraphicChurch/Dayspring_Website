@@ -40,6 +40,7 @@ import Base from '../../layouts/Base.astro';
 </Base>
 
 <script>
+  import { staffSignIn } from '../../scripts/signin';
   import { supabase, chatConfigured } from '../../scripts/chat';
   import { canUse } from '../../scripts/access';
 
@@ -117,8 +118,8 @@ import Base from '../../layouts/Base.astro';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
-      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')), password: String(fd.get('password')) });
-      if (error) { $('[data-login-msg]').textContent = 'Sign-in failed. Check the email and password.'; return; }
+      const { error } = await staffSignIn(String(fd.get('email')), String(fd.get('password')));
+      if (error) { $('[data-login-msg]').textContent = error; return; }
       start();
     });
   })();

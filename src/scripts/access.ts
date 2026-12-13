@@ -2,7 +2,7 @@
 import { supabase, fillAdminLinks } from './chat';
 import { sections, classSection, LEARN_SECTIONS, type SectionId } from '../data/admin';
 
-export type Access = { name: string; email: string; role: 'owner' | 'staff'; owner: boolean; sections: SectionId[]; branches: string[]; unit: string };
+export type Access = { name: string; email: string; role: 'owner' | 'staff'; owner: boolean; sections: SectionId[]; branches: string[]; unit: string; mfa?: 'on' | 'off' };
 
 let cached: Promise<Access | null> | null = null;
 /** The signed-in team member's access, or null (not signed in / not on the team). */
@@ -14,6 +14,8 @@ export function myAccess(fresh = false): Promise<Access | null> {
       const { data: s } = await sb.auth.getSession();
       if (!s.session) return null;
       const { data, error } = await sb.rpc('my_access');
+      // Locked after wrong passwords, or two-step code not entered yet: no access for now.
+      if (data && (data.locked || data.mfa === 'verify')) return null;
       if (error || !data) {
         // Before the roles setup has been run, fall back to the old "admin = everything" check.
         if (error && (await sb.rpc('is_chat_admin')).data) return { name: '', email: s.session.user.email ?? '', role: 'owner', owner: true, sections: sections.map((x) => x.id), branches: [], unit: '' };

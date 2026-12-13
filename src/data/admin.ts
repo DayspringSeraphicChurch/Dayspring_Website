@@ -36,6 +36,7 @@ export const alertKinds = [
   { id: 'class', title: 'Class registrations', text: 'Sign-ups for Foundational, Discipleship and School of Ministry.' },
   { id: 'book', title: 'Book orders', text: 'Orders for Power For Exploit.' },
   { id: 'forms', title: 'Form responses', text: 'Answers to forms made in Admin → Forms (when the form has alerts on).' },
+  { id: 'security', title: 'Security', text: 'Sign-ins from a new device, accounts locked after wrong passwords.' },
 ] as const;
 export type AlertKind = (typeof alertKinds)[number]['id'];
 

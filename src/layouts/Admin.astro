@@ -42,6 +42,7 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
 </Base>
 
 <script>
+  import { staffSignIn } from '../scripts/signin';
   import { supabase } from '../scripts/chat';
   import { myAccess, can, showDenied } from '../scripts/access';
   import type { SectionId } from '../data/admin';
@@ -63,6 +64,9 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
     $('[data-as-name]').textContent = a.name || a.email;
     if (data.session.user.user_metadata?.must_change_password && !document.querySelector('.as-nudge'))
       document.querySelector('.as-top')!.insertAdjacentHTML('afterend', '<p class="as-nudge">🔐 You are still using the password you were given. <a href="/account/">Choose your own password →</a></p>');
+    // Full-access accounts should have two-step sign-in. Nudge until it's on.
+    if (a.owner && a.mfa === 'off' && !document.querySelector('.as-nudge-mfa'))
+      document.querySelector('.as-top')!.insertAdjacentHTML('afterend', '<p class="as-nudge as-nudge-mfa">🛡️ Your account has full access but no two-step sign-in yet. <a href="/account/#two-step">Turn it on (2 minutes) →</a></p>');
     if (!ok) { section === 'owner' ? (document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<p class="ds-denied" style="margin:1.5rem auto;max-width:44rem;padding:1rem 1.25rem;border-radius:14px;background:var(--d-warm, #fff1e6);color:var(--d-warm-ink, #7a3d00)">Only people with full access can open this page. <a href="/Jay-of-clay-09/">← Admin home</a></p>')) : showDenied(section); return; }
     $('[data-as-login]').hidden = true;
     tool.hidden = false;
@@ -72,8 +76,8 @@ const { title, eyebrow = 'Dayspring admin', section = '', lead = '', wide = fals
   $<HTMLFormElement>('[data-as-login]').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget as HTMLFormElement);
-    const { error } = await supabase()!.auth.signInWithPassword({ email: String(fd.get('email')).trim(), password: String(fd.get('password')) });
-    if (error) { $('[data-as-err]').textContent = 'Sign-in failed. Check the email and password.'; return; }
+    const { error } = await staffSignIn(String(fd.get('email')).trim(), String(fd.get('password')));
+    if (error) { $('[data-as-err]').textContent = error; return; }
     go();
   });
   $('[data-as-out]').addEventListener('click', async () => { await supabase()?.auth.signOut(); location.reload(); });

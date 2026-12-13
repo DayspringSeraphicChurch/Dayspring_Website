@@ -105,6 +105,12 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
       </div>
     </dialog>
 
+    <section class="tw:mt-space-xl tw:grid tw:gap-space-s" aria-labelledby="log-h">
+      <div class="tm-head"><h2 id="log-h">Sign-in log</h2><button type="button" class="btn btn-ghost dark btn-sm" data-log-more>Show more</button></div>
+      <p class="muted small">Every sign-in to the admin and every wrong password, newest first. Five wrong passwords in 15 minutes lock that account for 15 minutes and send a Security alert on Telegram; so does a sign-in from a new device.</p>
+      <div class="tw:overflow-x-auto"><table class="tw:w-full tw:text-step--1" data-log><thead><tr><th class="tw:text-left">When</th><th class="tw:text-left">What</th><th class="tw:text-left">Account</th><th class="tw:text-left">Device</th><th class="tw:text-left">Address</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
     <p class="muted small tm-foot">Removing someone takes away their admin access straight away. Their sign-in stays (they may also be a student), so you can add them back any time. At least one person must always keep full access.</p>
   </div>
 </Admin>
@@ -289,7 +295,32 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     me = (e as CustomEvent).detail;
     me_id = (await supabase()!.auth.getUser()).data.user?.id ?? '';
     load();
+    loadLog();
   });
+
+  // Sign-in log (owners only; the database refuses everyone else).
+  let logLimit = 50;
+  const what: Record<string, string> = { signin: '✅ Signed in', fail: '❌ Wrong password', locked: '🔒 Locked (5 wrong)', mfa_fail: '❌ Wrong code', signout_idle: 'Signed out (idle)' };
+  const deviceName = (ua: string) => {
+    const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    const o = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+    return o ? `${b} · ${o}` : b;
+  };
+  async function loadLog() {
+    const { data, error } = await supabase()!.from('auth_events').select('created_at, kind, email, ua, ip').order('created_at', { ascending: false }).limit(logLimit);
+    const body = document.querySelector('[data-log] tbody')!;
+    body.replaceChildren();
+    if (error) { body.insertAdjacentHTML('beforeend', '<tr><td colspan="5">The sign-in log isn’t available.</td></tr>'); return; }
+    for (const r of data ?? []) {
+      const tr = document.createElement('tr');
+      for (const v of [new Date(r.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), what[r.kind] ?? r.kind, r.email, deviceName(r.ua ?? ''), r.ip ?? '']) {
+        const td = document.createElement('td'); td.textContent = v; tr.append(td);
+      }
+      body.append(tr);
+    }
+    if (!data?.length) body.insertAdjacentHTML('beforeend', '<tr><td colspan="5">No sign-ins recorded yet.</td></tr>');
+  }
+  document.querySelector('[data-log-more]')!.addEventListener('click', () => { logLimit += 100; loadLog(); });
   void branchOptions;
 </script>
 

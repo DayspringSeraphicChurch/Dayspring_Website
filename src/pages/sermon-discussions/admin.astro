@@ -141,6 +141,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
 </script>
 
 <script>
+  import { staffSignIn } from '../../scripts/signin';
   import { supabase, chatConfigured } from '../../scripts/chat';
   import { canUse } from '../../scripts/access';
   import { draftGuide, transcribe, toBase64, cleanTranscript, toSeconds, type Draft } from '../../scripts/ai-guide';
@@ -453,8 +454,8 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
-      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')), password: String(fd.get('password')) });
-      if (error) { $('[data-login-msg]').textContent = 'Sign-in failed. Check the email and password.'; return; }
+      const { error } = await staffSignIn(String(fd.get('email')), String(fd.get('password')));
+      if (error) { $('[data-login-msg]').textContent = error; return; }
       start();
     });
   })();

@@ -20,6 +20,21 @@ import Base from '../../layouts/Base.astro';
         <button class="btn btn-primary" type="submit">Save my new password</button>
         <p data-msg role="status"></p>
       </form>
+      <section class="tw:mt-space-l tw:grid tw:gap-space-s tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-[0_6px_24px_-16px_rgba(20,18,24,0.35)]" id="two-step" data-mfa hidden>
+        <h2 class="tw:text-step-2">Two-step sign-in</h2>
+        <p class="tw:text-step--1 tw:text-muted">After your password, the admin also asks for a 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator or Authy). Someone who learns your password still can't get in.</p>
+        <p class="tw:font-semibold" data-mfa-state></p>
+        <button type="button" class="btn btn-primary tw:justify-self-start" data-mfa-start hidden>Turn on two-step sign-in</button>
+        <div class="tw:grid tw:gap-space-s" data-mfa-setup hidden>
+          <p class="tw:text-step--1"><strong>1.</strong> In your authenticator app, add an account and scan this code:</p>
+          <img class="tw:size-[200px] tw:rounded-[12px] tw:bg-white tw:p-2" alt="Two-step sign-in code to scan" data-mfa-qr />
+          <p class="tw:text-step--1 tw:text-muted">Can't scan? Type this key instead: <code class="tw:font-bold tw:break-all" data-mfa-secret></code></p>
+          <label class="tw:grid tw:gap-[0.3rem] tw:text-step--1 tw:font-semibold"><span><strong>2.</strong> Type the 6-digit code the app shows</span><input class="tw:min-h-[48px] tw:max-w-[12rem] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.8rem] tw:text-center tw:font-[inherit] tw:text-[1.3rem] tw:tracking-[0.3em]" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-mfa-code /></label>
+          <button type="button" class="btn btn-primary tw:justify-self-start" data-mfa-verify>Confirm and turn on</button>
+        </div>
+        <button type="button" class="btn btn-outline tw:justify-self-start tw:border-line tw:text-text" data-mfa-off hidden>Turn off two-step sign-in</button>
+        <p class="tw:font-semibold tw:text-purple-text tw:empty:hidden" data-mfa-msg role="status"></p>
+      </section>
       <p class="tw:mt-space-m tw:font-bold" data-acct-back hidden></p>
       <p data-signin hidden>Please sign in on the admin page or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
     </div>
@@ -28,6 +43,7 @@ import Base from '../../layouts/Base.astro';
 
 <script>
   import { supabase, fillAdminLinks } from '../../scripts/chat';
+  import '../../scripts/signin';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const sb = supabase();
   (async () => {
@@ -40,8 +56,51 @@ import Base from '../../layouts/Base.astro';
     const staff = (await sb!.rpc('my_access')).data;
     $('[data-acct-back]').innerHTML = staff ? '<a data-admin-home hidden>← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';
     if (staff) void fillAdminLinks($('[data-acct-back]'));
+    if (staff) void setupTwoStep();
     $('[data-acct-back]').hidden = false;
   })();
+  // Two-step sign-in (authenticator app). Staff only; full-access accounts are reminded until it's on.
+  async function setupTwoStep() {
+    const box = $('[data-mfa]'); box.hidden = false;
+    const msg = (t: string) => ($('[data-mfa-msg]').textContent = t);
+    const refresh = async () => {
+      const { data } = await sb!.auth.mfa.listFactors();
+      const on = data?.totp?.find((f) => f.status === 'verified');
+      $('[data-mfa-state]').textContent = on ? '✅ On for this account.' : 'Off.';
+      $('[data-mfa-start]').hidden = !!on; $('[data-mfa-off]').hidden = !on; $('[data-mfa-setup]').hidden = true;
+      return on;
+    };
+    await refresh();
+    let pending = '';
+    $('[data-mfa-start]').addEventListener('click', async () => {
+      msg('');
+      // Clear any half-finished setup first, so the app and the website agree.
+      const { data: list } = await sb!.auth.mfa.listFactors();
+      for (const f of list?.all ?? []) if (f.status !== 'verified') await sb!.auth.mfa.unenroll({ factorId: f.id });
+      const { data, error } = await sb!.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Dayspring admin' });
+      if (error || !data) return msg('Couldn’t start. Please try again.');
+      pending = data.id;
+      $<HTMLImageElement>('[data-mfa-qr]').src = data.totp.qr_code;
+      $('[data-mfa-secret]').textContent = data.totp.secret;
+      $('[data-mfa-setup]').hidden = false; $('[data-mfa-start]').hidden = true;
+    });
+    $('[data-mfa-verify]').addEventListener('click', async () => {
+      const code = $<HTMLInputElement>('[data-mfa-code]').value.trim();
+      if (!/^\d{6}$/.test(code)) return msg('Type the 6 digits from the app.');
+      const { error } = await sb!.auth.mfa.challengeAndVerify({ factorId: pending, code });
+      if (error) return msg('That code didn’t work. Use the newest code, and check your phone’s time is set automatically.');
+      await refresh();
+      msg('Two-step sign-in is on. Next time you sign in, the admin will ask for a code from the app.');
+    });
+    $('[data-mfa-off]').addEventListener('click', async () => {
+      if (!confirm('Turn off two-step sign-in for this account?')) return;
+      const on = await refresh();
+      if (!on) return;
+      const { error } = await sb!.auth.mfa.unenroll({ factorId: on.id });
+      msg(error ? 'Couldn’t turn it off. Sign out and in again with your code, then try.' : 'Two-step sign-in is off.');
+      await refresh();
+    });
+  }
   $<HTMLInputElement>('[data-show]').addEventListener('change', (e) => {
     document.querySelectorAll<HTMLInputElement>('input[type=password], input[data-pw]').forEach((i) => { i.type = (e.target as HTMLInputElement).checked ? 'text' : 'password'; i.dataset.pw = '1'; });
   });

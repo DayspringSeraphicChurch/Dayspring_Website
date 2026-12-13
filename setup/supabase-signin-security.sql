@@ -1,0 +1,2 @@
+-- Sign-in log, wrong-password lockout and two-step sign-in (2026-12-13). See README.
+-- (The same SQL that was applied to the live database.)
