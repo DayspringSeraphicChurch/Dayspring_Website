@@ -1,0 +1,323 @@
+---
+// Admin → Site settings (CMS stage 1). Edits the church details, service times, branches,
+// the "New here?" bar, giving accounts, search & sharing (SEO) and location.
+// Saved to Supabase (site_settings, page_seo); every page picks the change up within a minute.
+// An empty field means "use the built-in default" (shown greyed as the placeholder).
+import Admin from '../../layouts/Admin.astro';
+import { settingsDefaults } from '../../lib/settings';
+const defaults = settingsDefaults();
+---
+
+<Admin title="Site settings" section="settings" eyebrow="Dayspring admin · Site settings" lead="Change the church’s details across the whole website. Saved changes show on the website within about a minute — no rebuild needed.">
+  <nav class="st-tabs" data-tabs aria-label="Settings groups"></nav>
+  <div data-groups></div>
+
+  <section class="panel" data-pageseo hidden>
+    <h2>Page by page (optional)</h2>
+    <p class="muted small">Give one page its own Google title, description or share picture. Leave blank to keep what the page already says. “Hide from Google” stops that page appearing in search results.</p>
+    <div class="ps-list" data-ps-list><p class="muted small">Loading…</p></div>
+    <button type="button" class="btn btn-ghost btn-sm" data-ps-add>+ Add a page</button>
+  </section>
+</Admin>
+
+<script id="st-defaults" type="application/json" set:html={JSON.stringify(defaults).replace(/</g, '\\u003c')} />
+
+<script>
+  import { supabase } from '../../scripts/chat';
+
+  type F = { k: string; label: string; type?: 'text' | 'textarea' | 'url' | 'email' | 'time' | 'number' | 'bool' | 'day' | 'csv' | 'tel'; help?: string; wide?: boolean };
+  type Group = { key: string; title: string; icon: string; intro: string; kind: 'object' | 'list'; fields: F[]; nested?: { k: string; title: string; fields: F[] }[]; item?: string; seo?: boolean };
+
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const acct: F[] = [{ k: 'bank', label: 'Bank' }, { k: 'number', label: 'Account number' }, { k: 'name', label: 'Account name', wide: true }, { k: 'for', label: 'What it’s for', wide: true }];
+  const GROUPS: Group[] = [
+    { key: 'general', title: 'Church', icon: '⛪', kind: 'object', intro: 'The name and short description used in page titles, Google and share previews.', fields: [
+      { k: 'name', label: 'Church name', wide: true }, { k: 'shortName', label: 'Short name' }, { k: 'tagline', label: 'Tagline' }, { k: 'pastor', label: 'Pastor' },
+      { k: 'description', label: 'Description (Google & share previews, about 150–160 characters)', type: 'textarea', wide: true }] },
+    { key: 'contact', title: 'Contact', icon: '📞', kind: 'object', intro: 'The first phone number is the main line used for Call buttons and Google.', fields: [
+      { k: 'email', label: 'Email', type: 'email' }, { k: 'whatsapp', label: 'WhatsApp number (with +234)', type: 'tel' }] ,
+      nested: [{ k: 'phones', title: 'Phone numbers', fields: [{ k: 'tel', label: 'Number to dial (+234…)', type: 'tel' }, { k: 'display', label: 'As shown (+234 812 …)' }] }] },
+    { key: 'socials', title: 'Social media', icon: '🔗', kind: 'object', intro: 'Links in the footer and for Google.', fields: [
+      { k: 'youtube', label: 'YouTube', type: 'url', wide: true }, { k: 'facebook', label: 'Facebook', type: 'url', wide: true }, { k: 'instagram', label: 'Instagram', type: 'url', wide: true }, { k: 'telegram', label: 'Telegram', type: 'url', wide: true }] },
+    { key: 'services', title: 'Service times', icon: '🕗', kind: 'list', item: 'service', intro: 'Weekly services, Lagos time. They drive the homepage “next service”, the LIVE times, calendars and Google.', fields: [
+      { k: 'name', label: 'Name', wide: true }, { k: 'short', label: 'Short name' }, { k: 'day', label: 'Day', type: 'day' }, { k: 'start', label: 'Starts', type: 'time' },
+      { k: 'durationMins', label: 'Length (minutes)', type: 'number' }, { k: 'note', label: 'Note (optional)', wide: true }] },
+    { key: 'daily_prayer', title: 'Travailing Prayer', icon: '🙏', kind: 'object', intro: 'The weekday morning prayer line.', fields: [
+      { k: 'name', label: 'Name' }, { k: 'tagline', label: 'Tagline' }, { k: 'start', label: 'Starts', type: 'time' }, { k: 'end', label: 'Ends', type: 'time' }, { k: 'when', label: 'Days, as written', wide: true }] },
+    { key: 'branches', title: 'Branches & map', icon: '📍', kind: 'list', item: 'branch', intro: 'The first branch is the main church. Pin: the link from Google Maps → Share. Exact spot: “latitude,longitude” (in Google Maps, press and hold the spot, then copy the numbers).', fields: [
+      { k: 'name', label: 'Name' }, { k: 'address', label: 'Address', wide: true }, { k: 'mapsQuery', label: 'Search words for Maps', wide: true },
+      { k: 'pin', label: 'Google Maps pin link', type: 'url', wide: true }, { k: 'coords', label: 'Exact spot (lat,lng)', help: 'e.g. 7.273015,5.165366' }] },
+    { key: 'announcement', title: 'New-here bar', icon: '📢', kind: 'object', intro: 'The thin bar under the menu on every page.', fields: [
+      { k: 'show', label: 'Show the bar', type: 'bool' }, { k: 'label', label: 'Bold start' }, { k: 'cta', label: 'Button text' },
+      { k: 'text', label: 'Message', wide: true }, { k: 'href', label: 'Button goes to (e.g. /plan-a-visit/)', wide: true }] },
+    { key: 'giving', title: 'Giving', icon: '💳', kind: 'object', intro: 'The Give page. Lists are separated with commas.', fields: [
+      { k: 'naira', label: 'Online giving link (Naira)', type: 'url', wide: true }, { k: 'foreign', label: 'Online giving link (other currencies)', type: 'url', wide: true },
+      { k: 'purposes', label: 'Giving purposes', type: 'csv', wide: true }, { k: 'currencies', label: 'Currencies', type: 'csv', wide: true }, { k: 'crypto', label: 'Crypto', type: 'csv' }],
+      nested: [{ k: 'bank', title: 'Main bank account', fields: acct }, { k: 'camp', title: 'Camp Nehemiah account', fields: acct }] },
+    { key: 'seo', title: 'Search & sharing', icon: '🔎', kind: 'object', seo: true, intro: 'How the church appears on Google, WhatsApp and Facebook.', fields: [
+      { k: 'homeTitle', label: 'Homepage title on Google', wide: true, help: 'Leave blank for “Church name | Akure | Cherubim & Seraphim | Tagline”.' },
+      { k: 'ogImage', label: 'Share picture (link or /path, 1200×630)', wide: true }, { k: 'keywords', label: 'Keywords', type: 'textarea', wide: true },
+      { k: 'googleVerification', label: 'Google Search Console code', wide: true }] },
+    { key: 'geo', title: 'Location', icon: '🗺️', kind: 'object', intro: 'Where the church is, for Google and maps. The exact spot comes from the first branch.', fields: [
+      { k: 'locality', label: 'Town or city' }, { k: 'region', label: 'State' }, { k: 'country', label: 'Country code (NG)' }, { k: 'regionCode', label: 'Region code (NG-ON)' },
+      { k: 'placename', label: 'Place name', wide: true }] },
+  ];
+
+  const D: Record<string, any> = JSON.parse(document.getElementById('st-defaults')!.textContent!);
+  const sb = () => supabase()!;
+  const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const saved: Record<string, { value: any; updated_at: string; updated_by: string }> = {};
+  const tabs = document.querySelector<HTMLElement>('[data-tabs]')!;
+  const box = document.querySelector<HTMLElement>('[data-groups]')!;
+  const pageSeo = document.querySelector<HTMLElement>('[data-pageseo]')!;
+
+  // ── Drawing a field ──
+  function input(f: F, val: unknown, def: unknown) {
+    const v = val ?? '';
+    const ph = def === undefined || def === null || typeof def === 'object' && !Array.isArray(def) ? '' : Array.isArray(def) ? def.join(', ') : String(def);
+    const cls = f.wide || f.type === 'textarea' ? ' class="wide"' : '';
+    const help = f.help ? `<small class="muted">${esc(f.help)}</small>` : '';
+    if (f.type === 'bool') return `<label class="chk"><input type="checkbox" data-k="${f.k}" data-t="bool" ${(val ?? def) !== false ? 'checked' : ''} /> ${esc(f.label)}</label>`;
+    if (f.type === 'day') return `<label>${esc(f.label)}<select data-k="${f.k}" data-t="day">${DAYS.map((d, i) => `<option value="${i}" ${Number(val ?? def) === i ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`;
+    if (f.type === 'textarea') return `<label${cls}>${esc(f.label)}<textarea rows="3" data-k="${f.k}" placeholder="${esc(ph)}">${esc(v)}</textarea>${help}</label>`;
+    const type = f.type === 'csv' || !f.type ? 'text' : f.type;
+    const shown = Array.isArray(v) ? v.join(', ') : v;
+    return `<label${cls}>${esc(f.label)}<input type="${type}" data-k="${f.k}" data-t="${f.type ?? 'text'}" value="${esc(shown)}" placeholder="${esc(ph)}" ${type === 'number' ? 'min="0" step="5"' : ''} />${help}</label>`;
+  }
+  const row = (fields: F[], item: any, def: any = {}) => `<div class="st-item"><div class="it-tools"><button type="button" data-up title="Move up">↑</button><button type="button" data-down title="Move down">↓</button><button type="button" data-del title="Remove">✕</button></div><div class="st-grid">${fields.map((f) => input(f, item?.[f.k], def?.[f.k])).join('')}</div></div>`;
+
+  function read(scope: Element, fields: F[]) {
+    const out: Record<string, unknown> = {};
+    for (const f of fields) {
+      const el = scope.querySelector<HTMLInputElement>(`:scope > .st-grid [data-k="${f.k}"], :scope [data-k="${f.k}"]`);
+      if (!el) continue;
+      if (f.type === 'bool') out[f.k] = el.checked;
+      else if (f.type === 'day' || f.type === 'number') out[f.k] = el.value === '' ? '' : Number(el.value);
+      else if (f.type === 'csv') out[f.k] = el.value.split(',').map((x) => x.trim()).filter(Boolean);
+      else out[f.k] = el.value.trim();
+    }
+    return out;
+  }
+
+  function list(host: HTMLElement, fields: F[], items: any[], def: any[]) {
+    host.innerHTML = items.map((it, i) => row(fields, it, def[i] ?? def[0])).join('');
+  }
+
+  function draw(g: Group) {
+    const cur = saved[g.key]?.value;
+    const def = D[g.key];
+    const stamp = saved[g.key] ? `Last saved ${new Date(saved[g.key].updated_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${saved[g.key].updated_by ? ' by ' + esc(saved[g.key].updated_by) : ''}` : 'Using the built-in values';
+    let body = '';
+    if (g.kind === 'list') {
+      body = `<div class="st-list" data-list></div><button type="button" class="btn btn-ghost btn-sm" data-add>+ Add a ${g.item}</button>`;
+    } else {
+      body = `<div class="st-grid">${g.fields.map((f) => input(f, cur?.[f.k], def?.[f.k])).join('')}</div>`;
+      for (const n of g.nested ?? []) {
+        const isList = Array.isArray(def?.[n.k]);
+        body += `<fieldset class="st-sub" data-nested="${n.k}"><legend>${esc(n.title)}</legend>${isList ? `<div class="st-list" data-list></div><button type="button" class="btn btn-ghost btn-sm" data-add>+ Add</button>` : `<div class="st-grid">${n.fields.map((f) => input(f, cur?.[n.k]?.[f.k], def?.[n.k]?.[f.k])).join('')}</div>`}</fieldset>`;
+      }
+    }
+    const sec = document.createElement('section');
+    sec.className = 'panel st-group';
+    sec.id = `g-${g.key}`;
+    sec.dataset.key = g.key;
+    sec.innerHTML = `<div class="st-head"><h2>${g.icon} ${esc(g.title)}</h2><span class="muted small" data-stamp>${stamp}</span></div>
+      <p class="muted small">${esc(g.intro)} <em>Empty boxes use the grey example value.</em></p>${body}
+      <div class="foot"><span class="err" data-err></span><span class="ok" data-ok></span>
+      <button type="button" class="btn btn-ghost btn-sm" data-reset ${saved[g.key] ? '' : 'disabled'}>Back to built-in values</button>
+      <button type="button" class="btn btn-primary btn-sm" data-save>Save</button></div>`;
+    box.append(sec);
+
+    // Lists: what's saved, or else the defaults filled in so they can be edited.
+    if (g.kind === 'list') list(sec.querySelector('[data-list]')!, g.fields, Array.isArray(cur) && cur.length ? cur : def, def);
+    for (const n of g.nested ?? []) {
+      const host = sec.querySelector<HTMLElement>(`[data-nested="${n.k}"] [data-list]`);
+      if (host) list(host, n.fields, Array.isArray(cur?.[n.k]) && cur[n.k].length ? cur[n.k] : def[n.k], def[n.k]);
+    }
+
+    sec.addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (!b) return;
+      const item = b.closest('.st-item');
+      if (b.matches('[data-del]') && item) {
+        if (item.parentElement!.children.length > 1) item.remove();
+        else sec.querySelector('[data-err]')!.textContent = 'Keep at least one.';
+      } else if (b.matches('[data-up]') && item?.previousElementSibling) item.parentElement!.insertBefore(item, item.previousElementSibling);
+      else if (b.matches('[data-down]') && item?.nextElementSibling) item.parentElement!.insertBefore(item.nextElementSibling, item);
+      else if (b.matches('[data-add]')) {
+        const host = b.previousElementSibling as HTMLElement;
+        const fields = g.kind === 'list' ? g.fields : g.nested!.find((n) => n.k === b.closest<HTMLElement>('[data-nested]')!.dataset.nested)!.fields;
+        host.insertAdjacentHTML('beforeend', row(fields, {}));
+        host.lastElementChild!.querySelector<HTMLElement>('input')?.focus();
+      } else if (b.matches('[data-save]')) save(g, sec, b);
+      else if (b.matches('[data-reset]')) {
+        if (!confirm(`Go back to the built-in values for “${g.title}”? What was saved here will be removed.`)) return;
+        const { error } = await sb().from('site_settings').delete().eq('key', g.key);
+        if (error) { sec.querySelector('[data-err]')!.textContent = error.message; return; }
+        delete saved[g.key];
+        sec.replaceWith(document.createElement('div'));
+        redraw(g.key);
+      }
+    });
+  }
+
+  function redraw(key?: string) {
+    box.innerHTML = '';
+    GROUPS.forEach(draw);
+    if (key) document.getElementById(`g-${key}`)?.scrollIntoView({ block: 'start' });
+    pageSeo.hidden = false;
+    box.querySelector('#g-seo')?.after(pageSeo);
+  }
+
+  // ── Saving ──
+  function collect(g: Group, sec: HTMLElement): { value: unknown; problem?: string } {
+    if (g.kind === 'list') {
+      const items = [...sec.querySelectorAll('[data-list] > .st-item')].map((it) => read(it, g.fields));
+      if (g.key === 'services') {
+        for (const s of items as any[]) {
+          if (!s.name || !s.start) return { value: null, problem: 'Each service needs a name and a start time.' };
+          s.dayName = DAYS[Number(s.day)];
+          s.short ||= s.name;
+          s.durationMins = Number(s.durationMins) || 120;
+          // id: the weekday (sunday, tuesday…), as before; a second service that day gets -2.
+          const base = s.dayName.toLowerCase();
+          s.id = (items as any[]).some((o) => o !== s && o.id === base) ? `${base}-${(items as any[]).filter((o) => o.id?.startsWith(base)).length + 1}` : base;
+          if (!s.note) delete s.note;
+        }
+      }
+      if (g.key === 'branches') {
+        for (const b of items as any[]) {
+          if (!b.name || !b.address) return { value: null, problem: 'Each branch needs a name and an address.' };
+          b.mapsQuery ||= b.address;
+          if (b.coords && !/^-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?$/.test(b.coords)) return { value: null, problem: `“${b.coords}” isn’t a map spot. Use two numbers like 7.273015,5.165366.` };
+          b.coords = b.coords?.replace(/\s/g, '');
+          for (const k of ['pin', 'coords']) if (!b[k]) delete b[k];
+        }
+      }
+      return { value: items };
+    }
+    const v: Record<string, unknown> = read(sec.querySelector(':scope > .st-grid')!, g.fields);
+    for (const n of g.nested ?? []) {
+      const fs = sec.querySelector(`[data-nested="${n.k}"]`)!;
+      const host = fs.querySelector('[data-list]');
+      v[n.k] = host ? [...host.querySelectorAll(':scope > .st-item')].map((it) => read(it, n.fields)).filter((x) => Object.values(x).some(Boolean)) : read(fs.querySelector('.st-grid')!, n.fields);
+    }
+    if (g.key === 'contact') {
+      const phones = v.phones as { tel: string; display: string }[];
+      for (const p of phones) {
+        p.tel = p.tel.replace(/[^\d+]/g, '');
+        if (!/^\+\d{8,15}$/.test(p.tel)) return { value: null, problem: `“${p.tel || p.display}” — dial numbers need the country code, like +2348127681056.` };
+        p.display ||= p.tel;
+      }
+    }
+    return { value: v };
+  }
+
+  async function save(g: Group, sec: HTMLElement, btn: HTMLButtonElement) {
+    const err = sec.querySelector<HTMLElement>('[data-err]')!, ok = sec.querySelector<HTMLElement>('[data-ok]')!;
+    err.textContent = ''; ok.textContent = '';
+    for (const el of sec.querySelectorAll<HTMLInputElement>('input[type=url], input[type=email]')) {
+      if (el.value && !el.checkValidity()) { err.textContent = `Check “${el.closest('label')?.firstChild?.textContent?.trim()}”: ${el.validationMessage}`; el.focus(); return; }
+    }
+    const { value, problem } = collect(g, sec);
+    if (problem) { err.textContent = problem; return; }
+    btn.disabled = true; btn.textContent = 'Saving…';
+    const { data, error } = await sb().from('site_settings').upsert({ key: g.key, value }).select('updated_at, updated_by').single();
+    btn.disabled = false; btn.textContent = 'Save';
+    if (error) { err.textContent = error.message; return; }
+    saved[g.key] = { value, ...data };
+    sec.querySelector('[data-stamp]')!.textContent = `Last saved just now${data.updated_by ? ' by ' + data.updated_by : ''}`;
+    sec.querySelector<HTMLButtonElement>('[data-reset]')!.disabled = false;
+    ok.textContent = '✓ Saved — on the website within a minute.';
+  }
+
+  // ── Page by page SEO ──
+  type PS = { path: string; title: string; description: string; og_image: string; noindex: boolean; updated_by?: string };
+  const psList = document.querySelector<HTMLElement>('[data-ps-list]')!;
+  const psRow = (p: Partial<PS>, fresh = false) => `<div class="st-item ps" data-path="${esc(p.path ?? '')}">
+    <div class="it-tools"><button type="button" data-ps-del title="Remove">✕</button></div>
+    <div class="st-grid">
+      <label>Page address<input data-f="path" value="${esc(p.path ?? '')}" placeholder="/visit/" ${fresh ? '' : 'readonly'} /></label>
+      <label class="chk"><input type="checkbox" data-f="noindex" ${p.noindex ? 'checked' : ''} /> Hide from Google</label>
+      <label class="wide">Google title<input data-f="title" maxlength="120" value="${esc(p.title ?? '')}" placeholder="Leave blank to keep the page’s own" /></label>
+      <label class="wide">Description<textarea rows="2" data-f="description" maxlength="320" placeholder="About 150–160 characters">${esc(p.description ?? '')}</textarea></label>
+      <label class="wide">Share picture<input data-f="og_image" value="${esc(p.og_image ?? '')}" placeholder="/og-image.jpg or a full link" /></label>
+    </div>
+    <div class="foot"><span class="err" data-err></span><span class="ok" data-ok></span><button type="button" class="btn btn-primary btn-sm" data-ps-save>Save page</button></div></div>`;
+
+  async function loadPages() {
+    const { data, error } = await sb().from('page_seo').select('*').order('path');
+    if (error) { psList.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+    psList.innerHTML = (data as PS[]).map((p) => psRow(p)).join('') || '<p class="muted small" data-empty>No pages changed yet.</p>';
+  }
+  document.querySelector('[data-ps-add]')!.addEventListener('click', () => {
+    psList.querySelector('[data-empty]')?.remove();
+    psList.insertAdjacentHTML('beforeend', psRow({}, true));
+    psList.lastElementChild!.querySelector<HTMLInputElement>('[data-f=path]')!.focus();
+  });
+  psList.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    const it = b?.closest<HTMLElement>('.st-item');
+    if (!b || !it) return;
+    const f = (k: string) => it.querySelector<HTMLInputElement>(`[data-f="${k}"]`)!;
+    const err = it.querySelector<HTMLElement>('[data-err]')!;
+    if (b.matches('[data-ps-del]')) {
+      if (it.dataset.path && !confirm(`Remove the custom title and description for ${it.dataset.path}? The page goes back to its own.`)) return;
+      if (it.dataset.path) { const { error } = await sb().from('page_seo').delete().eq('path', it.dataset.path); if (error) { err.textContent = error.message; return; } }
+      it.remove();
+    } else if (b.matches('[data-ps-save]')) {
+      let path = f('path').value.trim();
+      try { if (/^https?:/.test(path)) path = new URL(path).pathname; } catch { /* keep */ }
+      if (!path.startsWith('/')) path = '/' + path;
+      if (!/^\/[A-Za-z0-9_./-]*$/.test(path)) { err.textContent = 'Use the page address only, like /visit/.'; return; }
+      if (path.length > 1 && !path.endsWith('/') && !/\.\w+$/.test(path)) path += '/';
+      const row = { path, title: f('title').value.trim(), description: f('description').value.trim(), og_image: f('og_image').value.trim(), noindex: f('noindex').checked };
+      const { error } = await sb().from('page_seo').upsert(row);
+      if (error) { err.textContent = error.message; return; }
+      it.dataset.path = path; f('path').value = path; f('path').readOnly = true;
+      err.textContent = ''; it.querySelector('[data-ok]')!.textContent = '✓ Saved';
+    }
+  });
+
+  // ── Start ──
+  tabs.innerHTML = GROUPS.map((g) => `<a href="#g-${g.key}">${g.icon} ${esc(g.title)}</a>`).join('');
+  document.addEventListener('ds-admin-ready', async () => {
+    const { data, error } = await sb().from('site_settings').select('key, value, updated_at, updated_by');
+    if (error) { box.innerHTML = `<p class="err">Couldn’t load the settings: ${esc(error.message)}</p>`; return; }
+    for (const r of data ?? []) saved[r.key] = r;
+    redraw();
+    loadPages();
+  });
+</script>
+
+<style>
+  .st-tabs { position: sticky; top: var(--header-h, 64px); z-index: 5; display: flex; gap: 0.4rem; overflow-x: auto; padding: 0.6rem 0; margin-bottom: var(--space-s); background: var(--cream); box-shadow: 0 8px 12px -10px rgba(20, 18, 24, 0.25); scrollbar-width: none; }
+  .st-tabs::-webkit-scrollbar { display: none; }
+  :global(.st-tabs a) { flex: none; padding: 0.45rem 0.8rem; border-radius: 999px; border: 1px solid var(--line-dark); font-size: var(--step--1); font-weight: 600; color: var(--text); text-decoration: none; white-space: nowrap; }
+  :global(.st-tabs a:hover) { border-color: var(--orange, #ff6600); }
+  :global(.st-group) { scroll-margin-top: calc(var(--header-h, 64px) + 4rem); }
+  :global(.st-head) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  :global(.st-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-s); margin-top: var(--space-s); align-items: start; }
+  :global(.st-grid .wide) { grid-column: 1 / -1; }
+  :global(.st-grid label) { display: grid; gap: 0.3rem; font-size: var(--step--1); font-weight: 600; }
+  :global(.st-grid label.chk) { display: flex; align-items: center; gap: 0.5rem; align-self: end; min-height: 2.6rem; }
+  :global(.st-grid small) { font-weight: 400; }
+  :global(.st-grid input:not([type=checkbox])), :global(.st-grid textarea), :global(.st-grid select) { font: inherit; font-weight: 400; font-size: max(16px, 1rem); padding: 0.55rem 0.7rem; border: 1px solid var(--line-dark); border-radius: 10px; background: var(--d-surface, #fff); color: var(--text); min-width: 0; width: 100%; }
+  :global(.st-grid input[readonly]) { background: var(--d-tint, #f7f5fb); }
+  :global(.st-grid input[type=checkbox]) { width: 1.2rem; height: 1.2rem; accent-color: var(--orange, #ff6600); }
+  :global(.st-grid ::placeholder) { color: color-mix(in srgb, var(--text) 40%, transparent); }
+  :global(.st-list) { display: grid; gap: var(--space-s); margin: var(--space-s) 0; }
+  :global(.st-item) { position: relative; padding: var(--space-s); padding-top: 2.4rem; border-radius: 12px; background: var(--d-tint, #f7f5fb); }
+  :global(.st-item .st-grid) { margin-top: 0; }
+  :global(.st-item > .it-tools) { position: absolute; top: 0.4rem; right: 0.4rem; display: inline-flex; gap: 0.25rem; }
+  :global(.st-item > .it-tools button) { width: 34px; height: 34px; border: 1px solid var(--line-dark); border-radius: 8px; background: var(--d-surface, #fff); color: var(--text); cursor: pointer; }
+  :global(.st-item .foot) { margin-top: var(--space-s); }
+  :global(.st-sub) { border: 1px solid var(--line-dark); border-radius: 12px; padding: var(--space-s); margin: var(--space-m) 0 0; min-width: 0; }
+  :global(.st-sub legend) { padding: 0 0.4rem; font-weight: 700; font-size: var(--step--1); }
+  :global(.st-group .foot), :global(.ps .foot) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-s); margin-top: var(--space-m); }
+  :global(.st-group .err), :global(.ps .err) { color: var(--d-red, #b42318); font-size: var(--step--1); margin-right: auto; }
+  :global(.st-group .ok), :global(.ps .ok) { color: var(--d-green, #067647); font-size: var(--step--1); font-weight: 600; }
+  :global(.st-group .btn-ghost), [data-ps-add] { border-color: var(--line-dark); color: var(--text); }
+  :global(.st-group button[disabled]) { opacity: 0.5; cursor: not-allowed; }
+  .ps-list { display: grid; gap: var(--space-s); margin: var(--space-s) 0; }
+</style>

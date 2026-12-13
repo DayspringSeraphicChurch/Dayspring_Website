@@ -5,10 +5,8 @@ import pastorSam from '../../assets/photos/pastor-sam-face.jpg';
 import { letters, formatLetterDate, type Letter } from '../../data/letters';
 import { renderProse, readingMinutes } from '../../lib/prose';
 
-export function getStaticPaths() {
-  return letters.map((letter) => ({ params: { slug: letter.slug }, props: { letter } }));
-}
-const { letter: l } = Astro.props as { letter: Letter };
+const l = letters.find((x) => x.slug === Astro.params.slug) as Letter | undefined;
+if (!l) return Astro.rewrite('/404');
 const others = letters.filter((x) => x.slug !== l.slug).slice(0, 3);
 const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=KJV`;
 // Pastor Sam's photo only on his own letters (any spelling: "Pastor Sam Makanju", "Pst. Sam Makanju"…)

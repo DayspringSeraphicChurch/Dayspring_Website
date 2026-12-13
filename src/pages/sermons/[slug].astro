@@ -10,10 +10,8 @@ import { sermons, formatSermonDate, fallbackSummary, thumbFrame, type Sermon } f
 import { discussions } from '../../data/discussions';
 import { site, giveHref } from '../../data/site';
 
-export function getStaticPaths() {
-  return sermons.map((sermon) => ({ params: { slug: sermon.slug }, props: { sermon } }));
-}
-const { sermon } = Astro.props as { sermon: Sermon };
+const sermon = sermons.find((s) => s.slug === Astro.params.slug) as Sermon | undefined;
+if (!sermon) return Astro.rewrite('/404');
 const others = sermons.filter((s) => s.id !== sermon.id).slice(0, 12);
 const disc = discussions[sermon.id];
 const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_confirmation=1`;

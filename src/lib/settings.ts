@@ -1,0 +1,98 @@
+// CMS stage 1 — site settings & SEO from the database (Admin → Site settings).
+// The defaults live in src/data/site.ts. On each server render we load the saved settings
+// (at most once a minute) and apply them onto those same shared objects, so every page and
+// component that imports them shows the latest values without needing its own database call.
+// Server only.
+import { site, services, branches, announcement, giving, dailyPrayer, seo, geo } from '../data/site';
+
+export interface PageSeo { title: string; description: string; og_image: string; noindex: boolean }
+
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
+// What each settings group edits, and its untouched defaults (so clearing a field restores the default).
+const objects = {
+  general: { target: site as Record<string, unknown>, keys: ['name', 'shortName', 'tagline', 'description', 'pastor'] },
+  contact: { target: site.contact as Record<string, unknown>, keys: ['phones', 'email', 'whatsapp'] },
+  socials: { target: site.socials as Record<string, unknown>, keys: ['youtube', 'facebook', 'instagram', 'telegram'] },
+  announcement: { target: announcement as Record<string, unknown>, keys: ['show', 'label', 'text', 'href', 'cta'] },
+  giving: { target: giving as Record<string, unknown>, keys: ['naira', 'foreign', 'purposes', 'currencies', 'crypto', 'bank', 'camp'] },
+  daily_prayer: { target: dailyPrayer as Record<string, unknown>, keys: ['name', 'tagline', 'start', 'end', 'when'] },
+  seo: { target: seo as Record<string, unknown>, keys: Object.keys(seo) },
+  geo: { target: geo as Record<string, unknown>, keys: Object.keys(geo) },
+} as const;
+const arrays = { services: services as unknown as unknown[], branches: branches as unknown as unknown[] };
+const defaults = {
+  objects: Object.fromEntries(Object.entries(objects).map(([k, o]) => [k, clone(Object.fromEntries(o.keys.map((key) => [key, o.target[key]])))])),
+  arrays: Object.fromEntries(Object.entries(arrays).map(([k, a]) => [k, clone(a)])),
+  phone: site.contact.phone, phoneDisplay: site.contact.phoneDisplay,
+};
+
+/** The built-in values (src/data/site.ts) before any saved settings — shown in Admin as the defaults. */
+export const settingsDefaults = () => clone({ ...defaults.objects, ...defaults.arrays });
+
+let cache: { at: number; rows: { key: string; value: unknown }[]; pages: Map<string, PageSeo> } | null = null;
+let inflight: Promise<void> | null = null;
+const TTL = 60_000;
+
+async function rest<T>(path: string): Promise<T | null> {
+  const url = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
+  if (!url || !key) return null;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 2500);
+  try {
+    const r = await fetch(`${url}/rest/v1/${path}`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: ctl.signal });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch { return null; } finally { clearTimeout(t); }
+}
+
+function apply(rows: { key: string; value: unknown }[]) {
+  // Back to defaults first, then lay the saved values over them.
+  for (const [k, o] of Object.entries(objects)) Object.assign(o.target, clone(defaults.objects[k]));
+  for (const [k, a] of Object.entries(arrays)) a.splice(0, a.length, ...clone(defaults.arrays[k] as unknown[]));
+  site.contact.phone = defaults.phone; site.contact.phoneDisplay = defaults.phoneDisplay;
+
+  for (const { key, value } of rows) {
+    if (key in arrays && Array.isArray(value) && value.length) {
+      const a = arrays[key as keyof typeof arrays];
+      a.splice(0, a.length, ...value);
+    } else if (key in objects && value && typeof value === 'object' && !Array.isArray(value)) {
+      const o = objects[key as keyof typeof objects];
+      for (const [f, v] of Object.entries(value as Record<string, unknown>)) {
+        if (!(o.keys as readonly string[]).includes(f)) continue;
+        if (v === '' || v === null || v === undefined) continue; // empty = keep the default
+        if (Array.isArray(v) && !v.length) continue;
+        o.target[f] = v;
+      }
+    }
+  }
+  // The first phone is the main line used for Call buttons and Google.
+  const first = site.contact.phones[0];
+  if (first) { site.contact.phone = first.tel; site.contact.phoneDisplay = first.display; }
+}
+
+/** Load (at most once a minute) and apply the saved settings. Safe to call on every request. */
+export async function loadSettings(): Promise<void> {
+  if (cache && Date.now() - cache.at < TTL) return;
+  if (inflight) return inflight;
+  inflight = (async () => {
+    const [rows, pages] = await Promise.all([
+      rest<{ key: string; value: unknown }[]>('site_settings?select=key,value'),
+      rest<(PageSeo & { path: string })[]>('page_seo?select=path,title,description,og_image,noindex'),
+    ]);
+    // If the database can't be reached, keep whatever we had (or the defaults).
+    if (rows) apply(rows);
+    cache = {
+      at: Date.now(),
+      rows: rows ?? cache?.rows ?? [],
+      pages: pages ? new Map(pages.map((p) => [normal(p.path), p])) : cache?.pages ?? new Map(),
+    };
+  })().finally(() => { inflight = null; });
+  return inflight;
+}
+
+const normal = (p: string) => (p.replace(/\/+$/, '') || '/').toLowerCase();
+
+/** Title/description/image overrides for one page, if an admin set any. */
+export function pageSeo(path: string): PageSeo | undefined {
+  return cache?.pages.get(normal(path));
+}

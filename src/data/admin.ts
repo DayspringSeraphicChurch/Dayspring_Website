@@ -1,7 +1,7 @@
 // The parts of the admin area, and who can be given each one.
 // Owners ("Full access") see everything; everyone else sees only the sections ticked for them.
 
-export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision' | 'announcements';
+export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision' | 'announcements' | 'settings';
 
 export const sections: { id: SectionId; title: string; unit: string; text: string }[] = [
   { id: 'live', title: 'Live & prayer', unit: 'Media', text: 'Live chat and alerts, weekly prayer points, Travailing Prayer excerpts.' },
@@ -19,6 +19,7 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
   { id: 'attendance', title: 'Attendance', unit: 'Protocol', text: 'Record how many came to each service; attendance reports.' },
   { id: 'followup', title: 'Follow-up', unit: 'Follow-up / Welfare', text: 'First timers and new converts: calls, visits and progress.' },
   { id: 'vision', title: 'Vision 2030', unit: 'Pastorate', text: 'Update progress on the seven Vision 2030 goals and post milestones on the public page.' },
+  { id: 'settings', title: 'Site settings', unit: 'Media', text: 'Church details, service times, branches and map pins, the New-here bar, giving accounts, search & sharing (SEO) and location. Changes show within a minute.' },
 ];
 
 /** Telegram alerts a team member can choose to get (as well as the money-request alerts that follow

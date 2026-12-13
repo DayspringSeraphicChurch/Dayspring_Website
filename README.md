@@ -1,30 +1,191 @@
 # Dayspring Seraphic Church — website
 
-Built with [Astro](https://astro.build). Deployed on Vercel (`vercel.json`).
+**Live at <https://www.dayspringsc.org>** (the apex `dayspringsc.org` and the old `dayspringseraphicchurch.org` both redirect here with 308s — keep the old domain in Vercel until at least December 2027).
+
+The church's public website plus the team's admin tools (finance, treasury, attendance, follow-up, e-learning, exams, live chat, Vision 2030 and site settings) in one Astro project.
+
+> **Keeping this file current:** every major change gets a line in the [Change log](#change-log) (newest first) and, where it changes how things work, an update to the matching section below — in the same commit as the change.
+
+---
+
+## Stack
+
+| Layer | What we use | Notes |
+|---|---|---|
+| Framework | **[Astro](https://astro.build) 7** (TypeScript) | `.astro` pages/components, plain TS scripts in the browser. No React/Vue. |
+| Hosting | **Vercel** via `@astrojs/vercel` 11 | `output: 'server'` with **ISR**: pages are drawn on first visit, cached, and refreshed at most once a minute. `/api/*` and `/ics/*` always run fresh. Push to `main` → live in about 70 s. |
+| Database & sign-in | **Supabase** (Postgres + Auth + Realtime + Storage), project `dtypthmohkihaqvwocnz`, eu-west-1 | Row-level security everywhere; team access through `has_access(section)`. |
+| AI | **Google Gemini** (`GEMINI_API_KEY`) | Sermon transcripts and discussion guides, announcements sorting, receipt/bank-statement reading, exam papers and marking, letter proofreading, prayer-excerpt checks. |
+| Messaging | **Telegram bot** | Sermon audio from the channel, Travailing Prayer excerpts, "we're live" posts, team alerts. |
+| Forms / backups | **Google Apps Script + Google Sheets** (`setup/*.gs`) | Form e-mails, the "Dayspring Website Responses" sheet, first-timer/class sync, nightly finance backup, bank alert e-mails. |
+| Notifications | Web Push (VAPID, `web-push`) | "Notify me when we go live". |
+| Live audio | Seraphmedia stream | Our own player on `/live/`. |
+| Other libraries | `@supabase/supabase-js`, `chart.js`, `ical.js`, `sharp` (images), `@astrojs/sitemap` | Fonts: Libre Baskerville + DM Sans (self-hosted via Fontsource). |
+| DNS | Cloudflare (DNS only, not proxied) | `A @ 216.198.79.1`, `CNAME www → …vercel-dns-017.com`. |
 
 ```bash
 npm install
 npm run dev      # http://localhost:4321
-npm run build    # outputs to dist/
+npm run build    # outputs to .vercel/output (static files + functions)
 ```
+
+For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.supabase.co PUBLIC_SUPABASE_ANON_KEY=testkey npx astro build` (pages fall back to the built-in values).
+
+---
+
+## How content gets onto the site
+
+1. **Admin → Site settings** (`/admin/settings/`, section `settings`) — church name & description, contact numbers, socials, service times, Travailing Prayer times, branches & exact map pins, the "New here?" bar, giving links & bank accounts, SEO (home title, share picture, keywords, Search Console code, per-page title/description/noindex) and location (geo). Saved in Supabase `site_settings` / `page_seo`. **Live within about a minute — no rebuild.**
+2. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
+3. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
+4. **Code-only content** (for now): event pages (`src/data/events.ts`), courses (`src/data/learn.ts`), page text. These move into the CMS in later stages (see [Roadmap](#roadmap)).
+
+### How settings reach every page (architecture)
+
+- `src/middleware.ts` → `loadSettings()` in `src/lib/settings.ts` reads `site_settings` and `page_seo` with the public key (2.5 s timeout, cached 60 s per server instance) and writes the saved values **into the same shared objects** exported by `src/data/site.ts` (`site`, `services`, `branches`, `announcement`, `giving`, `dailyPrayer`, `seo`, `geo`). So the ~30 components that import them need no changes. If the database can't be reached, the last good values (or the defaults) stay.
+- `src/layouts/Base.astro` applies per-page SEO overrides, adds geo meta tags and `GeoCoordinates`/`Place` to the Church JSON-LD, and embeds the settings as `<script id="ds-settings">` so browser scripts (service countdowns, "Today" bar) match the page.
+- Vercel ISR (`isr: { expiration: 60 }` in `astro.config.mjs`) keeps pages fast: the cached copy is served, and refreshed in the background at most once a minute.
+- Item pages (`/sermons/[slug]`, `/events/[slug]`, `/pastors-desk/[slug]`, `/sermon-discussions/[slug]`, `/learn/[course]`) look their item up per request and show the 404 page if it doesn't exist. They're listed for Google through `customPages` in the sitemap config. `/events/[slug].ics` is still prerendered.
+
+---
 
 ## Where things live
 
 | What | Where |
 |---|---|
-| Church facts (service times, branches, phone, socials, announcement strip) | `src/data/site.ts` — edit here only |
-| Colours, fonts, spacing (design system) | `src/styles/global.css` |
-| Top bar (back arrow, LIVE badge, menu) / footer | `src/components/Header.astro`, `Footer.astro` |
-| Homepage | `src/pages/index.astro` |
-| Plan-your-visit page | `src/pages/visit.astro` |
+| Default church facts (service times, branches, phones, socials, giving, "New here?" bar, SEO & geo defaults) | `src/data/site.ts` — overridden by Admin → Site settings |
+| Settings loader / per-page SEO | `src/lib/settings.ts`, `src/middleware.ts` |
+| Page shell, `<head>`, SEO, JSON-LD | `src/layouts/Base.astro`; admin frame `src/layouts/Admin.astro` |
+| Colours, fonts, spacing (design system, light & dark) | `src/styles/global.css` |
+| Header (back arrow, LIVE badge, menu, drawer) / footer / Today bar | `src/components/Header.astro`, `Footer.astro`, `TodayBar.astro` |
+| Homepage | `src/pages/index.astro` → `QuickLinks`, `Hero`, `WatchLive`, `VisionBand`, `Explore` |
+| Admin home and tools | `src/pages/admin/*` (+ `/live/admin/`, `/pastors-desk/admin/`, `/testimonies/admin/`, `/sermon-discussions/admin/`) |
+| Admin sections, alert kinds, presets | `src/data/admin.ts` |
+| Server endpoints | `src/pages/api/*` |
+| Events, sermons, letters, courses, Vision 2030 data | `src/data/events.ts`, `sermons.ts`, `letters.ts`, `learn.ts`, `vision.ts` |
 | Photos (auto-resized to WebP at build) | `src/assets/photos/` |
 | Old pages not yet rebuilt | `public/` — served at their original URLs |
+| Redirects for old addresses | `vercel.json` (regex sources like `/partner_with_us(/.*)?` so they work with or without the trailing slash) and `redirects` in `astro.config.mjs` |
+| Database scripts (run in order of need; all safe to re-run) | `setup/supabase-*.sql` |
+| Google Apps Scripts | `setup/*.gs` |
+| Step-by-step setup (accounts, Supabase, Telegram, push, Gemini…) | `setup/LIVE-SETUP.md` |
+| SEO files | `public/robots.txt`, generated `sitemap-index.xml` |
+
+### Public pages
+
+`/` · `/about/` (history, leadership, mission & vision, pledge, statement of faith) · `/visit/` · `/plan-a-visit/` · `/live/` (+ prayer points, Travailing Prayer) · `/sermons/` (+ `/sermons/audio/`, each sermon) · `/sermon-discussions/` · `/pastors-desk/` · `/events/` · `/calendar/` · `/announcements/` · `/testimonies/` · `/learn/` (+ School of Ministry, student portal, certificate check) · `/ministries/` · `/give/` · `/vision-2030/` (+ `/vision-2030/report/`, short link `/souls`) · `/new-life/` · `/power-for-exploit/` · `/404`
+
+---
+
+## Admin sections (who can do what)
+
+Owners ("Full access") see everything. Everyone else sees only the sections ticked for them in **Team & access**. Sections: `live`, `sermons`, `pastors_desk`, `testimonies`, `announcements`, `learn_fc`, `learn_dc`, `learn_som`, `treasury`, `finance`, `approve`, `requests` (everyone), `attendance`, `followup`, `vision`, `settings`. Presets: Pastor's Office, Media, Treasury, Finance office, Pastor, Department head, Protocol…
+
+Telegram alerts per person: first timers, planned visits, salvation responses & souls won, prayer requests, testimonies, class registrations, book orders.
+
+---
+
+## Server settings (Vercel → Settings → Environment Variables)
+
+Never paste secrets into chat or commit them. Use the **Secret/Sensitive** type in Vercel.
+
+| Name | What it's for |
+|---|---|
+| `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` | Public database address and key (safe in the browser; RLS protects the data) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only full access (forms, sync, alerts) — **secret** |
+| `PUBLIC_SITE_URL` | `https://www.dayspringsc.org` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | AI features |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_NOTIFY_CHATS` | Telegram bot — **secret** |
+| `PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push |
+| `SHEETS_SYNC_SECRET`, `CRON_SECRET` | Google Sheets sync and scheduled jobs — **secret** |
+| `PUBLIC_FORMS_URL`, `PUBLIC_RESPONSES_SHEET_URL` | Apps Script form endpoint and the responses sheet link |
+| `VERCEL_DEPLOY_HOOK_URL` | Optional rebuild hook (no longer needed for settings) |
+
+---
+
+## Database scripts
+
+Each `setup/supabase-*.sql` is additive and safe to run again. Applied on the live project so far: admin roles, chat, announcements, office alerts, learning (+ classes, content, extras, trash), exams, finance, sheets sync, prayer excerpts (+ tidy), testimonies move, live extras, more, vision, **vision-souls**, **cms-settings**.
+
+`supabase-cms-settings.sql` — tables `site_settings (key, value jsonb, updated_at, updated_by)` and `page_seo (path, title, description, og_image, noindex…)`; anyone can read, `has_access('settings')` can write; a trigger stamps who changed it.
+
+---
 
 ## Brand
+
 - Orange `#FF6600`, purple `#423E61`, gold `#FFC93C` (logo)
 - Headings: Libre Baskerville (web version of Baskerville Old Face). Body: DM Sans.
 - Text on orange must be dark (white on `#FF6600` fails contrast).
+- Light & dark themes follow the device, with a switch in the header.
 
 ## Live stream
-No API key needed. During service windows (set in `site.ts`, Lagos time) the player loads
-`youtube.com/embed/live_stream?channel=…`; otherwise it loads the channel's uploads playlist.
+
+No API key needed for video. The LIVE badge and homepage Watch card show "live" only when YouTube or Seraphmedia is really on air (`src/scripts/onair.ts`), never by service time alone. Off air, the latest message is shown.
+
+---
+
+## Roadmap
+
+CMS / admin-editable site (requested 13 Dec 2026):
+
+1. ✅ **Site settings & SEO/geo** (this release).
+2. ⏳ **Page text & sections** — headings, paragraphs, buttons and photos on each page editable in admin.
+3. ⏳ **Form builder** — any form (fields, required, options) editable in admin; answers in admin + Telegram alerts + Sheet & e-mail copies; existing prayer, testimony, visit, class, book and souls forms migrated.
+4. ⏳ **Lists** — events, leaders, ministries, branches, giving accounts, courses as admin CRUD.
+
+Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp testimonials, two Vision 2030 branch prayer-point verses, December souls target and theme.
+
+---
+
+## Change log
+
+Newest first. One line per major change.
+
+### 2026-12-13
+- **CMS stage 1 — Site settings & SEO/geo.** New `/admin/settings/` (section `settings`): church details, contact, socials, service times, Travailing Prayer, branches & map pins, "New here?" bar (with on/off), giving, search & sharing (home title, share picture, keywords, Search Console code, per-page title/description/share picture/hide from Google) and location. Saved in Supabase `site_settings`/`page_seo` (migration `cms_settings`), live within a minute.
+- Site switched from fully static to **on-demand pages with Vercel ISR (60 s)**; middleware loads settings; item pages look up their item per request; sitemap lists item pages via `customPages` (55 URLs).
+- SEO: geo meta tags, `GeoCoordinates`/`Place` per branch in JSON-LD, keywords, optional `noindex`.
+- README rewritten: stack, architecture, admin sections, env settings, database scripts, roadmap and this change log.
+
+### 2026-12-11 — 12
+- **Homepage redesign for phones** (12 screens → 4.6): welcome with next service, live/latest message, Vision 2030 band, "Find your place" tile grid. "Give your life to Christ" moved to its own `/new-life/` page.
+- **Vision 2030 souls-won reporting** (replaces the GOING Google Form): `/vision-2030/report/` (short link `/souls`), several souls per outing, converts go straight into Follow-up, monthly targets band, Souls won panel in Admin → Vision 2030 with labourers and CSV. Tables `vision_months`, `vision_souls`; public access revoked.
+- **New domain www.dayspringsc.org** (calendar UIDs unchanged), sitemap and robots.txt, Search Console change of address.
+- Removed the old Partner With Us page (links go to `/give/`); proper 404 page; old addresses redirect with or without the trailing slash.
+- LIVE badge and Watch card only show live when really on air; Laibuga House map at its exact pin.
+
+### 2026-12-06 — 10
+- Pastor's Desk proofreading on paste (grammar/spelling only, each fix listed with Undo).
+- Browsers no longer autofill e-mails into search boxes.
+- E-learning: Trash for students, add existing students to a class; apply-first student portal approved in admin.
+- Live audio: own Seraphmedia player with reconnect and lock-screen controls; on-air monitor; schedule cards.
+- Alerts: per-person Telegram alerts; Pastor's Office preset; "Ask for money" for every team member.
+- Announcements: admin paste box, AI sorts into sections, "This week" on the Announcements page with add-to-calendar.
+- Calendar: Android opens Google Calendar; iPhone one-tap Apple Calendar.
+- Dark theme fixes; Pastor Collins' portrait.
+
+### 2026-12-05
+- Light & dark theme site-wide; slide-in phone menu; app-like phone sizing; homepage shortcuts.
+- Share menu (phone share sheet / desktop menu); clearer form e-mails.
+- Vision 2030 public dashboard, Global Intercessory Network, prayer manual, admin progress page; Camp Nehemiah page.
+- Give page: bank accounts with tap-to-copy; Travailing Prayer excerpts weekdays only; old addresses redirected.
+- iPhone menu and scroll fixes; unit renamed to Creative Arts and Content Creation.
+
+### 2026-12-04
+- E-learning split per class (Foundational, Discipleship, School of Ministry) with separate access.
+- **Finance**: accounts & balances, money in/out with AI receipt reading, requests → Pastor's approval → payment → receipts, budgets, projects, payroll, statements, branches, daily Sheets backup; bank & cash with PDF statements, matching and bank alert e-mails.
+- Own password page; student portal redesign; School of Ministry schedule and lesson notes.
+- **Exams**: AI-arranged papers, full-screen exam with leave detection, server timer, AI-assisted marking.
+
+### 2026-12-03
+- **Admin**: team accounts with access by section and branch; Treasury, Attendance and Follow-up dashboards.
+- Google Forms/Sheets sync (first timers → Follow-up, Foundational applications → E-learning).
+
+### 2026-12-02
+- Audio library (tabs, series, speakers, queue player), Telegram sermons via Internet Archive, sermon pages with discussion guides and one-click transcribe + draft.
+- Live page: Seraphmedia audio, Telegram live, Travailing Prayer daily, prayer points, I'm-praying count, alerts.
+- About: pastors, Our Pledge; testimonies from admin; Travailing Prayer excerpts from Telegram.
+- One admin home (`/admin/`); Announcements and Power For Exploit pages; e-learning portal with lessons, quizzes, assignments and certificates; School of Ministry front door.
+
+### 2026-12-01
+- Setup guide for church-owned accounts; Plan your visit page with map and form; three church phone lines; Testimonies page with consent and review.

@@ -7,7 +7,8 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TodayBar from '../components/TodayBar.astro';
-import { site, services, branches } from '../data/site';
+import { site, services, branches, seo, geo, announcement, giving, dailyPrayer } from '../data/site';
+import { pageSeo } from '../lib/settings';
 
 interface Props {
   title?: string;
@@ -15,10 +16,25 @@ interface Props {
   showBack?: boolean;
   ogImage?: string;
 }
-const { title, description = site.description, showBack = true, ogImage = '/og-image.jpg' } = Astro.props;
-const fullTitle = title ? `${title} | ${site.name}` : `${site.name} | Akure | Cherubim & Seraphim | ${site.tagline}`;
+const props = Astro.props;
+// An admin can override any page's title, description and share picture (Admin → Site settings → Search & sharing).
+const over = Astro.isPrerendered ? undefined : pageSeo(Astro.url.pathname);
+const { showBack = true } = props;
+const title = over?.title || props.title;
+const description = over?.description || props.description || site.description;
+const ogImage = over?.og_image || props.ogImage || seo.ogImage || '/og-image.jpg';
+const noindex = over?.noindex ?? false;
+const isHome = Astro.url.pathname === '/';
+const fullTitle = over?.title && !isHome ? over.title : title ? `${title} | ${site.name}` : seo.homeTitle || `${site.name} | ${geo.locality} | Cherubim & Seraphim | ${site.tagline}`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const ogUrl = new URL(ogImage, site.url).href;
+const latLng = (b: { coords?: string }) => {
+  const [lat, lng] = (b.coords ?? '').split(',').map(Number);
+  return Number.isFinite(lat) && Number.isFinite(lng) && b.coords ? { lat, lng } : null;
+};
+const mainPin = branches.map(latLng).find(Boolean);
+// The latest settings, for the scripts that run in the visitor's browser (service countdowns, etc.).
+const clientSettings = { site: { name: site.name, contact: site.contact, socials: site.socials }, services, branches, announcement, giving, dailyPrayer };
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -28,7 +44,14 @@ const jsonLd = {
   telephone: site.contact.phones.map((p) => p.tel),
   email: site.contact.email,
   slogan: site.tagline,
-  address: branches.map((b) => ({ '@type': 'PostalAddress', streetAddress: b.address, addressLocality: 'Akure', addressRegion: 'Ondo', addressCountry: 'NG' })),
+  description: site.description,
+  ...(seo.keywords ? { keywords: seo.keywords } : {}),
+  address: branches.map((b) => ({ '@type': 'PostalAddress', streetAddress: b.address, addressLocality: geo.locality, addressRegion: geo.region, addressCountry: geo.country })),
+  ...(mainPin ? { geo: { '@type': 'GeoCoordinates', latitude: mainPin.lat, longitude: mainPin.lng }, hasMap: `https://www.google.com/maps?q=${mainPin.lat},${mainPin.lng}` } : {}),
+  location: branches.map((b) => {
+    const p = latLng(b);
+    return { '@type': 'Place', name: b.name, address: b.address, ...(p ? { geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lng } } : {}) };
+  }),
   sameAs: Object.values(site.socials),
   event: services.map((s) => ({ '@type': 'Event', name: s.name, eventSchedule: { '@type': 'Schedule', byDay: `https://schema.org/${s.dayName}`, startTime: s.start, scheduleTimezone: site.timezone, repeatFrequency: 'P1W' } })),
 };
@@ -54,9 +77,16 @@ const jsonLd = {
     <meta property="og:image" content={ogUrl} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogUrl} />
-    <meta name="google-site-verification" content="SSxb82fmyT3kVg4fMVmAtuaxKvdraHVdjSDUeKi3L9o" />
+    {seo.googleVerification && <meta name="google-site-verification" content={seo.googleVerification} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    {seo.keywords && <meta name="keywords" content={seo.keywords} />}
+    {geo.regionCode && <meta name="geo.region" content={geo.regionCode} />}
+    <meta name="geo.placename" content={geo.placename} />
+    {mainPin && <meta name="geo.position" content={`${mainPin.lat};${mainPin.lng}`} />}
+    {mainPin && <meta name="ICBM" content={`${mainPin.lat}, ${mainPin.lng}`} />}
     <script is:inline>document.documentElement.classList.remove('no-js');try{var t=localStorage.getItem('ds-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script id="ds-settings" type="application/json" set:html={JSON.stringify(clientSettings).replace(/</g, '\\u003c')} />
     <slot name="head" />
   </head>
   <body>

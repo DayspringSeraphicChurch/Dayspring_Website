@@ -7,11 +7,8 @@ import preaching from '../../assets/photos/preaching.jpg';
 import welcome from '../../assets/photos/welcome.jpg';
 import { courses, type Course } from '../../data/learn';
 
-export function getStaticPaths() {
-  // The School of Ministry has its own pages (src/pages/learn/school-of-ministry/).
-  return courses.filter((c) => c.slug !== 'school-of-ministry').map((c) => ({ params: { course: c.slug }, props: { c } }));
-}
-const { c } = Astro.props as { c: Course };
+const c = courses.find((x) => x.slug === Astro.params.course && x.slug !== 'school-of-ministry') as Course | undefined;
+if (!c) return Astro.rewrite('/404');
 const photo = [welcome, bibleStudy, preaching][c.step - 1];
 const next = courses.find((x) => x.step === c.step + 1);
 const facts = c.facts.filter((f) => f.value);

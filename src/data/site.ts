@@ -153,12 +153,25 @@ export const giving = {
 };
 
 /** Thin strip under the top bar. Set to null to hide it. */
-export const announcement: { label: string; text: string; href: string; cta: string } | null = {
+/** The "New here?" bar under the menu. show: false hides it (Admin → Site settings). */
+export const announcement: { show: boolean; label: string; text: string; href: string; cta: string } = {
+  show: true,
   label: 'New here?',
   text: 'Join us this Sunday — Victory Service at 8:00 AM, with prayer from 7:45 AM.',
   href: '/plan-a-visit/',
   cta: 'Plan your visit',
 };
+
+/** Search engine defaults (Admin → Site settings → Search & sharing). Empty = built from the name and tagline. */
+export const seo = {
+  homeTitle: '',
+  ogImage: '/og-image.jpg',
+  keywords: 'Dayspring Seraphic Church, Cherubim and Seraphim, C&S church Akure, church in Akure, Ondo State',
+  googleVerification: 'SSxb82fmyT3kVg4fMVmAtuaxKvdraHVdjSDUeKi3L9o',
+};
+
+/** Where the church is, for Google and maps (Admin → Site settings → Location). */
+export const geo = { locality: 'Akure', region: 'Ondo State', country: 'NG', regionCode: 'NG-ON', placename: 'Akure, Ondo State, Nigeria' };
 
 export function formatTime(hhmm: string) {
   const [h, m] = hhmm.split(':').map(Number);
@@ -241,3 +254,22 @@ export const drawer: { title: string; compact?: boolean; items: DrawerItem[] }[]
     ],
   },
 ];
+
+// In the visitor's browser, take the latest saved settings the page was drawn with (see Base.astro),
+// so countdowns and other scripts match what the page shows.
+if (typeof document !== 'undefined') {
+  try {
+    const el = document.getElementById('ds-settings');
+    if (el?.textContent) {
+      const d = JSON.parse(el.textContent);
+      if (d.site?.contact) Object.assign(site.contact, d.site.contact);
+      if (d.site?.socials) Object.assign(site.socials, d.site.socials);
+      if (d.site?.name) site.name = d.site.name;
+      if (Array.isArray(d.services) && d.services.length) (services as unknown as unknown[]).splice(0, services.length, ...d.services);
+      if (Array.isArray(d.branches) && d.branches.length) (branches as unknown[]).splice(0, branches.length, ...d.branches);
+      if (d.announcement) Object.assign(announcement, d.announcement);
+      if (d.giving) Object.assign(giving, d.giving);
+      if (d.dailyPrayer) Object.assign(dailyPrayer, d.dailyPrayer);
+    }
+  } catch { /* keep the defaults */ }
+}

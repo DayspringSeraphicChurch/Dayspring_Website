@@ -7,10 +7,9 @@ import VideoFacade from '../../components/sermons/VideoFacade.astro';
 import { sermons, formatSermonDate, type Sermon } from '../../data/sermons';
 import { discussions, type Discussion } from '../../data/discussions';
 
-export function getStaticPaths() {
-  return sermons.filter((s) => discussions[s.id]).map((sermon) => ({ params: { slug: sermon.slug }, props: { sermon, d: discussions[sermon.id] } }));
-}
-const { sermon, d } = Astro.props as { sermon: Sermon; d: Discussion };
+const sermon = sermons.find((s) => s.slug === Astro.params.slug && discussions[s.id]) as Sermon | undefined;
+if (!sermon) return Astro.rewrite('/404');
+const d = discussions[sermon.id] as Discussion;
 
 const words = JSON.stringify(d).split(/\s+/).length;
 const readMins = Math.max(2, Math.round(words / 200));

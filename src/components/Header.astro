@@ -34,7 +34,7 @@ const norm = (p: string) => p.split('#')[0].replace(/\/$/, '') || '/';
 const isActive = (item: NavItem) =>
   [item, ...(item.children ?? [])].some((n) => !n.href.includes('#') && !n.external && norm(n.href) === norm(currentPath) && norm(n.href) !== '/');
 // Don't advertise a page while the visitor is already on it.
-const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !== currentPath.replace(/\/$/, '');
+const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '') !== currentPath.replace(/\/$/, '');
 ---
 
 <header class="site-header" data-header>
@@ -151,7 +151,7 @@ const showAnnouncement = announcement && announcement.href.replace(/\/$/, '') !=
 
 
 {
-  showAnnouncement && announcement && (
+  showAnnouncement && (
     <aside class="announce" aria-label="Announcement">
       <div class="container-wide announce-inner">
         <p>

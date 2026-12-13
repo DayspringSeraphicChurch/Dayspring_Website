@@ -2,16 +2,34 @@
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 import sitemap from '@astrojs/sitemap';
+import { events } from './src/data/events';
+import { sermons } from './src/data/sermons';
+import { letters } from './src/data/letters';
+import { courses } from './src/data/learn';
+import { discussions } from './src/data/discussions';
+
+// Item pages are drawn on demand, so list them for Google's sitemap here.
+const SITE = 'https://www.dayspringsc.org';
+const itemPages = [
+  ...events.filter((e) => !e.href).map((e) => `/events/${e.slug}/`),
+  ...sermons.map((s) => `/sermons/${s.slug}/`),
+  ...sermons.filter((s) => discussions[s.id]).map((s) => `/sermon-discussions/${s.slug}/`),
+  ...letters.map((l) => `/pastors-desk/${l.slug}/`),
+  ...courses.filter((c) => c.slug !== 'school-of-ministry').map((c) => `/learn/${c.slug}/`),
+].map((p) => SITE + p);
 
 export default defineConfig({
-  site: 'https://www.dayspringsc.org',
+  site: SITE,
   // Legacy pages live in /public and are served unchanged at their old URLs.
   trailingSlash: 'ignore',
   build: { format: 'directory' },
-  // Pages are static; only /api/* runs as a Vercel function.
-  adapter: vercel({ maxDuration: 60 }),
+  // Pages are built when first visited and kept in Vercel's cache; each one quietly re-checks
+  // at most once a minute, so changes made in Admin → Site settings go live within about a minute.
+  // /api/* and the calendar files always run fresh.
+  output: 'server',
+  adapter: vercel({ maxDuration: 60, isr: { expiration: 60, exclude: [/^\/api\//, /^\/ics\//] } }),
   // sitemap-index.xml for Google — public pages only (no admin, student portal, previews or redirects).
-  integrations: [sitemap({ filter: (page) => !/\/(admin|learn\/portal|pastors-desk\/admin|live\/admin|ics)\/|\/(About_Us|Testimony|Announcements|powerforexploit)/.test(page) })],
+  integrations: [sitemap({ customPages: itemPages, filter: (page) => !/\/(admin|learn\/portal|pastors-desk\/admin|live\/admin|sermon-discussions\/admin|testimonies\/admin|account|ics)\/|\/(About_Us|Testimony|Announcements|powerforexploit)/.test(page) })],
   // Old About page now lives at /about/ (its anchors map to the new sub-pages).
   redirects: {
     '/About_Us/aboutus.html': '/about/',

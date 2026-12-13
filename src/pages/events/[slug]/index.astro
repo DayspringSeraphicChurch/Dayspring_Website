@@ -11,10 +11,8 @@ import { sermons } from '../../../data/sermons';
 import { venueDirections } from '../../../data/site';
 import BankAccount from '../../../components/BankAccount.astro';
 
-export function getStaticPaths() {
-  return events.filter((e) => !e.href).map((event) => ({ params: { slug: event.slug }, props: { event } }));
-}
-const { event: e } = Astro.props as { event: ChurchEvent };
+const e = events.find((x) => !x.href && x.slug === Astro.params.slug) as ChurchEvent | undefined;
+if (!e) return Astro.rewrite('/404');
 const flyer = flyerFor(e.flyer);
 const start = firstDate(e);
 const end = lastDate(e);
