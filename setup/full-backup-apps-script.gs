@@ -4,7 +4,9 @@
  * The free Supabase plan keeps no backups you can restore, so this copies every church table
  * (money, attendance, follow-up, team, students, forms, testimonies, content…) into a dated file
  * in a Drive folder called "Dayspring website backups", every Sunday night. It keeps the last 26
- * (six months) and deletes older ones. Nothing is sent anywhere else.
+ * (six months) and deletes older ones. Each week it also emails a copy, with a SHA-256 fingerprint,
+ * to EMAIL_TO (an inbox outside the church account), so a wiped or edited Drive file can be spotted
+ * and replaced. Files over 20 MB are not attached (Gmail limit); the email then carries the fingerprint only.
  *
  * Set up once (5 minutes), signed in to the church Google account:
  * 1. Go to script.google.com → New project. Name it "Dayspring backup".
@@ -19,6 +21,8 @@
 var SITE = 'https://www.dayspringsc.org';
 var FOLDER = 'Dayspring website backups';
 var KEEP = 26;
+var EMAIL_TO = 'emmanuel.adeoti.96@gmail.com'; // off-account copy
+var MAX_ATTACH = 20 * 1024 * 1024;
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'backupNow') ScriptApp.deleteTrigger(t); });
@@ -38,7 +42,11 @@ function backupNow() {
   var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(FOLDER);
   var stamp = Utilities.formatDate(new Date(), 'Africa/Lagos', 'yyyy-MM-dd HHmm');
   var blob = Utilities.newBlob(text, 'application/json', 'dayspring-backup ' + stamp + '.json');
-  folder.createFile(Utilities.zip([blob], 'dayspring-backup ' + stamp + '.zip'));
+  var zip = Utilities.zip([blob], 'dayspring-backup ' + stamp + '.zip');
+  var file = folder.createFile(zip);
+  var bytes = zip.getBytes();
+  var hash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 
   // Keep the newest KEEP backups.
   var files = [], it = folder.getFiles();
@@ -47,5 +55,17 @@ function backupNow() {
   files.slice(KEEP).forEach(function (f) { f.setTrashed(true); });
 
   var total = 0; for (var k in data.counts) total += data.counts[k];
-  Logger.log('Backup saved: ' + total + ' rows in ' + Object.keys(data.counts).length + ' tables.' + (data.problems.length ? ' Could not read: ' + data.problems.join(', ') : ''));
+  var summary = 'Backup saved: ' + total + ' rows in ' + Object.keys(data.counts).length + ' tables.' + (data.problems.length ? ' Could not read: ' + data.problems.join(', ') : '');
+  Logger.log(summary);
+
+  // Off-account copy + fingerprint.
+  var small = bytes.length <= MAX_ATTACH;
+  var body = summary + '\n\nFile: ' + file.getName() + ' (' + Math.round(bytes.length / 1024) + ' KB)'
+    + '\nSHA-256 fingerprint: ' + hash
+    + '\n\nIf the Drive copy ever has a different fingerprint, it has been changed — use the one attached here.'
+    + (small ? '' : '\n\nToo large to attach this week; only the fingerprint is included.')
+    + '\n\nContains members\' personal and finance data — keep this email private.';
+  var opts = { name: 'Dayspring backup' };
+  if (small) opts.attachments = [zip];
+  MailApp.sendEmail(EMAIL_TO, 'Dayspring backup ' + stamp + (data.problems.length ? ' ⚠ problems' : ''), body, opts);
 }
