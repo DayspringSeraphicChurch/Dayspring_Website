@@ -13,7 +13,7 @@ The church's public website plus the team's admin tools (finance, treasury, atte
 | Layer | What we use | Notes |
 |---|---|---|
 | Framework | **[Astro](https://astro.build) 7** (TypeScript) | Public pages are `.astro` pages/components with plain TS scripts — no React on them, so they stay light on phones. |
-| Styling | **Tailwind CSS 4** with the `tw:` prefix (`src/styles/tw.css`), **`global.css` as fallback** | Tailwind is the default for new and rebuilt markup; `global.css` keeps the brand variables, base typography, `.btn`/`.section`/`.eyebrow` and pages not yet converted. See [Styling rules](#styling-rules-public-pages). |
+| Styling | **Tailwind CSS 4** with the `tw:` prefix (`src/styles/tw.css`), **`global.css` as fallback** | All public pages use Tailwind; `global.css` keeps the brand variables, base typography, `.btn`/`.section`/`.eyebrow` and the admin/portal pages. See [Styling rules](#styling-rules-public-pages). |
 | Admin UI | **React 19** (`@astrojs/react`) + **Tailwind CSS 4** (`@tailwindcss/vite`) + **shadcn/ui** (Radix UI, lucide icons, sonner toasts) | Used only for new admin screens (React "islands", e.g. Admin → Page content). See [React, Tailwind & shadcn rules](#react-tailwind--shadcnui-rules). |
 | Hosting | **Vercel** via `@astrojs/vercel` 11 | `output: 'server'` with **ISR**: pages are drawn on first visit, cached, and refreshed at most once a minute. `/api/*` and `/ics/*` always run fresh. Push to `main` → live in about 70 s. |
 | Database & sign-in | **Supabase** (Postgres + Auth + Realtime + Storage), project `dtypthmohkihaqvwocnz`, eu-west-1 | Row-level security everywhere; team access through `has_access(section)`. |
@@ -73,7 +73,8 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 - Breakpoints match the site: `sm` 600px, `md` 900px, `lg` 1080px, `xl` 1280px, `2xl` 1920px.
 - Tailwind classes win over `global.css` (`!important`); there's no global reset, so unconverted pages are untouched. Keep using `.container`, `.section`, `.btn`, `.eyebrow` from `global.css` where they fit.
 - Convert a page when it's rebuilt or made editable; delete its old `<style>` rules once they're replaced, and compare screenshots before/after (phone, desktop, dark) — conversions so far match the old look pixel for pixel. Use exact pixel values where the old CSS used px (`tw:size-[48px]`, not `tw:size-12`, because the site's rem shrinks on phones), and `tw:px-0` on lists that only set vertical padding.
-- Converted so far: homepage (Hero, QuickLinks, WatchLive, VisionBand, Explore), PageHeader + breadcrumbs, AboutNav, About Us, Mission & Vision, Statement of Faith, Our Pledge, Our History, Leadership, Ministries, Children's Church, What to Expect, New life (Salvation), 404, builder forms. Only tiny `<style>` blocks remain where Tailwind can't reach (keyframes, the YouTube iframe added by script).
+- **Every public page is on Tailwind**, plus the header, footer and all shared public components. Only small `<style>` blocks remain, and only where Tailwind can't reach: keyframes, and HTML that a script builds after the page loads (sermon audio rows and player queue, the month grid on the calendar, live chat messages, prayer excerpts, this week's bulletin, Vision 2030 prayer points and milestones). Still on `global.css`/scoped CSS: the admin pages, the media-team prayer-points editor and the student portal (internal tools, converted when they're next rebuilt). `JoinWays` and `FeatureBand` aren't used on any page and were left as they are.
+- Things to watch when converting: Tailwind classes are `!important`, so **they beat inline styles a script sets** — if a script sets `style.width` (progress bars), put the starting value in a `style="width:0"` attribute, not a `tw:w-0` class. If a script replaces an element's `className`, its styles must stay in the `<style>` block. Keep the class names scripts look up (`.chip`, `.on`, `.status`, `.goal`, `.player`, `.track`, …). `[hidden]` always wins over display classes (rule in `tw.css`).
 
 ### React, Tailwind & shadcn/ui rules (admin)
 
@@ -184,6 +185,10 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-13 (all public pages on Tailwind)
+- **The rest of the public site moved to Tailwind**: header (menus, phone drawer, announcement bar), footer, Give, Plan a visit, Special events and event pages, Testimonies, Announcements, Calendar, Learn (classes, School of Ministry, certificate check), Power for Exploit, Sermons (list, sermon page, audio library, sermon cards and video player), Pastor's Desk, Sermon Discussions, Live (page, chat, prayer count, respond forms), Travailing Prayer, Vision 2030 (page and souls report), My password, and the shared bank-account card, notify button, class sign-up form and "Today" bar. Each page was checked with before/after screenshots on phone, desktop and dark mode, and the script-driven states (on air, playing, menus open, copied, forms sent) were checked the same way; they match.
+- One intended difference: the numbers on the live page's prayer points list are now gold, as the old CSS meant them to be (it never reached that list because the script builds it).
 
 ### 2026-12-13 (Tailwind pages)
 - **Homepage and 12 content pages moved to Tailwind** (see Styling rules for the list). Their scoped CSS was replaced by `tw:` classes; screenshots before/after (phone, desktop, dark mode) match. Shared pieces converted: PageHeader (incl. breadcrumbs) and AboutNav, so every page that uses them is on Tailwind for its header.
