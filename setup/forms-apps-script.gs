@@ -119,17 +119,22 @@ function custom_(p) {
     const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
     const phone = clip(p.phone, 40).replace(/[^\d+]/g, '');
     const wa = phone ? 'https://wa.me/' + phone.replace(/^0/, '234').replace(/\D/g, '') : '';
-    const html = '<div style="font-family:Arial,sans-serif;max-width:560px;color:#141218">'
+    // The admin link goes only to the church inbox. Extra addresses (the form's "Also e-mail") get the
+    // answers without it, so the admin address never leaves the team.
+    const build = (withAdmin) => '<div style="font-family:Arial,sans-serif;max-width:560px;color:#141218">'
       + '<div style="background:#2b2842;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;font-size:16px"><b>' + esc(subject) + '</b></div>'
       + '<table style="width:100%;border-collapse:collapse;border:1px solid #eee;border-top:0;font-size:14px">'
       + cols.map((c, i) => '<tr><td style="padding:8px 12px;color:#6b6878;width:38%;border-top:1px solid #eee;vertical-align:top">' + esc(c) + '</td><td style="padding:8px 12px;border-top:1px solid #eee">' + (esc(vals[i] || '') || '—') + '</td></tr>').join('')
       + '</table><p style="font-size:14px;margin:14px 0">'
       + (wa ? '<a href="' + wa + '" style="background:#25d366;color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none;margin-right:6px">WhatsApp ' + esc(who.split(' ')[0] || 'them') + '</a>' : '')
-      + '<a href="' + esc(clip(p.admin, 300)) + '" style="color:#423e61">All answers in admin</a></p></div>';
-    const extra = clip(p.notify, 500).split(',').map((x) => x.trim()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
-    const mail = { to: [NOTIFY].concat(extra).join(','), subject: subject, body: cols.map((c, i) => c + ': ' + (vals[i] || '—')).join('\n'), htmlBody: html, name: 'Dayspring Website' };
+      + (withAdmin ? '<a href="' + esc(clip(p.admin, 300)) + '" style="color:#423e61">All answers in admin</a>' : '')
+      + '</p></div>';
+    const extra = clip(p.notify, 500).split(',').map((x) => x.trim().toLowerCase()).filter((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x) && x !== NOTIFY);
+    const text = cols.map((c, i) => c + ': ' + (vals[i] || '—')).join('\n');
+    const mail = { to: NOTIFY, subject: subject, body: text, htmlBody: build(true), name: 'Dayspring Website' };
     if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email || '')) mail.replyTo = p.email;
     MailApp.sendEmail(mail);
+    if (extra.length) MailApp.sendEmail({ to: extra.join(','), subject: subject, body: text, htmlBody: build(false), name: 'Dayspring Website' });
   }
   return ok_();
 }

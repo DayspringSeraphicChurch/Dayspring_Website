@@ -293,6 +293,7 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
           </label>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="ff-notify">Also e-mail <span className="font-normal text-muted-foreground">(optional, separate with commas)</span></Label>
+            <p className="text-xs text-amber-700">These people receive <b>every answer</b> to this form, including names and phone numbers. Only add organisers — never the people filling the form.</p>
             <Input id="ff-notify" value={f.settings.notify ?? ''} onChange={(e) => setS({ notify: e.target.value })} placeholder="youth@example.com, coordinator@example.com" />
           </div>
           <div className="grid gap-1.5">

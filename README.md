@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-14 — form emails: admin link only to church inbox
+- Forms script: extra "Also e-mail" recipients get a separate copy **without** the admin link (it now goes only to the church inbox). Admin → Forms warns that those addresses receive every answer. Needs forms script redeploy.
+
 ### 2026-12-14 — forgot password & two-step reset
 - **Forgot password?** link added under every staff sign-in form (`src/scripts/signin.ts`). `/api/auth/forgot` makes a one-time Supabase recovery link and sends it to the person's own Telegram (their Team & access ID) — no email service needed; same reply whether or not the email is on the team; rate-limited; owners get a security alert. The link opens `/account/?reset=…`, which signs them in once (asks the 6-digit code if two-step is on) and shows the new-password form.
 - **Reset two-step** button in Team & access (owners): removes a person's authenticator after a lost phone (`mfa_reset` in `/api/admin/staff`), with a security alert.
