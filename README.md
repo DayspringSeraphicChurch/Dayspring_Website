@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-14 — "My forms" (everyone can build forms)
+- Every team member can open Admin → Forms, build forms, and see only forms they made or that are shared with them (`forms.created_by`, `forms.managers`; RLS via `can_form()`; `setup/supabase-forms-owners.sql`). Full access, or the renamed **All forms (oversight)** section, sees every form. Forms made before this have no maker, so only full access sees them until shared.
+- **Who can manage it** on each form: search the team by name, unit or email (`team_directory()` RPC); only the maker or oversight can change sharing (trigger `forms_guard`).
+- Telegram alerts for a form's answers go to its maker and sharers automatically (`alertTeam(…, alsoUsers)`); the alert tick is renamed **All form responses**. Church inbox still gets every answer. Media preset no longer includes all forms. Resend checks the form is yours/shared.
+
 ### 2026-12-14 — form emails: admin link only to church inbox
 - Forms script: extra "Also e-mail" recipients get a separate copy **without** the admin link (it now goes only to the church inbox). Admin → Forms warns that those addresses receive every answer. Needs forms script redeploy.
 

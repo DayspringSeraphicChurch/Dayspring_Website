@@ -20,7 +20,7 @@ export const sections: { id: SectionId; title: string; unit: string; text: strin
   { id: 'followup', title: 'Follow-up', unit: 'Follow-up / Welfare', text: 'First timers and new converts: calls, visits and progress.' },
   { id: 'vision', title: 'Vision 2030', unit: 'Pastorate', text: 'Update progress on the seven Vision 2030 goals and post milestones on the public page.' },
   { id: 'events', title: 'Special events', unit: 'Media', text: 'Add, edit or hide special events: dates, flyer, theme, speakers, programme, registration and giving.' },
-  { id: 'forms', title: 'Forms', unit: 'Media', text: 'Build forms (questions, required, options), share their links and read the answers.' },
+  { id: 'forms', title: 'All forms (oversight)', unit: 'Full access', text: 'See and manage EVERY form and its answers. Not needed to make forms: everyone on the team can build their own forms and see only theirs and ones shared with them.' },
   { id: 'content', title: 'Page content', unit: 'Media', text: 'Edit the words, lists, photos and sections on the website’s pages (homepage, What to Expect, Mission & Vision, footer…). Changes show within a minute.' },
   { id: 'settings', title: 'Site settings', unit: 'Media', text: 'Church details, service times, branches and map pins, the New-here bar, giving accounts, search & sharing (SEO) and location. Changes show within a minute.' },
 ];
@@ -35,7 +35,7 @@ export const alertKinds = [
   { id: 'testimony', title: 'Testimonies', text: 'New testimonies waiting to be read.' },
   { id: 'class', title: 'Class registrations', text: 'Sign-ups for Foundational, Discipleship and School of Ministry.' },
   { id: 'book', title: 'Book orders', text: 'Orders for Power For Exploit.' },
-  { id: 'forms', title: 'Form responses', text: 'Answers to forms made in Admin → Forms (when the form has alerts on).' },
+  { id: 'forms', title: 'All form responses', text: 'Answers to EVERY form (when the form has alerts on). People always get alerts for their own forms and ones shared with them, without this.' },
   { id: 'security', title: 'Security', text: 'Sign-ins from a new device, accounts locked after wrong passwords.' },
 ] as const;
 export type AlertKind = (typeof alertKinds)[number]['id'];
@@ -45,7 +45,7 @@ export type AlertKind = (typeof alertKinds)[number]['id'];
  * Several can be picked together: the person gets everything the picked roles have. */
 export const presets: { name: string; sections: SectionId[]; alerts?: AlertKind[] }[] = [
   { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book', 'forms'] },
-  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements', 'content', 'forms', 'events'], alerts: ['testimony', 'prayer', 'forms'] },
+  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements', 'content', 'events'], alerts: ['testimony', 'prayer'] },
   { name: 'Treasury', sections: ['treasury'], alerts: [] },
   { name: 'Finance office', sections: ['finance'], alerts: [] },
   { name: 'Pastor', sections: ['approve', 'vision', 'announcements'], alerts: ['salvation', 'prayer', 'testimony'] },

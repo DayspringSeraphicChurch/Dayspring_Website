@@ -33,6 +33,53 @@ type Answer = { id: string; created_at: string; data: Record<string, string | st
 type View = { kind: 'list' } | { kind: 'edit'; slug?: string } | { kind: 'answers'; slug: string };
 
 const sb = () => supabase()!;
+
+// Who is looking: their user id, and whether they see every form (full access / "All forms").
+type Me = { id: string; all: boolean };
+const MeCtx = React.createContext<Me>({ id: '', all: false });
+type Person = { user_id: string; name: string; unit: string; email: string };
+let teamCache: PromiseLike<Person[]> | null = null;
+const team = () => (teamCache ??= sb().rpc('team_directory').then(({ data }) => (data ?? []) as Person[]));
+const canManage = (f: CmsForm, me: Me) => me.all || !f.id || f.created_by === me.id || (f.managers ?? []).includes(me.id);
+const canShare = (f: CmsForm, me: Me) => me.all || !f.id || f.created_by === me.id;
+
+/** "Share with…": pick team members (search by name, unit or email) who may also manage this form. */
+function SharePicker({ value, onChange, disabled }: { value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
+  const me = React.useContext(MeCtx);
+  const [people, setPeople] = React.useState<Person[]>([]);
+  const [q, setQ] = React.useState('');
+  React.useEffect(() => { team().then(setPeople); }, []);
+  const chosen = people.filter((p) => value.includes(p.user_id));
+  const hits = q.trim().length < 1 ? [] : people.filter((p) => p.user_id !== me.id && !value.includes(p.user_id) && `${p.name} ${p.unit} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8);
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap gap-2">
+        {!chosen.length && <span className="text-sm text-muted-foreground">Only you{me.all ? '' : ' (and people with full access)'} can see this form and its answers.</span>}
+        {chosen.map((p) => (
+          <span key={p.user_id} className="inline-flex items-center gap-1 rounded-full border bg-muted/50 py-1 pr-1 pl-3 text-sm">
+            {p.name || p.email}{p.unit ? <span className="text-muted-foreground"> · {p.unit}</span> : null}
+            {!disabled && <button type="button" className="rounded-full px-1.5 text-muted-foreground hover:bg-accent" aria-label={`Stop sharing with ${p.name}`} onClick={() => onChange(value.filter((x) => x !== p.user_id))}>×</button>}
+          </span>
+        ))}
+      </div>
+      {!disabled && (
+        <div className="relative max-w-md">
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name, unit or email…" aria-label="Share with" />
+          {hits.length > 0 && (
+            <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border bg-popover shadow-lg">
+              {hits.map((p) => (
+                <li key={p.user_id}><button type="button" className="grid w-full px-3 py-2 text-left text-sm hover:bg-accent" onClick={() => { onChange([...value, p.user_id]); setQ(''); }}>
+                  <span className="font-semibold">{p.name || p.email}</span><span className="text-xs text-muted-foreground">{[p.unit, p.email].filter(Boolean).join(' · ')}</span>
+                </button></li>
+              ))}
+            </ul>
+          )}
+          {q.trim() && !hits.length && <p className="mt-1 text-xs text-muted-foreground">No one on the team matches. They need an admin login first (Team & access).</p>}
+        </div>
+      )}
+    </div>
+  );
+}
 const blank = (): CmsForm => ({
   id: '', slug: '', title: '', intro: '', published: false,
   fields: [
@@ -62,10 +109,14 @@ function status(f: CmsForm, n = 0) {
 // ── Form list ───────────────────────────────────────────────
 
 function FormList({ forms, counts, go }: { forms: CmsForm[]; counts: Counts; go: (v: View) => void }) {
+  const me = React.useContext(MeCtx);
+  const [people, setPeople] = React.useState<Person[]>([]);
+  React.useEffect(() => { team().then(setPeople); }, []);
+  const nameOf = (id?: string | null) => (id ? people.find((p) => p.user_id === id)?.name || 'a team member' : 'before sharing began');
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-muted-foreground">Build a form, share its link, and the answers arrive here — with a Telegram alert, a Google Sheet tab and an e-mail copy if you want them.</p>
+        <p className="text-sm text-muted-foreground">{me.all ? 'You see every form (full access).' : 'Your forms and ones shared with you.'} Build a form, share its link, and the answers arrive here — you get a Telegram alert for each one.</p>
         <Button className="ml-auto" onClick={() => go({ kind: 'edit' })}><Plus /> New form</Button>
       </div>
       {!forms.length ? (
@@ -90,6 +141,8 @@ function FormList({ forms, counts, go }: { forms: CmsForm[]; counts: Counts; go:
                     <CardDescription className="flex flex-wrap items-center gap-2">
                       <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', st.cls)}>{st.label}</span>
                       <span>/forms/{f.slug}/</span>
+                      {f.created_by === me.id ? <span className="text-xs">· Yours</span> : (f.managers ?? []).includes(me.id) ? <span className="text-xs">· Shared with you by {nameOf(f.created_by)}</span> : <span className="text-xs">· Made by {nameOf(f.created_by)}</span>}
+                      {!!(f.managers ?? []).length && <span className="text-xs">· Shared with {(f.managers ?? []).length}</span>}
                     </CardDescription>
                     <CardAction>
                       {c.fresh > 0 && <Badge>{c.fresh} new</Badge>}
@@ -174,6 +227,7 @@ function FieldCard({ f, i, n, onChange, onMove, onRemove, onCopy }: {
 function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
   start: CmsForm; existing: CmsForm[]; onSaved: (f: CmsForm) => void; onBack: () => void; onDeleted: (id: string) => void;
 }) {
+  const meCtx = React.useContext(MeCtx);
   const [f, setF] = React.useState<CmsForm>(start);
   const [slugTouched, setSlugTouched] = React.useState(!!start.id);
   const [saving, setSaving] = React.useState(false);
@@ -201,7 +255,7 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
     if (existing.some((x) => x.slug === clean.slug && x.id !== clean.id)) problems.push('Another form already uses that web address.');
     if (problems.length) { toast.error(problems[0]); return; }
     setSaving(true);
-    const row = { slug: clean.slug, title: clean.title, intro: clean.intro.trim(), fields: clean.fields, settings: clean.settings, published: clean.published };
+    const row = { slug: clean.slug, title: clean.title, intro: clean.intro.trim(), fields: clean.fields, settings: clean.settings, published: clean.published, ...(canShare(clean, meCtx) ? { managers: clean.managers ?? [] } : {}) };
     const q = clean.id ? sb().from('forms').update(row).eq('id', clean.id) : sb().from('forms').insert(row);
     const { data, error } = await q.select('*').single();
     setSaving(false);
@@ -267,6 +321,13 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
       </div>
 
       <Card className="gap-4 py-5">
+        <CardHeader className="px-5"><CardTitle className="text-base">Who can manage it</CardTitle><CardDescription>People you add can edit this form and see its answers, and get a Telegram alert for each answer. They need an admin login.</CardDescription></CardHeader>
+        <CardContent className="px-5">
+          <SharePicker value={f.managers ?? []} onChange={(v) => setF((x) => ({ ...x, managers: v }))} disabled={!canShare(f, meCtx)} />
+          {!canShare(f, meCtx) && <p className="mt-2 text-xs text-muted-foreground">Only the person who made this form can change who it’s shared with.</p>}
+        </CardContent>
+      </Card>
+      <Card className="gap-4 py-5">
         <CardHeader className="px-5"><CardTitle className="text-base">After someone sends it</CardTitle></CardHeader>
         <CardContent className="grid gap-4 px-5 sm:grid-cols-2">
           <div className="grid gap-1.5">
@@ -277,7 +338,7 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
             <Label htmlFor="ff-success">Thank-you message</Label>
             <Textarea id="ff-success" rows={2} value={f.settings.success ?? ''} onChange={(e) => setS({ success: e.target.value })} />
           </div>
-          {([['alert', 'Telegram alert', 'To team members who chose “Form responses” in Team & access.'], ['sheet', 'Copy to the Google Sheet', 'A tab called “Form · <title>” in Dayspring Website Responses.'], ['email', 'E-mail copy', 'To the church e-mail, and the addresses below.']] as const).map(([k, l, d]) => (
+          {([['alert', 'Telegram alert', 'To you, the people it’s shared with, and anyone with “All form responses” ticked.'], ['sheet', 'Copy to the Google Sheet', 'A tab called “Form · <title>” in Dayspring Website Responses.'], ['email', 'E-mail copy', 'To the church e-mail, and the addresses below.']] as const).map(([k, l, d]) => (
             <label key={k} className="flex items-start gap-3 rounded-lg border p-3">
               <Switch checked={f.settings[k] !== false} onCheckedChange={(v) => setS({ [k]: v })} className="mt-0.5" />
               <span className="grid gap-0.5"><span className="text-sm font-semibold">{l}</span><span className="text-xs text-muted-foreground">{d}</span></span>
@@ -644,6 +705,7 @@ function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () 
 
 export default function FormsAdmin() {
   const [forms, setForms] = React.useState<CmsForm[] | null>(null);
+  const [me, setMe] = React.useState<Me>({ id: '', all: false });
   const [counts, setCounts] = React.useState<Counts>({});
   const [view, setView] = React.useState<View>(() => (typeof location !== 'undefined' ? viewFromHash() : { kind: 'list' }));
 
@@ -653,9 +715,13 @@ export default function FormsAdmin() {
   }, []);
   React.useEffect(() => {
     (async () => {
+      const [{ data: u }, { data: acc }] = await Promise.all([sb().auth.getUser(), sb().rpc('my_access')]);
+      const who: Me = { id: u.user?.id ?? '', all: !!acc?.owner || (acc?.sections ?? []).includes('forms') };
+      setMe(who);
       const { data, error } = await sb().from('forms').select('*').order('updated_at', { ascending: false });
       if (error) toast.error(`Couldn’t load forms: ${error.message}`);
-      setForms((data ?? []) as CmsForm[]);
+      // Published forms are readable by anyone (to fill them in), so keep only the ones this person manages.
+      setForms(((data ?? []) as CmsForm[]).filter((f) => canManage(f, who)));
       loadCounts();
     })();
     const onHash = () => setView(viewFromHash());
@@ -686,9 +752,9 @@ export default function FormsAdmin() {
   }
 
   return (
-    <>
+    <MeCtx.Provider value={me}>
       <div className="ui font-sans text-foreground">{body}</div>
       <Toaster position="top-center" richColors />
-    </>
+    </MeCtx.Provider>
   );
 }

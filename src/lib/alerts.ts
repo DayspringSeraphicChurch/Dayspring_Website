@@ -4,15 +4,16 @@ import { db, telegram } from './server';
 import type { AlertKind } from '../data/admin';
 
 /** Send `text` to every active team member who ticked this alert. Returns how many got it. */
-export async function alertTeam(kind: AlertKind, text: string, button?: { text: string; url: string }) {
+/** `alsoUsers`: team members (user ids) who get it regardless of their ticks, e.g. a form's maker and sharers. */
+export async function alertTeam(kind: AlertKind, text: string, button?: { text: string; url: string }, alsoUsers: string[] = []) {
   const sb = db();
   if (!sb) return 0;
   // Staff: only the alerts they ticked. Full access: every alert except the ones they switched off.
-  const { data, error } = await sb.from('admin_staff').select('telegram_id, role, alerts, alerts_muted').eq('active', true).neq('telegram_id', '');
+  const { data, error } = await sb.from('admin_staff').select('user_id, telegram_id, role, alerts, alerts_muted').eq('active', true).neq('telegram_id', '');
   if (error) return 0; // alerts not set up yet (supabase-office-alerts.sql)
   const wants = (s: { role: string; alerts?: string[]; alerts_muted?: string[] }) =>
     s.role === 'owner' ? !(s.alerts_muted ?? []).includes(kind) : (s.alerts ?? []).includes(kind);
-  const ids = [...new Set((data ?? []).filter(wants).map((s) => String(s.telegram_id ?? '').trim()).filter(Boolean))];
+  const ids = [...new Set((data ?? []).filter((s) => wants(s) || alsoUsers.includes(s.user_id)).map((s) => String(s.telegram_id ?? '').trim()).filter(Boolean))];
   let sent = 0;
   for (const chat_id of ids) {
     const r = await telegram('sendMessage', {

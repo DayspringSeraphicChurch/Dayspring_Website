@@ -9,7 +9,9 @@ import { firstOf, takesAnswer, type CmsForm } from '../../../lib/forms';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request, url }) => {
-  if (!(await isAdmin(request, 'forms'))) return json({ ok: false, error: 'Not allowed' }, 403);
+  // Anyone on the team may try; below we check they made this form, it's shared with them, or they have oversight.
+  if (!(await isAdmin(request, 'requests'))) return json({ ok: false, error: 'Not allowed' }, 403);
+  const all = await isAdmin(request, 'forms');
   let body: { slug?: string; ids?: string[]; email?: boolean };
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Bad request' }, 400); }
   const ids = (body.ids ?? []).map(String).slice(0, 300);
@@ -19,6 +21,10 @@ export const POST: APIRoute = async ({ request, url }) => {
 
   const { data: form } = await sb.from('forms').select('*').eq('slug', String(body.slug ?? '')).maybeSingle<CmsForm>();
   if (!form) return json({ ok: false, error: 'Form not found' }, 404);
+  if (!all) {
+    const { data: { user } } = await sb.auth.getUser((request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, ''));
+    if (!user || (form.created_by !== user.id && !(form.managers ?? []).includes(user.id))) return json({ ok: false, error: 'Not your form' }, 403);
+  }
   const { data: everything } = await sb.from('form_responses').select('id, data, page, created_at').eq('form_id', form.id).order('created_at').limit(5000);
   const settings = form.settings ?? {};
   const asked = form.fields.filter((f) => takesAnswer(f.type));

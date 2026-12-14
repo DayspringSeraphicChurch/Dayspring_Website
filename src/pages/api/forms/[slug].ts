@@ -67,7 +67,8 @@ export const POST: APIRoute = async ({ params, request, clientAddress, url }) =>
   if (settings.alert !== false) {
     const wa = waLink(phone);
     jobs.push(alertTeam('forms', [`🗒️ ${form.title}${name ? `: ${name}` : ''}`, '', ...lines.map((l) => l.slice(0, 400))].join('\n'),
-      wa ? { text: `WhatsApp ${name.split(' ')[0] || 'them'}`, url: wa } : { text: 'Open the answers', url: `${site}/Jay-of-clay-09/forms/#${form.slug}` }));
+      wa ? { text: `WhatsApp ${name.split(' ')[0] || 'them'}`, url: wa } : { text: 'Open the answers', url: `${site}/Jay-of-clay-09/forms/#${form.slug}` },
+      [form.created_by, ...(form.managers ?? [])].filter((x): x is string => !!x)));
   }
 
   const script = env('PUBLIC_FORMS_URL');

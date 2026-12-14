@@ -59,6 +59,10 @@ export interface CmsForm {
   published: boolean;
   updated_at?: string;
   updated_by?: string;
+  /** Who made it (team member's user id). Old forms have none: only full access / oversight sees them. */
+  created_by?: string | null;
+  /** Team members it is shared with: they see and manage it and its answers too. */
+  managers?: string[];
 }
 
 export const hasOptions = (t: FieldType) => t === 'select' || t === 'radio' || t === 'checkboxes';
