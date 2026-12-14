@@ -9,6 +9,9 @@
  *     Click Deploy, allow the permissions, and copy the Web app URL (ends in /exec).
  *  4. Give that URL to the website as PUBLIC_FORMS_URL (Vercel → Settings → Environment Variables).
  *
+ * For Admin → Forms → "Resend to Sheet & email": Project Settings → Script Properties → add SECRET =
+ * the same SHEETS_SYNC_SECRET as in Vercel.
+ *
  * Updating this script later: paste the new version, Save, then Deploy → Manage deployments →
  * ✏️ (edit) → Version: "New version" → Deploy. The URL stays the same, so the website needs no change.
  */
@@ -27,6 +30,7 @@ function doPost(e) {
   const p = e.parameter || {};
   if (p.website) return ok_(); // honeypot field: bots fill it, people don't see it
   if (p.kind === 'custom') return custom_(p); // forms made in Admin → Forms
+  if (p.kind === 'custom_rebuild') return rebuild_(p); // Admin → Forms → "Resend": rewrite a form's tab
   const kind = SHEETS[p.kind] ? p.kind : 'prayer';
   const conf = SHEETS[kind];
   const sheet = sheet_(conf);
@@ -104,8 +108,9 @@ function custom_(p) {
     let head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);
     cols.concat(['Page']).forEach((c) => { if (head.indexOf(c) < 0) { head.push(c); sh.getRange(1, head.length).setValue(c); } });
     sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
-    const row = head.map((h, i) => (i === 0 ? now : h === 'Page' ? clip(p.page) : (cols.indexOf(h) >= 0 ? vals[cols.indexOf(h)] : '')));
-    sh.appendRow(row);
+    const row = head.map((h, i) => (i === 0 ? stamp_(now) : h === 'Page' ? clip(p.page) : (cols.indexOf(h) >= 0 ? vals[cols.indexOf(h)] : '')));
+    const r = sh.getLastRow() + 1;
+    sh.getRange(r, 1, 1, row.length).setNumberFormat('@').setValues([row]); // text, so phone numbers keep their leading 0
   }
 
   if (p.send_email !== 'no') {
@@ -128,6 +133,31 @@ function custom_(p) {
   }
   return ok_();
 }
+
+/**
+ * Rewrites a form's tab from scratch with every answer the website holds — no duplicates, no leftovers.
+ * Only the website can ask for this: it must send the same SECRET as this script's Script Properties.
+ */
+function rebuild_(p) {
+  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
+  if (!secret || p.secret !== secret) return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'secret' })).setMimeType(ContentService.MimeType.JSON);
+  const clip = (v, n) => String(v || '').slice(0, n || 200);
+  let cols = [], rows = [];
+  try { cols = JSON.parse(p.cols || '[]').map((c) => clip(c, 120)); rows = JSON.parse(p.rows || '[]'); } catch (e) { return ok_(); }
+  const title = clip(p.form_title, 80) || 'Form';
+  const tab = ('Form · ' + title).replace(/[\[\]\*\?\/\\:]/g, ' ').slice(0, 95);
+  const ss = SpreadsheetApp.getActive();
+  const sh = ss.getSheetByName(tab) || ss.insertSheet(tab);
+  sh.clear();
+  const head = ['Received'].concat(cols).concat(['Page']);
+  const data = [head].concat(rows.map((r) => head.map((_, i) => clip(r[i], 5000))));
+  sh.getRange(1, 1, data.length, head.length).setNumberFormat('@').setValues(data);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, rows: rows.length })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function stamp_(d) { return Utilities.formatDate(d, 'Africa/Lagos', 'yyyy-MM-dd HH:mm'); }
 
 function sheet_(conf) {
   const ss = SpreadsheetApp.getActive();

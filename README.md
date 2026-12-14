@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-14 — resend rewrites the Sheet tab
+- **Resend to Sheet & email** now rewrites the form's Sheet tab with every answer (Apps Script `rebuild_`, kind `custom_rebuild`, guarded by Script Property `SECRET` = SHEETS_SYNC_SECRET), so no duplicates; emailing the shown answers is optional (second prompt). Form tabs are written as plain text so phone numbers keep their leading 0. Forms script must be redeployed (New version).
+
 ### 2026-12-14 — form results views
 - Admin → Forms → answers now opens on **Summary** (like Google Forms): totals, responses per day, and per question a ranked bar tally (nominee/name/choice questions; names grouped ignoring titles and case, e.g. "Bro Banji" = "banji"; 🏆 leader and tie warning; click a bar to see who chose it), number stats, and text answer lists. Also **Question** (one question, every answer), **Table** (spreadsheet grid) and **Individual** (the old list). New **Results CSV** exports the tallies. Default filter is now All.
 

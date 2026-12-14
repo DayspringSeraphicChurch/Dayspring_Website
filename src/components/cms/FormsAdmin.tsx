@@ -495,15 +495,19 @@ function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () 
   }
   const [resending, setResending] = React.useState(false);
   async function resend() {
-    if (!list.length) return;
-    if (!confirm(`Send ${list.length} answer${list.length === 1 ? '' : 's'} shown here to the Google Sheet and church email again?`)) return;
+    if (!rows?.length) return;
+    if (!confirm(`Rewrite this form's Google Sheet tab with all ${rows.length} answers? Old rows there are replaced, so nothing is doubled.`)) return;
+    const email = confirm(`Also email the ${list.length} answer${list.length === 1 ? '' : 's'} shown here to the church inbox?\n\nOK = yes, Cancel = Sheet only.`);
     setResending(true);
     try {
       const { data: s } = await sb().auth.getSession();
-      const res = await fetch('/api/admin/forms-resend', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${s.session?.access_token ?? ''}` }, body: JSON.stringify({ slug: form.slug, ids: list.map((a) => a.id) }) });
+      const res = await fetch('/api/admin/forms-resend', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${s.session?.access_token ?? ''}` }, body: JSON.stringify({ slug: form.slug, ids: list.map((a) => a.id), email }) });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok || !out.ok) toast.error(out.error || 'Couldn’t resend.');
-      else toast.success(`Sent ${out.sent} of ${out.total} to the Sheet and email.`);
+      if (!res.ok || !out.ok) { toast.error(out.error || 'Couldn’t resend.'); return; }
+      if (out.sheet === 'secret') toast.error('The Sheet script needs SECRET in its Script Properties (same as SHEETS_SYNC_SECRET).');
+      else if (out.sheet === 'failed') toast.error('The Sheet didn’t answer — is the latest forms script deployed?');
+      else if (out.sheet === 'ok') toast.success(`Sheet rewritten with ${out.sheetRows} answers.`);
+      if (email) toast.success(`Emailed ${out.sent} of ${out.total}.`);
     } finally { setResending(false); }
   }
   function resultsCsv() {
