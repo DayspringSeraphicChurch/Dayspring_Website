@@ -36,22 +36,31 @@ import Base from '../../layouts/Base.astro';
         <p class="tw:font-semibold tw:text-purple-text tw:empty:hidden" data-mfa-msg role="status"></p>
       </section>
       <p class="tw:mt-space-m tw:font-bold" data-acct-back hidden></p>
-      <p data-signin hidden>Please sign in on the admin page or the <a href="/learn/portal/">student portal</a> first, then come back here.</p>
+      <p data-signin hidden>Please sign in on the admin page or the <a href="/learn/portal/">student portal</a> first, then come back here. Forgot your password? Use “Forgot password?” on the sign-in form.</p>
     </div>
   </section>
 </Base>
 
 <script>
   import { supabase, fillAdminLinks } from '../../scripts/chat';
-  import '../../scripts/signin';
+  import { ensureTwoStep } from '../../scripts/signin';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const sb = supabase();
   (async () => {
+    // Arrived from a "Forgot password?" link (sent to their Telegram): sign in with it once.
+    const reset = new URLSearchParams(location.search).get('reset');
+    if (reset && sb) {
+      history.replaceState(null, '', location.pathname);
+      const { error } = await sb.auth.verifyOtp({ type: 'recovery', token_hash: reset });
+      if (error) { $('[data-who]').textContent = 'That reset link has expired or was already used. Ask for a new one on the sign-in page.'; return; }
+      if (!(await ensureTwoStep())) { await sb.auth.signOut(); $('[data-who]').textContent = 'Your 6-digit code is needed to reset the password. Lost your phone? Ask the church office.'; return; }
+    }
     const { data } = (await sb?.auth.getSession()) ?? { data: { session: null } };
     const u = data.session?.user;
     if (!u) { $('[data-who]').hidden = true; $('[data-signin]').hidden = false; return; }
     $('[data-who]').textContent = `Signed in as ${u.email}`;
-    $('[data-must]').hidden = !u.user_metadata?.must_change_password;
+    $('[data-must]').hidden = !u.user_metadata?.must_change_password && !reset;
+    if (reset) $('[data-must]').textContent = '🔑 Choose your new password below.';
     $('[data-form]').hidden = false;
     const staff = (await sb!.rpc('my_access')).data;
     $('[data-acct-back]').innerHTML = staff ? '<a data-admin-home hidden>← Back to Admin</a>' : '<a href="/learn/portal/">← Back to my classes</a>';

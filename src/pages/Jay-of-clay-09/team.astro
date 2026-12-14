@@ -156,7 +156,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
         <td class="wrap">${p.role === 'owner' ? '<span class="chip full">Full access</span>' : p.sections.map((s) => `<span class="chip">${esc(secTitle(s))}</span>`).join(' ') || '<span class="muted">Nothing yet</span>'}${p.active ? '' : ' <span class="chip off">Paused</span>'}</td>
         <td>${p.role === 'owner' || !p.branches.length ? 'Both' : p.branches.map(branchName).join(', ')}</td>
         <td>${ago(p.last_seen)}</td>
-        <td class="acts-cell"><button class="mini" data-edit="${p.user_id}">Edit</button><button class="mini" data-pw="${p.user_id}">New password</button><button class="mini danger" data-rm="${p.user_id}">Remove</button></td>
+        <td class="acts-cell"><button class="mini" data-edit="${p.user_id}">Edit</button><button class="mini" data-pw="${p.user_id}">New password</button><button class="mini" data-mfa="${p.user_id}" title="Lost phone: they set up two-step sign-in again">Reset two-step</button><button class="mini danger" data-rm="${p.user_id}">Remove</button></td>
       </tr>`).join('');
   }
   let me_id = '';
@@ -271,7 +271,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
 
   $('[data-list]').addEventListener('click', async (e) => {
     const t = e.target as HTMLElement;
-    const id = t.dataset.edit || t.dataset.pw || t.dataset.rm;
+    const id = t.dataset.edit || t.dataset.pw || t.dataset.rm || t.dataset.mfa;
     const p = people.find((x) => x.user_id === id);
     if (!p) return;
     try {
@@ -282,6 +282,11 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
         if (!pw) return;
         await call({ action: 'password', user_id: p.user_id, password: pw });
         share(p.name || p.email, p.email, pw, p.role === 'owner' ? 'full access' : p.sections.map(secTitle).join(', '));
+      }
+      if (t.dataset.mfa) {
+        if (!confirm(`Reset two-step sign-in for ${p.name || p.email}?\n\nOnly do this after confirming it's really them (e.g. a call). They'll sign in with their password and set up the code again on their new phone.`)) return;
+        const r = await call({ action: 'mfa_reset', user_id: p.user_id });
+        alert((r as { removed?: number }).removed ? 'Done. Ask them to sign in and turn two-step sign-in on again.' : 'They didn’t have two-step sign-in on — nothing to reset.');
       }
       if (t.dataset.rm) {
         if (!confirm(`Remove admin access for ${p.name || p.email}? They will no longer be able to open any admin page.`)) return;

@@ -105,3 +105,28 @@ if (typeof window !== 'undefined') {
     if (!(await ensureTwoStep())) { await sb.auth.signOut(); location.reload(); }
   });
 }
+
+/** Adds "Forgot password?" under every staff sign-in form (email + password) on the page. */
+function addForgotLinks() {
+  document.querySelectorAll<HTMLFormElement>('form').forEach((form) => {
+    const em = form.querySelector<HTMLInputElement>('input[type=email], input[name=email]');
+    if (!em || form.closest('dialog') || !form.querySelector('input[type=password]') || form.querySelector('[data-forgot]')) return;
+    const p = document.createElement('p');
+    p.style.cssText = 'margin:0.4rem 0 0;font-size:0.9rem';
+    p.innerHTML = '<button type="button" data-forgot style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">Forgot password?</button> <span data-forgot-msg role="status" style="display:block;margin-top:0.3rem"></span>';
+    form.append(p);
+    const msg = p.querySelector<HTMLElement>('[data-forgot-msg]')!;
+    p.querySelector('[data-forgot]')!.addEventListener('click', async () => {
+      if (!em.value.trim()) { msg.textContent = 'Type your email above first, then tap “Forgot password?”.'; em.focus(); return; }
+      msg.textContent = 'Sending…';
+      const r = await fetch('/api/auth/forgot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em.value.trim() }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      msg.textContent = j.message || j.error || 'Couldn’t send just now. Please try again.';
+    });
+  });
+}
+if (typeof window !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addForgotLinks);
+  else addForgotLinks();
+  setTimeout(addForgotLinks, 1500); // sign-in forms that appear a little later
+}

@@ -1,6 +1,7 @@
 // Team & access: owners add people, set what they can open, reset passwords, remove access.
 // Runs on the server because creating a sign-in needs the private (service) key.
 import type { APIRoute } from 'astro';
+import { alertTeam } from '../../../lib/alerts';
 import { db, isAdmin, json } from '../../../lib/server';
 import { sections as allSections, branchOptions, alertKinds } from '../../../data/admin';
 
@@ -93,6 +94,17 @@ export const POST: APIRoute = async ({ request }) => {
       const { error } = await sb.auth.admin.updateUserById(id, { password, user_metadata: { ...(cur?.user?.user_metadata ?? {}), must_change_password: true } });
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });
+    }
+    case 'mfa_reset': {
+      // Lost phone: removes their authenticator so they can sign in with the password and set it up again.
+      const id = clean(b.user_id, 64);
+      const { data: f, error: le } = await sb.auth.admin.mfa.listFactors({ userId: id });
+      if (le) return json({ error: le.message }, 400);
+      let n = 0;
+      for (const x of f?.factors ?? []) { const { error } = await sb.auth.admin.mfa.deleteFactor({ userId: id, id: x.id }); if (!error) n++; }
+      const { data: who } = await sb.from('admin_staff').select('name, email').eq('user_id', id).maybeSingle();
+      await alertTeam('security', `📱 Two-step sign-in reset for ${who?.name || who?.email || 'a team member'}. They must set it up again on their phone.`);
+      return json({ ok: true, removed: n });
     }
     case 'remove': {
       const id = clean(b.user_id, 64);
