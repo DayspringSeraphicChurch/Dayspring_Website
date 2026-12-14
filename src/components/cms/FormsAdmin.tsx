@@ -335,9 +335,142 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
 
 // ── Answers ─────────────────────────────────────────────────
 
+// ── Results (like Google Forms "Summary" and "Question") ─────────
+// Names are grouped loosely so "Bro Banji", "bro. banji" and "Banji" count as one person; the
+// spelling used most often is shown. Titles (Bro, Sis, Deacon…) are ignored only for grouping.
+const TITLES = /^(bro|brother|sis|sister|sist|mr|mrs|miss|ms|dcn|deacon|deaconess|dcns|pastor|pst|evang|evangelist|prophet|prophetess|snr|senior|apostle|elder|mother|mummy|daddy|baba|mama|dr|engr|prof|lady|leader|capt|captain|cherub|seraph)\.?$/;
+const groupKey = (v: string) => {
+  const w = v.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+  while (w.length > 1 && TITLES.test(w[0])) w.shift();
+  return w.join(' ');
+};
+const TALLY = new Set(['nominee', 'name', 'select', 'radio', 'yesno', 'checkboxes']);
+
+type Tally = { label: string; n: number; who: Answer[] };
+function tally(rows: Answer[], id: string, loose: boolean): Tally[] {
+  const m = new Map<string, { names: Map<string, number>; n: number; who: Answer[] }>();
+  for (const a of rows) {
+    const v = a.data[id];
+    const vals = (Array.isArray(v) ? v : [v]).map((x) => String(x ?? '').trim()).filter(Boolean);
+    for (const x of vals) {
+      const k = loose ? groupKey(x) || x.toLowerCase() : x;
+      const e = m.get(k) ?? { names: new Map<string, number>(), n: 0, who: [] as Answer[] };
+      e.n++; e.who.push(a); e.names.set(x, (e.names.get(x) ?? 0) + 1);
+      m.set(k, e);
+    }
+  }
+  return [...m.values()].map((e) => ({ label: [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0], n: e.n, who: e.who })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+}
+
+function Bars({ items, total, top }: { items: Tally[]; total: number; top?: boolean }) {
+  const [all, setAll] = React.useState(false);
+  const [openK, setOpenK] = React.useState('');
+  const max = items[0]?.n || 1;
+  const shown = all ? items : items.slice(0, 10);
+  return (
+    <div className="grid gap-1.5">
+      {shown.map((t, i) => (
+        <div key={t.label}>
+          <button type="button" onClick={() => setOpenK(openK === t.label ? '' : t.label)} className="grid w-full grid-cols-[minmax(8rem,14rem)_1fr_auto] items-center gap-3 text-left text-sm">
+            <span className={cn('truncate', i === 0 && top && 'font-semibold')}>{i === 0 && top && t.n > (items[1]?.n ?? 0) ? '🏆 ' : ''}{t.label}</span>
+            <span className="h-3 rounded-full bg-muted"><span className={cn('block h-3 rounded-full', i === 0 ? 'bg-primary' : 'bg-primary/50')} style={{ width: `${(t.n / max) * 100}%` }} /></span>
+            <span className="tabular-nums text-muted-foreground">{t.n} · {Math.round((t.n / total) * 100)}%</span>
+          </button>
+          {openK === t.label && <p className="mt-1 mb-2 pl-2 text-xs text-muted-foreground">Chosen by: {t.who.map((a) => a.name || a.phone || 'someone').join(', ')}</p>}
+        </div>
+      ))}
+      {items.length > 10 && <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setAll(!all)}>{all ? 'Show top 10' : `Show all ${items.length}`}</Button>}
+      {top && items.length > 1 && items[0].n === items[1].n && <p className="text-xs text-amber-700">Tie at the top — {items.filter((t) => t.n === items[0].n).map((t) => t.label).join(', ')}.</p>}
+    </div>
+  );
+}
+
+function Summary({ rows, asked }: { rows: Answer[]; asked: FormField[] }) {
+  const days = new Map<string, number>();
+  rows.forEach((a) => { const d = a.created_at.slice(0, 10); days.set(d, (days.get(d) ?? 0) + 1); });
+  const dayList = [...days.entries()].sort();
+  const dmax = Math.max(1, ...days.values());
+  const sorted = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card><CardContent className="py-4"><p className="text-sm text-muted-foreground">Responses</p><p className="text-3xl font-semibold tabular-nums">{rows.length}</p></CardContent></Card>
+        <Card><CardContent className="py-4"><p className="text-sm text-muted-foreground">First</p><p className="font-medium">{sorted[0] ? when(sorted[0].created_at) : '—'}</p></CardContent></Card>
+        <Card><CardContent className="py-4"><p className="text-sm text-muted-foreground">Latest</p><p className="font-medium">{sorted.at(-1) ? when(sorted.at(-1)!.created_at) : '—'}</p></CardContent></Card>
+      </div>
+      {dayList.length > 1 && (
+        <Card><CardContent className="grid gap-2 py-4">
+          <p className="font-semibold">Responses per day</p>
+          <div className="flex h-24 items-end gap-1">{dayList.map(([d, n]) => <div key={d} title={`${d}: ${n}`} className="flex-1 rounded-t bg-primary/60" style={{ height: `${(n / dmax) * 100}%` }} />)}</div>
+          <p className="flex justify-between text-xs text-muted-foreground"><span>{dayList[0][0]}</span><span>{dayList.at(-1)![0]}</span></p>
+        </CardContent></Card>
+      )}
+      {asked.map((f) => {
+        const answered = rows.filter((a) => show(a.data[f.id]).trim());
+        return (
+          <Card key={f.id}><CardContent className="grid gap-3 py-4">
+            <div><p className="font-semibold">{f.label}</p><p className="text-xs text-muted-foreground">{answered.length} of {rows.length} answered</p></div>
+            {!answered.length ? <p className="text-sm text-muted-foreground">No answers yet.</p>
+              : TALLY.has(f.type) ? <Bars items={tally(answered, f.id, f.type === 'nominee' || f.type === 'name')} total={answered.length} top={f.type === 'nominee'} />
+              : f.type === 'number' ? (() => { const ns = answered.map((a) => Number(show(a.data[f.id]))).filter((n) => !isNaN(n)); const sum = ns.reduce((x, y) => x + y, 0); return <p className="text-sm">Total <b>{sum}</b> · Average <b>{ns.length ? (sum / ns.length).toFixed(1) : '—'}</b> · Lowest <b>{Math.min(...ns)}</b> · Highest <b>{Math.max(...ns)}</b></p>; })()
+              : <TextList rows={answered} id={f.id} />}
+          </CardContent></Card>
+        );
+      })}
+    </div>
+  );
+}
+
+function TextList({ rows, id }: { rows: Answer[]; id: string }) {
+  const [all, setAll] = React.useState(false);
+  const shown = all ? rows : rows.slice(0, 6);
+  return (
+    <div className="grid gap-1.5">
+      {shown.map((a) => <p key={a.id} className="rounded-md bg-muted/60 px-3 py-2 text-sm whitespace-pre-wrap">{show(a.data[id])}<span className="ml-2 text-xs text-muted-foreground">— {a.name || a.phone || when(a.created_at)}</span></p>)}
+      {rows.length > 6 && <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</Button>}
+    </div>
+  );
+}
+
+function ByQuestion({ rows, asked }: { rows: Answer[]; asked: FormField[] }) {
+  const [id, setId] = React.useState(asked[0]?.id ?? '');
+  const f = asked.find((x) => x.id === id);
+  return (
+    <div className="grid gap-3">
+      <select className="w-full max-w-md rounded-md border bg-background px-3 py-2 text-sm" value={id} onChange={(e) => setId(e.target.value)} aria-label="Question">
+        {asked.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+      </select>
+      {f && (
+        <div className="overflow-x-auto rounded-xl border bg-card">
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-muted-foreground"><th className="px-3 py-2">Answer</th><th className="px-3 py-2">From</th><th className="px-3 py-2">When</th></tr></thead>
+            <tbody>{[...rows].sort((a, b) => show(a.data[id]).localeCompare(show(b.data[id]))).map((a) => (
+              <tr key={a.id} className="border-t"><td className="px-3 py-2 whitespace-pre-wrap">{show(a.data[id]) || '—'}</td><td className="px-3 py-2">{a.name || a.phone || '—'}</td><td className="px-3 py-2 text-muted-foreground">{when(a.created_at)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Grid({ rows, asked }: { rows: Answer[]; asked: FormField[] }) {
+  return (
+    <div className="max-h-[70vh] overflow-auto rounded-xl border bg-card">
+      <table className="text-sm">
+        <thead className="sticky top-0 bg-card"><tr className="text-left text-muted-foreground"><th className="px-3 py-2 whitespace-nowrap">Received</th>{asked.map((f) => <th key={f.id} className="px-3 py-2 whitespace-nowrap">{f.label}</th>)}<th className="px-3 py-2">Status</th></tr></thead>
+        <tbody>{rows.map((a) => (
+          <tr key={a.id} className="border-t"><td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{when(a.created_at)}</td>{asked.map((f) => <td key={f.id} className="px-3 py-2 align-top">{show(a.data[f.id]) || '—'}</td>)}<td className="px-3 py-2">{a.status}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
+
 function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () => void; onEdit: () => void; onCount: () => void }) {
   const [rows, setRows] = React.useState<Answer[] | null>(null);
-  const [filter, setFilter] = React.useState<'open' | 'all' | 'archived'>('open');
+  const [filter, setFilter] = React.useState<'open' | 'all' | 'archived'>('all');
+  const [view, setView] = React.useState<'summary' | 'question' | 'table' | 'each'>('summary');
   const [q, setQ] = React.useState('');
   const [openId, setOpenId] = React.useState('');
   const asked = form.fields.filter((f) => takesAnswer(f.type));
@@ -373,6 +506,19 @@ function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () 
       else toast.success(`Sent ${out.sent} of ${out.total} to the Sheet and email.`);
     } finally { setResending(false); }
   }
+  function resultsCsv() {
+    const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const out: string[][] = [['Question', 'Answer', 'Count', '% of answers']];
+    asked.filter((f) => TALLY.has(f.type)).forEach((f) => {
+      const ans = list.filter((a) => show(a.data[f.id]).trim());
+      tally(ans, f.id, f.type === 'nominee' || f.type === 'name').forEach((t) => out.push([f.label, t.label, String(t.n), String(Math.round((t.n / ans.length) * 100))]));
+    });
+    const blob = new Blob(['\ufeff' + out.map((r) => r.map(cell).join(',')).join('\n')], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${form.slug}-results.csv`;
+    link.click();
+  }
   function csv() {
     const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const head = ['Received', ...asked.map((f) => f.label), 'Status', 'Note', 'Page'];
@@ -400,6 +546,7 @@ function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () 
           {form.published && <Button variant="ghost" size="sm" asChild><a href={`/forms/${form.slug}/`} target="_blank" rel="noopener"><ExternalLink /> Open</a></Button>}
           <Button variant="outline" size="sm" onClick={onEdit}><Pencil /> Edit form</Button>
           <Button variant="outline" size="sm" disabled={!rows?.length} onClick={csv}><Download /> CSV</Button>
+          {asked.some((f) => TALLY.has(f.type)) && <Button variant="outline" size="sm" disabled={!rows?.length} onClick={resultsCsv}><Download /> Results CSV</Button>}
           <Button variant="outline" size="sm" disabled={!rows?.length || resending} onClick={resend}><Send /> {resending ? 'Sending…' : 'Resend to Sheet & email'}</Button>
         </div>
       </div>
@@ -412,6 +559,13 @@ function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () 
             </button>
           ))}
         </div>
+        <div className="inline-flex rounded-lg border p-0.5">
+          {(['summary', 'question', 'table', 'each'] as const).map((k) => (
+            <button key={k} type="button" onClick={() => setView(k)} className={cn('rounded-md px-3 py-1.5 text-sm', view === k ? 'bg-primary/20 font-semibold' : 'text-muted-foreground hover:bg-accent')}>
+              {{ summary: 'Summary', question: 'Question', table: 'Table', each: 'Individual' }[k]}
+            </button>
+          ))}
+        </div>
         <Input className="max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search answers" aria-label="Search answers" />
         <span className="ml-auto text-sm text-muted-foreground">{rows ? `${list.length} of ${rows.length}` : ''}</span>
       </div>
@@ -420,7 +574,10 @@ function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () 
         <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading answers…</p>
       ) : !list.length ? (
         <Card className="py-10 text-center"><CardContent className="text-sm text-muted-foreground">{rows.length ? 'Nothing here with this filter.' : 'No answers yet. Share the link to start receiving them.'}</CardContent></Card>
-      ) : (
+      ) : view === 'summary' ? <Summary rows={list} asked={asked} />
+        : view === 'question' ? <ByQuestion rows={list} asked={asked} />
+        : view === 'table' ? <Grid rows={list} asked={asked} />
+        : (
         <ul className="grid gap-2">
           {list.map((a) => {
             const open = openId === a.id;
