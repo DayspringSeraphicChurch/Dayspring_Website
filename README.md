@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-14 — resend form answers
+- Admin → Forms → answers: **Resend to Sheet & email** sends the answers shown to the forms Apps Script again (`/api/admin/forms-resend`, forms team only). Used after the deployed script lacked `custom_` and award nominations were emailed as blank prayer requests.
+
 ### 2026-12-13 — backup emailed off-account
 - `setup/full-backup-apps-script.gs` now also emails each weekly zip, with a SHA-256 fingerprint, to an address outside the church Google account (attachment skipped over 20 MB). Re-run `backupNow` once to approve the new email permission.
 

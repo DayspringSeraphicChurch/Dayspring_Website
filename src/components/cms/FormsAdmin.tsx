@@ -6,6 +6,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import {
   ArrowDown, ArrowLeft, ArrowUp, Check, Copy, Download, ExternalLink, Eye, Inbox, Loader2, Pencil, Plus, Trash2,
+  Send,
 } from 'lucide-react';
 import { supabase } from '@/scripts/chat';
 import {
@@ -359,6 +360,19 @@ function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () 
     setRows((r) => r!.filter((x) => x.id !== a.id));
     onCount();
   }
+  const [resending, setResending] = React.useState(false);
+  async function resend() {
+    if (!list.length) return;
+    if (!confirm(`Send ${list.length} answer${list.length === 1 ? '' : 's'} shown here to the Google Sheet and church email again?`)) return;
+    setResending(true);
+    try {
+      const { data: s } = await sb().auth.getSession();
+      const res = await fetch('/api/admin/forms-resend', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${s.session?.access_token ?? ''}` }, body: JSON.stringify({ slug: form.slug, ids: list.map((a) => a.id) }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) toast.error(out.error || 'Couldn’t resend.');
+      else toast.success(`Sent ${out.sent} of ${out.total} to the Sheet and email.`);
+    } finally { setResending(false); }
+  }
   function csv() {
     const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const head = ['Received', ...asked.map((f) => f.label), 'Status', 'Note', 'Page'];
@@ -386,6 +400,7 @@ function Answers({ form, onBack, onEdit, onCount }: { form: CmsForm; onBack: () 
           {form.published && <Button variant="ghost" size="sm" asChild><a href={`/forms/${form.slug}/`} target="_blank" rel="noopener"><ExternalLink /> Open</a></Button>}
           <Button variant="outline" size="sm" onClick={onEdit}><Pencil /> Edit form</Button>
           <Button variant="outline" size="sm" disabled={!rows?.length} onClick={csv}><Download /> CSV</Button>
+          <Button variant="outline" size="sm" disabled={!rows?.length || resending} onClick={resend}><Send /> {resending ? 'Sending…' : 'Resend to Sheet & email'}</Button>
         </div>
       </div>
 
