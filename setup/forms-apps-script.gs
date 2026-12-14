@@ -31,6 +31,7 @@ function doPost(e) {
   if (p.website) return ok_(); // honeypot field: bots fill it, people don't see it
   if (p.kind === 'custom') return custom_(p); // forms made in Admin → Forms
   if (p.kind === 'custom_rebuild') return rebuild_(p); // Admin → Forms → "Resend": rewrite a form's tab
+  if (p.kind === 'mail') return mail_(p); // website emails (admin sign-in links), sent from the church Gmail
   const kind = SHEETS[p.kind] ? p.kind : 'prayer';
   const conf = SHEETS[kind];
   const sheet = sheet_(conf);
@@ -160,6 +161,15 @@ function rebuild_(p) {
   sh.setFrozenRows(1);
   sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
   return ContentService.createTextOutput(JSON.stringify({ ok: true, rows: rows.length })).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** An email the website asks for (e.g. a new team member's sign-in link). Needs the same SECRET. */
+function mail_(p) {
+  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
+  const no = ContentService.createTextOutput(JSON.stringify({ ok: false })).setMimeType(ContentService.MimeType.JSON);
+  if (!secret || p.secret !== secret || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.to || '')) return no;
+  MailApp.sendEmail({ to: p.to, subject: String(p.subject || 'Dayspring').slice(0, 200), body: String(p.text || ''), htmlBody: String(p.html || ''), name: 'Dayspring Church', replyTo: NOTIFY });
+  return ok_();
 }
 
 function stamp_(d) { return Utilities.formatDate(d, 'Africa/Lagos', 'yyyy-MM-dd HH:mm'); }

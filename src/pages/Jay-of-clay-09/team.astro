@@ -33,7 +33,9 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
               <label data-unit-other hidden>Which unit?<input name="unit" maxlength="60" placeholder="Type the unit" /></label>
             </div>
             <label><span>Email address <span class="tm-hint">· they sign in with this</span></span><input name="email" type="email" required autocomplete="off" placeholder="name@gmail.com" /></label>
+            <label><span>Phone / WhatsApp <span class="tm-hint">· so the team can reach them</span></span><input name="phone" type="tel" inputmode="tel" maxlength="30" placeholder="e.g. 0803 123 4567" /></label>
             <label><span>Telegram ID <span class="tm-hint">· optional, for alerts on their phone. They send /start to the church bot and it replies with their ID.</span></span><input name="telegram_id" inputmode="numeric" maxlength="20" placeholder="e.g. 682182619" /></label>
+            <p class="tm-hint">When you save, they get a one-time link to choose their own password and the admin address — on Telegram (if the ID is filled) and by email. You don’t need to send a password.</p>
             <fieldset class="tm-alerts">
               <legend>Telegram alerts <span class="tm-hint">· sent to the Telegram ID above. Full access gets all of them unless you untick some. Money-request alerts come automatically with their sections.</span></legend>
               {alertKinds.map((a) => <label class="tm-al"><input type="checkbox" name="alerts" value={a.id} /><span><strong>{a.title}</strong><small>{a.text}</small></span></label>)}
@@ -73,12 +75,12 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
           </section>
 
           <section class="tm-step" data-pw-wrap>
-            <h3><span>4</span> Password</h3>
+            <h3><span>4</span> Password <span class="tm-hint">· optional</span></h3>
             <div class="tm-pw">
               <input name="password" type="text" autocomplete="new-password" minlength="10" maxlength="72" placeholder="At least 10 characters, letters and a number" />
               <button type="button" class="btn btn-ghost dark btn-sm" data-gen>Make one</button>
             </div>
-            <p class="tm-hint">You’ll send this to them after saving. If they already have a sign-in (e.g. the church email or a student), leave it empty and they keep their current password.</p>
+            <p class="tm-hint">Usually leave this empty: they choose their own from the link. Type one only if they can’t get Telegram or email, then send it to them yourself. If they already have a sign-in (e.g. a student), empty keeps their current password.</p>
           </section>
 
           <label class="tm-active" data-active-wrap hidden><input type="checkbox" name="active" checked /> <span><strong>Account is active</strong> <small>Untick to pause their access without removing them</small></span></label>
@@ -121,7 +123,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
   import { esc } from '../../scripts/stats';
   import type { Access } from '../../scripts/access';
 
-  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; telegram_id?: string; alerts?: string[]; alerts_muted?: string[]; last_seen: string | null; created_at: string };
+  type Staff = { user_id: string; email: string; name: string; role: 'owner' | 'staff'; sections: string[]; branches: string[]; unit: string; active: boolean; telegram_id?: string; phone?: string; alerts?: string[]; alerts_muted?: string[]; last_seen: string | null; created_at: string };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const dlg = $<HTMLDialogElement>('[data-dlg]');
   const form = $<HTMLFormElement>('[data-form]');
@@ -152,11 +154,11 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     $('[data-count]').textContent = String(people.length);
     $('[data-list]').innerHTML = people.map((p) => `
       <tr class="${p.active ? '' : 'paused'}">
-        <td><strong>${esc(p.name || '—')}</strong>${p.user_id === me_id ? ' <span class="chip">You</span>' : ''}<br><span class="muted">${esc(p.email)}</span>${p.unit ? `<br><span class="chip">${esc(p.unit)}</span>` : ''}</td>
+        <td><strong>${esc(p.name || '—')}</strong>${p.user_id === me_id ? ' <span class="chip">You</span>' : ''}<br><span class="muted">${esc(p.email)}</span>${p.phone ? `<br><a class="muted" href="https://wa.me/${p.phone.replace(/\D/g, '').replace(/^0/, '234')}" target="_blank" rel="noopener">${esc(p.phone)}</a>` : ''}${p.unit ? `<br><span class="chip">${esc(p.unit)}</span>` : ''}</td>
         <td class="wrap">${p.role === 'owner' ? '<span class="chip full">Full access</span>' : p.sections.map((s) => `<span class="chip">${esc(secTitle(s))}</span>`).join(' ') || '<span class="muted">Nothing yet</span>'}${p.active ? '' : ' <span class="chip off">Paused</span>'}</td>
         <td>${p.role === 'owner' || !p.branches.length ? 'Both' : p.branches.map(branchName).join(', ')}</td>
         <td>${ago(p.last_seen)}</td>
-        <td class="acts-cell"><button class="mini" data-edit="${p.user_id}">Edit</button><button class="mini" data-pw="${p.user_id}">New password</button><button class="mini" data-mfa="${p.user_id}" title="Lost phone: they set up two-step sign-in again">Reset two-step</button><button class="mini danger" data-rm="${p.user_id}">Remove</button></td>
+        <td class="acts-cell"><button class="mini" data-edit="${p.user_id}">Edit</button><button class="mini" data-link="${p.user_id}" title="Telegram + email: a one-time link to choose a password">Send sign-in link</button><button class="mini" data-pw="${p.user_id}">New password</button><button class="mini" data-mfa="${p.user_id}" title="Lost phone: they set up two-step sign-in again">Reset two-step</button><button class="mini danger" data-rm="${p.user_id}">Remove</button></td>
       </tr>`).join('');
   }
   let me_id = '';
@@ -174,7 +176,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     $('[data-active-wrap]').hidden = !p;
     f.password.required = false;
     if (p) {
-      f.name.value = p.name; setUnit(p.unit); f.email.value = p.email; f.active.checked = p.active; f.telegram_id.value = p.telegram_id ?? '';
+      f.name.value = p.name; setUnit(p.unit); f.email.value = p.email; f.active.checked = p.active; f.telegram_id.value = p.telegram_id ?? ''; f.phone.value = p.phone ?? '';
       form.querySelector<HTMLInputElement>(`input[name=role][value=${p.role}]`)!.checked = true;
       form.querySelectorAll<HTMLInputElement>('input[name=sections]').forEach((c) => (c.checked = c.disabled || p.sections.includes(c.value)));
       form.querySelectorAll<HTMLInputElement>('input[name=alerts]').forEach((c) => (c.checked = p.role === 'owner' ? !(p.alerts_muted ?? []).includes(c.value) : (p.alerts ?? []).includes(c.value)));
@@ -245,7 +247,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     const fd = new FormData(form);
     const role = String(fd.get('role'));
     const body = {
-      name: String(fd.get('name')).trim(), unit: fd.get('unitpick') === '__other' ? String(fd.get('unit')).trim() : String(fd.get('unitpick') ?? ''), role, telegram_id: String(fd.get('telegram_id') ?? '').trim(),
+      name: String(fd.get('name')).trim(), unit: fd.get('unitpick') === '__other' ? String(fd.get('unit')).trim() : String(fd.get('unitpick') ?? ''), role, telegram_id: String(fd.get('telegram_id') ?? '').trim(), phone: String(fd.get('phone') ?? '').trim(),
       sections: [...new Set([...fd.getAll('sections').map(String), 'requests'])], alerts: fd.getAll('alerts').map(String), branches: fd.get('branchmode') === 'both' ? [] : [String(fd.get('branchmode'))],
     };
     const btn = $<HTMLButtonElement>('[data-save]');
@@ -261,7 +263,11 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
         const r = await call({ action: 'create', email, password, ...body });
         dlg.close();
         const what = role === 'owner' ? 'full access' : body.sections.map(secTitle).join(', ');
-        share(body.name, email, r.passwordChanged ? password : '', what);
+        const via = [r.sent?.telegram && 'Telegram', r.sent?.email && 'email'].filter(Boolean).join(' and ');
+        if (via && !password) alert(`Done. ${body.name} has been sent a link to choose their password and the admin address, by ${via}.`);
+        else if (r.passwordChanged) share(body.name, email, password, what);
+        else if (r.existed) share(body.name, email, '', what);
+        else alert('Saved, but nothing could be sent (no Telegram ID, and the email didn’t go). Add their Telegram ID, then use “Send sign-in link”.');
       }
       await load();
     } catch (err) {
@@ -271,7 +277,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
 
   $('[data-list]').addEventListener('click', async (e) => {
     const t = e.target as HTMLElement;
-    const id = t.dataset.edit || t.dataset.pw || t.dataset.rm || t.dataset.mfa;
+    const id = t.dataset.edit || t.dataset.pw || t.dataset.rm || t.dataset.mfa || t.dataset.link;
     const p = people.find((x) => x.user_id === id);
     if (!p) return;
     try {
@@ -282,6 +288,11 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
         if (!pw) return;
         await call({ action: 'password', user_id: p.user_id, password: pw });
         share(p.name || p.email, p.email, pw, p.role === 'owner' ? 'full access' : p.sections.map(secTitle).join(', '));
+      }
+      if (t.dataset.link) {
+        if (!confirm(`Send ${p.name || p.email} a one-time link to choose a (new) password, by Telegram and email?`)) return;
+        const r = await call({ action: 'invite', user_id: p.user_id });
+        alert(`Sent by ${[r.sent.telegram && 'Telegram', r.sent.email && 'email'].filter(Boolean).join(' and ')}.`);
       }
       if (t.dataset.mfa) {
         if (!confirm(`Reset two-step sign-in for ${p.name || p.email}?\n\nOnly do this after confirming it's really them (e.g. a call). They'll sign in with their password and set up the code again on their new phone.`)) return;

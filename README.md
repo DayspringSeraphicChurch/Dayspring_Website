@@ -49,6 +49,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 ### 2026-12-15 — sharper "Find your place" photos
 - Homepage tiles: photos were generated at most 640 px wide at quality 65 and stretched to fill tall tiles, so they looked soft. Now 480–1280 px at quality 80.
 
+### 2026-12-14 — sign-in links instead of passwords; staff phone
+- New logins: the server sends a one-time **choose your password** link plus the admin address by Telegram (church bot) and email (church Gmail via forms Apps Script kind `mail`, SECRET-guarded) — `src/lib/welcome.ts`, `src/lib/mailer.ts`. Password on "Add a person" is now optional (random hidden one if empty). Team list: **Send sign-in link** button (`invite` action). Forgot password now also emails.
+- Team & access: **Phone / WhatsApp** field (`admin_staff.phone`, `setup/supabase-staff-phone.sql`), shown in the list as a WhatsApp link.
+- Needs: SQL run, forms script redeployed, and ideally Supabase Email OTP expiry raised to 24 h so links last a day.
 ### 2026-12-14 — "Admin" quick pick
 - Team & access quick pick **Admin**: ticks every section except Finance office and Approve spending (Team & access stays Full access only), including All forms (oversight), plus every Telegram alert.
 

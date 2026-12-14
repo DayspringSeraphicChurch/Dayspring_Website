@@ -2,6 +2,8 @@
 // Runs on the server because creating a sign-in needs the private (service) key.
 import type { APIRoute } from 'astro';
 import { alertTeam } from '../../../lib/alerts';
+import { sendSignInLink } from '../../../lib/welcome';
+import { siteUrl } from '../../../lib/notify';
 import { db, isAdmin, json } from '../../../lib/server';
 import { sections as allSections, branchOptions, alertKinds } from '../../../data/admin';
 
@@ -26,7 +28,7 @@ async function findUserByEmail(sb: NonNullable<ReturnType<typeof db>>, email: st
   return null;
 }
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   if (!(await isAdmin(request))) return json({ error: 'Only people with full access can manage the team.' }, 401);
   const sb = db();
   if (!sb) return json({ error: 'The website is missing its Supabase service key.' }, 500);
@@ -41,6 +43,7 @@ export const POST: APIRoute = async ({ request }) => {
     sections: role === 'owner' ? [] : list(b.sections, SECTION_IDS),
     branches: list(b.branches, BRANCH_IDS),
     telegram_id: String(b.telegram_id ?? '').replace(/[^0-9-]/g, '').slice(0, 20),
+    phone: String(b.phone ?? '').replace(/[^\d+ ]/g, '').trim().slice(0, 30),
     alerts: list(b.alerts, ALERT_IDS),
     // Full access gets every alert; remember only the ones they unticked.
     alerts_muted: role === 'owner' ? [...ALERT_IDS].filter((k) => !list(b.alerts, ALERT_IDS).includes(k)) : [],
@@ -48,6 +51,8 @@ export const POST: APIRoute = async ({ request }) => {
   // Before supabase-office-alerts.sql has been run there's no "alerts" column: save the rest.
   const noAlerts = (e: { message?: string } | null) => !!e && /alerts/.test(e.message ?? '');
   const { alerts: _a, alerts_muted: _m, ...withoutAlerts } = fields;
+  const site = siteUrl(url.origin);
+  const what = (f: { role: string; sections: string[] }) => (f.role === 'owner' ? 'full access' : f.sections.map((id) => allSections.find((x) => x.id === id)?.title ?? id).join(', '));
 
   switch (b.action) {
     case 'create': {
@@ -68,8 +73,9 @@ export const POST: APIRoute = async ({ request }) => {
         existed = true;
         if (password) await sb.auth.admin.updateUserById(found.id, { password, email_confirm: true, user_metadata: { ...(found.user_metadata ?? {}), must_change_password: true } });
       } else {
-        if (!password) return json({ error: 'Type a password for the new account (at least 10 characters, letters and a number).' }, 400);
-        const made = await sb.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name: fields.name, must_change_password: true } });
+        // No password typed: a long random one nobody sees; they choose their own from the link we send.
+        const pw = password || crypto.randomUUID() + 'A1';
+        const made = await sb.auth.admin.createUser({ email, password: pw, email_confirm: true, user_metadata: { name: fields.name, must_change_password: true } });
         if (!made.data.user) return json({ error: made.error?.message ?? 'Could not create the account.' }, 400);
         userId = made.data.user.id;
       }
@@ -77,7 +83,9 @@ export const POST: APIRoute = async ({ request }) => {
       let { error } = await sb.from('admin_staff').upsert({ user_id: userId, email, ...fields, active: true, created_by: me?.id ?? null });
       if (noAlerts(error)) ({ error } = await sb.from('admin_staff').upsert({ user_id: userId, email, ...withoutAlerts, active: true, created_by: me?.id ?? null }));
       if (error) return json({ error: error.message }, 400);
-      return json({ ok: true, existed, passwordChanged: !existed || !!password });
+      // A brand-new sign-in gets a "choose your password" link by Telegram and email.
+      const sent = existed ? { telegram: false, email: false } : await sendSignInLink(sb, site, { email, name: fields.name, telegram_id: fields.telegram_id, what: what(fields) });
+      return json({ ok: true, existed, passwordChanged: (!existed && !!password) || (existed && !!password), sent });
     }
     case 'update': {
       const id = clean(b.user_id, 64);
@@ -94,6 +102,15 @@ export const POST: APIRoute = async ({ request }) => {
       const { error } = await sb.auth.admin.updateUserById(id, { password, user_metadata: { ...(cur?.user?.user_metadata ?? {}), must_change_password: true } });
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });
+    }
+    case 'invite': {
+      // "Send sign-in link": a fresh one-time link to choose a password, by Telegram and email.
+      const id = clean(b.user_id, 64);
+      const { data: p } = await sb.from('admin_staff').select('email, name, telegram_id, role, sections').eq('user_id', id).maybeSingle();
+      if (!p) return json({ error: 'Not found' }, 404);
+      const sent = await sendSignInLink(sb, site, { email: p.email, name: p.name, telegram_id: p.telegram_id, what: what(p), reset: true });
+      if (!sent.telegram && !sent.email) return json({ error: 'Couldn’t send: add their Telegram ID, or check the forms script is updated (it sends the emails).' }, 400);
+      return json({ ok: true, sent });
     }
     case 'mfa_reset': {
       // Lost phone: removes their authenticator so they can sign in with the password and set it up again.

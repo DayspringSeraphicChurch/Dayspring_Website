@@ -2,13 +2,14 @@
 // reset link and sends it to the person's own Telegram (the ID saved in Team & access). The answer
 // is the same whether or not the email is on the team, so it can't be used to find out who is.
 import type { APIRoute } from 'astro';
-import { db, json, telegram } from '../../../lib/server';
+import { db, json } from '../../../lib/server';
+import { sendSignInLink } from '../../../lib/welcome';
 import { alertTeam } from '../../../lib/alerts';
 import { siteUrl } from '../../../lib/notify';
 
 export const prerender = false;
 
-const SAME = 'If that email belongs to a team member with Telegram set up, a reset link is on its way to their Telegram from @Dayspring_Media_bot. It works once, for 1 hour. No message? Ask the church office.';
+const SAME = 'If that email belongs to a team member, a reset link is on its way to their email and Telegram (@Dayspring_Media_bot). It works once. No message? Check spam, or ask the church office.';
 const recent = new Map<string, number[]>();
 const tooMany = (key: string, max: number) => {
   const now = Date.now();
@@ -27,19 +28,9 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   if (tooMany('ip:' + ip, 10) || tooMany('em:' + email, 3)) return json({ ok: true, message: SAME });
 
   const { data: staff } = await sb.from('admin_staff').select('name, telegram_id, active').eq('email', email).maybeSingle();
-  const chat = String(staff?.telegram_id ?? '').trim();
-  if (!staff?.active || !chat) return json({ ok: true, message: SAME });
-
-  const { data, error } = await sb.auth.admin.generateLink({ type: 'recovery', email });
-  const token = data?.properties?.hashed_token;
-  if (error || !token) return json({ ok: true, message: SAME });
-  const link = `${siteUrl(url.origin)}/account/?reset=${encodeURIComponent(token)}`;
-
-  await telegram('sendMessage', {
-    chat_id: chat,
-    text: `🔑 Password reset for ${email}\n\nTap the button to choose a new password. It works once, for 1 hour.\n\nDidn't ask for this? Ignore it — your password stays the same — and tell the church office.`,
-    reply_markup: { inline_keyboard: [[{ text: 'Choose a new password', url: link }]] },
-  }).catch(() => null);
-  await alertTeam('security', `🔑 Password reset requested\n${staff.name ? staff.name + ' · ' : ''}${email}\nLink sent to their own Telegram.`);
+  if (!staff?.active) return json({ ok: true, message: SAME });
+  const sent = await sendSignInLink(sb, siteUrl(url.origin), { email, name: staff.name, telegram_id: staff.telegram_id, what: '', reset: true });
+  if (!sent.telegram && !sent.email) return json({ ok: true, message: SAME });
+  await alertTeam('security', `🔑 Password reset requested\n${staff.name ? staff.name + ' · ' : ''}${email}\nLink sent to their own ${sent.telegram ? 'Telegram' : ''}${sent.telegram && sent.email ? ' and ' : ''}${sent.email ? 'email' : ''}.`);
   return json({ ok: true, message: SAME });
 };
