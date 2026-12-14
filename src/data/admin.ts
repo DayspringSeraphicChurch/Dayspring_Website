@@ -44,6 +44,9 @@ export type AlertKind = (typeof alertKinds)[number]['id'];
  * AND the Telegram alerts that go with that work (money-request alerts follow the sections anyway).
  * Several can be picked together: the person gets everything the picked roles have. */
 export const presets: { name: string; sections: SectionId[]; alerts?: AlertKind[] }[] = [
+  // Runs the admin side without Full access: everything except the finance office, approving spending
+  // and Team & access (that page is Full access only).
+  { name: 'Admin', sections: sections.map((x) => x.id).filter((id) => id !== 'finance' && id !== 'approve'), alerts: alertKinds.map((a) => a.id) },
   { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book', 'forms'] },
   { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements', 'content', 'events'], alerts: ['testimony', 'prayer'] },
   { name: 'Treasury', sections: ['treasury'], alerts: [] },
