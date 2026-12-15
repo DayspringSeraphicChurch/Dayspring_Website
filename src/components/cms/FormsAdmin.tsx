@@ -57,7 +57,7 @@ function EmailPicker({ current, onAdd }: { current: string; onAdd: (email: strin
   const [open, setOpen] = React.useState(false);
   return (
     <div className="relative max-w-md">
-      <Input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="➕ Add someone from the team — type a name or unit…" aria-label="Add from the team" />
+      <Input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="➕ Click to pick from the team, or type a name or unit…" aria-label="Add from the team" />
       {open && hits.length > 0 && (
         <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border bg-popover shadow-lg">
           {hits.map((p) => (
@@ -78,7 +78,8 @@ function SharePicker({ value, onChange, disabled }: { value: string[]; onChange:
   const [q, setQ] = React.useState('');
   React.useEffect(() => { team().then(setPeople); }, []);
   const chosen = people.filter((p) => value.includes(p.user_id));
-  const hits = q.trim().length < 1 ? [] : people.filter((p) => p.user_id !== me.id && !value.includes(p.user_id) && `${p.name} ${p.unit} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8);
+  const [open, setOpen] = React.useState(false);
+  const hits = !open ? [] : people.filter((p) => p.user_id !== me.id && !value.includes(p.user_id) && (!q.trim() || `${p.name} ${p.unit} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 8);
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
@@ -92,17 +93,17 @@ function SharePicker({ value, onChange, disabled }: { value: string[]; onChange:
       </div>
       {!disabled && (
         <div className="relative max-w-md">
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name, unit or email…" aria-label="Share with" />
+          <Input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="➕ Click to pick from the team, or type a name, unit or email…" aria-label="Share with" />
           {hits.length > 0 && (
             <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border bg-popover shadow-lg">
               {hits.map((p) => (
-                <li key={p.user_id}><button type="button" className="grid w-full px-3 py-2 text-left text-sm hover:bg-accent" onClick={() => { onChange([...value, p.user_id]); setQ(''); }}>
+                <li key={p.user_id}><button type="button" className="grid w-full px-3 py-2 text-left text-sm hover:bg-accent" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange([...value, p.user_id]); setQ(''); }}>
                   <span className="font-semibold">{p.name || p.email}</span><span className="text-xs text-muted-foreground">{[p.unit, p.email].filter(Boolean).join(' · ')}</span>
                 </button></li>
               ))}
             </ul>
           )}
-          {q.trim() && !hits.length && <p className="mt-1 text-xs text-muted-foreground">No one on the team matches. They need an admin login first (Team & access).</p>}
+          {open && q.trim() && !hits.length && <p className="mt-1 text-xs text-muted-foreground">No one on the team matches. They need an admin login first (Team & access).</p>}
         </div>
       )}
     </div>
