@@ -5,7 +5,7 @@ import '@/styles/ui.css';
 import * as React from 'react';
 import { toast } from 'sonner';
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Check, Copy, Download, ExternalLink, Eye, Inbox, Loader2, Pencil, Plus, Trash2,
+  ArrowDown, ArrowLeft, ArrowUp, GripVertical, Check, Copy, Download, ExternalLink, Eye, Inbox, Loader2, Pencil, Plus, Trash2,
   Send,
 } from 'lucide-react';
 import { supabase } from '@/scripts/chat';
@@ -31,6 +31,10 @@ import { cn } from '@/lib/utils';
 type Counts = Record<string, { total: number; fresh: number }>;
 type Answer = { id: string; created_at: string; data: Record<string, string | string[]>; name: string; phone: string; email: string; status: 'new' | 'done' | 'archived'; note: string; page: string };
 type View = { kind: 'list' } | { kind: 'edit'; slug?: string } | { kind: 'answers'; slug: string };
+
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const sb = () => supabase()!;
 
@@ -178,9 +182,13 @@ function FieldCard({ f, i, n, onChange, onMove, onRemove, onCopy }: {
   f: FormField; i: number; n: number; onChange: (f: FormField) => void; onMove: (d: number) => void; onRemove: () => void; onCopy: () => void;
 }) {
   const id = `q-${f.id}`;
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: f.id });
   return (
-    <li className={cn('rounded-xl border bg-card p-4', f.type === 'heading' && 'bg-muted/60')}>
+    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn('rounded-xl border bg-card p-4', f.type === 'heading' && 'bg-muted/60', isDragging && 'relative z-10 shadow-xl ring-2 ring-primary/50 opacity-95')}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label="Drag to move this question"
+          className="-ml-1 grid size-8 cursor-grab touch-none place-items-center rounded-md text-muted-foreground hover:bg-accent active:cursor-grabbing"><GripVertical className="size-4" /></button>
         <Badge variant="secondary">{f.type === 'heading' ? 'Heading' : `Question ${i + 1}`}</Badge>
         <div className="ml-auto flex gap-1">
           <Button type="button" size="icon" variant="ghost" className="size-8" aria-label="Move up" disabled={i === 0} onClick={() => onMove(-1)}><ArrowUp /></Button>
@@ -228,6 +236,18 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
   start: CmsForm; existing: CmsForm[]; onSaved: (f: CmsForm) => void; onBack: () => void; onDeleted: (id: string) => void;
 }) {
   const meCtx = React.useContext(MeCtx);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    setF((y) => {
+      const from = y.fields.findIndex((x) => x.id === active.id), to = y.fields.findIndex((x) => x.id === over.id);
+      return from < 0 || to < 0 ? y : { ...y, fields: arrayMove(y.fields, from, to) };
+    });
+  };
   const [f, setF] = React.useState<CmsForm>(start);
   const [slugTouched, setSlugTouched] = React.useState(!!start.id);
   const [saving, setSaving] = React.useState(false);
@@ -302,6 +322,9 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
 
       <div className="grid gap-2">
         <h3 className="text-base font-semibold">Questions</h3>
+        <p className="text-xs text-muted-foreground">Drag a question by its <GripVertical className="inline size-3.5 align-[-2px]" /> handle to move it, or use the arrows.</p>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={f.fields.map((x) => x.id)} strategy={verticalListSortingStrategy}>
         <ol className="grid gap-3">
           {f.fields.map((x, i) => (
             <FieldCard key={x.id} f={x} i={i} n={f.fields.length}
@@ -312,6 +335,8 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
             />
           ))}
         </ol>
+        </SortableContext>
+        </DndContext>
         <div className="flex flex-wrap gap-2 rounded-xl border border-dashed p-3">
           <span className="w-full text-xs font-semibold text-muted-foreground">Add:</span>
           {FIELD_TYPES.map((t) => (
