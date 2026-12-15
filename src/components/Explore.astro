@@ -53,7 +53,7 @@ const bookThumb = 'tw:h-[56px] tw:w-[40px] tw:flex-none tw:rounded-[4px] tw:obje
             {t.url ? (
               <img class={photoImg} src={t.url} alt="" loading="lazy" decoding="async" />
             ) : t.img ? (
-              <Image class={photoImg} src={t.img} alt="" widths={[320, 480, 640]} sizes="(max-width: 700px) 50vw, 25vw" quality={65} style={`object-position:${t.focus}`} />
+              <Image class={photoImg} src={t.img} alt="" widths={[480, 720, 960, 1280]} sizes="(max-width: 700px) 90vw, 40vw" quality={80} style={`object-position:${t.focus}`} />
             ) : (
               <span class="tw:absolute tw:inset-0 tw:bg-linear-135 tw:from-purple tw:to-purple-deep" aria-hidden="true" />
             )}
@@ -70,7 +70,7 @@ const bookThumb = 'tw:h-[56px] tw:w-[40px] tw:flex-none tw:rounded-[4px] tw:obje
             {t.url ? (
               <img src={t.url} alt="" loading="lazy" decoding="async" class={t.book ? bookThumb : thumb} />
             ) : t.img ? (
-              <Image src={t.img} alt="" widths={[160, 240]} sizes="80px" quality={65} class={t.book ? bookThumb : thumb} style={`object-position:${t.focus}`} />
+              <Image src={t.img} alt="" widths={[160, 240]} sizes="80px" quality={78} class={t.book ? bookThumb : thumb} style={`object-position:${t.focus}`} />
             ) : (
               <span class="tw:grid tw:size-[48px] tw:flex-none tw:place-items-center tw:rounded-[14px] tw:bg-orange tw:text-[#1a1208]" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d={t.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
             )}

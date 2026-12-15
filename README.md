@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-15 — sharper "Find your place" photos
+- Homepage tiles: photos were generated at most 640 px wide at quality 65 and stretched to fill tall tiles, so they looked soft. Now 480–1280 px at quality 80.
+
 ### 2026-12-14 — "Admin" quick pick
 - Team & access quick pick **Admin**: ticks every section except Finance office and Approve spending (Team & access stays Full access only), including All forms (oversight), plus every Telegram alert.
 
