@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-15 — welcome card easy to find; check-in tab fix
+- Homepage hero: “First time with us today? Fill our welcome card →”; also in About ▾ menu and the phone menu (defaults — if a saved Admin → Menu overrides them, add it there). Fixed the “I’ve been here before” tab showing nothing (a `tw:grid` class overrode `hidden`).
+
 ### 2026-12-15 — follow-up journeys (Phase 1) and the welcome card
 - **/welcome/** (and a printable QR poster at **/welcome/qr/**): the first-timer card on the website (same questions as the Google Form + gender, branch, WhatsApp consent) and an **I've been here before** check-in by phone. Answers go straight into Follow-up (`/api/welcome`), a copy to the Google Sheet tab "Form · First Timers (website)", and the thank-you screen shows the welcome message with Save-our-WhatsApp / Telegram / website buttons. Linked from Plan your visit and Admin → Follow-up.
 - **Journeys** (`src/lib/journeys.ts`): first timer, visitor, new convert, met at outreach, saved at outreach — planned calls and messages over 8 weeks (no Foundational Class invite). Messages greet people as Bro/Sis + first name; wording editable in Admin → Follow-up → Team & messages (`followup_config.templates`), with Site settings filling times, places and links.

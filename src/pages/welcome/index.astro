@@ -70,7 +70,7 @@ const groups = [
         <p class="tw:text-step--1 tw:text-muted">We keep your details private and use them only to stay in touch with you.</p>
       </form>
 
-      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-back hidden>
+      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-back hidden style="display:none">
         <h2 class="tw:text-step-2">Welcome back! 🙌</h2>
         <p class="tw:text-muted">Type the phone number you gave us before, so your follow-up team knows you came.</p>
         <label class={lab}>Phone number<input class={field} name="phone" type="tel" required maxlength="30" inputmode="tel" placeholder="e.g. 0803 123 4567" /></label>
@@ -78,7 +78,7 @@ const groups = [
         <p class="tw:font-semibold tw:empty:hidden" data-back-msg role="status"></p>
       </form>
 
-      <div class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-done hidden>
+      <div class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-done hidden style="display:none">
         <h2 class="tw:text-step-3">Thank you! 🙏</h2>
         <p class="tw:whitespace-pre-line tw:text-step-0" data-done-text></p>
         <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
@@ -97,13 +97,14 @@ const groups = [
   document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     card.hidden = b.dataset.mode !== 'new'; back.hidden = b.dataset.mode !== 'back';
+    card.style.display = card.hidden ? 'none' : ''; back.style.display = back.hidden ? 'none' : '';
   }));
   card.addEventListener('change', () => { $('[data-invited]').hidden = (new FormData(card).get('heard') ?? '') !== 'Invited'; });
   if (location.hash === '#back') document.querySelector<HTMLButtonElement>('[data-mode=back]')!.click();
 
   const post = (body: Record<string, unknown>) => fetch('/api/welcome', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({ error: 'No connection. Please try again.' }));
   const thanks = (text: string, wa?: string, tg?: string) => {
-    card.hidden = back.hidden = true; document.querySelector<HTMLElement>('[role=tablist]')!.hidden = true;
+    card.hidden = back.hidden = true; card.style.display = back.style.display = 'none'; done.style.display = ''; document.querySelector<HTMLElement>('[role=tablist]')!.style.display = 'none';
     $('[data-done-text]').textContent = text;
     const w = $<HTMLAnchorElement>('[data-save-wa]'), t = $<HTMLAnchorElement>('[data-join-tg]');
     if (wa) w.href = `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Dayspring! I just filled the welcome card 😊')}`; else w.hidden = true;
