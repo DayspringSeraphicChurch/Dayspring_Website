@@ -1,0 +1,73 @@
+---
+// Decision card (the old paper "Evangelism Decision Card"): on the New life in Christ page, and usable
+// on a phone during outreach. Goes straight into Follow-up and starts the right follow-up plan.
+const field = 'tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:outline-none';
+const lab = 'tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold';
+const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m';
+const opt = 'tw:font-normal tw:text-muted';
+const choice = 'tw:flex tw:items-center tw:gap-[0.5rem] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.8rem] tw:py-[0.6rem] tw:font-medium tw:has-[:checked]:border-orange tw:has-[:checked]:bg-orange/10';
+const fs = 'tw:m-0 tw:grid tw:gap-[0.35rem] tw:border-0 tw:p-0';
+const leg = 'tw:mb-[0.35rem] tw:text-step--1 tw:font-semibold';
+---
+
+<section id="respond" class="section" aria-labelledby="dc-title">
+  <div class="container tw:max-w-[46rem]">
+    <div data-dc-panel="form">
+      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-dc>
+        <h2 id="dc-title" class="tw:text-step-3">Decision card</h2>
+        <p class="tw:text-muted">Made a decision today, or would like to know more? Tell us, and someone from our team will reach out to you.</p>
+        <div class={two}>
+          <label class={lab}>Name<input class={field} name="name" required maxlength="120" autocomplete="name" /></label>
+          <label class={lab}>Phone number<input class={field} name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" placeholder="e.g. 0803 123 4567" /></label>
+        </div>
+        <div class={two}>
+          <label class={lab}><span>Address <span class={opt}>(area in Akure)</span></span><input class={field} name="area" maxlength="120" /></label>
+          <fieldset class={fs}><legend class={leg}>I am</legend>
+            <div class="tw:grid tw:grid-cols-2 tw:gap-space-xs">
+              <label class={choice}><input type="radio" name="gender" value="male" class="tw:accent-orange" /> Male</label>
+              <label class={choice}><input type="radio" name="gender" value="female" class="tw:accent-orange" /> Female</label>
+            </div>
+          </fieldset>
+        </div>
+        <fieldset class={fs}><legend class={leg}>Are you</legend>
+          <div class="tw:grid tw:grid-cols-3 tw:gap-space-xs tw:max-sm:grid-cols-1">
+            {['Visiting', 'Relocating', 'Resident'].map((o) => <label class={choice}><input type="radio" name="residency" value={o} class="tw:accent-orange" /> {o}</label>)}
+          </div>
+        </fieldset>
+        <label class={lab}><span>Occupation / course / skill <span class={opt}>(optional)</span></span><input class={field} name="occupation" maxlength="160" /></label>
+        <fieldset class={fs}><legend class={leg}>Faith decision</legend>
+          <div class="tw:grid tw:gap-space-xs">
+            {['I have accepted Jesus Christ today.', 'I am interested in knowing more about Jesus.', 'I would like to visit the church this Sunday.'].map((o, i) => <label class={choice}><input type="radio" name="decision" value={o} required={i === 0} class="tw:accent-orange" /> {o}</label>)}
+          </div>
+        </fieldset>
+        <label class={lab}><span>Prayer request / needs <span class={opt}>(optional)</span></span><textarea class={field} name="prayer" rows="3" maxlength="1000"></textarea></label>
+        <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn btn-primary tw:justify-self-start" type="submit">Send</button>
+        <p class="tw:font-semibold tw:text-[#c0392b]" data-dc-err role="alert"></p>
+        <p class="tw:text-step--1 tw:text-muted">By sending this, you agree that our team may call, text or WhatsApp you. We keep your details private.</p>
+      </form>
+    </div>
+    <div data-dc-panel="done" style="display:none">
+      <div class="tw:grid tw:gap-space-s tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site">
+        <h2 class="tw:text-step-3">Thank you! 🙏</h2>
+        <p data-dc-done></p>
+        <a class="btn btn-ghost dark tw:justify-self-start" href="/">Explore our website</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const f = document.querySelector<HTMLFormElement>('[data-dc]')!;
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const err = document.querySelector<HTMLElement>('[data-dc-err]')!;
+    btn.disabled = true; err.textContent = '';
+    const r = await fetch('/api/welcome', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...Object.fromEntries(new FormData(f)), mode: 'decision' }) }).then((x) => x.json()).catch(() => ({ error: 'No connection. Please try again.' }));
+    btn.disabled = false;
+    if (r.error) { err.textContent = r.error; return; }
+    document.querySelector<HTMLElement>('[data-dc-done]')!.textContent = r.message;
+    document.querySelectorAll<HTMLElement>('[data-dc-panel]').forEach((p) => (p.style.display = p.dataset.dcPanel === 'done' ? 'block' : 'none'));
+  });
+</script>

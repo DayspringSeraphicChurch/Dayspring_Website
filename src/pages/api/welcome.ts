@@ -48,6 +48,30 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
 
   const name = c(b.name, 120);
   if (!name) return json({ error: 'Please type your name.' }, 400);
+
+  // Decision card (New life in Christ page, or used on a phone during outreach).
+  if (b.mode === 'decision') {
+    const decision = c(b.decision, 80);
+    const accepted = /accepted/i.test(decision);
+    if (known) {
+      await sb.from('followup_notes').insert({ person_id: known.id, kind: 'note', body: `Decision card again: ${decision}${b.prayer ? ` · Prayer: ${c(b.prayer, 500)}` : ''}`, by_name: 'Website', by_user: null });
+      if (accepted && known.kind !== 'new_convert') await sb.from('followup_people').update({ kind: 'new_convert', saved_when: 'Today' }).eq('id', known.id);
+    } else {
+      const g = /^f/i.test(c(b.gender)) ? 'female' : /^m/i.test(c(b.gender)) ? 'male' : '';
+      const { data: m } = await sb.from('followup_people').insert({
+        external_id: personKey('ft', phone, name, 'outreach'), source: 'evangelism', entered_name: 'Decision card (website)',
+        first_visit: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }), branch: /oke[\s-]*aro/i.test(c(b.area)) ? 'oke-aro' : 'laibuga', service: 'sunday',
+        name, phone, gender: g, area: c(b.area, 120), residency: c(b.residency, 40), occupation: c(b.occupation, 160),
+        saved_when: accepted ? 'Today' : '', faith_stage: decision, prayer: c(b.prayer, 1000),
+        kind: accepted ? 'new_convert' : 'outreach', consent_wa: true, status: 'new',
+        note: /visit/i.test(decision) ? 'Would like to visit the church this Sunday.' : '',
+      }).select('id').single();
+      if (m?.id) await startJourney(sb, m.id, s).catch(() => null);
+    }
+    const wa = waLink(phone);
+    await alertTeam(accepted ? 'salvation' : 'firsttimer', `${accepted ? '🎉 Gave their life to Christ' : '✝️ Decision card'}: ${name}\n\nPhone: ${phone}${b.area ? `\nLives: ${c(b.area, 120)}` : ''}\nDecision: ${decision}${b.prayer ? `\nPrayer: ${c(b.prayer, 300)}` : ''}\n\n➡️ Call them within 24 hours.\n${s}/Jay-of-clay-09/followup/`, wa ? { text: `💬 WhatsApp ${name.split(' ')[0]}`, url: wa } : undefined).catch(() => 0);
+    return json({ ok: true, message: 'Thank you for speaking with us today! We are excited to welcome you into our community. Someone from our team will reach out to you shortly.' });
+  }
   const gender = /^f/i.test(c(b.gender)) ? 'female' : /^m/i.test(c(b.gender)) ? 'male' : '';
   const branch = b.branch === 'oke-aro' ? 'oke-aro' : 'laibuga';
   if (known) {

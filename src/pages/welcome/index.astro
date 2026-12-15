@@ -27,12 +27,12 @@ const groups = [
 
   <section class="section">
     <div class="container tw:max-w-[46rem]">
-      <div class="tw:mb-space-m tw:flex tw:gap-space-xs tw:rounded-full tw:bg-surface tw:p-[0.3rem] tw:shadow-site" role="tablist">
+      <div data-tabs><div class="tw:mb-space-m tw:flex tw:gap-space-xs tw:rounded-full tw:bg-surface tw:p-[0.3rem] tw:shadow-site" role="tablist">
         <button type="button" role="tab" aria-selected="true" data-mode="new" class="tw:flex-1 tw:rounded-full tw:px-space-s tw:py-[0.6rem] tw:font-semibold tw:aria-selected:bg-orange tw:aria-selected:text-[#1a1208]">First time here</button>
         <button type="button" role="tab" aria-selected="false" data-mode="back" class="tw:flex-1 tw:rounded-full tw:px-space-s tw:py-[0.6rem] tw:font-semibold tw:aria-selected:bg-orange tw:aria-selected:text-[#1a1208]">I’ve been here before</button>
-      </div>
+      </div></div>
 
-      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-card>
+      <div data-panel="new"><form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-card>
         <div class={two}>
           <label class={lab}>Your name<input class={field} name="name" required maxlength="120" autocomplete="name" placeholder="e.g. Bisi Adeyemi" /></label>
           <label class={lab}>Phone / WhatsApp number<input class={field} name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" placeholder="e.g. 0803 123 4567" /></label>
@@ -63,22 +63,21 @@ const groups = [
         <label class={lab} data-invited hidden>Who invited you?<input class={field} name="invited_by" maxlength="120" /></label>
         <label class={lab}><span>What stood out to you today? <span class={opt}>(optional)</span></span><textarea class={field} name="stood_out" rows="2" maxlength="1000"></textarea></label>
         <label class={lab}><span>Prayer request or questions <span class={opt}>(optional, kept private)</span></span><textarea class={field} name="prayer" rows="3" maxlength="1000"></textarea></label>
-        <label class="tw:flex tw:items-start tw:gap-[0.6rem] tw:font-medium"><input type="checkbox" name="consent_wa" value="yes" checked class="tw:mt-[0.2rem] tw:size-[20px] tw:accent-orange" /> <span>Yes, you may contact me on WhatsApp. <span class={opt}>You can say stop at any time.</span></span></label>
         <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
         <button class="btn btn-primary tw:justify-self-start" type="submit">Send my card</button>
         <p class="tw:font-semibold tw:text-[#c0392b] tw:empty:hidden" data-err role="alert"></p>
-        <p class="tw:text-step--1 tw:text-muted">We keep your details private and use them only to stay in touch with you.</p>
-      </form>
+        <p class="tw:text-step--1 tw:text-muted">By sending this card, you agree that our team may call, text or WhatsApp you. We keep your details private, and you can ask us to stop at any time.</p>
+      </form></div>
 
-      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-back hidden style="display:none">
+      <div data-panel="back" style="display:none"><form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-back>
         <h2 class="tw:text-step-2">Welcome back! 🙌</h2>
         <p class="tw:text-muted">Type the phone number you gave us before, so your follow-up team knows you came.</p>
         <label class={lab}>Phone number<input class={field} name="phone" type="tel" required maxlength="30" inputmode="tel" placeholder="e.g. 0803 123 4567" /></label>
         <button class="btn btn-primary tw:justify-self-start" type="submit">I’m here today</button>
-        <p class="tw:font-semibold tw:empty:hidden" data-back-msg role="status"></p>
-      </form>
+        <p class="tw:font-semibold" data-back-msg role="status"></p>
+      </form></div>
 
-      <div class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-done hidden style="display:none">
+      <div data-panel="done" style="display:none"><div class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site">
         <h2 class="tw:text-step-3">Thank you! 🙏</h2>
         <p class="tw:whitespace-pre-line tw:text-step-0" data-done-text></p>
         <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
@@ -86,30 +85,30 @@ const groups = [
           <a class="btn btn-ghost dark" data-join-tg target="_blank" rel="noopener">📱 Join us on Telegram</a>
           <a class="btn btn-ghost dark" href="/">🌐 Explore our website</a>
         </div>
-      </div>
+      </div></div>
     </div>
   </section>
 </Base>
 
 <script>
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
-  const card = $<HTMLFormElement>('[data-card]'), back = $<HTMLFormElement>('[data-back]'), done = $('[data-done]');
+  const card = $<HTMLFormElement>('[data-card]'), back = $<HTMLFormElement>('[data-back]');
+  const panel = (name: string) => document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.style.display = p.dataset.panel === name ? 'block' : 'none'));
   document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    card.hidden = b.dataset.mode !== 'new'; back.hidden = b.dataset.mode !== 'back';
-    card.style.display = card.hidden ? 'none' : ''; back.style.display = back.hidden ? 'none' : '';
+    panel(b.dataset.mode!);
   }));
   card.addEventListener('change', () => { $('[data-invited]').hidden = (new FormData(card).get('heard') ?? '') !== 'Invited'; });
   if (location.hash === '#back') document.querySelector<HTMLButtonElement>('[data-mode=back]')!.click();
 
   const post = (body: Record<string, unknown>) => fetch('/api/welcome', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({ error: 'No connection. Please try again.' }));
   const thanks = (text: string, wa?: string, tg?: string) => {
-    card.hidden = back.hidden = true; card.style.display = back.style.display = 'none'; done.style.display = ''; document.querySelector<HTMLElement>('[role=tablist]')!.style.display = 'none';
+    $('[data-tabs]').style.display = 'none';
     $('[data-done-text]').textContent = text;
     const w = $<HTMLAnchorElement>('[data-save-wa]'), t = $<HTMLAnchorElement>('[data-join-tg]');
-    if (wa) w.href = `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Dayspring! I just filled the welcome card 😊')}`; else w.hidden = true;
-    if (tg) t.href = tg; else t.hidden = true;
-    done.hidden = false; done.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (wa) w.href = `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Dayspring! I just filled the welcome card 😊')}`; else w.style.display = 'none';
+    if (tg) t.href = tg; else t.style.display = 'none';
+    panel('done'); $('[data-panel=done]').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   card.addEventListener('submit', async (e) => {
@@ -117,7 +116,7 @@ const groups = [
     const btn = card.querySelector<HTMLButtonElement>('button[type=submit]')!;
     btn.disabled = true; $('[data-err]').textContent = '';
     const d = Object.fromEntries(new FormData(card)) as Record<string, string>;
-    const r = await post({ ...d, consent_wa: d.consent_wa === 'yes' });
+    const r = await post({ ...d, consent_wa: true });
     btn.disabled = false;
     if (r.error) { $('[data-err]').textContent = r.error; return; }
     if (r.back) return thanks(`Welcome back, ${r.name}! 🙌 We’re so glad to see you again. God bless you.`);

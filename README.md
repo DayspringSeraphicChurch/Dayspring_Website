@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-15 — decision card on New life in Christ; welcome card fixes
+- **/new-life/**: the response form is now the **Decision card** (the old paper evangelism card: name, phone, area, Male/Female, Visiting/Relocating/Resident, occupation, faith decision, prayer) — `src/components/DecisionCard.astro`, `/api/welcome` mode `decision`. Goes into Follow-up as source *evangelism*: accepted Jesus → new convert (*Saved at outreach* plan, new-convert carers); otherwise *Met at outreach*; Telegram alert. Works on a phone during outreach too. (The live page keeps its own response tabs.)
+- Welcome card: tabs switch whole wrappers (no more empty “I’ve been here before”); the WhatsApp tick is replaced by a consent notice, so everyone can be messaged.
+
 ### 2026-12-15 — welcome card easy to find; check-in tab fix
 - Homepage hero: “First time with us today? Fill our welcome card →”; also in About ▾ menu and the phone menu (defaults — if a saved Admin → Menu overrides them, add it there). Fixed the “I’ve been here before” tab showing nothing (a `tw:grid` class overrode `hidden`).
 
