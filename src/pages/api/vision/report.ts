@@ -4,6 +4,7 @@
 import type { APIRoute } from 'astro';
 import { db, json } from '../../../lib/server';
 import { alertTeam, waLink } from '../../../lib/alerts';
+import { startJourney } from '../../../lib/followup';
 import { siteUrl } from '../../../lib/notify';
 
 export const prerender = false;
@@ -75,12 +76,14 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
         age_group: x.age_group.replace('_', ' '),
         invited_by: reporter_name,
         kind: 'new_convert',
+        source: 'evangelism',
+        consent_wa: true, // they agreed to be followed up
         note: `Won at evangelism (${location}) on ${outing_date} by ${reporter_name} (${reporter_phone}).${x.will_attend ? ` Agreed to attend${x.service ? `: ${SERVICES[x.service]}` : ''}.` : ' Has not agreed to attend yet.'}`,
         status: 'new',
         next_contact: today,
         entered_name: `${reporter_name} (evangelism report)`,
       }).select('id').single();
-      if (f?.id) { followup_id = f.id; toFollowUp++; }
+      if (f?.id) { followup_id = f.id; toFollowUp++; await startJourney(sb, f.id, siteUrl(url.origin)).catch(() => null); }
     }
     const { error } = await sb.from('vision_souls').insert({ report_id, outing_date, reporter_name, reporter_phone, branch, location, mode, ...x, followup_id });
     if (!error) saved++;

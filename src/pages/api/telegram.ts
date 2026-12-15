@@ -15,6 +15,7 @@ import { youtubeLive } from '../../lib/youtube';
 import { seraphLive } from '../../lib/seraph';
 import { db, json, sameSecret, telegram } from '../../lib/server';
 import { env } from '../../lib/env';
+import { handleTaskButton } from '../../lib/followup';
 import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
 
 export const prerender = false;
@@ -80,6 +81,12 @@ async function readPrayerImage(fileId: string): Promise<{ travailing: boolean; t
 export const POST: APIRoute = async ({ request }) => {
   if (!sameSecret(request.headers.get('x-telegram-bot-api-secret-token'), env('TELEGRAM_WEBHOOK_SECRET'))) return json({ ok: false }, 401);
   const update = await request.json().catch(() => null);
+  // Follow-up task buttons (Reached / No answer / …).
+  if (update?.callback_query?.data?.startsWith('fu:')) {
+    const sbx = db();
+    if (sbx) await handleTaskButton(sbx, update.callback_query).catch(() => null);
+    return json({ ok: true });
+  }
   const edited = !!(update?.edited_channel_post ?? update?.edited_message);
   const m = update?.channel_post ?? update?.message ?? update?.edited_channel_post ?? update?.edited_message;
   const sb = db();
@@ -227,7 +234,7 @@ export const GET: APIRoute = async ({ url }) => {
   const r = await telegram('setWebhook', {
     url: `${url.origin}/api/telegram`,
     secret_token: secret,
-    allowed_updates: ['message', 'channel_post', 'edited_message', 'edited_channel_post'],
+    allowed_updates: ['message', 'channel_post', 'edited_message', 'edited_channel_post', 'callback_query'],
     drop_pending_updates: false,
   });
   const info = await telegram('getWebhookInfo', {});

@@ -1,0 +1,29 @@
+---
+// Printable QR poster for the welcome card: print it for the entrance, ushers' tags or the screen.
+import QRCode from 'qrcode';
+import { site } from '../../data/site';
+const url = `${site.url}/welcome/`;
+const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1a1208', light: '#ffffff' } });
+---
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><meta name="robots" content="noindex" /><title>Welcome card QR — {site.name}</title>
+<style>
+  body { margin: 0; font-family: system-ui, Arial, sans-serif; color: #1a1208; background: #fff; display: grid; place-items: center; min-height: 100vh; }
+  .poster { width: min(90vw, 18cm); text-align: center; padding: 1.5rem; border: 3px solid #ff6a00; border-radius: 24px; }
+  h1 { font-size: 2.2rem; margin: 0 0 .3rem; } p { margin: .3rem 0; font-size: 1.15rem; }
+  .qr { width: 75%; margin: 1rem auto; } .qr svg { width: 100%; height: auto; }
+  .url { font-weight: 700; font-size: 1.3rem; } button { margin-top: 1rem; font-size: 1rem; padding: .6rem 1.2rem; border-radius: 999px; border: 0; background: #ff6a00; font-weight: 700; cursor: pointer; }
+  @media print { button { display: none; } .poster { border-color: #ff6a00; } }
+</style></head>
+<body>
+  <div class="poster">
+    <h1>First time here? 👋</h1>
+    <p>We’re so glad you came! Scan to fill our welcome card.</p>
+    <div class="qr" set:html={svg} />
+    <p class="url">dayspringsc.org/welcome</p>
+    <p>{site.name}</p>
+    <button onclick="window.print()">Print</button>
+  </div>
+</body>
+</html>

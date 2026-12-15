@@ -1,0 +1,132 @@
+---
+// First-timer / visitor card (replaces the Google Form). Answers go straight into Admin → Follow-up,
+// the follow-up journey starts, and a copy goes to the Google Sheet. Also "I've been here before".
+// Share it with a QR code at the entrance: www.dayspringsc.org/welcome
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import welcome from '../../assets/photos/welcome.jpg';
+import { branches } from '../../data/site';
+
+const field = 'tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:outline-none';
+const lab = 'tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold';
+const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m';
+const opt = 'tw:font-normal tw:text-muted';
+const choice = 'tw:flex tw:items-center tw:gap-[0.5rem] tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:px-[0.8rem] tw:py-[0.55rem] tw:font-medium tw:has-[:checked]:border-orange tw:has-[:checked]:bg-orange/10';
+const radios = (name: string, options: string[], req = true) => ({ name, options, req });
+const groups = [
+  { label: 'Are you…', ...radios('residency', ['Resident in Akure', 'Relocating to Akure', 'Visiting']) },
+  { label: 'When did you give your life to Christ?', ...radios('saved_when', ['Today', 'Within the last 6 months', '6 months to 1 year ago', 'More than 1 year ago', 'Not yet']) },
+  { label: 'Where are you in your faith journey?', ...radios('faith', ['I have committed my life to Jesus Christ', 'I am growing in my relationship with Jesus', 'I am still exploring the Christian faith', 'I would like to know more about following Jesus'], false) },
+  { label: 'How did you hear about us?', ...radios('heard', ['Invited', 'Social media', 'Walk-in', 'Program / event']) },
+  { label: 'Would you like to become a member?', ...radios('membership', ['Yes', 'Maybe', 'Not yet']) },
+];
+---
+
+<Base title="Welcome — first time here?" description="First time at Dayspring Seraphic Church? We're so glad you came. Fill in our welcome card so we can stay in touch and pray with you.">
+  <PageHeader title="Welcome to Dayspring! 👋" intro="We’re so glad you worshipped with us. Please fill in this card so we can stay in touch and pray with you." image={welcome} focus="50% 25%" />
+
+  <section class="section">
+    <div class="container tw:max-w-[46rem]">
+      <div class="tw:mb-space-m tw:flex tw:gap-space-xs tw:rounded-full tw:bg-surface tw:p-[0.3rem] tw:shadow-site" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-mode="new" class="tw:flex-1 tw:rounded-full tw:px-space-s tw:py-[0.6rem] tw:font-semibold tw:aria-selected:bg-orange tw:aria-selected:text-[#1a1208]">First time here</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="back" class="tw:flex-1 tw:rounded-full tw:px-space-s tw:py-[0.6rem] tw:font-semibold tw:aria-selected:bg-orange tw:aria-selected:text-[#1a1208]">I’ve been here before</button>
+      </div>
+
+      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-card>
+        <div class={two}>
+          <label class={lab}>Your name<input class={field} name="name" required maxlength="120" autocomplete="name" placeholder="e.g. Bisi Adeyemi" /></label>
+          <label class={lab}>Phone / WhatsApp number<input class={field} name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" placeholder="e.g. 0803 123 4567" /></label>
+        </div>
+        <div class={two}>
+          <fieldset class="tw:m-0 tw:grid tw:gap-[0.35rem] tw:border-0 tw:p-0"><legend class="tw:mb-[0.35rem] tw:text-step--1 tw:font-semibold">I am</legend>
+            <div class="tw:grid tw:grid-cols-2 tw:gap-space-xs">
+              <label class={choice}><input type="radio" name="gender" value="male" required class="tw:accent-orange" /> Male</label>
+              <label class={choice}><input type="radio" name="gender" value="female" class="tw:accent-orange" /> Female</label>
+            </div>
+          </fieldset>
+          <label class={lab}>Which church did you attend?<select class={field} name="branch">{branches.map((b, i) => <option value={i === 1 ? 'oke-aro' : 'laibuga'}>{b.name}</option>)}</select></label>
+        </div>
+        <div class={two}>
+          <label class={lab}><span>Where do you live? <span class={opt}>(area in Akure, optional)</span></span><input class={field} name="area" maxlength="120" placeholder="e.g. Alagbaka" /></label>
+          <label class={lab}><span>Occupation / course / skill <span class={opt}>(optional)</span></span><input class={field} name="occupation" maxlength="160" /></label>
+        </div>
+
+        {groups.map((g) => (
+          <fieldset class="tw:m-0 tw:grid tw:gap-[0.35rem] tw:border-0 tw:p-0">
+            <legend class="tw:mb-[0.35rem] tw:text-step--1 tw:font-semibold">{g.label} {!g.req && <span class={opt}>(optional)</span>}</legend>
+            <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] tw:gap-space-xs">
+              {g.options.map((o, i) => <label class={choice}><input type="radio" name={g.name} value={o} required={g.req && i === 0} class="tw:accent-orange" /> {o}</label>)}
+            </div>
+          </fieldset>
+        ))}
+
+        <label class={lab} data-invited hidden>Who invited you?<input class={field} name="invited_by" maxlength="120" /></label>
+        <label class={lab}><span>What stood out to you today? <span class={opt}>(optional)</span></span><textarea class={field} name="stood_out" rows="2" maxlength="1000"></textarea></label>
+        <label class={lab}><span>Prayer request or questions <span class={opt}>(optional, kept private)</span></span><textarea class={field} name="prayer" rows="3" maxlength="1000"></textarea></label>
+        <label class="tw:flex tw:items-start tw:gap-[0.6rem] tw:font-medium"><input type="checkbox" name="consent_wa" value="yes" checked class="tw:mt-[0.2rem] tw:size-[20px] tw:accent-orange" /> <span>Yes, you may contact me on WhatsApp. <span class={opt}>You can say stop at any time.</span></span></label>
+        <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn btn-primary tw:justify-self-start" type="submit">Send my card</button>
+        <p class="tw:font-semibold tw:text-[#c0392b] tw:empty:hidden" data-err role="alert"></p>
+        <p class="tw:text-step--1 tw:text-muted">We keep your details private and use them only to stay in touch with you.</p>
+      </form>
+
+      <form class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-back hidden>
+        <h2 class="tw:text-step-2">Welcome back! 🙌</h2>
+        <p class="tw:text-muted">Type the phone number you gave us before, so your follow-up team knows you came.</p>
+        <label class={lab}>Phone number<input class={field} name="phone" type="tel" required maxlength="30" inputmode="tel" placeholder="e.g. 0803 123 4567" /></label>
+        <button class="btn btn-primary tw:justify-self-start" type="submit">I’m here today</button>
+        <p class="tw:font-semibold tw:empty:hidden" data-back-msg role="status"></p>
+      </form>
+
+      <div class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site" data-done hidden>
+        <h2 class="tw:text-step-3">Thank you! 🙏</h2>
+        <p class="tw:whitespace-pre-line tw:text-step-0" data-done-text></p>
+        <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
+          <a class="btn btn-primary" data-save-wa target="_blank" rel="noopener">💬 Save our WhatsApp</a>
+          <a class="btn btn-ghost dark" data-join-tg target="_blank" rel="noopener">📱 Join us on Telegram</a>
+          <a class="btn btn-ghost dark" href="/">🌐 Explore our website</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const card = $<HTMLFormElement>('[data-card]'), back = $<HTMLFormElement>('[data-back]'), done = $('[data-done]');
+  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    card.hidden = b.dataset.mode !== 'new'; back.hidden = b.dataset.mode !== 'back';
+  }));
+  card.addEventListener('change', () => { $('[data-invited]').hidden = (new FormData(card).get('heard') ?? '') !== 'Invited'; });
+  if (location.hash === '#back') document.querySelector<HTMLButtonElement>('[data-mode=back]')!.click();
+
+  const post = (body: Record<string, unknown>) => fetch('/api/welcome', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({ error: 'No connection. Please try again.' }));
+  const thanks = (text: string, wa?: string, tg?: string) => {
+    card.hidden = back.hidden = true; document.querySelector<HTMLElement>('[role=tablist]')!.hidden = true;
+    $('[data-done-text]').textContent = text;
+    const w = $<HTMLAnchorElement>('[data-save-wa]'), t = $<HTMLAnchorElement>('[data-join-tg]');
+    if (wa) w.href = `https://wa.me/${wa.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Dayspring! I just filled the welcome card 😊')}`; else w.hidden = true;
+    if (tg) t.href = tg; else t.hidden = true;
+    done.hidden = false; done.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  card.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = card.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    btn.disabled = true; $('[data-err]').textContent = '';
+    const d = Object.fromEntries(new FormData(card)) as Record<string, string>;
+    const r = await post({ ...d, consent_wa: d.consent_wa === 'yes' });
+    btn.disabled = false;
+    if (r.error) { $('[data-err]').textContent = r.error; return; }
+    if (r.back) return thanks(`Welcome back, ${r.name}! 🙌 We’re so glad to see you again. God bless you.`);
+    thanks(r.message || 'We’re so glad you came. God bless you!', r.whatsapp, r.telegram);
+  });
+  back.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await post({ mode: 'back', phone: new FormData(back).get('phone') });
+    if (r.unknown) { $('[data-back-msg]').textContent = 'We couldn’t find that number. Please fill in the “First time here” card instead.'; return; }
+    if (r.error) { $('[data-back-msg]').textContent = r.error; return; }
+    thanks(`Welcome back, ${r.name}! 🙌 We’re so glad to see you again. God bless you.`);
+  });
+</script>

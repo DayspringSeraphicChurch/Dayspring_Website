@@ -46,6 +46,14 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-15 — follow-up journeys (Phase 1) and the welcome card
+- **/welcome/** (and a printable QR poster at **/welcome/qr/**): the first-timer card on the website (same questions as the Google Form + gender, branch, WhatsApp consent) and an **I've been here before** check-in by phone. Answers go straight into Follow-up (`/api/welcome`), a copy to the Google Sheet tab "Form · First Timers (website)", and the thank-you screen shows the welcome message with Save-our-WhatsApp / Telegram / website buttons. Linked from Plan your visit and Admin → Follow-up.
+- **Journeys** (`src/lib/journeys.ts`): first timer, visitor, new convert, met at outreach, saved at outreach — planned calls and messages over 8 weeks (no Foundational Class invite). Messages greet people as Bro/Sis + first name; wording editable in Admin → Follow-up → Team & messages (`followup_config.templates`), with Site settings filling times, places and links.
+- **Engine** (`src/lib/followup.ts`): assigns follow-up heads (new converts → new-convert carers), creates `followup_tasks`, and sends due tasks on Telegram each morning after 7 (via the existing cron-job.org call to `/api/notify.json`), with a WhatsApp button (message pre-typed when they consented) and outcome buttons handled in `/api/telegram` (callback_query). No answer → retry in 2 days (twice); not interested / wrong number stop the plan; prayer need alerts the prayer team; 4+ days late also goes to the heads. Monday report to whoever gets first-timer alerts. Google Form intake and evangelism reports start journeys too.
+- **Helpers** (`followup_helpers`): name, phone, Telegram ID — follow up from Telegram without an admin login.
+- Admin → Follow-up: plan, tasks and outcomes on each person, **Change who follows up**, **Start follow-up plan** for older entries, and the **Team & messages** tab (heads, new-convert carers, helpers, wording with preview).
+- Needs: `setup/supabase-followup-journeys.sql`, and re-running the Telegram webhook setup (`/api/telegram?setup=…`) so the bot receives button taps.
+
 ### 2026-12-15 — sharper "Find your place" photos
 - Homepage tiles: photos were generated at most 640 px wide at quality 65 and stretched to fill tall tiles, so they looked soft. Now 480–1280 px at quality 80.
 

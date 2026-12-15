@@ -8,6 +8,7 @@ import { env } from '../../../lib/env';
 import { firstTimer, application, type SheetRow } from '../../../lib/sync';
 import { alertTeam, waLink } from '../../../lib/alerts';
 import { siteUrl } from '../../../lib/notify';
+import { startJourney } from '../../../lib/followup';
 
 export const prerender = false;
 
@@ -59,8 +60,12 @@ export const POST: APIRoute = async ({ request }) => {
       const { error, count } = await sb.from('followup_people').upsert(fresh, { onConflict: 'external_id', ignoreDuplicates: true, count: 'exact' });
       if (error) return json({ error: error.message }, 400);
       added = count ?? fresh.length;
-      // New first timers → Telegram alert to whoever chose it (not for a one-off import of old rows).
+      // New first timers → Telegram alert to whoever chose it (not for a one-off import of old rows),
+      // and their follow-up journey starts (tasks to the follow-up heads / new-convert carer).
       if (fresh.length <= 5) {
+        const site0 = siteUrl(new URL(request.url).origin);
+        const { data: made } = await sb.from('followup_people').select('id').in('external_id', fresh.map((f) => f.external_id));
+        for (const m of made ?? []) await startJourney(sb, m.id, site0).catch(() => null);
         const site = siteUrl(new URL(request.url).origin);
         for (const f of fresh) {
           const bits = [f.phone && `Phone: ${f.phone}`, f.residency && `Lives: ${f.residency}`, f.heard_via && `Heard via: ${f.heard_via}`, f.faith_stage && `Faith: ${f.faith_stage}`, f.prayer && `Prayer: ${String(f.prayer).slice(0, 300)}`].filter(Boolean);

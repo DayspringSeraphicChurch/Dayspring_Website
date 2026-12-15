@@ -14,7 +14,9 @@ const statuses = [
     <button type="button" role="tab" aria-selected="true" data-tab="people">People <span class="chip" data-due-chip hidden></span></button>
     <button type="button" role="tab" aria-selected="false" data-tab="add">+ Add a person</button>
     <button type="button" role="tab" aria-selected="false" data-tab="reports">Reports</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="team">Team &amp; messages</button>
   </div>
+  <p class="muted small">First timers fill the welcome card at <a href="/welcome/" target="_blank" rel="noopener">dayspringsc.org/welcome</a> (<a href="/welcome/qr/" target="_blank" rel="noopener">print the QR poster</a> for the entrance). Each one gets a follow-up plan, and the tasks go out on Telegram every morning at 7.</p>
 
   <section data-pane="people">
     <div class="filters">
@@ -75,6 +77,33 @@ const statuses = [
     <label data-custom hidden>From<input type="date" data-from /></label>
     <label data-custom hidden>To<input type="date" data-to /></label>
   </div>
+  <section data-pane="team" hidden>
+    <div class="panel tw-grid">
+      <h2>Who looks after new people</h2>
+      <p class="muted small">New first timers, visitors and outreach contacts go to the <strong>follow-up heads</strong>. New converts go to the <strong>new-convert carers</strong> (the heads if none are chosen). Everyone needs a Telegram ID in Team &amp; access to get tasks.</p>
+      <div class="fu-pick"><h3>Follow-up heads</h3><div data-heads></div></div>
+      <div class="fu-pick"><h3>New-convert carers</h3><div data-converts></div></div>
+      <button type="button" class="btn btn-primary btn-sm" data-save-who>Save</button> <span data-who-msg class="muted"></span>
+    </div>
+    <div class="panel">
+      <h2>Helpers <span class="muted small">· people who follow up without an admin login</span></h2>
+      <p class="muted small">They get their tasks on Telegram with buttons (Reached, No answer…) and only ever see the people given to them. To get their Telegram ID, they open <strong>@Dayspring_Media_bot</strong> and tap Start.</p>
+      <table class="fu-helpers"><thead><tr><th>Name</th><th>Phone</th><th>Telegram ID</th><th></th></tr></thead><tbody data-helpers></tbody></table>
+      <form class="log" data-add-helper>
+        <input name="name" required maxlength="120" placeholder="Name, e.g. Sis Kemi Ade" />
+        <input name="phone" maxlength="30" placeholder="Phone" inputmode="tel" />
+        <input name="telegram_id" maxlength="20" placeholder="Telegram ID" inputmode="numeric" />
+        <button class="btn btn-primary btn-sm">Add helper</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>Message wording</h2>
+      <p class="muted small">Words in &#123;curly brackets&#125; are filled in for each person: &#123;name&#125; (Bro/Sis + first name), &#123;church&#125;, &#123;pastor&#125;, &#123;sender&#125;, &#123;website&#125;, &#123;telegram&#125;, &#123;prayer_days&#125;, &#123;prayer_time&#125;, &#123;sunday&#125;, &#123;midweek&#125;, &#123;branch&#125;, &#123;map&#125;. Times and places come from Site settings.</p>
+      <div data-templates></div>
+      <button type="button" class="btn btn-primary btn-sm" data-save-tpl>Save wording</button> <span data-tpl-msg class="muted"></span>
+    </div>
+  </section>
+
   <section data-pane="reports" hidden>
     <div class="kpis" data-kpis></div>
     <div class="charts">
@@ -98,10 +127,11 @@ const statuses = [
   import { supabase } from '../../scripts/chat';
   import { myBranches, type Access } from '../../scripts/access';
   import { branchOptions, branchName, serviceName } from '../../data/admin';
+  import { journeyNames, templateNames, defaultTemplates, fill } from '../../lib/journeys';
   import { period, today, addDays, monthOf, lastMonths, monthLabel, dayLabel, shortDay, num, change, draw, downloadCsv, esc, PALETTE } from '../../scripts/stats';
 
   type Person = { id: number; created_at: string; first_visit: string; branch: string; service: string; name: string; phone: string; email: string; area: string; gender: string; age_group: string; invited_by: string; kind: string; wants: string[]; note: string; status: string; assigned_to: string; next_contact: string | null; entered_name: string;
-    source?: string; residency?: string; occupation?: string; saved_when?: string; faith_stage?: string; heard_via?: string; membership?: string; stood_out?: string; prayer?: string };
+    source?: string; journey?: string; staff_ids?: string[]; helper_ids?: number[]; consent_wa?: boolean; visits?: number; residency?: string; occupation?: string; saved_when?: string; faith_stage?: string; heard_via?: string; membership?: string; stood_out?: string; prayer?: string };
   type Note = { id: number; person_id: number; at: string; kind: string; body: string; by_name: string };
   const STATUS: Record<string, string> = { new: 'New', contacted: 'Contacted', visited: 'Visited', returned: 'Came back', member: 'Member', unreachable: 'Can’t reach', not_interested: 'Not interested' };
   const OPEN = ['new', 'contacted', 'visited', 'returned'];
@@ -113,6 +143,18 @@ const statuses = [
   let me: Access;
   let people: Person[] = [];
   let notes: Note[] = [];
+  type Task = { id: number; person_id: number; step: string; kind: string; title: string; due: string; status: string; outcome: string; done_by: string; done_at: string | null };
+  type Helper = { id: number; name: string; phone: string; telegram_id: string; active: boolean };
+  type Mate = { user_id: string; name: string; unit: string; email: string };
+  let tasks: Task[] = [], helpers: Helper[] = [], mates: Mate[] = [];
+  let cfg: { heads: string[]; converts: string[]; templates: Record<string, string> } = { heads: [], converts: [], templates: {} };
+  const OUTCOME: Record<string, string> = { reached: '✅ Reached', no_answer: '📵 No answer', coming: '⛪ Coming Sunday', prayer: '🙏 Prayer need', not_interested: '✋ Not interested', wrong_number: '❌ Wrong number', sent: '✅ Sent', no_whatsapp: '📵 Not on WhatsApp', skipped: 'Skipped' };
+  const api = async (body: Record<string, unknown>) => {
+    const { data: s } = await supabase()!.auth.getSession();
+    return fetch('/api/admin/followup', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${s.session?.access_token ?? ''}` }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({}));
+  };
+  const mateName = (id: string) => mates.find((m) => m.user_id === id)?.name || 'Team member';
+  const helperName = (id: number) => helpers.find((h) => h.id === id)?.name || 'Helper';
   let editing: Person | null = null;
   let tab = 'people';
   const openIds = new Set<number>();
@@ -123,10 +165,17 @@ const statuses = [
 
   async function load() {
     const sb = supabase()!;
-    const [a, b] = await Promise.all([
+    const [a, b, c, dh, e, f] = await Promise.all([
       sb.from('followup_people').select('*').order('first_visit', { ascending: false }).limit(2000),
       sb.from('followup_notes').select('*').order('at', { ascending: false }).limit(5000),
+      sb.from('followup_tasks').select('*').order('due').limit(5000),
+      sb.from('followup_helpers').select('*').order('name'),
+      sb.from('followup_config').select('*').eq('id', 1).maybeSingle(),
+      sb.rpc('team_directory'),
     ]);
+    tasks = (c.data ?? []) as Task[]; helpers = (dh.data ?? []) as Helper[]; mates = (f.data ?? []) as Mate[];
+    if (e.data) cfg = { heads: e.data.heads ?? [], converts: e.data.converts ?? [], templates: e.data.templates ?? {} };
+    teamPane();
     if (a.error) { $('[data-people]').innerHTML = '<li class="note-err">Couldn’t load. Has the roles setup (SQL) been run?</li>'; return; }
     people = a.data as Person[]; notes = (b.data ?? []) as Note[];
     document.getElementById('callers')!.innerHTML = [...new Set(people.map((p) => p.assigned_to).filter(Boolean))].map((n) => `<option value="${esc(n)}">`).join('');
@@ -172,6 +221,7 @@ const statuses = [
           <button type="button" class="mini" data-edit="${p.id}">Edit details</button>
           <button type="button" class="mini danger" data-del="${p.id}">Delete</button>
         </div>
+        ${journeyBlock(p)}
         <dl class="pc-info">
           ${p.area ? `<div><dt>Area</dt><dd>${esc(p.area)}${p.residency ? ` · ${esc(p.residency)}` : ''}</dd></div>` : p.residency ? `<div><dt>Resident?</dt><dd>${esc(p.residency)}</dd></div>` : ''}
           ${p.occupation ? `<div><dt>Occupation</dt><dd>${esc(p.occupation)}</dd></div>` : ''}
@@ -201,6 +251,34 @@ const statuses = [
     </li>`;
   }
 
+  function journeyBlock(p: Person) {
+    const ts = tasks.filter((t) => t.person_id === p.id);
+    const who = [...(p.staff_ids ?? []).map(mateName), ...(p.helper_ids ?? []).map(helperName)];
+    const open = ts.filter((t) => t.status === 'open');
+    const doneT = ts.filter((t) => t.status !== 'open').sort((a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''));
+    const pick = `<details class="fu-assign"><summary>Change who follows up</summary><div class="fu-grid">
+        ${mates.map((m) => `<label><input type="checkbox" name="u" value="${m.user_id}" ${(p.staff_ids ?? []).includes(m.user_id) ? 'checked' : ''}/> ${esc(m.name || m.email)}${m.unit ? ` <span class="muted">· ${esc(m.unit)}</span>` : ''}</label>`).join('')}
+        ${helpers.filter((h) => h.active).map((h) => `<label><input type="checkbox" name="h" value="${h.id}" ${(p.helper_ids ?? []).includes(h.id) ? 'checked' : ''}/> ${esc(h.name)} <span class="muted">· helper</span></label>`).join('')}
+      </div><button type="button" class="btn btn-primary btn-sm" data-assign="${p.id}">Save &amp; send them today’s tasks</button></details>`;
+    if (!p.journey) return `<div class="fu-journey"><p><strong>No follow-up plan yet.</strong> <button type="button" class="mini" data-start="${p.id}">Start follow-up plan</button></p>${pick}</div>`;
+    return `<div class="fu-journey">
+      <p><strong>${esc(journeyNames[p.journey as keyof typeof journeyNames] ?? p.journey)}</strong> · Looked after by ${who.length ? who.map(esc).join(', ') : '<span class="note-err">no one — choose below</span>'}${p.consent_wa === false ? ' · <span class="muted">no WhatsApp consent</span>' : ''}${(p.visits ?? 1) > 1 ? ` · came ${p.visits} times` : ''}</p>
+      ${open.length ? `<ul class="fu-tasks">${open.map((t) => `<li class="${t.due < today() ? 'late' : t.due === today() ? 'today' : ''}">${t.kind === 'call' ? '📞' : '💬'} ${esc(t.title)} <span class="muted">· ${t.due === today() ? 'today' : t.due < today() ? 'late since ' + shortDay(t.due) : shortDay(t.due)}</span></li>`).join('')}</ul>` : '<p class="muted">No open tasks.</p>'}
+      ${doneT.length ? `<details><summary>${doneT.length} done</summary><ul class="fu-tasks">${doneT.map((t) => `<li>${esc(t.title)} — ${OUTCOME[t.outcome] ?? esc(t.outcome)}${t.done_by ? ` · ${esc(t.done_by)}` : ''}${t.done_at ? ` · ${shortDay(t.done_at.slice(0, 10))}` : ''}</li>`).join('')}</ul></details>` : ''}
+      ${pick}
+    </div>`;
+  }
+
+  function teamPane() {
+    const box = (sel: string, chosen: string[]) => { $(sel).innerHTML = mates.map((m) => `<label><input type="checkbox" value="${m.user_id}" ${chosen.includes(m.user_id) ? 'checked' : ''}/> ${esc(m.name || m.email)}${m.unit ? ` <span class="muted">· ${esc(m.unit)}</span>` : ''}</label>`).join('') || '<p class="muted">No team members yet. Add them in Team &amp; access.</p>'; };
+    box('[data-heads]', cfg.heads); box('[data-converts]', cfg.converts);
+    $('[data-helpers]').innerHTML = helpers.map((h) => `<tr class="${h.active ? '' : 'muted'}"><td>${esc(h.name)}</td><td>${esc(h.phone)}</td><td>${esc(h.telegram_id) || '<span class="note-err">missing</span>'}</td><td><button type="button" class="mini" data-hedit="${h.id}">Edit</button> <button type="button" class="mini" data-htoggle="${h.id}">${h.active ? 'Pause' : 'Resume'}</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No helpers yet.</td></tr>';
+    const sample = { name: 'Bisi Adeyemi', gender: 'female', branch: 'laibuga' };
+    $('[data-templates]').innerHTML = Object.entries(templateNames).map(([k, label]) => `<div class="fu-tpl"><label><strong>${esc(label)}</strong><textarea rows="5" data-tpl="${k}">${esc(cfg.templates[k] ?? defaultTemplates[k])}</textarea></label>
+      <details><summary>Preview for Bisi Adeyemi</summary><p class="fu-prev" data-prev="${k}">${esc(fill(cfg.templates[k] ?? defaultTemplates[k], sample, { sender: 'Bro Tunde', site: location.origin }))}</p></details>
+      <button type="button" class="mini" data-tpl-reset="${k}">Back to the default wording</button></div>`).join('');
+  }
+
   function render() {
     if (tab === 'people') {
       const xs = list().sort((a, b) => Number(due(b)) - Number(due(a)) || b.first_visit.localeCompare(a.first_visit));
@@ -220,6 +298,18 @@ const statuses = [
     const t = e.target as HTMLElement;
     const tog = t.closest<HTMLElement>('[data-toggle]');
     if (tog) { const id = Number(tog.dataset.toggle); openIds.has(id) ? openIds.delete(id) : openIds.add(id); render(); return; }
+    if (t.dataset.start) { t.setAttribute('disabled', ''); await api({ action: 'start', id: Number(t.dataset.start) }); await load(); return; }
+    if (t.dataset.assign) {
+      const box = t.closest('details')!;
+      const u = [...box.querySelectorAll<HTMLInputElement>('input[name=u]:checked')].map((x) => x.value);
+      const h = [...box.querySelectorAll<HTMLInputElement>('input[name=h]:checked')].map((x) => Number(x.value));
+      t.setAttribute('disabled', '');
+      const { error } = await supabase()!.from('followup_people').update({ staff_ids: u, helper_ids: h }).eq('id', Number(t.dataset.assign));
+      if (error) { alert(error.message); t.removeAttribute('disabled'); return; }
+      const r = await api({ action: 'notify', id: Number(t.dataset.assign) });
+      if (r.sent) alert(`Saved. ${r.sent} task message${r.sent === 1 ? '' : 's'} sent on Telegram.`);
+      await load(); return;
+    }
     const p = people.find((x) => x.id === Number(t.dataset.edit || t.dataset.del));
     if (!p) return;
     if (t.dataset.edit) { fillForm(p); show('add'); }
@@ -338,9 +428,69 @@ const statuses = [
     resetForm();
     await load();
   });
+  // Team & messages
+  $('[data-save-who]').addEventListener('click', async () => {
+    const val = (sel: string) => [...document.querySelectorAll<HTMLInputElement>(`${sel} input:checked`)].map((x) => x.value);
+    const { error } = await supabase()!.from('followup_config').update({ heads: val('[data-heads]'), converts: val('[data-converts]') }).eq('id', 1);
+    $('[data-who-msg]').textContent = error ? error.message : 'Saved ✓';
+    if (!error) { cfg.heads = val('[data-heads]'); cfg.converts = val('[data-converts]'); }
+  });
+  $('[data-add-helper]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fm = e.target as HTMLFormElement, fd = new FormData(fm);
+    const row = { name: String(fd.get('name')).trim(), phone: String(fd.get('phone')).trim(), telegram_id: String(fd.get('telegram_id')).replace(/[^0-9-]/g, '') };
+    const id = Number(fm.dataset.editing || 0);
+    const { error } = id ? await supabase()!.from('followup_helpers').update(row).eq('id', id) : await supabase()!.from('followup_helpers').insert(row);
+    if (error) { alert(error.message); return; }
+    fm.reset(); delete fm.dataset.editing; fm.querySelector('button')!.textContent = 'Add helper';
+    await load();
+  });
+  $('[data-helpers]').addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const h = helpers.find((x) => x.id === Number(t.dataset.hedit || t.dataset.htoggle));
+    if (!h) return;
+    if (t.dataset.htoggle) { await supabase()!.from('followup_helpers').update({ active: !h.active }).eq('id', h.id); await load(); }
+    if (t.dataset.hedit) {
+      const fm = $<HTMLFormElement>('[data-add-helper]');
+      (fm.elements as any).name.value = h.name; (fm.elements as any).phone.value = h.phone; (fm.elements as any).telegram_id.value = h.telegram_id;
+      fm.dataset.editing = String(h.id); fm.querySelector('button')!.textContent = 'Save helper';
+    }
+  });
+  $('[data-templates]').addEventListener('input', (e) => {
+    const ta = e.target as HTMLTextAreaElement;
+    const k = ta.dataset.tpl; if (!k) return;
+    $(`[data-prev="${k}"]`).textContent = fill(ta.value, { name: 'Bisi Adeyemi', gender: 'female', branch: 'laibuga' }, { sender: 'Bro Tunde', site: location.origin });
+  });
+  $('[data-templates]').addEventListener('click', (e) => {
+    const k = (e.target as HTMLElement).dataset.tplReset; if (!k) return;
+    const ta = $<HTMLTextAreaElement>(`[data-tpl="${k}"]`); ta.value = defaultTemplates[k]; ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  $('[data-save-tpl]').addEventListener('click', async () => {
+    const t: Record<string, string> = {};
+    document.querySelectorAll<HTMLTextAreaElement>('[data-tpl]').forEach((ta) => { if (ta.value.trim() !== defaultTemplates[ta.dataset.tpl!]) t[ta.dataset.tpl!] = ta.value.trim(); });
+    const { error } = await supabase()!.from('followup_config').update({ templates: t }).eq('id', 1);
+    $('[data-tpl-msg]').textContent = error ? error.message : 'Saved ✓';
+    if (!error) cfg.templates = t;
+  });
 </script>
 
 <style is:global>
+  .fu-journey { display: grid; gap: 0.5rem; margin: 0.5rem 0 1rem; padding: 0.8rem 1rem; border: 1px solid var(--line, #ddd); border-radius: 12px; }
+  .fu-journey p { margin: 0; }
+  .fu-tasks { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+  .fu-tasks li.today { font-weight: 600; }
+  .fu-tasks li.late { color: #c0392b; font-weight: 600; }
+  .fu-assign summary, .fu-journey details summary { cursor: pointer; font-weight: 600; }
+  .fu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.35rem 1rem; margin: 0.6rem 0; }
+  .fu-grid label, .fu-pick label { display: flex; gap: 0.45rem; align-items: center; }
+  .fu-pick { margin: 0.8rem 0; }
+  .fu-pick > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.35rem 1rem; }
+  .fu-helpers { width: 100%; border-collapse: collapse; margin: 0.6rem 0; }
+  .fu-helpers th, .fu-helpers td { text-align: left; padding: 0.4rem 0.5rem; border-top: 1px solid var(--line, #ddd); }
+  .fu-tpl { display: grid; gap: 0.35rem; margin: 1rem 0; }
+  .fu-tpl textarea { width: 100%; font: inherit; padding: 0.6rem; border-radius: 10px; border: 1.5px solid var(--line, #ccc); background: var(--surface, #fff); color: inherit; }
+  .fu-prev { white-space: pre-line; background: color-mix(in srgb, currentColor 6%, transparent); padding: 0.7rem; border-radius: 10px; margin: 0.4rem 0; }
+
   .adm-shell .old-new { margin-bottom: var(--space-s); padding: 0.6rem 1rem; border-radius: 12px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
   .adm-shell .people { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-s); }
   .adm-shell .pc { background: var(--d-surface, #fff); border-radius: var(--radius-lg); box-shadow: 0 6px 24px -16px rgba(20, 18, 24, 0.3); border-left: 5px solid #d9d4de; overflow: hidden; }
