@@ -45,10 +45,13 @@ export const POST: APIRoute = async ({ params, request, clientAddress, url }) =>
   const page = String(body.page ?? '').slice(0, 200);
   // "One answer per person": the same phone number (written any way) can answer once. The database
   // enforces it too (unique form_id + phone_key), so two quick submits can't both get in.
+  // Checked by email instead when the form says so (stored as "e:<email>" in the same column).
   const once = settings.one_per_phone === true;
-  const key = once ? phoneKey(phone) : '';
-  if (once && !key) return json({ ok: false, error: 'Please enter your phone number.' }, 422);
-  const already = 'This phone number has already answered this form. Each person can answer once.';
+  const byEmail = settings.one_by === 'email';
+  const em = email.trim().toLowerCase();
+  const key = !once ? '' : byEmail ? (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) ? 'e:' + em : '') : phoneKey(phone);
+  if (once && !key) return json({ ok: false, error: byEmail ? 'Please enter your email address.' : 'Please enter your phone number.' }, 422);
+  const already = byEmail ? 'This email address has already answered this form. Each person can answer once.' : 'This phone number has already answered this form. Each person can answer once.';
   if (key) {
     const { count: dup } = await sb.from('form_responses').select('id', { count: 'exact', head: true }).eq('form_id', form.id).eq('phone_key', key);
     if (dup) return json({ ok: false, error: already, already: true }, 409);

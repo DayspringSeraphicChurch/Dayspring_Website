@@ -47,6 +47,30 @@ const team = () => (teamCache ??= sb().rpc('team_directory').then(({ data }) => 
 const canManage = (f: CmsForm, me: Me) => me.all || !f.id || f.created_by === me.id || (f.managers ?? []).includes(me.id);
 const canShare = (f: CmsForm, me: Me) => me.all || !f.id || f.created_by === me.id;
 
+/** "Also e-mail": pick team members' emails from the team list instead of typing them. */
+function EmailPicker({ current, onAdd }: { current: string; onAdd: (email: string) => void }) {
+  const [people, setPeople] = React.useState<Person[]>([]);
+  const [q, setQ] = React.useState('');
+  React.useEffect(() => { team().then(setPeople); }, []);
+  const have = current.toLowerCase().split(',').map((x) => x.trim());
+  const hits = people.filter((p) => p.email && !have.includes(p.email.toLowerCase()) && (!q.trim() || `${p.name} ${p.unit} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 8);
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="relative max-w-md">
+      <Input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="➕ Add someone from the team — type a name or unit…" aria-label="Add from the team" />
+      {open && hits.length > 0 && (
+        <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border bg-popover shadow-lg">
+          {hits.map((p) => (
+            <li key={p.user_id}><button type="button" className="grid w-full px-3 py-2 text-left text-sm hover:bg-accent" onMouseDown={(e) => e.preventDefault()} onClick={() => { onAdd(p.email); setQ(''); }}>
+              <span className="font-semibold">{p.name || p.email}</span><span className="text-xs text-muted-foreground">{[p.unit, p.email].filter(Boolean).join(' · ')}</span>
+            </button></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** "Share with…": pick team members (search by name, unit or email) who may also manage this form. */
 function SharePicker({ value, onChange, disabled }: { value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
   const me = React.useContext(MeCtx);
@@ -373,14 +397,25 @@ function FormEditor({ start, existing, onSaved, onBack, onDeleted }: {
             <Switch checked={f.settings.one_per_phone === true} onCheckedChange={(v) => setS({ one_per_phone: v || undefined })} className="mt-0.5" />
             <span className="grid gap-0.5">
               <span className="text-sm font-semibold">One answer per person</span>
-              <span className="text-xs text-muted-foreground">Each phone number can answer once (0803…, +234 803… count as the same). Needs a Phone question set to required.</span>
-              {f.settings.one_per_phone && !f.fields.some((x) => x.type === 'phone' && x.required) && <span className="text-xs font-semibold text-destructive">Add a required Phone / WhatsApp question, or this can’t work.</span>}
+              <span className="text-xs text-muted-foreground">{f.settings.one_by === 'email' ? 'Each email address can answer once (capital letters don’t matter). Needs an Email question set to required.' : 'Each phone number can answer once (0803…, +234 803… count as the same). Needs a Phone question set to required.'}</span>
+              {f.settings.one_per_phone && (
+                <span className="mt-1 inline-flex w-fit rounded-lg border p-0.5 text-xs" onClick={(e) => e.preventDefault()}>
+                  {(['phone', 'email'] as const).map((k) => (
+                    <button key={k} type="button" onClick={() => setS({ one_by: k === 'phone' ? undefined : 'email' })}
+                      className={cn('rounded-md px-3 py-1', (f.settings.one_by ?? 'phone') === k ? 'bg-primary/20 font-semibold' : 'text-muted-foreground')}>
+                      Check by {k === 'phone' ? 'phone number' : 'email'}
+                    </button>
+                  ))}
+                </span>
+              )}
+              {f.settings.one_per_phone && !f.fields.some((x) => x.type === (f.settings.one_by === 'email' ? 'email' : 'phone') && x.required) && <span className="text-xs font-semibold text-destructive">{f.settings.one_by === 'email' ? 'Add a required Email question, or this can’t work.' : 'Add a required Phone / WhatsApp question, or this can’t work.'}</span>}
             </span>
           </label>
           <div className="grid gap-1.5 sm:col-span-2">
             <Label htmlFor="ff-notify">Also e-mail <span className="font-normal text-muted-foreground">(optional, separate with commas)</span></Label>
             <p className="text-xs text-amber-700">These people receive <b>every answer</b> to this form, including names and phone numbers. Only add organisers — never the people filling the form.</p>
             <Input id="ff-notify" value={f.settings.notify ?? ''} onChange={(e) => setS({ notify: e.target.value })} placeholder="youth@example.com, coordinator@example.com" />
+            <EmailPicker current={f.settings.notify ?? ''} onAdd={(em) => setS({ notify: [...(f.settings.notify ?? '').split(',').map((x) => x.trim()).filter(Boolean), em].join(', ') })} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="ff-close">Close on <span className="font-normal text-muted-foreground">(optional)</span></Label>

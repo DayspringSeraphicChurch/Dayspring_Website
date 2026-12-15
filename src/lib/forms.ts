@@ -47,6 +47,8 @@ export interface FormSettings {
   max_responses?: number;
   /** One answer per phone number (needs a Phone question). Checked on the server. */
   one_per_phone?: boolean;
+  /** What “one answer per person” checks: the phone number (default) or the email address. */
+  one_by?: 'phone' | 'email';
 }
 
 export interface CmsForm {
@@ -120,7 +122,8 @@ export function checkForm(form: Pick<CmsForm, 'title' | 'slug' | 'fields'> & { s
     if (!f.label.trim()) p.push(`Question ${i + 1} needs a label.`);
     if (hasOptions(f.type) && (f.options ?? []).filter((o) => o.trim()).length < 2) p.push(`“${f.label || `Question ${i + 1}`}” needs at least two options.`);
   });
-  if (form.settings?.one_per_phone && !form.fields.some((f) => f.type === 'phone' && f.required)) p.push('“One answer per person” needs a required Phone / WhatsApp question.');
+  const by = form.settings?.one_by === 'email' ? 'email' : 'phone';
+  if (form.settings?.one_per_phone && !form.fields.some((f) => f.type === by && f.required)) p.push(by === 'email' ? '“One answer per person” by email needs a required Email question.' : '“One answer per person” needs a required Phone / WhatsApp question.');
   return p;
 }
 

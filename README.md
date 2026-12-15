@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-15 — forms: pick “Also e-mail” from the team; one answer per email
+- “Also e-mail” has an **Add someone from the team** search (names, units, emails from `team_directory`).
+- “One answer per person” can **check by phone number or by email** (`settings.one_by`; the email key is stored as `e:<email>` in `form_responses.phone_key`, so the same unique index protects it).
+
 ### 2026-12-15 — drag to reorder form questions
 - Admin → Forms editor: each question has a ⋮⋮ drag handle (mouse, touch — press briefly — and keyboard: Space then arrow keys) using `@dnd-kit`; the up/down arrows still work.
 
