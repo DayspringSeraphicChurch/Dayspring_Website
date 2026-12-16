@@ -1,0 +1,13 @@
+# Old media not used by the current site (kept in the repo, left out of each deployment to save
+# Vercel deployment storage — each deploy was ~364 MB). To bring one back, delete its line.
+public/GOAP.2025/*.mp4
+public/audio/
+public/assets/content.mp4
+public/assets/BANNER PICTURE.png
+public/assets/BANNER PICTURE BK (2).png
+public/assets/background.png
+public/assets/background1.png
+public/assets/Evangelism.png
+public/assets/clouds-9550640.jpg
+public/assets/GOAPC2025.png
+public/gallery/
