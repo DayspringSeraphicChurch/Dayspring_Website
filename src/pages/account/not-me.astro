@@ -1,0 +1,23 @@
+---
+// Landing page for "Didn't ask for this? Block this link" in reset messages.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Block a password reset">
+  <section class="section"><div class="container tw:max-w-[36rem] tw:grid tw:gap-space-s">
+    <h1 class="tw:text-step-3">Didn’t ask to reset your password?</h1>
+    <p data-msg>Tap the button to cancel the reset link. Your password stays the same.</p>
+    <button class="btn btn-primary tw:justify-self-start" data-go>Block this reset link</button>
+  </div></section>
+</Base>
+<script>
+  const t = new URLSearchParams(location.search).get('t') ?? '';
+  const msg = document.querySelector<HTMLElement>('[data-msg]')!, go = document.querySelector<HTMLButtonElement>('[data-go]')!;
+  history.replaceState(null, '', location.pathname);
+  if (!t) { msg.textContent = 'This link isn’t complete.'; go.style.display = 'none'; }
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    const r = await fetch('/api/auth/not-me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t }) }).then((x) => x.json()).catch(() => ({}));
+    go.style.display = 'none';
+    msg.textContent = r.already ? 'That reset link had already expired or been used, so nobody can use it now. If you didn’t use it yourself, tell the church office straight away.' : r.ok ? '✅ Blocked. The reset link no longer works and your password is unchanged. The church office has been told.' : (r.error || 'Something went wrong. Please tell the church office.');
+  });
+</script>
