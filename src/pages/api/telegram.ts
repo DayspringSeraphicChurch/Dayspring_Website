@@ -224,6 +224,14 @@ export const POST: APIRoute = async ({ request }) => {
   const originId = origin?.message_id ?? (fromSource ? m.message_id : null);
   const link = originChat?.username && originId ? `https://t.me/${originChat.username}/${originId}` : null;
 
+  // Same audio sent again (same Telegram file): update the one row, don't add a second or re-announce.
+  const { data: before } = await sb.from('audio_messages').select('id').eq('file_unique', a.file_unique_id).maybeSingle();
+  // Same message uploaded again as a new file (same name/length): flag it rather than duplicate silently.
+  const { data: twin } = before ? { data: null } : await sb.from('audio_messages').select('id,title').eq('duration', a.duration ?? -1).eq('size', a.file_size ?? -1).limit(1).maybeSingle();
+  if (twin && a.duration && a.file_size) {
+    if (fromAdmin && !edited) await reply(`ℹ️ This looks like #${twin.id} “${twin.title}”, which is already on the website (same length and size), so I didn’t add it again.`);
+    return json({ ok: true });
+  }
   const { data, error } = await sb
     .from('audio_messages')
     .upsert(
@@ -233,6 +241,10 @@ export const POST: APIRoute = async ({ request }) => {
     .select('id,title')
     .single();
 
+  if (fromAdmin && !edited && before && data) {
+    await reply(`ℹ️ #${data.id} “${data.title}” is already on the website, so I didn’t add it twice.`);
+    return json({ ok: true });
+  }
   if (fromAdmin && !edited) {
     if (error || !data) await reply('Sorry, that audio could not be saved. Please try again.');
     else

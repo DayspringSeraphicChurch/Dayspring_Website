@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — no duplicate audio from the bot
+- Sending the same audio to the bot again (same Telegram file) updates the one entry and replies “already on the website” — no second entry, no second announce prompt. A re-upload of the same recording as a new file (same length and size) is also caught and not added.
+
 ### 2026-12-20 — upload audio from the admin (ready for later)
 - **Admin → Upload audio** (`/Jay-of-clay-09/audio-upload/`, Sermons section): pick a file (≤ 50 MB), title, speaker, date, note, and optionally announce on Telegram. The browser uploads straight to Supabase Storage bucket `audio-uploads` with a one-time signed link from `/api/admin/audio-upload` (so Vercel’s 4.5 MB limit doesn’t apply); the audio plays from there at once.
 - The archive job (`scripts/archive_audio.py`, every 30 min) now also copies these uploads to Internet Archive, switches the link, and deletes the storage copy — so the free 1 GB stays near empty.
