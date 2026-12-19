@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — announce new audio on Telegram
+- When the media team sends the bot an audio that isn’t already on the church channel (not forwarded from a `TELEGRAM_SOURCE_CHATS` chat), the bot saves it to the website as before and then asks **“📣 Yes, announce it / Not now”**. Yes posts “🎧 New message on our website — title, speaker, length — ▶️ Listen / download” to the channel, linking to `/sermons/audio/?a=<id>`. Goes to `TELEGRAM_ANNOUNCE_CHAT` if set, else the first source chat. The bot must be a channel admin with *Post messages*.
+
 ### 2026-12-18 — block a password reset you didn't ask for
 - Reset messages (Telegram + email) now carry **“Didn’t ask for this? Block this reset link”** → `/account/not-me/` → `/api/auth/not-me`: uses up the one-time link, signs out any session it made, and sends a 🛑 security alert. The password is unchanged.
 - Greeting uses the person's name (Bro/Sis + first name) instead of “Hello there”.
@@ -197,6 +200,7 @@ Never paste secrets into chat or commit them. Use the **Secret/Sensitive** type 
 | `PUBLIC_SITE_URL` | `https://www.dayspringsc.org` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | AI features |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_NOTIFY_CHATS` | Telegram bot — **secret** |
+| `TELEGRAM_ANNOUNCE_CHAT` | Optional: channel for “new audio” posts (e.g. `@dayspringSC`); defaults to the first of `TELEGRAM_SOURCE_CHATS` |
 | `PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push |
 | `SHEETS_SYNC_SECRET`, `CRON_SECRET` | Google Sheets sync and scheduled jobs — **secret** |
 | `PUBLIC_FORMS_URL`, `PUBLIC_RESPONSES_SHEET_URL` | Apps Script form endpoint and the responses sheet link |

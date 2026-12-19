@@ -81,6 +81,23 @@ async function readPrayerImage(fileId: string): Promise<{ travailing: boolean; t
 export const POST: APIRoute = async ({ request }) => {
   if (!sameSecret(request.headers.get('x-telegram-bot-api-secret-token'), env('TELEGRAM_WEBHOOK_SECRET'))) return json({ ok: false }, 401);
   const update = await request.json().catch(() => null);
+  // "Announce on Telegram" button under a new audio the media team sent the bot.
+  if (update?.callback_query?.data?.startsWith('aa:')) {
+    const cb = update.callback_query;
+    const sbx = db();
+    const ok = list('TELEGRAM_ADMIN_IDS').includes(String(cb.from?.id));
+    const [, idS, act] = String(cb.data).split(':');
+    const done = (text: string) => telegram('answerCallbackQuery', { callback_query_id: cb.id, text });
+    if (!ok || !sbx) { await done('Only the media team can do this.'); return json({ ok: true }); }
+    const edit = (extra: string) => cb.message && telegram('editMessageReplyMarkup', { chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).then(() => telegram('sendMessage', { chat_id: cb.message.chat.id, text: extra, reply_parameters: { message_id: cb.message.message_id } }));
+    if (act === 'no') { await done('OK, not announced.'); await edit('Not announced. It’s still on the website.'); return json({ ok: true }); }
+    const { data: au } = await sbx.from('audio_messages').select('id,title,performer,caption,duration').eq('id', Number(idS)).maybeSingle();
+    if (!au) { await done('That audio was removed.'); return json({ ok: true }); }
+    const r = await announceAudio(au, siteUrl(new URL(request.url).origin));
+    await done(r ? 'Announced ✅' : 'Couldn’t post to the channel.');
+    await edit(r ? `📣 Announced on Telegram.` : '⚠️ Couldn’t post to the channel. Is the bot an admin there with “Post messages” on?');
+    return json({ ok: true });
+  }
   // Follow-up task buttons (Reached / No answer / …).
   if (update?.callback_query?.data?.startsWith('fu:')) {
     const sbx = db();
@@ -223,6 +240,11 @@ export const POST: APIRoute = async ({ request }) => {
           ((a.file_size ?? 0) > MAX_PLAYABLE ? '\n⏳ It is over 20 MB, so it will be copied to our Internet Archive and become playable on the website within about an hour.' : '') +
           `\nRename: /title ${data.id} New title · Hide: /hide ${data.id}`,
       );
+    // Not already on our Telegram channel (sent straight to the bot, not forwarded from there)?
+    // Offer to announce it on the channel so people go to the website to listen or download.
+    const fromOurChannel = !!origin?.chat && (sources.includes(String(origin.chat.id)) || (origin.chat.username && sources.includes('@' + String(origin.chat.username).toLowerCase())));
+    if (data && !fromOurChannel && announceChat())
+      await telegram('sendMessage', { chat_id: chat.id, text: `Announce “${data.title}” on the church Telegram channel, with a link to listen or download on the website?`, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${data.id}:yes` }, { text: 'Not now', callback_data: `aa:${data.id}:no` }]] } });
   }
   return json({ ok: true });
 };
@@ -251,4 +273,26 @@ function excerptCutoff(now = new Date()) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function purgeOldExcerpts(sb: any) {
   try { await sb.from('prayer_excerpts').delete().lt('day', excerptCutoff()); } catch { /* best effort */ }
+}
+
+/** Where new-audio announcements go: TELEGRAM_ANNOUNCE_CHAT, or the first of TELEGRAM_SOURCE_CHATS. */
+function announceChat() {
+  return (env('TELEGRAM_ANNOUNCE_CHAT') ?? '').trim() || list('TELEGRAM_SOURCE_CHATS')[0] || '';
+}
+
+/** Posts "New message on the website" to the church channel, with a Listen / download button. */
+async function announceAudio(a: { id: number; title: string; performer?: string | null; caption?: string | null; duration?: number | null }, site: string) {
+  const to = announceChat();
+  if (!to) return false;
+  const mins = a.duration ? ` · ${Math.round(a.duration / 60)} min` : '';
+  const by = a.performer ? `\n🎙️ ${a.performer}` : '';
+  const note = a.caption ? `\n\n${String(a.caption).slice(0, 300)}` : '';
+  const url = `${site}/sermons/audio/?a=${a.id}`;
+  const r = await telegram('sendMessage', {
+    chat_id: to,
+    text: `🎧 New message on our website\n\n“${a.title}”${by}${mins}${note}\n\nListen or download it here 👇`,
+    link_preview_options: { is_disabled: true },
+    reply_markup: { inline_keyboard: [[{ text: '▶️ Listen / download', url }]] },
+  }).catch(() => null);
+  return !!r?.ok;
 }
