@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — upload audio from the admin (ready for later)
+- **Admin → Upload audio** (`/Jay-of-clay-09/audio-upload/`, Sermons section): pick a file (≤ 50 MB), title, speaker, date, note, and optionally announce on Telegram. The browser uploads straight to Supabase Storage bucket `audio-uploads` with a one-time signed link from `/api/admin/audio-upload` (so Vercel’s 4.5 MB limit doesn’t apply); the audio plays from there at once.
+- The archive job (`scripts/archive_audio.py`, every 30 min) now also copies these uploads to Internet Archive, switches the link, and deletes the storage copy — so the free 1 GB stays near empty.
+- Announcement code shared in `src/lib/announce.ts`. Needs `setup/supabase-audio-uploads.sql` (creates the bucket) before first use.
+
 ### 2026-12-20 — announce new audio on Telegram
 - When the media team sends the bot an audio that isn’t already on the church channel (not forwarded from a `TELEGRAM_SOURCE_CHATS` chat), the bot saves it to the website as before and then asks **“📣 Yes, announce it / Not now”**. Yes posts “🎧 New message on our website — title, speaker, length — ▶️ Listen / download” to the channel, linking to `/sermons/audio/?a=<id>`. Goes to `TELEGRAM_ANNOUNCE_CHAT` if set, else the first source chat. The bot must be a channel admin with *Post messages*.
 

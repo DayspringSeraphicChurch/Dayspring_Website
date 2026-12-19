@@ -53,6 +53,25 @@ def pending():
     return r.json()
 
 
+UPLOADS = '/storage/v1/object/public/audio-uploads/'
+
+
+def staged():
+    """Audio uploaded from the admin portal: sitting in Supabase Storage until it's on archive.org."""
+    r = requests.get(
+        f'{SB_URL}/rest/v1/audio_messages',
+        params={'select': 'id,file_id,file_unique,title,performer,caption,posted_at,mime,size,audio_url',
+                'audio_url': f'like.*{UPLOADS}*', 'order': 'posted_at.desc', 'limit': str(MAX_PER_RUN)},
+        headers=SB_HEADERS, timeout=30)
+    r.raise_for_status()
+    return r.json()
+
+
+def remove_staged(url):
+    path = url.split(UPLOADS, 1)[1]
+    requests.delete(f'{SB_URL}/storage/v1/object/audio-uploads/{path}', headers=SB_HEADERS, timeout=60)
+
+
 def save_url(row_id, url):
     r = requests.patch(f'{SB_URL}/rest/v1/audio_messages', params={'id': f'eq.{row_id}'},
                        json={'audio_url': url}, headers=SB_HEADERS, timeout=30)
@@ -83,7 +102,7 @@ async def main():
     missing = [k for k in REQUIRED if not os.environ.get(k, '').strip()]
     if missing:
         sys.exit('Missing GitHub secret(s): ' + ', '.join(missing) + ' — check the names in Settings → Secrets and variables → Actions.')
-    rows = pending()
+    rows = staged() + [r for r in pending() if r.get('file_id')]
     if not rows:
         print('Nothing to archive.')
         return
@@ -101,7 +120,15 @@ async def main():
             print(f"#{row['id']} {row['title']} ({(row['size'] or 0) / 1e6:.0f} MB)")
             with tempfile.TemporaryDirectory() as folder:
                 try:
-                    path = await download(app, row, folder)
+                    if (row.get('audio_url') or '').find(UPLOADS) >= 0:
+                        path = os.path.join(folder, os.path.basename(row['audio_url'].split('?')[0]))
+                        with requests.get(row['audio_url'], stream=True, timeout=120) as resp:
+                            resp.raise_for_status()
+                            with open(path, 'wb') as fh:
+                                for chunk in resp.iter_content(1 << 20):
+                                    fh.write(chunk)
+                    else:
+                        path = await download(app, row, folder)
                     ext = os.path.splitext(path)[1].lower() or EXT.get((row.get('mime') or '').lower(), '.mp3')
                     date = (row.get('posted_at') or '')[:10]
                     name = f"{slug(row['title'])}{('-' + date) if date else ''}{ext}"
@@ -130,7 +157,10 @@ async def main():
                         except requests.RequestException:
                             pass
                         time.sleep(15)
+                    old = row.get('audio_url') or ''
                     save_url(row['id'], url)
+                    if UPLOADS in old:
+                        remove_staged(old)  # free the Supabase storage now it's on archive.org
                     print(f'  done → {url}')
                 except Exception as e:  # noqa: BLE001 — keep going with the others
                     failures += 1

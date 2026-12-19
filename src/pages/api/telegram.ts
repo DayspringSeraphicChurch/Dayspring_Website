@@ -16,6 +16,7 @@ import { seraphLive } from '../../lib/seraph';
 import { db, json, sameSecret, telegram } from '../../lib/server';
 import { env } from '../../lib/env';
 import { handleTaskButton } from '../../lib/followup';
+import { announceAudio, announceChat } from '../../lib/announce';
 import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
 
 export const prerender = false;
@@ -275,24 +276,3 @@ async function purgeOldExcerpts(sb: any) {
   try { await sb.from('prayer_excerpts').delete().lt('day', excerptCutoff()); } catch { /* best effort */ }
 }
 
-/** Where new-audio announcements go: TELEGRAM_ANNOUNCE_CHAT, or the first of TELEGRAM_SOURCE_CHATS. */
-function announceChat() {
-  return (env('TELEGRAM_ANNOUNCE_CHAT') ?? '').trim() || list('TELEGRAM_SOURCE_CHATS')[0] || '';
-}
-
-/** Posts "New message on the website" to the church channel, with a Listen / download button. */
-async function announceAudio(a: { id: number; title: string; performer?: string | null; caption?: string | null; duration?: number | null }, site: string) {
-  const to = announceChat();
-  if (!to) return false;
-  const mins = a.duration ? ` · ${Math.round(a.duration / 60)} min` : '';
-  const by = a.performer ? `\n🎙️ ${a.performer}` : '';
-  const note = a.caption ? `\n\n${String(a.caption).slice(0, 300)}` : '';
-  const url = `${site}/sermons/audio/?a=${a.id}`;
-  const r = await telegram('sendMessage', {
-    chat_id: to,
-    text: `🎧 New message on our website\n\n“${a.title}”${by}${mins}${note}\n\nListen or download it here 👇`,
-    link_preview_options: { is_disabled: true },
-    reply_markup: { inline_keyboard: [[{ text: '▶️ Listen / download', url }]] },
-  }).catch(() => null);
-  return !!r?.ok;
-}

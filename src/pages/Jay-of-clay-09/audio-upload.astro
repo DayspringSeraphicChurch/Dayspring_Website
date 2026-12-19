@@ -1,0 +1,72 @@
+---
+// Upload an audio message from a phone or computer (up to 50 MB). The usual way is still to send the
+// audio to the Telegram bot (no size limit); this is for when that isn't possible.
+import Admin from '../../layouts/Admin.astro';
+---
+
+<Admin title="Upload audio" section="sermons" eyebrow="Dayspring admin · Audio" lead="Add a message to the audio library from your phone or computer, and announce it on Telegram if you like.">
+  <form class="panel tw-grid" data-up>
+    <label>Audio file (MP3, M4A, OGG, WAV — up to 50 MB)<input type="file" name="file" accept="audio/*" required /></label>
+    <label>Title<input name="title" required maxlength="160" placeholder="e.g. Walking in the Spirit" /></label>
+    <label>Speaker <span class="muted">(optional)</span><input name="performer" maxlength="120" placeholder="e.g. Pastor Sam Makanju" /></label>
+    <label>Date it was preached<input name="date" type="date" /></label>
+    <label>Short note <span class="muted">(optional)</span><textarea name="caption" rows="3" maxlength="1000"></textarea></label>
+    <label class="tw-check"><input type="checkbox" name="announce" checked /> Announce it on the church Telegram channel, with a Listen / download link</label>
+    <div class="tw-bar" hidden data-bar><span data-fill style="width:0"></span></div>
+    <p data-msg role="status"></p>
+    <button class="btn btn-primary" type="submit">Upload</button>
+    <p class="muted small">Bigger than 50 MB? Send it to the Telegram bot instead — it has no size limit. Uploaded files are moved to our Internet Archive automatically within an hour, to keep storage free.</p>
+  </form>
+</Admin>
+
+<style>
+  .tw-grid { display: grid; gap: 0.9rem; max-width: 40rem; }
+  .tw-grid label { display: grid; gap: 0.35rem; font-weight: 600; }
+  .tw-grid input:not([type=checkbox]), .tw-grid textarea { font: inherit; padding: 0.65rem 0.8rem; border-radius: 10px; border: 1.5px solid var(--line, #ccc); background: var(--surface, #fff); color: inherit; }
+  .tw-check { display: flex !important; align-items: center; gap: 0.5rem; font-weight: 500 !important; }
+  .tw-bar { height: 10px; border-radius: 99px; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
+  .tw-bar span { display: block; height: 100%; background: #ff6a00; transition: width 0.2s; }
+</style>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  const f = document.querySelector<HTMLFormElement>('[data-up]')!;
+  const msg = f.querySelector<HTMLElement>('[data-msg]')!, bar = f.querySelector<HTMLElement>('[data-bar]')!, fill = f.querySelector<HTMLElement>('[data-fill]')!;
+  const duration = (file: File) => new Promise<number>((ok) => {
+    const a = new Audio(); a.preload = 'metadata';
+    a.onloadedmetadata = () => { ok(isFinite(a.duration) ? a.duration : 0); URL.revokeObjectURL(a.src); };
+    a.onerror = () => ok(0); a.src = URL.createObjectURL(file);
+  });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(f), file = fd.get('file') as File;
+    const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const sb = supabase()!;
+    const { data: s } = await sb.auth.getSession();
+    const call = (body: Record<string, unknown>) => fetch('/api/admin/audio-upload', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${s.session?.access_token ?? ''}` }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({ error: 'No connection.' }));
+    btn.disabled = true; msg.textContent = 'Starting…';
+    const start = await call({ action: 'start', name: file.name, size: file.size, mime: file.type });
+    if (start.error) { msg.textContent = start.error; btn.disabled = false; return; }
+    // Upload straight to storage with progress.
+    bar.hidden = false;
+    const base = `${import.meta.env.PUBLIC_SUPABASE_URL}/storage/v1`;
+    const ok = await new Promise<boolean>((done) => {
+      const x = new XMLHttpRequest();
+      x.open('PUT', `${base}/object/upload/sign/${start.bucket}/${start.path}?token=${encodeURIComponent(start.token)}`);
+      x.setRequestHeader('content-type', file.type || 'audio/mpeg');
+      x.setRequestHeader('x-upsert', 'false');
+      x.setRequestHeader('apikey', import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+      x.upload.onprogress = (ev) => { if (ev.lengthComputable) { fill.style.width = `${(ev.loaded / ev.total) * 100}%`; msg.textContent = `Uploading… ${Math.round((ev.loaded / ev.total) * 100)}%`; } };
+      x.onload = () => done(x.status >= 200 && x.status < 300);
+      x.onerror = () => done(false);
+      x.send(file);
+    });
+    if (!ok) { msg.textContent = 'The upload failed. Check your connection and try again.'; btn.disabled = false; return; }
+    msg.textContent = 'Adding to the library…';
+    const r = await call({ action: 'finish', path: start.path, size: file.size, mime: file.type, duration: await duration(file), title: fd.get('title'), performer: fd.get('performer'), date: fd.get('date'), caption: fd.get('caption'), announce: fd.get('announce') === 'on' });
+    btn.disabled = false;
+    if (r.error) { msg.textContent = r.error; return; }
+    msg.innerHTML = `✅ Added as #${r.id}. <a href="/sermons/audio/?a=${r.id}" target="_blank" rel="noopener">Listen</a>${r.announced ? ' · 📣 Announced on Telegram.' : ''}`;
+    f.reset(); fill.style.width = '0'; bar.hidden = true;
+  });
+</script>
