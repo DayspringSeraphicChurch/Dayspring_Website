@@ -3,7 +3,7 @@
 // (at most once a minute) and apply them onto those same shared objects, so every page and
 // component that imports them shows the latest values without needing its own database call.
 // Server only.
-import { site, services, branches, announcement, giving, dailyPrayer, seo, geo, nav, drawer, menuOptions, liveChat } from '../data/site';
+import { site, services, branches, announcement, giving, dailyPrayer, seo, geo, nav, drawer, menuOptions, liveChat, audioStats } from '../data/site';
 import { courses, courseDefaults, som, somDefaults, type Course } from '../data/learn';
 import { goals } from '../data/vision';
 import { events, sortedEvents, firstDate, type ChurchEvent } from '../data/events';
@@ -23,6 +23,7 @@ const objects = {
   geo: { target: geo as Record<string, unknown>, keys: Object.keys(geo) },
   menu_options: { target: menuOptions as Record<string, unknown>, keys: Object.keys(menuOptions) },
   live_chat: { target: liveChat as Record<string, unknown>, keys: ['clear_after'] },
+  audio_stats: { target: audioStats as Record<string, unknown>, keys: ['show_public'] },
 } as const;
 const arrays = { services: services as unknown as unknown[], branches: branches as unknown as unknown[], nav: nav as unknown[], drawer: drawer as unknown[] };
 const defaults = {

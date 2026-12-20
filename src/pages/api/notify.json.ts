@@ -13,6 +13,7 @@ import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUr
 import { env } from '../../lib/env';
 import { dailyRun } from '../../lib/followup';
 import { importReplays, replayRetention } from '../../lib/replays';
+import { releaseHeldAnnouncements } from '../../lib/announce';
 import { recordPeak } from '../../lib/livepeak';
 
 export const prerender = false;
@@ -31,6 +32,7 @@ export const GET: APIRoute = async ({ url }) => {
   // Seraphmedia replays → audio library "Live replays" (cheap RSS read; new ones only).
   if (sbf) await importReplays(sbf, siteUrl(url.origin)).catch(() => null);
   if (sbf) await replayRetention(sbf, siteUrl(url.origin)).catch(() => null);
+  if (sbf) await releaseHeldAnnouncements(sbf, siteUrl(url.origin)).catch(() => null);
   const same = (video.live || audio.live) ? await resumedWithin(SAME_STREAM) : false;
   // Online attendance: keep this stream's peak (Seraphmedia listeners + live-page visitors).
   if (sbf && (video.live || audio.live)) await recordPeak(sbf, audio.listeners, audio.title).catch(() => null);

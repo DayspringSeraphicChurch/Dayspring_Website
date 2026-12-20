@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-21 — held announcements + listen/download counts
+- Telegram "📣 Yes, announce it" on a big audio (over 20 MB, not yet copied to archive.org) now waits: the cron (`releaseHeldAnnouncements` in `src/lib/announce.ts`, run from `/api/notify.json`) posts to the channel the moment it is playable and tells the admin in the bot chat.
+- Audio library counts plays (once per message per visit) and downloads via the `audio_count` RPC. Media team always sees counts; Site settings → Audio library → "Show listen and download counts to visitors" (off by default).
+- SQL: `setup/supabase-audio-stats.sql`.
+
 ### 2026-12-20 — archive job fixes
 - `scripts/archive_audio.py`: fixed a crash on every file (`None >= 300` when archive.org replies without a status); longer upload timeout (big files); stops the run when archive.org says “reduce your request rate” and pauses 8 s between files; sends a browser User-Agent/Referer when fetching Seraphmedia replays (they returned 403).
 

@@ -122,7 +122,7 @@ const ICON = {
   import { myAccess, can } from '../../scripts/access';
   import { shareLink } from '../../scripts/share';
 
-  type Row = { id: number; source?: string | null; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean };
+  type Row = { id: number; source?: string | null; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean; plays?: number; downloads?: number };
   type Track = Row & { name: string; kind: 'Message' | 'Prayer' | 'Live'; series: string | null; speaker: string; spKey: string; q: string };
 
   const ICON = {
@@ -142,6 +142,16 @@ const ICON = {
   let shown = STEP;
   let queue: Track[] = [];
   let current: Track | null = null;
+  let showCounts = false;
+  const counted = new Set<string>();
+  function bump(t: Track, kind: 'play' | 'download') {
+    const k = kind + t.id;
+    const sbc = supabase();
+    if (counted.has(k) || !sbc) return;
+    counted.add(k);
+    try { if (kind === 'play' && sessionStorage.getItem('pl' + t.id)) return; if (kind === 'play') sessionStorage.setItem('pl' + t.id, '1'); } catch {}
+    sbc.rpc('audio_count', { p_id: t.id, p_kind: kind }).then(() => {}, () => {});
+  }
   let isAdmin = false;
   const state = { tab: 'all', sort: 'new', speaker: '', series: '', q: '' };
 
@@ -302,6 +312,7 @@ const ICON = {
     li.querySelector('.t')!.textContent = t.name;
     const meta = [day(t.posted_at), t.series && state.series ? '' : t.series ? `Series: ${t.series}` : ''].filter(Boolean);
     if (!ok) meta.push(t.link ? 'plays on Telegram' : 'coming soon');
+    if ((showCounts || isAdmin) && (t.plays || t.downloads)) meta.push(`${t.plays ?? 0} ${t.plays === 1 ? 'listen' : 'listens'} · ${t.downloads ?? 0} ${t.downloads === 1 ? 'download' : 'downloads'}`);
     li.querySelector('.m')!.textContent = meta.join(' · ');
     const mob = document.createElement('span');
     mob.className = 'm-mob';
@@ -406,6 +417,7 @@ const ICON = {
     $$('.r').forEach((el) => el.classList.toggle('now', el.dataset.id === String(t.id)));
     updateQueue();
     if (autoplay) audio.play().catch(() => {});
+    bump(t, 'play');
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: t.name, artist: t.speaker || 'Dayspring Seraphic Church', album: t.series ?? 'Dayspring Seraphic Church', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
       navigator.mediaSession.setActionHandler('seekbackward', () => (audio.currentTime -= 15));
@@ -501,6 +513,7 @@ const ICON = {
     if (!playable(t)) { if (t.link) window.open(t.link, '_blank', 'noopener'); else toast('This one isn’t ready to download yet.'); return; }
     if (btn.dataset.busy) return;
     btn.dataset.busy = '1';
+    bump(t, 'download');
     const label = btn.getAttribute('aria-label');
     const ext = (t.audio_url?.match(/\.(mp3|m4a|ogg|aac|wav|flac|amr)(?:$|\?)/i)?.[1] ?? 'mp3').toLowerCase();
     const file = `${t.name.replace(/[\\/:*?"<>|]+/g, '').slice(0, 90)}.${ext}`;
@@ -609,15 +622,18 @@ const ICON = {
       }
       for (let from = 0; ; from += 1000) {
         const cols = 'id,title,performer,caption,duration,size,posted_at,link,audio_url,hidden';
-        let { data, error } = await sb.from('audio_messages').select(cols + ',source').order('posted_at', { ascending: false }).range(from, from + 999);
+        let { data, error } = await sb.from('audio_messages').select(cols + ',source,plays,downloads').order('posted_at', { ascending: false }).range(from, from + 999);
+        if (error) ({ data, error } = await sb.from('audio_messages').select(cols + ',source').order('posted_at', { ascending: false }).range(from, from + 999)); // before counts exist
         if (error) ({ data } = await sb.from('audio_messages').select(cols).order('posted_at', { ascending: false }).range(from, from + 999)); // before "source" exists
         rows.push(...((data ?? []) as Row[]));
         if (!data || data.length < 1000) break;
       }
+      const { data: st } = await sb.from('site_settings').select('value').eq('key', 'audio_stats').maybeSingle();
+      showCounts = !!(st?.value as any)?.show_public;
       if (isAdmin) {
         const note = $('[data-note]');
         note.hidden = false;
-        note.textContent = 'You’re signed in as media team: use the #number buttons to hide or show messages. Visitors don’t see these.';
+        note.textContent = 'You’re signed in as media team: use the #number buttons to hide or show messages. Listen and download counts show under each title (visitors see them only if turned on in Site settings → Audio library).';
       }
     }
     const qp = new URLSearchParams(location.search).get('q');

@@ -92,8 +92,15 @@ export const POST: APIRoute = async ({ request }) => {
     if (!ok || !sbx) { await done('Only the media team can do this.'); return json({ ok: true }); }
     const edit = (extra: string) => cb.message && telegram('editMessageReplyMarkup', { chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).then(() => telegram('sendMessage', { chat_id: cb.message.chat.id, text: extra, reply_parameters: { message_id: cb.message.message_id } }));
     if (act === 'no') { await done('OK, not announced.'); await edit('Not announced. It’s still on the website.'); return json({ ok: true }); }
-    const { data: au } = await sbx.from('audio_messages').select('id,source,title,performer,caption,duration').eq('id', Number(idS)).maybeSingle();
+    const { data: au } = await sbx.from('audio_messages').select('id,source,title,performer,caption,duration,size,audio_url').eq('id', Number(idS)).maybeSingle();
     if (!au) { await done('That audio was removed.'); return json({ ok: true }); }
+    // Big files (over 20 MB) only play once the archive copy is done — hold the announcement until then.
+    if (!au.audio_url && (au.size ?? 0) > 20 * 1024 * 1024) {
+      await sbx.from('audio_messages').update({ announce_pending: true, announce_chat: String(cb.message?.chat?.id ?? cb.from?.id) }).eq('id', au.id);
+      await done('Will announce once it’s ready ⏳');
+      await edit('⏳ This one is still being copied to the website (big file). I’ll post it to the channel automatically the moment it can be played, and tell you here.');
+      return json({ ok: true });
+    }
     const r = await announceAudio(au, siteUrl(new URL(request.url).origin));
     await done(r ? 'Announced ✅' : 'Couldn’t post to the channel.');
     await edit(r ? `📣 Announced on Telegram.` : '⚠️ Couldn’t post to the channel. Is the bot an admin there with “Post messages” on?');

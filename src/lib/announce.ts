@@ -25,3 +25,14 @@ export async function announceAudio(a: { id: number; source?: string | null; tit
   }).catch(() => null);
   return !!r?.ok;
 }
+
+
+/** Cron: post held announcements once the big file is playable on the site, then tell whoever tapped "Yes". */
+export async function releaseHeldAnnouncements(sb: any, site: string) {
+  const { data } = await sb.from('audio_messages').select('id,source,title,performer,caption,duration,audio_url,announce_chat').eq('announce_pending', true).not('audio_url', 'is', null).limit(5);
+  for (const au of data ?? []) {
+    await sb.from('audio_messages').update({ announce_pending: false }).eq('id', au.id);
+    const r = await announceAudio(au, site);
+    if (au.announce_chat) await telegram('sendMessage', { chat_id: au.announce_chat, text: r ? `✅ “${au.title}” is now on the website and has been announced on the channel.` : `✅ “${au.title}” is now on the website, but I couldn’t post to the channel. Is the bot an admin there with “Post messages” on?` });
+  }
+}
