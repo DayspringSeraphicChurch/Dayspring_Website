@@ -172,7 +172,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
   .row .rx { border: 1px solid var(--line, #ccc); background: transparent; color: inherit; border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.8rem; cursor: pointer; }
   .row .rx.on { border-color: #ff6a00; background: rgba(255,102,0,.15); }
   .row .rx-add { position: relative; } .row .rx-add summary { list-style: none; cursor: pointer; font-size: 0.85rem; padding: 0 0.4rem; }
-  .row .rx-pick { position: absolute; z-index: 5; bottom: 120%; left: 0; display: flex; gap: 0.15rem; padding: 0.3rem; border-radius: 999px; background: var(--surface, #fff); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .row .rx-pick { position: absolute; z-index: 5; bottom: 120%; left: 0; display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 0; padding: 0.3rem; border-radius: 999px; background: var(--surface, #fff); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
   .row .rx-pick button { background: none; border: 0; font-size: 1.15rem; cursor: pointer; }
   .row .rx-who { flex-basis: 100%; font-size: 0.75rem; opacity: 0.75; } .row .rx-who p { margin: 0.2rem 0 0; }
 </style>

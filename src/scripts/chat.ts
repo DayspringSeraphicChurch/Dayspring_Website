@@ -30,7 +30,8 @@ const ROOM = 'live';
 
 /** Connect to the room. Calls onMessage for history and each new/updated message; onCount with people online. */
 export type Reaction = { emoji: string; name: string; device: string; from_admin: boolean };
-export const REACTIONS = ['🙏', '❤️', '🙌', '🔥', '👏', '😂'];
+// Medium-dark skin tone (🏾) on the hands. Twelve, on one row.
+export const REACTIONS = ['🙏🏾', '❤️', '🙌🏾', '🔥', '👏🏾', '😂', '👍🏾', '😭', '🎉', '💯', '🕊️', '✨'];
 
 export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => void; onCount?: (n: number) => void; onStatus?: (s: string) => void; onReactions?: (id: Msg['id'], list: Reaction[]) => void }) {
   const sb = supabase();
