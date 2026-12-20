@@ -57,11 +57,11 @@ UPLOADS = '/storage/v1/object/public/audio-uploads/'
 
 
 def staged():
-    """Audio uploaded from the admin portal: sitting in Supabase Storage until it's on archive.org."""
+    """Admin uploads (Supabase Storage) and Seraphmedia replays (kept 14 days there): copy to archive.org."""
     r = requests.get(
         f'{SB_URL}/rest/v1/audio_messages',
         params={'select': 'id,file_id,file_unique,title,performer,caption,posted_at,mime,size,audio_url',
-                'audio_url': f'like.*{UPLOADS}*', 'order': 'posted_at.desc', 'limit': str(MAX_PER_RUN)},
+                'or': f'(audio_url.like.*{UPLOADS}*,audio_url.like.*seraphmedia.com.ng*)', 'order': 'posted_at.desc', 'limit': str(MAX_PER_RUN)},
         headers=SB_HEADERS, timeout=30)
     r.raise_for_status()
     return r.json()
@@ -120,7 +120,7 @@ async def main():
             print(f"#{row['id']} {row['title']} ({(row['size'] or 0) / 1e6:.0f} MB)")
             with tempfile.TemporaryDirectory() as folder:
                 try:
-                    if (row.get('audio_url') or '').find(UPLOADS) >= 0:
+                    if UPLOADS in (row.get('audio_url') or '') or 'seraphmedia.com.ng' in (row.get('audio_url') or ''):
                         path = os.path.join(folder, os.path.basename(row['audio_url'].split('?')[0]))
                         with requests.get(row['audio_url'], stream=True, timeout=120) as resp:
                             resp.raise_for_status()

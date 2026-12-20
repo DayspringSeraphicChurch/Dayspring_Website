@@ -42,6 +42,7 @@ const ICON = {
           <button type="button" class="tw:relative tw:min-h-[54px] tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-[0.9rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:whitespace-nowrap tw:text-(--mu) tw:aria-selected:text-(--tx) tw:aria-selected:after:absolute tw:aria-selected:after:right-[0.9rem] tw:aria-selected:after:bottom-0 tw:aria-selected:after:left-[0.9rem] tw:aria-selected:after:h-[3px] tw:aria-selected:after:rounded-[3px] tw:aria-selected:after:bg-orange tw:aria-selected:after:content-[''] tw:[&_span]:ml-1 tw:[&_span]:text-[0.8em] tw:[&_span]:font-medium tw:[&_span]:opacity-80" role="tab" aria-selected="false" data-tab="Message">Messages <span data-count="Message">0</span></button>
           <button type="button" class="tw:relative tw:min-h-[54px] tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-[0.9rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:whitespace-nowrap tw:text-(--mu) tw:aria-selected:text-(--tx) tw:aria-selected:after:absolute tw:aria-selected:after:right-[0.9rem] tw:aria-selected:after:bottom-0 tw:aria-selected:after:left-[0.9rem] tw:aria-selected:after:h-[3px] tw:aria-selected:after:rounded-[3px] tw:aria-selected:after:bg-orange tw:aria-selected:after:content-[''] tw:[&_span]:ml-1 tw:[&_span]:text-[0.8em] tw:[&_span]:font-medium tw:[&_span]:opacity-80" role="tab" aria-selected="false" data-tab="Prayer">Prayer <span data-count="Prayer">0</span></button>
           <button type="button" class="tw:relative tw:min-h-[54px] tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-[0.9rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:whitespace-nowrap tw:text-(--mu) tw:aria-selected:text-(--tx) tw:aria-selected:after:absolute tw:aria-selected:after:right-[0.9rem] tw:aria-selected:after:bottom-0 tw:aria-selected:after:left-[0.9rem] tw:aria-selected:after:h-[3px] tw:aria-selected:after:rounded-[3px] tw:aria-selected:after:bg-orange tw:aria-selected:after:content-[''] tw:[&_span]:ml-1 tw:[&_span]:text-[0.8em] tw:[&_span]:font-medium tw:[&_span]:opacity-80" role="tab" aria-selected="false" data-tab="series">Series <span data-count="series">0</span></button>
+          <button type="button" class="tw:relative tw:min-h-[54px] tw:cursor-pointer tw:border-0 tw:bg-transparent tw:px-[0.9rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:whitespace-nowrap tw:text-(--mu) tw:aria-selected:text-(--tx) tw:aria-selected:after:absolute tw:aria-selected:after:right-[0.9rem] tw:aria-selected:after:bottom-0 tw:aria-selected:after:left-[0.9rem] tw:aria-selected:after:h-[3px] tw:aria-selected:after:rounded-[3px] tw:aria-selected:after:bg-orange tw:aria-selected:after:content-[''] tw:[&_span]:ml-1 tw:[&_span]:text-[0.8em] tw:[&_span]:font-medium tw:[&_span]:opacity-80" role="tab" aria-selected="false" data-tab="Live">Live replays <span data-count="Live">0</span></button>
         </div>
         <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-[0.6rem] tw:py-2 tw:max-[901px]:w-full">
           <label class="tw:max-[901px]:flex-1"><span class="tw:sr-only">Speaker</span>
@@ -121,8 +122,8 @@ const ICON = {
   import { myAccess, can } from '../../scripts/access';
   import { shareLink } from '../../scripts/share';
 
-  type Row = { id: number; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean };
-  type Track = Row & { name: string; kind: 'Message' | 'Prayer'; series: string | null; speaker: string; spKey: string; q: string };
+  type Row = { id: number; source?: string | null; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean };
+  type Track = Row & { name: string; kind: 'Message' | 'Prayer' | 'Live'; series: string | null; speaker: string; spKey: string; q: string };
 
   const ICON = {
     play: 'M8 5v14l11-7z',
@@ -180,7 +181,7 @@ const ICON = {
 
   function enrich(r: Row): Track {
     const name = cleanName(r.title);
-    const kind = /prayer|intercession|vigil|praying/i.test(name) ? 'Prayer' : 'Message';
+    const kind = r.source === 'replay' ? 'Live' : /prayer|intercession|vigil|praying/i.test(name) ? 'Prayer' : 'Message';
     const speaker = (r.performer ?? '').trim();
     return { ...r, name, kind, series: seriesOf(name), speaker, spKey: spKey(speaker), q: `${name} ${speaker} ${r.caption ?? ''}`.toLowerCase() };
   }
@@ -226,7 +227,7 @@ const ICON = {
     view = all.filter(
       (t) =>
         (isAdmin || !t.hidden) &&
-        (state.tab === 'all' || state.tab === 'series' || t.kind === state.tab) &&
+        ((state.tab === 'all' || state.tab === 'series') ? t.kind !== 'Live' : t.kind === state.tab) &&
         (!state.speaker || t.spKey === state.speaker) &&
         (!state.series || (t.series ?? '').toLowerCase() === state.series.toLowerCase()) &&
         (!q || q.split(/\s+/).every((w) => t.q.includes(w))),
@@ -354,7 +355,8 @@ const ICON = {
 
   function counts() {
     const vis = all.filter((t) => isAdmin || !t.hidden);
-    $('[data-count="all"]').textContent = String(vis.length);
+    $('[data-count="all"]').textContent = String(vis.filter((t) => t.kind !== 'Live').length);
+    $('[data-count="Live"]').textContent = String(vis.filter((t) => t.kind === 'Live').length);
     $('[data-count="Message"]').textContent = String(vis.filter((t) => t.kind === 'Message').length);
     $('[data-count="Prayer"]').textContent = String(vis.filter((t) => t.kind === 'Prayer').length);
     $('[data-count="series"]').textContent = String(new Set(vis.map((t) => t.series).filter(Boolean)).size);
@@ -580,7 +582,9 @@ const ICON = {
         isAdmin = can(await myAccess(), 'sermons');
       }
       for (let from = 0; ; from += 1000) {
-        const { data } = await sb.from('audio_messages').select('id,title,performer,caption,duration,size,posted_at,link,audio_url,hidden').order('posted_at', { ascending: false }).range(from, from + 999);
+        const cols = 'id,title,performer,caption,duration,size,posted_at,link,audio_url,hidden';
+        let { data, error } = await sb.from('audio_messages').select(cols + ',source').order('posted_at', { ascending: false }).range(from, from + 999);
+        if (error) ({ data } = await sb.from('audio_messages').select(cols).order('posted_at', { ascending: false }).range(from, from + 999)); // before "source" exists
         rows.push(...((data ?? []) as Row[]));
         if (!data || data.length < 1000) break;
       }

@@ -36,7 +36,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     const publicUrl = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
     const posted = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date ?? '')) ? new Date(`${b.date}T12:00:00+01:00`).toISOString() : new Date().toISOString();
     const row = {
-      file_id: '', file_unique: 'up:' + path.slice(8, 44), title,
+      file_id: '', file_unique: 'up:' + path.slice(8, 44), source: 'upload', title,
       performer: String(b.performer ?? '').trim().slice(0, 120) || null,
       caption: String(b.caption ?? '').trim().slice(0, 1000) || null,
       duration: Math.round(Number(b.duration) || 0) || null, size: Number(b.size) || null,

@@ -12,6 +12,7 @@ import { seraphLive } from '../../lib/seraph';
 import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
 import { env } from '../../lib/env';
 import { dailyRun } from '../../lib/followup';
+import { importReplays } from '../../lib/replays';
 
 export const prerender = false;
 const ONE_ALERT_PER = 90; // minutes
@@ -26,6 +27,8 @@ export const GET: APIRoute = async ({ url }) => {
   // Follow-up: once a day after 7 AM, send each person's due tasks on Telegram (and the Monday report).
   const sbf = db();
   if (sbf) await dailyRun(sbf, siteUrl(url.origin)).catch(() => null);
+  // Seraphmedia replays → audio library "Live replays" (cheap RSS read; new ones only).
+  if (sbf) await importReplays(sbf, siteUrl(url.origin)).catch(() => null);
   if ((video.live || audio.live) && (await resumedWithin(SAME_STREAM))) return json({ sent: false, reason: 'Back after a short break — same service, no new alert.', video: video.live, audio: audio.live });
   if (video.live && video.videoId) {
     if (await sentRecently(ONE_ALERT_PER)) return json({ sent: false, reason: 'An alert already went out for this service.', video: true, audio: audio.live });

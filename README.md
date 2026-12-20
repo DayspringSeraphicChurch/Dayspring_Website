@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — Live replays tab in the audio library
+- `audio_messages.source` (`telegram` | `upload` | `replay`; `setup/supabase-audio-replays.sql`). The audio library has a **Live replays** tab; replays are left out of All / Messages / Prayer / Series.
+- `src/lib/replays.ts` reads the Seraphmedia replays RSS on each `/api/notify.json` run, adds new replays (source `replay`, plays from Seraphmedia), and messages the media team on Telegram with **📣 Yes, announce it / Not now**. The archive job copies replays to Internet Archive (Seraphmedia keeps them 14 days). Webhooks (instant go-live / end / replay-ready) to follow once Seraphmedia's signing details are known.
+
 ### 2026-12-20 — twelve reactions, medium-dark skin tone
 - Live chat reactions: 🙏🏾 ❤️ 🙌🏾 🔥 👏🏾 😂 👍🏾 😭 🎉 💯 🕊️ ✨ on one row (`setup/supabase-chat-reactions-12.sql` widens the allowed list and updates earlier reactions).
 
