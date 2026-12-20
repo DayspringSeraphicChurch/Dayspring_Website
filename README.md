@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — /announce bot command
+- Media team can DM the bot `/announce 12` to post the “New message on our website” announcement for #12, or `/announce` for the latest live replay.
+
 ### 2026-12-20 — replays point to our site, not Seraphmedia
 - Live replays no longer copy Seraphmedia's description ("Listen on Seraphmedia: …") and get our own title (e.g. *Sunday Service — 20 December 2026*). Announcements drop any caption line that points elsewhere. `setup/fix-replay-captions.sql` tidies replays already added.
 

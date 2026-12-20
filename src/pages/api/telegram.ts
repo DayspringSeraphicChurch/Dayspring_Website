@@ -171,8 +171,14 @@ ${note}` }).catch(() => null);
     } else if (cmd === '/title' && id && rest.length) {
       await sb.from('audio_messages').update({ title: rest.join(' ').slice(0, 160) }).eq('id', id);
       await reply(`#${id} renamed.`);
+    } else if (cmd === '/announce') {
+      // /announce 12 → post "New message on our website" for #12. /announce alone → the latest live replay.
+      const q = sb.from('audio_messages').select('id,title,performer,caption,duration');
+      const { data: au } = id ? await q.eq('id', id).maybeSingle() : await q.eq('source', 'replay').order('posted_at', { ascending: false }).limit(1).maybeSingle();
+      if (!au) await reply(id ? `There's no #${id}.` : 'No live replay yet.');
+      else await reply((await announceAudio(au, siteUrl(new URL(request.url).origin))) ? `📣 Announced #${au.id} “${au.title}” on the channel.` : '⚠️ Couldn’t post to the channel. Is the bot an admin there with “Post messages” on?');
     } else {
-      await reply('Commands: /list, /title 12 New title, /hide 12, /show 12');
+      await reply('Commands: /list, /title 12 New title, /hide 12, /show 12, /announce 12 (or /announce for the latest live replay)');
     }
     return json({ ok: true });
   }
