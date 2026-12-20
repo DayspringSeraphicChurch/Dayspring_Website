@@ -34,3 +34,6 @@ alter table public.live_peaks enable row level security;
 drop policy if exists "attendance reads peaks" on public.live_peaks;
 create policy "attendance reads peaks" on public.live_peaks for select using (public.has_access('attendance') or public.has_access('live'));
 grant select on public.live_peaks to authenticated;
+
+-- The title given to the broadcast on Seraphmedia, so its replay keeps the same title.
+alter table public.live_peaks add column if not exists title text;

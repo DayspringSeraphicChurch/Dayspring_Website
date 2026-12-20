@@ -2,7 +2,7 @@
 // Seraphmedia listener count and the website's live-page visitors (who "ping" once a minute).
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export async function recordPeak(sb: SupabaseClient, seraphListeners: number | undefined) {
+export async function recordPeak(sb: SupabaseClient, seraphListeners: number | undefined, title?: string) {
   const { data: s } = await sb.from('live_seen').select('started_at').eq('id', 'stream').maybeSingle();
   if (!s?.started_at) return;
   const since = new Date(Date.now() - 150_000).toISOString(); // pinged in the last 2½ minutes
@@ -16,5 +16,6 @@ export async function recordPeak(sb: SupabaseClient, seraphListeners: number | u
     started_at: s.started_at, day, last_seen: now,
     seraph_peak: Math.max(p?.seraph_peak ?? 0, seraph), web_peak: Math.max(p?.web_peak ?? 0, web),
     total_peak: Math.max(p?.total_peak ?? 0, total), peak_at: total > (p?.total_peak ?? -1) ? now : p?.peak_at,
+    ...(title || p?.title ? { title: title || p?.title } : {}),
   });
 }

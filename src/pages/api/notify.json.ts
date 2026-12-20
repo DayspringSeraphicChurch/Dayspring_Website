@@ -33,7 +33,7 @@ export const GET: APIRoute = async ({ url }) => {
   if (sbf) await replayRetention(sbf, siteUrl(url.origin)).catch(() => null);
   const same = (video.live || audio.live) ? await resumedWithin(SAME_STREAM) : false;
   // Online attendance: keep this stream's peak (Seraphmedia listeners + live-page visitors).
-  if (sbf && (video.live || audio.live)) await recordPeak(sbf, audio.listeners).catch(() => null);
+  if (sbf && (video.live || audio.live)) await recordPeak(sbf, audio.listeners, audio.title).catch(() => null);
   if (same) return json({ sent: false, reason: 'Back after a short break — same service, no new alert.', video: video.live, audio: audio.live });
   if (video.live && video.videoId) {
     if (await sentRecently(ONE_ALERT_PER)) return json({ sent: false, reason: 'An alert already went out for this service.', video: true, audio: audio.live });

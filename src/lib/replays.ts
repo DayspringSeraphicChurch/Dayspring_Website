@@ -33,7 +33,11 @@ export async function importReplays(sb: SupabaseClient, site: string) {
     const raw = unescape(tag(it, 'title')).replace(/^Dayspring Seraphic Church[,:\s–-]*/i, '').trim();
     const date = when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' });
     const service = /^sunday/i.test(date) ? 'Sunday Service' : /^tuesday/i.test(date) ? 'Tuesday Service' : /^thursday/i.test(date) ? 'Thursday Service' : 'Live service';
-    const title = raw && !/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*day,/i.test(raw) ? raw : `${service} — ${date.replace(/^\w+,\s*/, '')}`;
+    // First choice: the title the media team gave the broadcast on Seraphmedia (saved while it was live).
+    const { data: live } = await sb.from('live_peaks').select('title,started_at').lte('started_at', new Date(when.getTime() + 45 * 60e3).toISOString())
+      .gte('started_at', new Date(when.getTime() - 8 * 3600e3).toISOString()).not('title', 'is', null).order('started_at', { ascending: false }).limit(1).maybeSingle();
+    const generic = !raw || /^(sun|mon|tue|wed|thu|fri|sat)[a-z]*day,/i.test(raw) || /^dayspring/i.test(raw);
+    const title = (live?.title && !/^dayspring seraphic church$/i.test(live.title.trim()) ? live.title.trim() : '') || (!generic ? raw : `${service} — ${date.replace(/^\w+,\s*/, '')}`);
     const dur = tag(it, 'itunes:duration');
     const secs = /^\d+$/.test(dur) ? Number(dur) : dur.split(':').reduce((a, x) => a * 60 + Number(x || 0), 0) || null;
     const { data: row } = await sb.from('audio_messages').insert({
