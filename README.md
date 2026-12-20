@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — audio library speaker filter cleaned up
+- `speakerOf()` in `src/pages/sermons/audio.astro`: drops session details (“PASTOR SAM MAKANJU-PLENARY SESSION 1” → Pastor Sam Makanju), title-cases shouty names, merges known people (`ALIASES`: Pastor Sam Makanju, Pastor Mrs Tife Makanju, Sis Aduragbemi, Pastor Ajose Odukoya), and puts anything that isn't a person (programmes, the church account, empty) under **Others**, listed last. Sorted by surname/first name, ignoring titles. Add a line to `ALIASES` to merge more spellings.
+
 ### 2026-12-20 — last admin pages moved behind the admin address
 - Moved the five admin pages that still lived at public addresses: `/live/admin/` → `/Jay-of-clay-09/live-chat/`, `/live/prayer-points/` → `/Jay-of-clay-09/prayer-points/`, `/sermon-discussions/admin/` → `/Jay-of-clay-09/sermon-discussions/`, `/pastors-desk/admin/` → `/Jay-of-clay-09/pastors-desk/`, `/testimonies/admin/` → `/Jay-of-clay-09/testimonies/`. All links, Telegram alerts and the admin home tiles updated; the old addresses now 404 (no redirect, so they don't reveal the new one). Sitemap filter simplified.
 

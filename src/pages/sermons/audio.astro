@@ -179,11 +179,33 @@ const ICON = {
   const spKey = (p: string) =>
     p.toLowerCase().replace(/\b(pst|pastor|prophet|proph|min|minister|mrs|mr|rev|reverend|apostle|apst|dr|evang|evangelist|bro|sis)\b\.?/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
 
+  // One clean speaker name per person. Session details are dropped ("PASTOR SAM MAKANJU-PLENARY
+  // SESSION 1" → Pastor Sam Makanju), known people get one spelling, and anything that isn't a
+  // person (a programme, the church account, empty) goes under "Others".
+  const ALIASES: Record<string, string> = {
+    'sam makanju': 'Pastor Sam Makanju',
+    'tife makanju': 'Pastor Mrs Tife Makanju',
+    'aduragbemi': 'Sis Aduragbemi',
+    'ajose': 'Pastor Ajose Odukoya',
+    'ajose odukoya': 'Pastor Ajose Odukoya',
+  };
+  const NOT_A_PERSON = /^(day\s*\d|plenary|holy ghost|question|q\s*&\s*a|worship|praise|intercession|intersession|dayspring|seraphic|church|choir|service|programme|program|session|unknown|various|camp)/i;
+  const TITLE_WORDS: Record<string, string> = { pst: 'Pastor', pastor: 'Pastor', prophet: 'Prophet', proph: 'Prophet', min: 'Min.', minister: 'Minister', mrs: 'Mrs', mr: 'Mr', rev: 'Rev.', reverend: 'Rev.', apostle: 'Apostle', apst: 'Apostle', dr: 'Dr', evang: 'Evang.', evangelist: 'Evangelist', bro: 'Bro', sis: 'Sis', matron: 'Matron', deacon: 'Deacon', deaconess: 'Deaconess' };
+  function speakerOf(performer: string | null) {
+    let p = (performer ?? '').replace(/_/g, ' ').trim();
+    p = p.replace(/\s*(?:-{1,2}|–|—|:|,)\s*(?:plenary|session|day|part|pt|vol|service)\b.*$/i, '').replace(/\s*\(.*\)\s*$/, '').trim();
+    if (!p || NOT_A_PERSON.test(p)) return 'Others';
+    const key = spKey(p);
+    if (!key) return 'Others';
+    if (ALIASES[key]) return ALIASES[key];
+    return p.toLowerCase().split(/\s+/).map((w) => { const bare = w.replace(/\.$/, ''); return TITLE_WORDS[bare] ?? w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+  }
+
   function enrich(r: Row): Track {
     const name = cleanName(r.title);
     const kind = r.source === 'replay' ? 'Live' : /prayer|intercession|vigil|praying/i.test(name) ? 'Prayer' : 'Message';
-    const speaker = (r.performer ?? '').trim();
-    return { ...r, name, kind, series: seriesOf(name), speaker, spKey: spKey(speaker), q: `${name} ${speaker} ${r.caption ?? ''}`.toLowerCase() };
+    const speaker = speakerOf(r.performer);
+    return { ...r, name, kind, series: seriesOf(name), speaker, spKey: speaker === 'Others' ? 'others' : spKey(speaker), q: `${name} ${speaker} ${r.caption ?? ''}`.toLowerCase() };
   }
 
   // Series only count when two or more messages share them.
@@ -214,7 +236,7 @@ const ICON = {
     all.forEach((t) => { if (t.spKey) t.speaker = label.get(t.spKey)!; });
     const sel = $<HTMLSelectElement>('[data-speaker]');
     [...label.entries()]
-      .sort((a, b) => a[1].localeCompare(b[1]))
+      .sort((a, b) => (a[0] === 'others' ? 1 : b[0] === 'others' ? -1 : a[1].replace(/^(pastor|prophet|min\.|minister|mrs|mr|rev\.|apostle|dr|evang\.|evangelist|bro|sis|matron|deacon|deaconess)\s+/gi, '').localeCompare(b[1].replace(/^(pastor|prophet|min\.|minister|mrs|mr|rev\.|apostle|dr|evang\.|evangelist|bro|sis|matron|deacon|deaconess)\s+/gi, ''))))
       .forEach(([k, l]) => {
         const n = all.filter((t) => t.spKey === k).length;
         sel.append(new Option(`${l} (${n})`, k));
