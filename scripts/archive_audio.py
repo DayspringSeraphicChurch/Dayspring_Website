@@ -122,7 +122,8 @@ async def main():
                 try:
                     if UPLOADS in (row.get('audio_url') or '') or 'seraphmedia.com.ng' in (row.get('audio_url') or ''):
                         path = os.path.join(folder, os.path.basename(row['audio_url'].split('?')[0]))
-                        with requests.get(row['audio_url'], stream=True, timeout=120) as resp:
+                        with requests.get(row['audio_url'], stream=True, timeout=300,
+                                          headers={'User-Agent': 'Mozilla/5.0 (compatible; DayspringArchive/1.0; +https://www.dayspringsc.org)', 'Referer': 'https://www.seraphmedia.com.ng/'}) as resp:
                             resp.raise_for_status()
                             with open(path, 'wb') as fh:
                                 for chunk in resp.iter_content(1 << 20):
@@ -143,9 +144,9 @@ async def main():
                         'subject': ['sermon', 'Dayspring Seraphic Church', 'Akure'],
                         'language': 'eng',
                     }
-                    res = upload(ident, files={name: path}, metadata=meta, retries=5, retries_sleep=20, checksum=True,
+                    res = upload(ident, files={name: path}, metadata=meta, retries=5, retries_sleep=20, checksum=True, request_kwargs={'timeout': 900},
                                  access_key=os.environ['IA_ACCESS_KEY'].strip(), secret_key=os.environ['IA_SECRET_KEY'].strip())
-                    bad = [r for r in res if getattr(r, 'status_code', 200) >= 300]
+                    bad = [r for r in res if (getattr(r, 'status_code', None) or 200) >= 300]  # None = already there (checksum match)
                     if bad:
                         raise RuntimeError(f'archive.org upload failed: {bad[0].status_code} {bad[0].text[:200]}')
                     url = f'https://archive.org/download/{ident}/{urllib.parse.quote(name)}'
@@ -165,6 +166,10 @@ async def main():
                 except Exception as e:  # noqa: BLE001 — keep going with the others
                     failures += 1
                     print(f'  FAILED: {e!r}', flush=True)
+                    if 'reduce your request rate' in str(e):
+                        print('archive.org asked us to slow down; stopping here, the rest go next run.')
+                        break
+            time.sleep(8)  # be gentle with archive.org (it rate-limits bursts of uploads)
     if failures:
         sys.exit(1)  # show the run as failed in GitHub so someone notices
 

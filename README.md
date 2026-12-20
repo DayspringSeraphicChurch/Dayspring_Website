@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — archive job fixes
+- `scripts/archive_audio.py`: fixed a crash on every file (`None >= 300` when archive.org replies without a status); longer upload timeout (big files); stops the run when archive.org says “reduce your request rate” and pauses 8 s between files; sends a browser User-Agent/Referer when fetching Seraphmedia replays (they returned 403).
+
 ### 2026-12-20 — audio library speaker filter cleaned up
 - `speakerOf()` in `src/pages/sermons/audio.astro`: drops session details (“PASTOR SAM MAKANJU-PLENARY SESSION 1” → Pastor Sam Makanju), title-cases shouty names, merges known people (`ALIASES`: Pastor Sam Makanju, Pastor Mrs Tife Makanju, Sis Aduragbemi, Pastor Ajose Odukoya), and puts anything that isn't a person (programmes, the church account, empty) under **Others**, listed last. Sorted by surname/first name, ignoring titles. Add a line to `ALIASES` to merge more spellings.
 
