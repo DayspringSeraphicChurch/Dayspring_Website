@@ -61,11 +61,17 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
 
 <script>
   import { staffSignIn } from '../../scripts/signin';
-  import { joinChat, supabase, chatConfigured, timeLabel, type Msg } from '../../scripts/chat';
+  import { joinChat, supabase, chatConfigured, timeLabel, deviceId, drawReactions, type Msg, type Reaction } from '../../scripts/chat';
   import { canUse } from '../../scripts/access';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const rows = new Map<string, { m: Msg; li: HTMLLIElement }>();
   let chat: Awaited<ReturnType<typeof joinChat>> | null = null;
+  const rx = new Map<string, Reaction[]>();
+  const me = deviceId();
+  const paint = (key: string) => {
+    const box = rows.get(key)?.li.querySelector<HTMLElement>('.rxs');
+    if (box) drawReactions(box, rx.get(key) ?? [], me, async (e) => { try { await chat?.react(key, e, 'Dayspring Media'); } catch (x) { alert((x as Error).message); } });
+  };
 
   function stats() {
     const all = [...rows.values()];
@@ -95,7 +101,9 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
     btn.addEventListener('click', async () => {
       try { await chat?.setHidden(r!.m.id, !r!.m.hidden); render({ ...r!.m, hidden: !r!.m.hidden }); } catch { alert('Could not update. Are you signed in as an admin?'); }
     });
-    li.append(t, n, p, btn);
+    const rb = document.createElement('div'); rb.className = 'rxs';
+    li.append(t, n, p, btn, rb);
+    paint(key);
     const list = $('[data-list]');
     if (list.scrollHeight - list.scrollTop - list.clientHeight < 120) list.scrollTop = list.scrollHeight;
     stats();
@@ -119,7 +127,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
     $('[data-login]').hidden = true;
     $('[data-board]').hidden = false;
     $('[data-csv]').hidden = false;
-    chat = await joinChat({ admin: true, onMessage: render, onCount: (n) => ($('[data-online]').textContent = String(n)) });
+    chat = await joinChat({ admin: true, onMessage: render, onReactions: (id, rs) => { rx.set(String(id), rs); paint(String(id)); }, onCount: (n) => ($('[data-online]').textContent = String(n)) });
   }
 
   $('[data-reply]').addEventListener('submit', async (e) => {
@@ -159,6 +167,15 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
   })();
 </script>
 
+<style is:global>
+  .row .rxs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+  .row .rx { border: 1px solid var(--line, #ccc); background: transparent; color: inherit; border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.8rem; cursor: pointer; }
+  .row .rx.on { border-color: #ff6a00; background: rgba(255,102,0,.15); }
+  .row .rx-add { position: relative; } .row .rx-add summary { list-style: none; cursor: pointer; font-size: 0.85rem; padding: 0 0.4rem; }
+  .row .rx-pick { position: absolute; z-index: 5; bottom: 120%; left: 0; display: flex; gap: 0.15rem; padding: 0.3rem; border-radius: 999px; background: var(--surface, #fff); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .row .rx-pick button { background: none; border: 0; font-size: 1.15rem; cursor: pointer; }
+  .row .rx-who { flex-basis: 100%; font-size: 0.75rem; opacity: 0.75; } .row .rx-who p { margin: 0.2rem 0 0; }
+</style>
 <style>
   .adm { background: var(--ink); color: #fff; min-height: calc(100vh - var(--header-h)); min-height: calc(100dvh - var(--header-h)); padding-block: var(--space-xl); }
   .top { display: flex; flex-wrap: wrap; gap: var(--space-m); justify-content: space-between; align-items: end; margin-bottom: var(--space-l); }

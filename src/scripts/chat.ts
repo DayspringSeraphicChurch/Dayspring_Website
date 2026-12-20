@@ -29,7 +29,10 @@ export const savedName = (v?: string) => store('ds-chat-name', v);
 const ROOM = 'live';
 
 /** Connect to the room. Calls onMessage for history and each new/updated message; onCount with people online. */
-export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => void; onCount?: (n: number) => void; onStatus?: (s: string) => void }) {
+export type Reaction = { emoji: string; name: string; device: string; from_admin: boolean };
+export const REACTIONS = ['🙏', '❤️', '🙌', '🔥', '👏', '😂'];
+
+export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => void; onCount?: (n: number) => void; onStatus?: (s: string) => void; onReactions?: (id: Msg['id'], list: Reaction[]) => void }) {
   const sb = supabase();
   if (!sb) {
     const demo: Msg[] = [
@@ -43,11 +46,22 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
     return {
       send: async (name: string, body: string) => opts.onMessage({ id: crypto.randomUUID(), created_at: new Date().toISOString(), name, body, device: deviceId() }),
       setHidden: async () => {},
+      react: async (id: Msg['id'], emoji: string, name: string) => opts.onReactions?.(id, [{ emoji, name, device: deviceId(), from_admin: false }]),
     };
   }
 
   const { data } = await sb.from('chat_messages').select('*').eq('room', ROOM).order('created_at', { ascending: false }).limit(opts.admin ? 500 : 100);
   (data ?? []).reverse().forEach((m) => opts.onMessage(m as Msg));
+  // Reactions for the messages shown, and a way to re-read one message's reactions.
+  const reload = async (ids: Msg['id'][]) => {
+    if (!opts.onReactions || !ids.length) return;
+    const { data: rs, error } = await sb.from('chat_reactions').select('message_id,emoji,name,device,from_admin').in('message_id', ids as number[]).order('created_at');
+    if (error) return; // reactions not set up yet
+    const by = new Map<string, Reaction[]>(ids.map((i) => [String(i), []]));
+    (rs ?? []).forEach((r) => by.get(String(r.message_id))?.push(r as Reaction));
+    by.forEach((list, id) => opts.onReactions!(id, list));
+  };
+  await reload((data ?? []).map((m) => m.id));
 
   const ch = sb.channel('room:' + ROOM, { config: { presence: { key: deviceId() } } });
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages', filter: `room=eq.${ROOM}` }, (p) => {
@@ -62,6 +76,8 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
     const { data: row } = await sb.from('chat_messages').select('*').eq('id', id).maybeSingle();
     if (row) opts.onMessage(row as Msg);
   });
+  // Someone reacted: re-read that message's reactions (from the database, so it can't be faked).
+  ch.on('broadcast', { event: 'react' }, ({ payload }) => { if (payload?.id != null) void reload([payload.id]); });
   ch.on('presence', { event: 'sync' }, () => opts.onCount?.(Object.keys(ch.presenceState()).length));
   ch.subscribe(async (s) => {
     opts.onStatus?.(s === 'SUBSCRIBED' ? 'live' : s.toLowerCase());
@@ -78,7 +94,46 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
       if (error) throw error;
       await ch.send({ type: 'broadcast', event: 'moderate', payload: { id, hidden } });
     },
+    react: async (id: Msg['id'], emoji: string, name: string) => {
+      const { data: r, error } = await sb.rpc('chat_react', { p_message: Number(id), p_emoji: emoji, p_name: name, p_device: deviceId() });
+      if (error || !r?.ok) throw new Error(r?.error === 'slow down' ? 'Easy! Please wait a moment.' : 'Couldn’t react. Please try again.');
+      await reload([id]);
+      await ch.send({ type: 'broadcast', event: 'react', payload: { id } });
+    },
   };
+}
+
+/** Draws the reaction chips under a message: tap a chip to add/remove yours, tap "who" to see names. */
+export function drawReactions(box: HTMLElement, list: Reaction[], me: string, onTap: (emoji: string) => void) {
+  box.replaceChildren();
+  const groups = REACTIONS.map((e) => ({ e, rs: list.filter((r) => r.emoji === e) })).filter((g) => g.rs.length);
+  for (const g of groups) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rx' + (g.rs.some((r) => r.device === me) ? ' on' : '') + (g.rs.some((r) => r.from_admin) ? ' host' : '');
+    b.textContent = `${g.e} ${g.rs.length}`;
+    b.title = g.rs.map((r) => r.from_admin ? `${r.name} (media team)` : r.name).join(', ');
+    b.addEventListener('click', () => onTap(g.e));
+    box.append(b);
+  }
+  const add = document.createElement('details');
+  add.className = 'rx-add';
+  add.innerHTML = '<summary aria-label="React">☺︎+</summary>';
+  const pick = document.createElement('span');
+  pick.className = 'rx-pick';
+  REACTIONS.forEach((e) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = e; x.addEventListener('click', () => { add.open = false; onTap(e); }); pick.append(x); });
+  add.append(pick);
+  box.append(add);
+  if (list.length) {
+    const who = document.createElement('details');
+    who.className = 'rx-who';
+    const host = list.find((r) => r.from_admin);
+    who.innerHTML = `<summary>${host ? '✓ Seen by the media team · ' : ''}who reacted</summary>`;
+    const p = document.createElement('p');
+    p.textContent = REACTIONS.map((e) => { const n = list.filter((r) => r.emoji === e).map((r) => r.from_admin ? `${r.name} (media)` : r.name); return n.length ? `${e} ${n.join(', ')}` : ''; }).filter(Boolean).join('  ·  ');
+    who.append(p);
+    box.append(who);
+  }
 }
 
 export const timeLabel = (iso: string) =>

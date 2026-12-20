@@ -25,7 +25,7 @@
 </aside>
 
 <script>
-  import { joinChat, savedName, timeLabel, deviceId, type Msg } from '../../scripts/chat';
+  import { joinChat, savedName, timeLabel, deviceId, drawReactions, type Msg, type Reaction } from '../../scripts/chat';
 
   const root = document.querySelector<HTMLElement>('.chat')!;
   const list = root.querySelector<HTMLOListElement>('[data-msgs]')!;
@@ -69,13 +69,23 @@
     const body = document.createElement('p');
     body.className = 'txt';
     body.textContent = m.body;
-    box.append(top, body);
+    const rx = document.createElement('div');
+    rx.className = 'rxs';
+    rx.dataset.rx = key;
+    box.append(top, body, rx);
     li.append(av, box);
+    paint(key, []);
     list.append(li);
     seen.set(key, li);
     while (list.children.length > 300) list.firstElementChild?.remove();
     if (stick) list.scrollTop = list.scrollHeight;
     else jump.hidden = false;
+  }
+
+  let reactNow: (id: string, emoji: string) => void = () => {};
+  function paint(id: string, rs: Reaction[]) {
+    const box = list.querySelector<HTMLElement>(`[data-rx="${id}"]`);
+    if (box) drawReactions(box, rs, me, (e) => reactNow(id, e));
   }
 
   list.addEventListener('scroll', () => { if (atBottom()) jump.hidden = true; });
@@ -84,12 +94,19 @@
   (async () => {
   const chat = await joinChat({
     onMessage: render,
+    onReactions: (id, rs) => paint(String(id), rs),
     onCount: (n) => {
       root.querySelector<HTMLElement>('[data-count]')!.hidden = false;
       root.querySelector<HTMLElement>('[data-n]')!.textContent = String(n);
     },
   });
   list.scrollTop = list.scrollHeight;
+  reactNow = async (id, emoji) => {
+    err.textContent = '';
+    const name = nameIn.value.trim() || savedName();
+    if (!name) { nameRow.hidden = false; nameIn.focus(); err.textContent = 'Add your name first, so people see who reacted.'; return; }
+    try { await chat.react(id, emoji, name); } catch (x) { err.textContent = (x as Error).message; }
+  };
 
   root.querySelector<HTMLFormElement>('[data-compose]')!.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -127,5 +144,18 @@
   :global(.msg.mine .who b) { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.4); }
   :global(.msg .who time) { color: rgba(255, 255, 255, 0.45); font-size: 0.72rem; }
   :global(.msg .badge) { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--orange); color: var(--ink); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+  :global(.rxs) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.3rem; }
+  :global(.rxs .rx) { border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #fff; border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.78rem; cursor: pointer; }
+  :global(.rxs .rx.on) { border-color: var(--orange); background: rgba(255,102,0,.2); }
+  :global(.rxs .rx.host) { box-shadow: 0 0 0 1px rgba(255,102,0,.55) inset; }
+  :global(.rxs .rx-add) { position: relative; }
+  :global(.rxs .rx-add summary) { list-style: none; cursor: pointer; opacity: .55; font-size: 0.8rem; padding: 0.05rem 0.4rem; border-radius: 999px; }
+  :global(.msg:hover .rxs .rx-add summary), :global(.rxs .rx-add[open] summary) { opacity: 1; background: rgba(255,255,255,.08); }
+  :global(.rxs .rx-pick) { position: absolute; z-index: 5; bottom: 120%; left: 0; display: flex; gap: 0.15rem; padding: 0.3rem; border-radius: 999px; background: #2b2842; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  :global(.rxs .rx-pick button) { background: none; border: 0; font-size: 1.15rem; cursor: pointer; padding: 0.1rem 0.25rem; border-radius: 8px; }
+  :global(.rxs .rx-pick button:hover) { background: rgba(255,255,255,.12); }
+  :global(.rxs .rx-who) { flex-basis: 100%; font-size: 0.72rem; color: rgba(255,255,255,.55); }
+  :global(.rxs .rx-who summary) { cursor: pointer; }
+  :global(.rxs .rx-who p) { margin: 0.2rem 0 0; color: rgba(255,255,255,.8); }
   :global(.msg .txt) { font-size: 0.92rem; line-height: 1.45; color: rgba(255, 255, 255, 0.92); overflow-wrap: anywhere; }
 </style>

@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — live chat reactions
+- Anyone can react to a live-chat message (🙏 ❤️ 🙌 🔥 👏 😂; tap again to undo). Chips show counts; **who reacted** lists names; reactions by the media team are marked and show **✓ Seen by the media team** under the message. The chat admin page can react as *Dayspring Media*.
+- `chat_reactions` table, written only through `chat_react()` (checks the message is visible in the current chat, decides “media team” itself, max 30 reactions a minute per device); updates spread via a realtime broadcast and are re-read from the database. `setup/supabase-chat-reactions.sql`.
+
 ### 2026-12-20 — no duplicate audio from the bot
 - Sending the same audio to the bot again (same Telegram file) updates the one entry and replies “already on the website” — no second entry, no second announce prompt. A re-upload of the same recording as a new file (same length and size) is also caught and not added.
 
