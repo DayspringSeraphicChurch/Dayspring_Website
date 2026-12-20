@@ -1,5 +1,5 @@
 // Published sermon details from the admin tool (Supabase), read once at build time.
-// Publishing in /sermon-discussions/admin/ triggers a rebuild, so pages pick changes up within ~1 minute.
+// Publishing in /Jay-of-clay-09/sermon-discussions/ triggers a rebuild, so pages pick changes up within ~1 minute.
 import type { Discussion } from './discussions';
 
 export interface SermonMeta { video_id: string; speaker?: string | null; summary?: string | null; discussion?: Discussion | null; transcript?: string | null; show_transcript?: boolean }

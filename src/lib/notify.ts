@@ -105,7 +105,7 @@ export async function audioMessage() {
   const { minutes, day, date } = lagosClock();
   const prayer = day >= 1 && day <= 5 && minutes >= 5 * 60 + 45 && minutes <= 6 * 60 + 40; // Mon–Fri
   if (!prayer) return { title: '🎙️ We’re live on audio', body: 'Listen live on the Dayspring website.' };
-  // Add today's prayer points (typed by the media team on /live/prayer-points/) when there are any.
+  // Add today's prayer points (typed by the media team on /Jay-of-clay-09/prayer-points/) when there are any.
   let extra = '';
   const sb = db();
   if (sb) {

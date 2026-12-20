@@ -50,7 +50,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
       head = `🙌 New testimony: ${name}${g('category', 60) ? ` — ${g('category', 60)}` : ''}`;
       lines.push(g('body', 600) + (String(p.get('body') ?? '').length > 600 ? '…' : ''), p.get('visibility') === 'public' ? 'May be shared after review.' : 'Private.');
       next = 'Read it and approve it if it can be shared.';
-      link = `${site}/testimonies/admin/`;
+      link = `${site}/Jay-of-clay-09/testimonies/`;
       break;
     case 'class':
       head = `📝 Class registration: ${g('course', 80) || 'a class'}`;

@@ -4,7 +4,7 @@
 //    every 2 minutes. It checks YouTube (video) and Seraphmedia (audio) and sends once per
 //    stream — and only one alert per service even when both go live together.
 //  • The Telegram bot also triggers it the moment a live voice/video chat starts in the group.
-//  • Manual: the "Notify everyone" button on /live/admin/ (POST, signed in as media team).
+//  • Manual: the "Notify everyone" button on /Jay-of-clay-09/live-chat/ (POST, signed in as media team).
 import type { APIRoute } from 'astro';
 import { db, isAdmin, json, sameSecret } from '../../lib/server';
 import { youtubeLive } from '../../lib/youtube';
