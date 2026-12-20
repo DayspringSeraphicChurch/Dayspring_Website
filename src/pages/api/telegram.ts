@@ -92,7 +92,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (!ok || !sbx) { await done('Only the media team can do this.'); return json({ ok: true }); }
     const edit = (extra: string) => cb.message && telegram('editMessageReplyMarkup', { chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).then(() => telegram('sendMessage', { chat_id: cb.message.chat.id, text: extra, reply_parameters: { message_id: cb.message.message_id } }));
     if (act === 'no') { await done('OK, not announced.'); await edit('Not announced. It’s still on the website.'); return json({ ok: true }); }
-    const { data: au } = await sbx.from('audio_messages').select('id,title,performer,caption,duration').eq('id', Number(idS)).maybeSingle();
+    const { data: au } = await sbx.from('audio_messages').select('id,source,title,performer,caption,duration').eq('id', Number(idS)).maybeSingle();
     if (!au) { await done('That audio was removed.'); return json({ ok: true }); }
     const r = await announceAudio(au, siteUrl(new URL(request.url).origin));
     await done(r ? 'Announced ✅' : 'Couldn’t post to the channel.');
@@ -173,7 +173,7 @@ ${note}` }).catch(() => null);
       await reply(`#${id} renamed.`);
     } else if (cmd === '/announce') {
       // /announce 12 → post "New message on our website" for #12. /announce alone → the latest live replay.
-      const q = sb.from('audio_messages').select('id,title,performer,caption,duration');
+      const q = sb.from('audio_messages').select('id,source,title,performer,caption,duration');
       const { data: au } = id ? await q.eq('id', id).maybeSingle() : await q.eq('source', 'replay').order('posted_at', { ascending: false }).limit(1).maybeSingle();
       if (!au) await reply(id ? `There's no #${id}.` : 'No live replay yet.');
       else await reply((await announceAudio(au, siteUrl(new URL(request.url).origin))) ? `📣 Announced #${au.id} “${au.title}” on the channel.` : '⚠️ Couldn’t post to the channel. Is the bot an admin there with “Post messages” on?');

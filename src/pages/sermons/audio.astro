@@ -602,8 +602,11 @@ const ICON = {
     counts();
     apply();
 
-    const id = Number(new URLSearchParams(location.search).get('a'));
+    const qs = new URLSearchParams(location.search);
+    const id = Number(qs.get('a'));
     const t = id && all.find((x) => x.id === id);
+    // A live replay (or ?tab=live) opens on the Live replays tab, where it is listed.
+    if ((t && t.kind === 'Live') || /^live/i.test(qs.get('tab') ?? '')) document.querySelector<HTMLButtonElement>('[data-tab="Live"]')?.click();
     if (t && playable(t)) {
       queue = view.filter(playable);
       load(t, false);

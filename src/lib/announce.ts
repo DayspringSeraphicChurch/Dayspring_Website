@@ -9,7 +9,7 @@ export function announceChat() {
   return (env('TELEGRAM_ANNOUNCE_CHAT') ?? '').trim() || list('TELEGRAM_SOURCE_CHATS')[0] || '';
 }
 
-export async function announceAudio(a: { id: number; title: string; performer?: string | null; caption?: string | null; duration?: number | null }, site: string) {
+export async function announceAudio(a: { id: number; source?: string | null; title: string; performer?: string | null; caption?: string | null; duration?: number | null }, site: string) {
   const to = announceChat();
   if (!to) return false;
   const mins = a.duration ? ` · ${Math.round(a.duration / 60)} min` : '';
@@ -21,7 +21,7 @@ export async function announceAudio(a: { id: number; title: string; performer?: 
     chat_id: to,
     text: `🎧 New message on our website\n\n“${a.title}”${by}${mins}${note}\n\nListen or download it on our website 👇`,
     link_preview_options: { is_disabled: true },
-    reply_markup: { inline_keyboard: [[{ text: '▶️ Listen / download', url: `${site}/sermons/audio/?a=${a.id}` }]] },
+    reply_markup: { inline_keyboard: [[{ text: '▶️ Listen / download', url: `${site}/sermons/audio/?a=${a.id}${a.source === 'replay' ? '&tab=live' : ''}` }]] },
   }).catch(() => null);
   return !!r?.ok;
 }

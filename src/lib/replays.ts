@@ -51,7 +51,7 @@ export async function importReplays(sb: SupabaseClient, site: string) {
     added++;
     // Ask the media team whether to announce it on the channel (same buttons as audio sent to the bot).
     for (const id of (env('TELEGRAM_ADMIN_IDS') ?? '').split(',').map((x) => x.trim()).filter(Boolean))
-      await telegram('sendMessage', { chat_id: id, text: `🔴 New live replay is on the website (Live replays): “${row.title}”\n${site}/sermons/audio/?a=${row.id}\n\nAnnounce it on the church Telegram channel?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${row.id}:yes` }, { text: 'Not now', callback_data: `aa:${row.id}:no` }]] } }).catch(() => null);
+      await telegram('sendMessage', { chat_id: id, text: `🔴 New live replay is on the website (Live replays): “${row.title}”\n${site}/sermons/audio/?a=${row.id}&tab=live\n\nAnnounce it on the church Telegram channel?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${row.id}:yes` }, { text: 'Not now', callback_data: `aa:${row.id}:no` }]] } }).catch(() => null);
   }
   return added;
 }
@@ -70,7 +70,7 @@ export async function replayRetention(sb: SupabaseClient, site: string) {
   for (const r of soon ?? []) {
     const goes = new Date(new Date(r.posted_at).getTime() + REPLAY_DAYS * day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' });
     for (const id of admins)
-      await telegram('sendMessage', { chat_id: id, text: `⏳ Live replay “${r.title}” will be removed from the website on ${goes} (45 days).\n${site}/sermons/audio/?a=${r.id}\n\nKeep it for good, or let it go?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📌 Keep it', callback_data: `rk:${r.id}:keep` }, { text: '🗑️ Let it go', callback_data: `rk:${r.id}:drop` }]] } }).catch(() => null);
+      await telegram('sendMessage', { chat_id: id, text: `⏳ Live replay “${r.title}” will be removed from the website on ${goes} (45 days).\n${site}/sermons/audio/?a=${r.id}&tab=live\n\nKeep it for good, or let it go?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📌 Keep it', callback_data: `rk:${r.id}:keep` }, { text: '🗑️ Let it go', callback_data: `rk:${r.id}:drop` }]] } }).catch(() => null);
     await sb.from('audio_messages').update({ warned_at: new Date().toISOString() }).eq('id', r.id);
   }
   // Remove the ones past 45 days that nobody chose to keep.

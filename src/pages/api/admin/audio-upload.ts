@@ -42,7 +42,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       duration: Math.round(Number(b.duration) || 0) || null, size: Number(b.size) || null,
       mime: String(b.mime ?? '').slice(0, 60) || 'audio/mpeg', posted_at: posted, audio_url: publicUrl,
     };
-    const { data, error } = await sb.from('audio_messages').insert(row).select('id,title,performer,caption,duration').single();
+    const { data, error } = await sb.from('audio_messages').insert(row).select('id,source,title,performer,caption,duration').single();
     if (error || !data) return json({ error: 'Saved the file but couldn’t add it to the library.' }, 500);
     const announced = b.announce ? await announceAudio(data, siteUrl(url.origin)) : false;
     return json({ ok: true, id: data.id, announced });
