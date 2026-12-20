@@ -186,6 +186,8 @@ const ICON = {
     'sam makanju': 'Pastor Sam Makanju',
     'tife makanju': 'Pastor Mrs Tife Makanju',
     'aduragbemi': 'Sis Aduragbemi',
+    'kaka aduragbemi': 'Sis Aduragbemi',
+    'aduragbemi kaka': 'Sis Aduragbemi',
     'ajose': 'Pastor Ajose Odukoya',
     'ajose odukoya': 'Pastor Ajose Odukoya',
   };
@@ -198,6 +200,8 @@ const ICON = {
     const key = spKey(p);
     if (!key) return 'Others';
     if (ALIASES[key]) return ALIASES[key];
+    // "Pst Mrs Makanju" is Pastor Mrs Tife Makanju (plain "Pastor Makanju" stays as it is).
+    if (/\bmrs\b/i.test(p) && key === 'makanju') return 'Pastor Mrs Tife Makanju';
     return p.toLowerCase().split(/\s+/).map((w) => { const bare = w.replace(/\.$/, ''); return TITLE_WORDS[bare] ?? w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
   }
 
