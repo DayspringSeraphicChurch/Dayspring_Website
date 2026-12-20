@@ -25,7 +25,7 @@
 </aside>
 
 <script>
-  import { joinChat, savedName, timeLabel, deviceId, drawReactions, type Msg, type Reaction } from '../../scripts/chat';
+  import { joinChat, savedName, timeLabel, deviceId, drawReactions, supabase, type Msg, type Reaction } from '../../scripts/chat';
 
   const root = document.querySelector<HTMLElement>('.chat')!;
   const list = root.querySelector<HTMLOListElement>('[data-msgs]')!;
@@ -90,6 +90,12 @@
 
   list.addEventListener('scroll', () => { if (atBottom()) jump.hidden = true; });
   jump.addEventListener('click', () => { list.scrollTop = list.scrollHeight; jump.hidden = true; });
+
+  // Count this visitor for online attendance (a random device id only), once a minute while open.
+  // Someone playing the Seraphmedia audio here is already counted by Seraphmedia, so they don't ping.
+  const onSeraph = () => { const a = document.querySelector<HTMLAudioElement>('[data-pl-audio]'); return !!a && !a.paused; };
+  const ping = () => { if (document.visibilityState === 'visible' && !onSeraph()) supabase()?.rpc('live_ping', { p_device: me }).then(() => {}, () => {}); };
+  ping(); setInterval(ping, 60_000);
 
   (async () => {
   const chat = await joinChat({

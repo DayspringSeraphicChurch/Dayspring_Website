@@ -60,7 +60,8 @@ Then **Deployments → Redeploy**.
 2. Make up a long random `CRON_SECRET`.
 3. At cron-job.org (free) create a job that opens
    `https://www.dayspringsc.org/api/notify.json?key=YOUR_CRON_SECRET`
-   every 2 minutes on Sundays 7:30–10:00 and Tuesdays/Thursdays 16:45–18:00 (Africa/Lagos).
+   every 2 minutes, all day, every day (Africa/Lagos). It also runs the 7 AM follow-up tasks, imports
+   live replays and records online attendance, so it must not be limited to service times.
    It only sends when YouTube says you're live, and only once per stream.
 4. The **Notify everyone** button on /live/admin/ sends one by hand at any time.
 

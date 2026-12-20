@@ -24,7 +24,7 @@ import { periodOptions } from '../../scripts/stats';
         <label>Congregants <small>regular worshippers (adults)</small><input name="congregants" type="number" min="0" inputmode="numeric" required /></label>
         <label>First timers <small>here for the first time</small><input name="first_timers" type="number" min="0" inputmode="numeric" value="0" /></label>
         <label>Children <small>optional</small><input name="children" type="number" min="0" inputmode="numeric" value="0" /></label>
-        <label>Online <small>optional — watching / listening</small><input name="online" type="number" min="0" inputmode="numeric" value="0" /></label>
+        <label>Online <small>filled in automatically from the live stream — change it if needed</small><input name="online" type="number" min="0" inputmode="numeric" value="0" /><small class="muted" data-online-hint></small></label>
       </div>
       <label>Note (optional)<input name="note" maxlength="500" placeholder="e.g. Heavy rain, Communion service" /></label>
       <div class="rec-foot">
@@ -101,7 +101,27 @@ import { periodOptions } from '../../scripts/stats';
     f.service.value = svcForDay(f.day.value) ?? 'sunday';
     if (f.branch.options.length) f.branch.selectedIndex = 0;
     syncSvc(); syncTotal();
+    onlineTouched = false; void fillOnline();
   }
+  // Online: the peak number online during that day's live stream(s), recorded automatically.
+  // The stream is the church's, so it is counted once, under Laibuga House (the main church).
+  let onlineTouched = false;
+  f.online.addEventListener('input', () => (onlineTouched = true));
+  async function fillOnline() {
+    const hint = $('[data-online-hint]');
+    hint.textContent = '';
+    if (editing || !f.day.value) return;
+    if (f.branch.value !== 'laibuga') { hint.textContent = 'Online viewers are counted once, under Laibuga House.'; if (!onlineTouched) f.online.value = 0; syncTotal(); return; }
+    const { data, error } = await supabase()!.from('live_peaks').select('started_at,seraph_peak,web_peak,total_peak,peak_at').eq('day', f.day.value).order('total_peak', { ascending: false });
+    if (error || !data?.length) { hint.textContent = error ? '' : 'No live stream was recorded that day.'; return; }
+    const top = data[0];
+    const at = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
+    if (!onlineTouched) f.online.value = top.total_peak;
+    hint.textContent = `Peak ${num(top.total_peak)} online${top.peak_at ? ' at ' + at(top.peak_at) : ''} (Seraphmedia ${num(top.seraph_peak)} + website ${num(top.web_peak)}).` + (data.length > 1 ? ` ${data.length} streams that day; the biggest is used.` : '');
+    syncTotal();
+  }
+  f.day.addEventListener('change', () => { onlineTouched = false; void fillOnline(); });
+  f.branch.addEventListener('change', () => void fillOnline());
   f.service.addEventListener('change', syncSvc);
   f.day.addEventListener('change', () => { const s = svcForDay(f.day.value); if (s && !['special', 'other'].includes(f.service.value)) f.service.value = s; });
   rec.addEventListener('input', syncTotal);

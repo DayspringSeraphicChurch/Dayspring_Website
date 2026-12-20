@@ -13,6 +13,7 @@ import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUr
 import { env } from '../../lib/env';
 import { dailyRun } from '../../lib/followup';
 import { importReplays, replayRetention } from '../../lib/replays';
+import { recordPeak } from '../../lib/livepeak';
 
 export const prerender = false;
 const ONE_ALERT_PER = 90; // minutes
@@ -30,7 +31,10 @@ export const GET: APIRoute = async ({ url }) => {
   // Seraphmedia replays → audio library "Live replays" (cheap RSS read; new ones only).
   if (sbf) await importReplays(sbf, siteUrl(url.origin)).catch(() => null);
   if (sbf) await replayRetention(sbf, siteUrl(url.origin)).catch(() => null);
-  if ((video.live || audio.live) && (await resumedWithin(SAME_STREAM))) return json({ sent: false, reason: 'Back after a short break — same service, no new alert.', video: video.live, audio: audio.live });
+  const same = (video.live || audio.live) ? await resumedWithin(SAME_STREAM) : false;
+  // Online attendance: keep this stream's peak (Seraphmedia listeners + live-page visitors).
+  if (sbf && (video.live || audio.live)) await recordPeak(sbf, audio.listeners).catch(() => null);
+  if (same) return json({ sent: false, reason: 'Back after a short break — same service, no new alert.', video: video.live, audio: audio.live });
   if (video.live && video.videoId) {
     if (await sentRecently(ONE_ALERT_PER)) return json({ sent: false, reason: 'An alert already went out for this service.', video: true, audio: audio.live });
     return json(await sendLive({ origin: url.origin, key: video.videoId, title: 'We’re live now!', body: video.title ? `${video.title} — join us on the Dayspring website.` : 'Join us on the Dayspring website.' }));
