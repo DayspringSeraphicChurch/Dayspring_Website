@@ -14,10 +14,12 @@ export async function announceAudio(a: { id: number; title: string; performer?: 
   if (!to) return false;
   const mins = a.duration ? ` · ${Math.round(a.duration / 60)} min` : '';
   const by = a.performer ? `\n🎙️ ${a.performer}` : '';
-  const note = a.caption ? `\n\n${String(a.caption).slice(0, 300)}` : '';
+  // Never repeat text that points people elsewhere (e.g. "Listen on Seraphmedia: …").
+  const cap = String(a.caption ?? '').split('\n').filter((l) => !/seraphmedia|listen on|https?:\/\//i.test(l)).join('\n').trim();
+  const note = cap ? `\n\n${cap.slice(0, 300)}` : '';
   const r = await telegram('sendMessage', {
     chat_id: to,
-    text: `🎧 New message on our website\n\n“${a.title}”${by}${mins}${note}\n\nListen or download it here 👇`,
+    text: `🎧 New message on our website\n\n“${a.title}”${by}${mins}${note}\n\nListen or download it on our website 👇`,
     link_preview_options: { is_disabled: true },
     reply_markup: { inline_keyboard: [[{ text: '▶️ Listen / download', url: `${site}/sermons/audio/?a=${a.id}` }]] },
   }).catch(() => null);

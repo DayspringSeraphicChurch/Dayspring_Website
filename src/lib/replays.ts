@@ -29,12 +29,17 @@ export async function importReplays(sb: SupabaseClient, site: string) {
     const { data: had } = await sb.from('audio_messages').select('id').eq('file_unique', unique).maybeSingle();
     if (had) continue;
     const when = new Date(tag(it, 'pubDate') || Date.now());
-    const title = unescape(tag(it, 'title')) || `Live service — ${when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}`;
+    // Our own title, not Seraphmedia's ("Dayspring Seraphic Church, Sunday, … at 9:35").
+    const raw = unescape(tag(it, 'title')).replace(/^Dayspring Seraphic Church[,:\s–-]*/i, '').trim();
+    const date = when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' });
+    const service = /^sunday/i.test(date) ? 'Sunday Service' : /^tuesday/i.test(date) ? 'Tuesday Service' : /^thursday/i.test(date) ? 'Thursday Service' : 'Live service';
+    const title = raw && !/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*day,/i.test(raw) ? raw : `${service} — ${date.replace(/^\w+,\s*/, '')}`;
     const dur = tag(it, 'itunes:duration');
     const secs = /^\d+$/.test(dur) ? Number(dur) : dur.split(':').reduce((a, x) => a * 60 + Number(x || 0), 0) || null;
     const { data: row } = await sb.from('audio_messages').insert({
       file_id: '', file_unique: unique, source: 'replay', title: title.slice(0, 160),
-      performer: 'Dayspring Seraphic Church (live)', caption: unescape(tag(it, 'description')).replace(/<[^>]+>/g, '').slice(0, 1000) || null,
+      // No caption: Seraphmedia's description sends people to Seraphmedia; we want them on our site.
+      performer: 'Dayspring Seraphic Church (live)', caption: null,
       duration: secs, size: Number(attr(it, 'enclosure', 'length')) || null, mime: attr(it, 'enclosure', 'type') || 'audio/mpeg',
       posted_at: isNaN(when.getTime()) ? new Date().toISOString() : when.toISOString(), audio_url: url, link: unescape(tag(it, 'link')) || null,
     }).select('id,title').single();

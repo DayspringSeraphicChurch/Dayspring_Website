@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — replays point to our site, not Seraphmedia
+- Live replays no longer copy Seraphmedia's description ("Listen on Seraphmedia: …") and get our own title (e.g. *Sunday Service — 20 December 2026*). Announcements drop any caption line that points elsewhere. `setup/fix-replay-captions.sql` tidies replays already added.
+
 ### 2026-12-20 — online attendance recorded automatically
 - During each live stream, `/api/notify.json` records the peak online count per stream in `live_peaks`: Seraphmedia listeners (from its live-now list) + live-page visitors (`live_ping()` once a minute from the chat box, skipped while the Seraphmedia audio is playing on the page, since Seraphmedia already counts them). `src/lib/livepeak.ts`, `setup/supabase-live-peaks.sql`.
 - Attendance → Record a service fills **Online** with that day's biggest stream peak (under Laibuga House only, so it isn't counted twice) and shows the breakdown; it can still be changed. YouTube viewers aren't included.
