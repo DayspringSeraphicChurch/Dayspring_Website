@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-20 — live chat clear time in Site settings
+- Admin → Site settings → **Live chat**: minutes after a stream ends before the chat clears for members (built-in 30, allowed 5–720). Saved as `site_settings.live_chat.clear_after`; `chat_cutoff()` reads it (`setup/supabase-chat-clear-setting.sql`).
+
 ### 2026-12-20 — replays keep the Seraphmedia broadcast title
 - While live, the broadcast title from Seraphmedia is saved on the stream's `live_peaks` row (`title`); a replay that arrives for that stream (started up to 8 h before / 45 min after the replay's date) takes that title first. Fallbacks: the feed's own title if it isn't the generic one, else *Sunday Service — date*.
 

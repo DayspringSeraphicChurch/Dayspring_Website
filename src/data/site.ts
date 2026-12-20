@@ -280,3 +280,6 @@ if (typeof document !== 'undefined') {
     }
   } catch { /* keep the defaults */ }
 }
+
+/** Live chat: minutes after the stream ends before the chat clears (Admin → Site settings → Live chat). The database reads it too (chat_cutoff()). */
+export const liveChat = { clear_after: 30 };

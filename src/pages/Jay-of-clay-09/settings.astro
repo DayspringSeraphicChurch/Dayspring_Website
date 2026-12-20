@@ -44,6 +44,8 @@ const defaults = settingsDefaults();
       { k: 'durationMins', label: 'Length (minutes)', type: 'number' }, { k: 'note', label: 'Note (optional)', wide: true }] },
     { key: 'daily_prayer', title: 'Travailing Prayer', icon: '🙏', kind: 'object', intro: 'The weekday morning prayer line.', fields: [
       { k: 'name', label: 'Name' }, { k: 'tagline', label: 'Tagline' }, { k: 'start', label: 'Starts', type: 'time' }, { k: 'end', label: 'Ends', type: 'time' }, { k: 'when', label: 'Days, as written', wide: true }] },
+    { key: 'live_chat', title: 'Live chat', icon: '💬', kind: 'object', intro: 'After a live stream ends, the chat clears for members after this many minutes, so the next service starts fresh. The media team still sees old messages on the chat admin page for 30 days.', fields: [
+      { k: 'clear_after', label: 'Clear the chat this many minutes after the stream ends', type: 'number', help: 'Between 5 and 720. Built-in: 30.' }] },
     { key: 'branches', title: 'Branches & map', icon: '📍', kind: 'list', item: 'branch', intro: 'The first branch is the main church. Pin: the link from Google Maps → Share. Exact spot: “latitude,longitude” (in Google Maps, press and hold the spot, then copy the numbers).', fields: [
       { k: 'name', label: 'Name' }, { k: 'address', label: 'Address', wide: true }, { k: 'mapsQuery', label: 'Search words for Maps', wide: true },
       { k: 'pin', label: 'Google Maps pin link', type: 'url', wide: true }, { k: 'coords', label: 'Exact spot (lat,lng)', help: 'e.g. 7.273015,5.165366' }] },
