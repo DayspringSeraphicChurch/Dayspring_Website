@@ -46,3 +46,24 @@ export async function importReplays(sb: SupabaseClient, site: string) {
   }
   return added;
 }
+
+export const REPLAY_DAYS = 45;
+const WARN_DAYS = 5;
+
+/** Live replays are kept 45 days unless the media team taps "Keep". Five days before, ask them. */
+export async function replayRetention(sb: SupabaseClient, site: string) {
+  const day = 864e5, now = Date.now();
+  const admins = (env('TELEGRAM_ADMIN_IDS') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  // Ask about the ones reaching day 40.
+  const { data: soon, error } = await sb.from('audio_messages').select('id,title,posted_at').eq('source', 'replay').eq('keep', false).is('warned_at', null)
+    .lt('posted_at', new Date(now - (REPLAY_DAYS - WARN_DAYS) * day).toISOString()).limit(20);
+  if (error) return; // columns not added yet
+  for (const r of soon ?? []) {
+    const goes = new Date(new Date(r.posted_at).getTime() + REPLAY_DAYS * day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' });
+    for (const id of admins)
+      await telegram('sendMessage', { chat_id: id, text: `⏳ Live replay “${r.title}” will be removed from the website on ${goes} (45 days).\n${site}/sermons/audio/?a=${r.id}\n\nKeep it for good, or let it go?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📌 Keep it', callback_data: `rk:${r.id}:keep` }, { text: '🗑️ Let it go', callback_data: `rk:${r.id}:drop` }]] } }).catch(() => null);
+    await sb.from('audio_messages').update({ warned_at: new Date().toISOString() }).eq('id', r.id);
+  }
+  // Remove the ones past 45 days that nobody chose to keep.
+  await sb.from('audio_messages').delete().eq('source', 'replay').eq('keep', false).lt('posted_at', new Date(now - REPLAY_DAYS * day).toISOString());
+}

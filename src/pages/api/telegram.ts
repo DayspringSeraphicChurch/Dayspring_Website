@@ -99,6 +99,24 @@ export const POST: APIRoute = async ({ request }) => {
     await edit(r ? `📣 Announced on Telegram.` : '⚠️ Couldn’t post to the channel. Is the bot an admin there with “Post messages” on?');
     return json({ ok: true });
   }
+  // Live replay retention: "Keep it" / "Let it go".
+  if (update?.callback_query?.data?.startsWith('rk:')) {
+    const cb = update.callback_query;
+    const sbx = db();
+    const [, idS, act] = String(cb.data).split(':');
+    const answer = (text: string) => telegram('answerCallbackQuery', { callback_query_id: cb.id, text });
+    if (!list('TELEGRAM_ADMIN_IDS').includes(String(cb.from?.id)) || !sbx) { await answer('Only the media team can do this.'); return json({ ok: true }); }
+    const { data: au } = await sbx.from('audio_messages').select('id,title').eq('id', Number(idS)).maybeSingle();
+    let note = '';
+    if (!au) note = 'Already removed.';
+    else if (act === 'keep') { await sbx.from('audio_messages').update({ keep: true }).eq('id', au.id); note = `📌 Kept for good by ${cb.from?.first_name ?? 'the media team'}.`; }
+    else { await sbx.from('audio_messages').delete().eq('id', au.id); note = `🗑️ Removed from the website by ${cb.from?.first_name ?? 'the media team'}.`; }
+    await answer(note);
+    if (cb.message) await telegram('editMessageText', { chat_id: cb.message.chat.id, message_id: cb.message.message_id, text: `${cb.message.text ?? ''}
+
+${note}` }).catch(() => null);
+    return json({ ok: true });
+  }
   // Follow-up task buttons (Reached / No answer / …).
   if (update?.callback_query?.data?.startsWith('fu:')) {
     const sbx = db();
