@@ -44,8 +44,9 @@ const defaults = settingsDefaults();
       { k: 'durationMins', label: 'Length (minutes)', type: 'number' }, { k: 'note', label: 'Note (optional)', wide: true }] },
     { key: 'daily_prayer', title: 'NMNM (New Morning New Mercy)', icon: '🙏', kind: 'object', intro: 'The weekday morning prayer line.', fields: [
       { k: 'name', label: 'Name' }, { k: 'tagline', label: 'Tagline' }, { k: 'start', label: 'Starts', type: 'time' }, { k: 'end', label: 'Ends', type: 'time' }, { k: 'when', label: 'Days, as written', wide: true }] },
-    { key: 'live_chat', title: 'Live chat', icon: '💬', kind: 'object', intro: 'After a live stream ends, the chat clears for members after this many minutes, so the next service starts fresh. The media team still sees old messages on the chat admin page for 30 days.', fields: [
-      { k: 'clear_after', label: 'Clear the chat this many minutes after the stream ends', type: 'number', help: 'Between 5 and 720. Built-in: 30.' }] },
+    { key: 'live_chat', title: 'Live chat', icon: '💬', kind: 'object', intro: 'After a live stream ends, the chat clears so the next service starts fresh. Set one time for visitors and another for the signed-in media team. 60 = 1 hour, 1440 = 1 day.', fields: [
+      { k: 'clear_after', label: 'Clears for everyone (visitors): minutes after the stream ends', type: 'number', help: 'Between 5 and 10080 (7 days). Built-in: 30.' },
+      { k: 'team_clear_after', label: 'Clears for the media team (signed in, on the live page): minutes after the stream ends', type: 'number', help: 'Between 5 and 10080 (7 days). Built-in: 30. The chat admin page always keeps everything for 30 days.' }] },
     { key: 'audio_stats', title: 'Audio library', icon: '🎧', kind: 'object', intro: 'Every message counts how many times it was played and downloaded. The media team always sees the counts on the audio library page when signed in. Turn this on to show them to everyone too.', fields: [
       { k: 'show_public', label: 'Show listen and download counts to visitors', type: 'bool', help: 'Off by default.' }] },
     { key: 'branches', title: 'Branches & map', icon: '📍', kind: 'list', item: 'branch', intro: 'The first branch is the main church. Pin: the link from Google Maps → Share. Exact spot: “latitude,longitude” (in Google Maps, press and hold the spot, then copy the numbers).', fields: [

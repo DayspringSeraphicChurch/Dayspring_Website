@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — two live chat clear times
+- Site settings → Live chat: “Clears for everyone” (`clear_after`) and “Clears for the media team” (`team_clear_after`), minutes after the stream ends, 5–10080. Public page asks `chat_view_cutoff()`, which picks the team time for people with `live` access. Chat admin page unchanged (everything).
+- SQL: `setup/supabase-chat-team-clear.sql` (replaces `chat_cutoff`; supersedes `supabase-chat-clear-setting.sql`).
+
 ### 2026-12-22 — Past devotionals archive
 - New `/learn/devotional/archive/`: every published devotional older than the 3 shown on `/learn/devotional/`, grouped by month, searchable by title/scripture/date; opens one in full with its responses read-only (`?day=YYYY-MM-DD`, shareable). Linked from the devotional page and the Learn menu.
 - SQL: `setup/supabase-devotionals-archive.sql` (read policies now allow any published day up to today; posting is still limited to the newest 3 days by `devotional_comment`).

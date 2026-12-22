@@ -22,7 +22,7 @@ const objects = {
   seo: { target: seo as Record<string, unknown>, keys: Object.keys(seo) },
   geo: { target: geo as Record<string, unknown>, keys: Object.keys(geo) },
   menu_options: { target: menuOptions as Record<string, unknown>, keys: Object.keys(menuOptions) },
-  live_chat: { target: liveChat as Record<string, unknown>, keys: ['clear_after'] },
+  live_chat: { target: liveChat as Record<string, unknown>, keys: ['clear_after', 'team_clear_after'] },
   audio_stats: { target: audioStats as Record<string, unknown>, keys: ['show_public'] },
 } as const;
 const arrays = { services: services as unknown as unknown[], branches: branches as unknown as unknown[], nav: nav as unknown[], drawer: drawer as unknown[] };

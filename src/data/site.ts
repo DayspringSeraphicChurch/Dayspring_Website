@@ -285,5 +285,5 @@ if (typeof document !== 'undefined') {
 }
 
 /** Live chat: minutes after the stream ends before the chat clears (Admin → Site settings → Live chat). The database reads it too (chat_cutoff()). */
-export const liveChat = { clear_after: 30 };
+export const liveChat = { clear_after: 30, team_clear_after: 30 };
 export const audioStats = { show_public: false };
