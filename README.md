@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — security sweep: database
+- Ran `security-check.sql` and the Supabase security advisor on the live project. No tables without RLS, no open write policies, `has_access` includes `staff_gate()`.
+- Applied `setup/security-fixes-2026-12-22.sql` (search_path on `lagos_today`, `chat_cutoff_after` no longer callable by visitors).
+- Kept by design: `public_testimonies` view (SECURITY DEFINER on purpose so visitors see only approved testimonies without name/phone columns); public buckets `site-media` (site images) and `audio-uploads` (sermon staging until copied to archive.org).
+- Outstanding (dashboard): turn on Leaked Password Protection; set email OTP expiry to 3600 s or less. All 3 active staff accounts, including both owners, have no two-step yet.
+
 ### 2026-12-22 — security sweep
 - Removed `public/legacy-home.html` (old homepage copy that shipped a Google/YouTube API key to the browser). Key still needs restricting or deleting in Google Cloud.
 - `setup/supabase-office-alerts.sql`: `has_access` now keeps `staff_gate()` so re-running it can’t switch off the two-step/lock check.
