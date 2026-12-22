@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — replay titles from the church calendar; who gets audio prompts
+- `importReplays`: if Seraphmedia gave no broadcast title, the replay is named after what was on the church calendar when the stream started (stream start = feed time − duration), else the weekly service (Prayer Meeting / Bible Study / Victory Service), e.g. “Prayer Meeting — 22 December 2026”. Replay #381 renamed to match.
+- New Team & access alert “New audio & live replays” (in the Media quick pick; owners get it unless muted). `audioTeamChats()` = `TELEGRAM_ADMIN_IDS` + those people; they receive the new-replay / 45-day prompts and may tap Announce / Keep.
+
 ### 2026-12-22 — sign-in fixes after a lock-out; show-password eye
 - `signin_locked()` (applied live, and in `setup/supabase-signin-security.sql`): wrong passwords from before a password-reset / sign-in link no longer keep the account locked (uses `auth.users.last_sign_in_at` as well as the last website sign-in).
 - `myAccess()` (`src/scripts/access.ts`): someone signed in from a reset link who has two-step on is now asked for the 6-digit code, instead of being told “This account is not on the church team”. Admin home explains locked / code-needed cases properly.

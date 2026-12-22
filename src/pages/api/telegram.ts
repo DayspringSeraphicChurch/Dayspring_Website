@@ -17,6 +17,7 @@ import { db, json, sameSecret, telegram } from '../../lib/server';
 import { env } from '../../lib/env';
 import { handleTaskButton } from '../../lib/followup';
 import { announceAudio, announceChat } from '../../lib/announce';
+import { audioTeamChats } from '../../lib/alerts';
 import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
 
 export const prerender = false;
@@ -86,7 +87,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (update?.callback_query?.data?.startsWith('aa:')) {
     const cb = update.callback_query;
     const sbx = db();
-    const ok = list('TELEGRAM_ADMIN_IDS').includes(String(cb.from?.id));
+    const ok = (await audioTeamChats()).includes(String(cb.from?.id));
     const [, idS, act] = String(cb.data).split(':');
     const done = (text: string) => telegram('answerCallbackQuery', { callback_query_id: cb.id, text });
     if (!ok || !sbx) { await done('Only the media team can do this.'); return json({ ok: true }); }
@@ -112,7 +113,7 @@ export const POST: APIRoute = async ({ request }) => {
     const sbx = db();
     const [, idS, act] = String(cb.data).split(':');
     const answer = (text: string) => telegram('answerCallbackQuery', { callback_query_id: cb.id, text });
-    if (!list('TELEGRAM_ADMIN_IDS').includes(String(cb.from?.id)) || !sbx) { await answer('Only the media team can do this.'); return json({ ok: true }); }
+    if (!(await audioTeamChats()).includes(String(cb.from?.id)) || !sbx) { await answer('Only the media team can do this.'); return json({ ok: true }); }
     const { data: au } = await sbx.from('audio_messages').select('id,title').eq('id', Number(idS)).maybeSingle();
     let note = '';
     if (!au) note = 'Already removed.';

@@ -37,6 +37,7 @@ export const alertKinds = [
   { id: 'class', title: 'Class registrations', text: 'Sign-ups for Foundational, Discipleship and School of Ministry.' },
   { id: 'book', title: 'Book orders', text: 'Orders for Power For Exploit.' },
   { id: 'forms', title: 'All form responses', text: 'Answers to EVERY form (when the form has alerts on). People always get alerts for their own forms and ones shared with them, without this.' },
+  { id: 'audio', title: 'New audio & live replays', text: 'A new message or live replay is on the website, with a button to announce it on the church channel; and the 45-day replay reminders.' },
   { id: 'security', title: 'Security', text: 'Sign-ins from a new device, accounts locked after wrong passwords.' },
 ] as const;
 export type AlertKind = (typeof alertKinds)[number]['id'];
@@ -49,7 +50,7 @@ export const presets: { name: string; sections: SectionId[]; alerts?: AlertKind[
   // and Team & access (that page is Full access only).
   { name: 'Admin', sections: sections.map((x) => x.id).filter((id) => id !== 'finance' && id !== 'approve'), alerts: alertKinds.map((a) => a.id) },
   { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'devotionals', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book', 'forms'] },
-  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'content', 'events'], alerts: ['prayer'] },
+  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'content', 'events'], alerts: ['prayer', 'audio'] },
   { name: 'Treasury', sections: ['treasury'], alerts: [] },
   { name: 'Finance office', sections: ['finance'], alerts: [] },
   { name: 'Pastor', sections: ['approve', 'vision', 'announcements'], alerts: ['salvation', 'prayer', 'testimony'] },

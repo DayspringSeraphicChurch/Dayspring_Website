@@ -5,6 +5,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { env } from './env';
 import { telegram } from './server';
+import { audioTeamChats } from './alerts';
+import { expandCalendar, loadFeed } from './calendar';
+import { services } from '../data/site';
 
 export const REPLAYS_RSS = 'https://www.seraphmedia.com.ng/api/v1/live/p-2a039723e4/replays.rss';
 
@@ -37,9 +40,15 @@ export async function importReplays(sb: SupabaseClient, site: string) {
     const { data: live } = await sb.from('live_peaks').select('title,started_at').lte('started_at', new Date(when.getTime() + 45 * 60e3).toISOString())
       .gte('started_at', new Date(when.getTime() - 8 * 3600e3).toISOString()).not('title', 'is', null).order('started_at', { ascending: false }).limit(1).maybeSingle();
     const generic = !raw || /^(sun|mon|tue|wed|thu|fri|sat)[a-z]*day,/i.test(raw) || /^dayspring/i.test(raw);
-    const title = (live?.title && !/^dayspring seraphic church$/i.test(live.title.trim()) ? live.title.trim() : '') || (!generic ? raw : `${service} — ${date.replace(/^\w+,\s*/, '')}`);
     const dur = tag(it, 'itunes:duration');
     const secs = /^\d+$/.test(dur) ? Number(dur) : dur.split(':').reduce((a, x) => a * 60 + Number(x || 0), 0) || null;
+    // Second choice: what was on the church calendar / weekly programme when the stream started
+    // (e.g. "Prayer Meeting", "Carol Service"). The feed's pubDate is when it ENDED.
+    const began = new Date(when.getTime() - (secs ?? 0) * 1000);
+    const planned = await plannedService(began).catch(() => null);
+    const day = date.replace(/^\w+,\s*/, '');
+    const title = (live?.title && !/^dayspring seraphic church$/i.test(live.title.trim()) ? live.title.trim() : '')
+      || (!generic ? raw : planned ? `${planned} — ${day}` : `${service} — ${day}`);
     const { data: row } = await sb.from('audio_messages').insert({
       file_id: '', file_unique: unique, source: 'replay', title: title.slice(0, 160),
       // No caption: Seraphmedia's description sends people to Seraphmedia; we want them on our site.
@@ -50,7 +59,7 @@ export async function importReplays(sb: SupabaseClient, site: string) {
     if (!row) continue;
     added++;
     // Ask the media team whether to announce it on the channel (same buttons as audio sent to the bot).
-    for (const id of (env('TELEGRAM_ADMIN_IDS') ?? '').split(',').map((x) => x.trim()).filter(Boolean))
+    for (const id of await audioTeamChats())
       await telegram('sendMessage', { chat_id: id, text: `🔴 New live replay is on the website (Live replays): “${row.title}”\n${site}/sermons/audio/?a=${row.id}&tab=live\n\nAnnounce it on the church Telegram channel?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${row.id}:yes` }, { text: 'Not now', callback_data: `aa:${row.id}:no` }]] } }).catch(() => null);
   }
   return added;
@@ -62,7 +71,7 @@ const WARN_DAYS = 5;
 /** Live replays are kept 45 days unless the media team taps "Keep". Five days before, ask them. */
 export async function replayRetention(sb: SupabaseClient, site: string) {
   const day = 864e5, now = Date.now();
-  const admins = (env('TELEGRAM_ADMIN_IDS') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  const admins = await audioTeamChats();
   // Ask about the ones reaching day 40.
   const { data: soon, error } = await sb.from('audio_messages').select('id,title,posted_at').eq('source', 'replay').eq('keep', false).is('warned_at', null)
     .lt('posted_at', new Date(now - (REPLAY_DAYS - WARN_DAYS) * day).toISOString()).limit(20);
@@ -75,4 +84,23 @@ export async function replayRetention(sb: SupabaseClient, site: string) {
   }
   // Remove the ones past 45 days that nobody chose to keep.
   await sb.from('audio_messages').delete().eq('source', 'replay').eq('keep', false).lt('posted_at', new Date(now - REPLAY_DAYS * day).toISOString());
+}
+
+/** The church calendar event (or weekly service) that was on when a stream started, by name. */
+async function plannedService(began: Date): Promise<string | null> {
+  const lagos = new Date(began.getTime() + 3600e3); // Lagos is UTC+1 all year
+  const day = lagos.toISOString().slice(0, 10);
+  const mins = lagos.getUTCHours() * 60 + lagos.getUTCMinutes();
+  const at = (t: string) => { const [h, m] = t.slice(11, 16).split(':').map(Number); return h * 60 + m; };
+  try {
+    const { ics } = await loadFeed();
+    const hit = expandCalendar(ics, day, day).filter((e) => !e.allDay && e.start.startsWith(day))
+      .map((e) => ({ e, gap: Math.abs(at(e.start) - mins) }))
+      .filter((x) => x.gap <= 90 || (at(x.e.start) <= mins && mins <= at(x.e.end.startsWith(day) ? x.e.end : day + 'T23:59')))
+      .sort((a, b) => a.gap - b.gap)[0];
+    if (hit) return hit.e.title.trim();
+  } catch { /* calendar unavailable: use the weekly programme */ }
+  const wd = lagos.getUTCDay();
+  const svc = services.find((s) => s.day === wd && Math.abs(at(`0000-00-00T${s.start}`) - mins) <= 120);
+  return svc ? svc.name : null;
 }
