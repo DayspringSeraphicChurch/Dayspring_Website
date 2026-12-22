@@ -49,7 +49,7 @@ export const presets: { name: string; sections: SectionId[]; alerts?: AlertKind[
   // and Team & access (that page is Full access only).
   { name: 'Admin', sections: sections.map((x) => x.id).filter((id) => id !== 'finance' && id !== 'approve'), alerts: alertKinds.map((a) => a.id) },
   { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'devotionals', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book', 'forms'] },
-  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'devotionals', 'testimonies', 'announcements', 'content', 'events'], alerts: ['testimony', 'prayer'] },
+  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'content', 'events'], alerts: ['prayer'] },
   { name: 'Treasury', sections: ['treasury'], alerts: [] },
   { name: 'Finance office', sections: ['finance'], alerts: [] },
   { name: 'Pastor', sections: ['approve', 'vision', 'announcements'], alerts: ['salvation', 'prayer', 'testimony'] },
