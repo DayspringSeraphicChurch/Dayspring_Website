@@ -119,6 +119,7 @@ export const nav: NavItem[] = [
     href: '/learn/',
     children: [
       { label: 'Daily Devotional', href: '/learn/devotional/' },
+      { label: 'Past devotionals', href: '/learn/devotional/archive/' },
       { label: 'Foundational Class', href: '/learn/foundational-class/' },
       { label: 'Discipleship Class', href: '/learn/discipleship-class/' },
       { label: 'Dayspring School of Ministry', href: '/learn/school-of-ministry/' },

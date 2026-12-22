@@ -13,6 +13,7 @@ import notebook from '../../assets/photos/notebook.jpg';
     <div class="container dv-wrap">
       <p class="dv-note" data-note hidden></p>
       <div class="dv-days" role="tablist" aria-label="Choose a day" data-days></div>
+      <a class="dv-arch" href="/learn/devotional/archive/">📚 Past devotionals — search all earlier days →</a>
 
       <article class="dv-card" data-article aria-live="polite">
         <p class="dv-loading">Loading today’s devotional…</p>
@@ -210,6 +211,7 @@ import notebook from '../../assets/photos/notebook.jpg';
   .dv-wrap { max-width: 46rem; display: grid; gap: var(--space-l); }
   .dv-note { padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
   .dv-note[hidden], .dv-talk[hidden] { display: none; }
+  .dv-arch { justify-self: end; margin-top: -0.6rem; font-weight: 700; font-size: var(--step--1); color: var(--purple-text); }
   .dv-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
   :global(.dv-day) { display: grid; gap: 0.1rem; padding: 0.7rem 0.6rem; border: 1.5px solid var(--line); border-radius: 14px; background: var(--d-surface, #fff); font: inherit; cursor: pointer; text-align: center; transition: border-color 0.2s, transform 0.2s; }
   :global(.dv-day:hover:not(:disabled)) { transform: translateY(-2px); border-color: var(--text); }

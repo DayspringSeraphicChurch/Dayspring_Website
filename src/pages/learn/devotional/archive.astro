@@ -1,0 +1,142 @@
+---
+// Past devotionals: everything older than the 3 days shown on /learn/devotional/. Search by title or
+// scripture, grouped by month. Opening one shows it in full with its responses (read-only).
+import Base from '../../../layouts/Base.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import notebook from '../../../assets/photos/notebook.jpg';
+---
+
+<Base title="Past devotionals" description="Every past Daily Devotional from Dayspring Seraphic Church: search by title or Bible passage.">
+  <PageHeader title="Past devotionals" intro="Every devotional so far. Search by title or Bible passage." image={notebook} crumbs={[{ label: 'Learn', href: '/learn/' }, { label: 'Daily Devotional', href: '/learn/devotional/' }, { label: 'Past devotionals' }]} />
+
+  <section class="section ar">
+    <div class="container ar-wrap">
+      <div class="ar-bar">
+        <a class="btn btn-primary" href="/learn/devotional/">← Today’s devotional</a>
+        <input type="search" data-q placeholder="Search e.g. faith, Psalm 23…" aria-label="Search past devotionals" autocomplete="off" />
+      </div>
+      <p class="ar-count" data-count>Loading…</p>
+      <div data-list></div>
+      <article class="ar-one" data-one hidden></article>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase } from '../../../scripts/chat';
+  import { renderProse } from '../../../lib/prose';
+
+  type Item = { id: number; day: string; title: string; scripture: string | null };
+  type Dev = Item & { memory_verse: string | null; body: string; prayer: string | null; action_point: string | null; author: string };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const lagos = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const cutoff = lagos(new Date(Date.now() - 2 * 864e5)); // the 3 newest days live on the main page
+  const longDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const month = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=KJV`;
+  const sb = supabase();
+  let all: Item[] = [];
+
+  function drawList() {
+    const q = $<HTMLInputElement>('[data-q]').value.trim().toLowerCase();
+    const shown = all.filter((d) => !q || `${d.title} ${d.scripture ?? ''} ${longDay(d.day)}`.toLowerCase().includes(q));
+    $('[data-count]').textContent = all.length ? `${shown.length} of ${all.length} devotional${all.length === 1 ? '' : 's'}` : 'No past devotionals yet. They appear here three days after their date.';
+    const box = $('[data-list]');
+    box.innerHTML = '';
+    let cur = '';
+    let ul: HTMLUListElement | null = null;
+    for (const d of shown) {
+      const m = month(d.day);
+      if (m !== cur) { cur = m; const h = document.createElement('h2'); h.className = 'ar-m'; h.textContent = m; box.append(h); ul = document.createElement('ul'); ul.className = 'ar-list'; box.append(ul); }
+      const li = document.createElement('li');
+      li.innerHTML = `<a href="?day=${d.day}"><span class="dd">${new Date(d.day + 'T12:00:00Z').getUTCDate()}</span><span class="tt"><strong></strong><small></small></span><span class="go">Read →</span></a>`;
+      li.querySelector('strong')!.textContent = d.title;
+      li.querySelector('small')!.textContent = [new Date(d.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long' }), d.scripture].filter(Boolean).join(' · ');
+      li.querySelector('a')!.addEventListener('click', (e) => { e.preventDefault(); open(d.day); });
+      ul!.append(li);
+    }
+  }
+
+  async function open(day: string) {
+    history.pushState(null, '', `?day=${day}`);
+    const one = $('[data-one]');
+    $('[data-list]').hidden = true; $('[data-count]').hidden = true; $<HTMLElement>('.ar-bar input').hidden = true;
+    one.hidden = false;
+    one.innerHTML = '<p class="muted">Loading…</p>';
+    if (!sb) return;
+    const { data } = await sb.from('devotionals').select('id,day,title,scripture,memory_verse,body,prayer,action_point,author').eq('status', 'published').eq('day', day).maybeSingle();
+    const d = data as Dev | null;
+    if (!d) { one.innerHTML = '<p class="muted">That devotional isn’t available.</p><p><a href="?">← All past devotionals</a></p>'; return; }
+    one.innerHTML = `
+      <a class="ar-back" href="?">← All past devotionals</a>
+      <p class="dv-date">${esc(longDay(d.day))}</p>
+      <h2 class="dv-title">${esc(d.title)}</h2>
+      ${d.scripture ? `<p class="dv-scr">📖 Read: <a href="${bible(d.scripture)}" target="_blank" rel="noopener">${esc(d.scripture)}</a></p>` : ''}
+      ${d.memory_verse ? `<blockquote class="dv-mv"><span>Memory verse</span>${esc(d.memory_verse)}</blockquote>` : ''}
+      <div class="dv-body">${renderProse(d.body)}</div>
+      ${d.prayer ? `<div class="dv-box pray"><h3>🙏🏾 Prayer</h3><p>${esc(d.prayer)}</p></div>` : ''}
+      ${d.action_point ? `<div class="dv-box act"><h3>✅ Action point</h3><p>${esc(d.action_point)}</p></div>` : ''}
+      <p class="dv-foot">— ${esc(d.author)} · <a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${d.title} — Daily Devotional\n${location.origin}/learn/devotional/archive/?day=${d.day}`)}">Share on WhatsApp</a></p>
+      <section class="ar-talk"><h3>Responses</h3><p class="muted">Responses are closed for past devotionals.</p><ul data-c></ul></section>`;
+    const { data: cs } = await sb.from('devotional_comments').select('name,body,created_at').eq('devotional_id', d.id).order('created_at');
+    const ul = one.querySelector('[data-c]')!;
+    for (const c of cs ?? []) { const li = document.createElement('li'); li.innerHTML = '<strong></strong><p></p>'; li.querySelector('strong')!.textContent = c.name; li.querySelector('p')!.textContent = c.body; ul.append(li); }
+    if (!cs?.length) one.querySelector('.ar-talk')!.remove();
+    window.scrollTo({ top: one.getBoundingClientRect().top + scrollY - 120, behavior: 'smooth' });
+  }
+  function route() {
+    const day = new URLSearchParams(location.search).get('day');
+    if (day) return open(day);
+    $('[data-one]').hidden = true; $('[data-list]').hidden = false; $('[data-count]').hidden = false; $<HTMLElement>('.ar-bar input').hidden = false;
+  }
+  window.addEventListener('popstate', route);
+  document.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest('a[href="?"]'); if (a) { e.preventDefault(); history.pushState(null, '', location.pathname); route(); } });
+  $('[data-q]').addEventListener('input', drawList);
+
+  (async () => {
+    if (sb) {
+      for (let from = 0; ; from += 1000) {
+        const { data } = await sb.from('devotionals').select('id,day,title,scripture').eq('status', 'published').lt('day', cutoff).order('day', { ascending: false }).range(from, from + 999);
+        all.push(...((data ?? []) as Item[]));
+        if (!data || data.length < 1000) break;
+      }
+    }
+    drawList();
+    route();
+  })();
+</script>
+
+<style>
+  .ar { background: var(--cream); }
+  .ar-wrap { max-width: 46rem; display: grid; gap: var(--space-m); }
+  .ar-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+  .ar-bar input { flex: 1; min-width: 14rem; min-height: 46px; padding: 0.5rem 1rem; border: 1.5px solid var(--line-dark, #ccc); border-radius: 999px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: inherit; }
+  .ar-bar input[hidden], [hidden] { display: none !important; }
+  .ar-count, :global(.muted) { color: var(--muted); font-size: var(--step--1); }
+  :global(.ar-m) { margin-top: var(--space-m); font-size: var(--step-1); }
+  :global(.ar-list) { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+  :global(.ar-list a) { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 0.8rem; padding: 0.7rem 0.9rem; border-radius: 14px; background: var(--d-surface, #fff); color: inherit; text-decoration: none; transition: transform 0.2s; }
+  :global(.ar-list a:hover) { transform: translateX(4px); }
+  :global(.ar-list .dd) { display: grid; place-items: center; height: 3rem; border-radius: 12px; background: var(--text); color: var(--paper, #fff); font-weight: 800; font-size: 1.2rem; }
+  :global(.ar-list .tt) { display: grid; }
+  :global(.ar-list small) { color: var(--muted); }
+  :global(.ar-list .go) { font-weight: 700; color: var(--purple-text); font-size: 0.9rem; }
+  .ar-one { padding: clamp(1.4rem, 1rem + 2vw, 2.6rem); border-radius: var(--radius-lg); background: var(--d-surface, #fff); display: grid; gap: var(--space-s); }
+  :global(.ar-back) { font-weight: 700; color: var(--orange); text-decoration: none; }
+  :global(.ar-one .dv-date) { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  :global(.ar-one .dv-title) { font-size: var(--step-4); line-height: 1.15; }
+  :global(.ar-one .dv-scr a) { color: var(--purple-text); font-weight: 700; }
+  :global(.ar-one .dv-mv) { margin: 0; padding: 1rem 1.2rem; border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0; background: var(--cream); font-family: var(--font-serif, serif); font-style: italic; font-size: var(--step-1); }
+  :global(.ar-one .dv-mv span) { display: block; font-family: var(--font-sans, sans-serif); font-style: normal; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  :global(.ar-one .dv-body) { display: grid; gap: 1em; font-family: var(--font-serif, serif); font-size: clamp(1.06rem, 1rem + 0.3vw, 1.2rem); line-height: 1.85; }
+  :global(.ar-one .dv-body blockquote) { margin: 0; padding-left: 1em; border-left: 3px solid var(--gold, #d9a441); font-style: italic; color: var(--purple-text); }
+  :global(.ar-one .dv-box) { padding: 1rem 1.2rem; border-radius: 14px; }
+  :global(.ar-one .dv-box.pray) { background: var(--d-purple-soft, #f2eefb); }
+  :global(.ar-one .dv-box.act) { background: var(--d-green, #e6f6ee); }
+  :global(.ar-one .dv-foot) { color: var(--muted); font-weight: 700; border-top: 1px solid var(--line); padding-top: var(--space-s); }
+  :global(.ar-talk) { display: grid; gap: 0.5rem; }
+  :global(.ar-talk ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  :global(.ar-talk li) { padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--cream); }
+  :global(.ar-talk li p) { white-space: pre-wrap; }
+</style>
