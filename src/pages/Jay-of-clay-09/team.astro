@@ -107,11 +107,16 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
       </div>
     </dialog>
 
-    <section class="tw:mt-space-xl tw:grid tw:gap-space-s" aria-labelledby="log-h">
-      <div class="tm-head"><h2 id="log-h">Sign-in log</h2><button type="button" class="btn btn-ghost dark btn-sm" data-log-more>Show more</button></div>
-      <p class="muted small">Every sign-in to the admin and every wrong password, newest first. Five wrong passwords in 15 minutes lock that account for 15 minutes and send a Security alert on Telegram; so does a sign-in from a new device.</p>
-      <div class="tw:overflow-x-auto"><table class="tw:w-full tw:text-step--1" data-log><thead><tr><th class="tw:text-left">When</th><th class="tw:text-left">What</th><th class="tw:text-left">Account</th><th class="tw:text-left">Device</th><th class="tw:text-left">Address</th></tr></thead><tbody></tbody></table></div>
-    </section>
+    <details class="tw:mt-space-xl tw:rounded-site-lg tw:border tw:border-line tw:bg-surface tw:px-space-m tw:py-space-s seclog" data-log-box>
+      <summary class="tw:flex tw:cursor-pointer tw:list-none tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:py-1">
+        <span class="tw:font-bold">🔒 Security · sign-in log</span>
+        <span class="muted small" data-log-sum>Hidden. Open to view.</span>
+      </summary>
+      <div class="tw:mt-space-s tw:grid tw:gap-space-s">
+        <div class="tm-head"><p class="muted small">Every sign-in to the admin and every wrong password, newest first. Five wrong passwords in 15 minutes lock that account for 15 minutes and send a Security alert on Telegram; so does a sign-in from a new device. Closes again when you leave this page.</p><button type="button" class="btn btn-ghost dark btn-sm" data-log-more>Show more</button></div>
+        <div class="tw:overflow-x-auto"><table class="tw:w-full tw:text-step--1" data-log><thead><tr><th class="tw:text-left">When</th><th class="tw:text-left">What</th><th class="tw:text-left">Account</th><th class="tw:text-left">Device</th><th class="tw:text-left">Address</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </details>
 
     <p class="muted small tm-foot">Removing someone takes away their admin access straight away. Their sign-in stays (they may also be a student), so you can add them back any time. At least one person must always keep full access.</p>
   </div>
@@ -311,7 +316,7 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     me = (e as CustomEvent).detail;
     me_id = (await supabase()!.auth.getUser()).data.user?.id ?? '';
     load();
-    loadLog();
+    logSummary();
   });
 
   // Sign-in log (owners only; the database refuses everyone else).
@@ -337,6 +342,19 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
     if (!data?.length) body.insertAdjacentHTML('beforeend', '<tr><td colspan="5">No sign-ins recorded yet.</td></tr>');
   }
   document.querySelector('[data-log-more]')!.addEventListener('click', () => { logLimit += 100; loadLog(); });
+  // Kept closed: the table is only fetched and shown when an owner opens it. The closed bar shows a
+  // one-line count of the last 7 days so problems still stand out.
+  const logBox = document.querySelector<HTMLDetailsElement>('[data-log-box]')!;
+  logBox.addEventListener('toggle', () => { if (logBox.open) loadLog(); else document.querySelector('[data-log] tbody')!.replaceChildren(); });
+  async function logSummary() {
+    const since = new Date(Date.now() - 7 * 864e5).toISOString();
+    const { data, error } = await supabase()!.from('auth_events').select('kind').gte('created_at', since).limit(1000);
+    const sum = document.querySelector('[data-log-sum]')!;
+    if (error) { logBox.hidden = true; return; } // not an owner
+    const bad = (data ?? []).filter((r) => r.kind !== 'signin' && r.kind !== 'signout_idle').length;
+    const locked = (data ?? []).filter((r) => r.kind === 'locked').length;
+    sum.textContent = `Last 7 days: ${(data ?? []).filter((r) => r.kind === 'signin').length} sign-ins · ${bad ? `⚠️ ${bad} failed` : 'no failed attempts'}${locked ? ` · ${locked} lock-out${locked === 1 ? '' : 's'}` : ''}`;
+  }
   void branchOptions;
 </script>
 

@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — sign-in log tucked away
+- Team & access: the sign-in log is now a closed “🔒 Security · sign-in log” bar at the bottom. Closed, it only shows a 7-day count (sign-ins, failed attempts, lock-outs); the table is fetched only when an owner opens it and cleared when closed. Hidden entirely for anyone the database refuses.
+
 ### 2026-12-22 — app celebration greetings; Technical and Logistics merged
 - `src/lib/celebrations.ts`: 18 special days (New Year, Palm Sunday, Good Friday, Easter, Easter Monday, Mothering Sunday, Pentecost, Children’s Day, Democracy Day, Father’s Day, Independence Day, Christmas Eve, Christmas, Boxing Day, Crossover Night; plus C&S founding, church anniversary and Pastor’s birthday/appreciation matched from that day’s church-calendar events). Moving feasts computed from Easter (Anonymous Gregorian).
 - `AppSplash.astro`: on those days the app opening shows a themed greeting, KJV verse, confetti and “Enter the app” (7 s). Test any day with `/?splash=1&celebrate-date=YYYY-MM-DD`.
