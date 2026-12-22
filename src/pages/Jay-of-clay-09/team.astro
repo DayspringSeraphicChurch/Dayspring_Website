@@ -269,7 +269,8 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', devotiona
         dlg.close();
         const what = role === 'owner' ? 'full access' : body.sections.map(secTitle).join(', ');
         const via = [r.sent?.telegram && 'Telegram', r.sent?.email && 'email'].filter(Boolean).join(' and ');
-        if (via && !password) alert(`Done. ${body.name} has been sent a link to choose their password and the admin address, by ${via}.`);
+        if (via && !password && r.existed) alert(`Done. ${body.name} already had a Dayspring account, so their password is unchanged. They’ve been told about their new access by ${via}.`);
+        else if (via && !password) alert(`Done. ${body.name} has been sent a link to choose their password and the admin address, by ${via}.`);
         else if (r.passwordChanged) share(body.name, email, password, what);
         else if (r.existed) share(body.name, email, '', what);
         else alert('Saved, but nothing could be sent (no Telegram ID, and the email didn’t go). Add their Telegram ID, then use “Send sign-in link”.');

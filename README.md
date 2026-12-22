@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — new-access notice for people who already had an account
+- Adding someone who already has a Dayspring sign-in (e.g. a student) without typing a password now sends them a “You now have access” message by email and Telegram (`sendAccessNotice` in `src/lib/welcome.ts`), with no password link. Before, nothing was sent for existing accounts.
+
 ### 2026-12-22 — Media quick pick trimmed
 - Team & access “Media” quick pick no longer ticks Testimonies, Daily Devotional or Announcements (or the testimony alert). Daily Devotional now has its 📖 icon in the list.
 

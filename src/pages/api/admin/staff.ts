@@ -2,7 +2,7 @@
 // Runs on the server because creating a sign-in needs the private (service) key.
 import type { APIRoute } from 'astro';
 import { alertTeam } from '../../../lib/alerts';
-import { sendSignInLink } from '../../../lib/welcome';
+import { sendSignInLink, sendAccessNotice } from '../../../lib/welcome';
 import { siteUrl } from '../../../lib/notify';
 import { db, isAdmin, json } from '../../../lib/server';
 import { sections as allSections, branchOptions, alertKinds } from '../../../data/admin';
@@ -84,7 +84,12 @@ export const POST: APIRoute = async ({ request, url }) => {
       if (noAlerts(error)) ({ error } = await sb.from('admin_staff').upsert({ user_id: userId, email, ...withoutAlerts, active: true, created_by: me?.id ?? null }));
       if (error) return json({ error: error.message }, 400);
       // A brand-new sign-in gets a "choose your password" link by Telegram and email.
-      const sent = existed ? { telegram: false, email: false } : await sendSignInLink(sb, site, { email, name: fields.name, telegram_id: fields.telegram_id, what: what(fields) });
+      // An existing sign-in (e.g. a student) gets an "you now have access" notice instead (password unchanged),
+      // unless a new password was typed, which the person adding them shares themselves.
+      const sent = !existed
+        ? await sendSignInLink(sb, site, { email, name: fields.name, telegram_id: fields.telegram_id, what: what(fields) })
+        : password ? { telegram: false, email: false }
+        : await sendAccessNotice(site, { email, name: fields.name, telegram_id: fields.telegram_id, what: what(fields) });
       return json({ ok: true, existed, passwordChanged: (!existed && !!password) || (existed && !!password), sent });
     }
     case 'update': {
