@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — live chat clears for the media team too; monthly prayer name
+- Public live chat now applies `chat_cutoff()` for everyone. Signed-in media team (who can read all messages) were still seeing Sunday’s chat days later on /live/. The chat admin page still shows everything.
+- Announcements: the monthly first-Saturday programme keeps the name “Monthly Travailing Prayer”.
+
 ### 2026-12-22 — Daily Devotional has its own access
 - New section `devotionals` ("Daily Devotional", listed right after Pastor’s Desk in Team & access; included in the Pastor’s Office, Media and Admin quick picks). The editor and the database policies now check it instead of `pastors_desk`.
 - SQL: `setup/supabase-devotionals-access.sql` (also gives it to everyone who already had Pastor’s Desk).

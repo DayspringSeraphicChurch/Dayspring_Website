@@ -51,7 +51,14 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
     };
   }
 
-  const { data } = await sb.from('chat_messages').select('*').eq('room', ROOM).order('created_at', { ascending: false }).limit(opts.admin ? 500 : 100);
+  // On the public chat everyone, signed-in media team included, gets the same fresh room: the database only
+  // hides old messages from visitors, so apply the same cut-off here. The chat admin page still sees all.
+  let q = sb.from('chat_messages').select('*').eq('room', ROOM).order('created_at', { ascending: false }).limit(opts.admin ? 500 : 100);
+  if (!opts.admin) {
+    const { data: cut } = await sb.rpc('chat_cutoff');
+    if (typeof cut === 'string') q = q.gte('created_at', cut);
+  }
+  const { data } = await q;
   (data ?? []).reverse().forEach((m) => opts.onMessage(m as Msg));
   // Reactions for the messages shown, and a way to re-read one message's reactions.
   const reload = async (ids: Msg['id'][]) => {
