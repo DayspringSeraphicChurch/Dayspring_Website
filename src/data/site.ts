@@ -287,3 +287,9 @@ if (typeof document !== 'undefined') {
 /** Live chat: minutes after the stream ends before the chat clears (Admin → Site settings → Live chat). The database reads it too (chat_cutoff()). */
 export const liveChat = { clear_after: 30, team_clear_after: 30 };
 export const audioStats = { show_public: false };
+/** App opening greetings on special days (Admin → Site settings → App celebrations). true = on. */
+export const celebrations: Record<string, boolean> = {
+  new_year: true, palm_sunday: true, good_friday: true, easter: true, easter_monday: true, mothering_sunday: true, pentecost: true,
+  children_day: true, democracy_day: true, fathers_day: true, independence_day: true, christmas_eve: true, christmas: true,
+  boxing_day: true, watch_night: true, cs_founding: true, church_anniversary: true, pastor_day: true,
+};

@@ -1,42 +1,108 @@
 ---
 // Opening screen inside the installed app only (not on the website): logo, then the church name and
-// "Heralds of the New Dawn" animate in, then it fades away. Once per app launch.
+// "Heralds of the New Dawn" animate in, then it fades away. Once per app launch. On special days
+// (src/lib/celebrations.ts, switchable in Site settings → App celebrations) a festive greeting shows too.
 import { Image } from 'astro:assets';
 import logoMark from '../assets/logo-mark.png';
-import { site } from '../data/site';
+import { site, celebrations } from '../data/site';
 ---
-<div class="spl" data-splash hidden aria-hidden="true">
+<div class="spl" data-splash hidden aria-hidden="true" data-on={JSON.stringify(celebrations)}>
   <div class="spl-in">
     <Image src={logoMark} alt="" width={120} height={111} class="spl-logo" loading="eager" />
     <p class="spl-line"><span class="spl-name">{site.name}</span><span class="spl-bar"></span><span class="spl-tag">{site.tagline}</span></p>
+    <div class="spl-fest" data-fest hidden>
+      <p class="spl-emoji" data-f-emoji></p>
+      <p class="spl-title" data-f-title></p>
+      <p class="spl-text" data-f-line></p>
+      <blockquote class="spl-verse"><span data-f-verse></span> <cite data-f-ref></cite></blockquote>
+      <button type="button" class="spl-go">Enter the app →</button>
+    </div>
   </div>
+  <div class="spl-confetti" data-confetti></div>
 </div>
 <script is:inline>
   (function () {
-    var inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    var inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /[?&]splash=1/.test(location.search);
     var el = document.querySelector('[data-splash]');
     if (!el || !inApp) return;
-    try { if (sessionStorage.getItem('ds-splash')) return; sessionStorage.setItem('ds-splash', '1'); } catch (e) {}
+    try { if (!/[?&]splash=1/.test(location.search) && sessionStorage.getItem('ds-splash')) return; sessionStorage.setItem('ds-splash', '1'); } catch (e) {}
     el.hidden = false;
-    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 600); }, calm ? 900 : 2300);
-    el.addEventListener('click', function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 400); });
+    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, timer;
+    window.dsSplash = {
+      close: function () { clearTimeout(timer); el.classList.add('out'); setTimeout(function () { el.remove(); }, 600); },
+      after: function (ms) { clearTimeout(timer); timer = setTimeout(window.dsSplash.close, ms); },
+    };
+    window.dsSplash.after(calm ? 900 : 2300);
+    el.addEventListener('click', window.dsSplash.close);
   })();
 </script>
+<script>
+  import { celebrationOn, celebrationFromEvents, type Celebration } from '../lib/celebrations';
+  const el = document.querySelector<HTMLElement>('[data-splash]');
+  const api = (window as unknown as { dsSplash?: { after: (ms: number) => void } }).dsSplash;
+  if (el && !el.hidden && api) {
+    const on = JSON.parse(el.dataset.on || '{}') as Record<string, boolean>;
+    const q = new URLSearchParams(location.search);
+    const today = q.get('celebrate-date') || new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+    const show = (c: Celebration) => {
+      if (!el.isConnected) return;
+      const set = (k: string, v: string) => { el.querySelector(`[data-f-${k}]`)!.textContent = v; };
+      set('emoji', c.emoji); set('title', c.title); set('line', c.line); set('verse', `“${c.verse}”`); set('ref', `— ${c.ref} (KJV)`);
+      el.style.setProperty('--fa', c.a); el.style.setProperty('--fb', c.b);
+      el.classList.add('festive');
+      el.querySelector<HTMLElement>('[data-fest]')!.hidden = false;
+      const box = el.querySelector<HTMLElement>('[data-confetti]')!;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < 36; i++) {
+        const s = document.createElement('i');
+        s.style.cssText = `left:${Math.random() * 100}%;animation-delay:${(Math.random() * 1.6).toFixed(2)}s;animation-duration:${(2.6 + Math.random() * 2).toFixed(2)}s;background:${[c.a, '#fff', '#ffb14a'][i % 3]};transform:rotate(${Math.random() * 360}deg)`;
+        box.append(s);
+      }
+      api.after(7000); // enough time to read it; "Enter the app" or a tap closes it sooner
+    };
+    const fixed = celebrationOn(today, on);
+    if (fixed) show(fixed);
+    else if (on.cs_founding !== false || on.church_anniversary !== false || on.pastor_day !== false) {
+      // Church-calendar days: look at today's events (cached at the edge; give up quietly if slow).
+      const ctl = new AbortController();
+      setTimeout(() => ctl.abort(), 1500);
+      fetch(`/api/calendar.json?from=${today}&to=${today}`, { signal: ctl.signal })
+        .then((r) => r.json())
+        .then((d: { events?: { title: string; description?: string; start?: string }[] }) => {
+          const c = celebrationFromEvents(d.events ?? [], on);
+          if (c) show(c);
+        })
+        .catch(() => {});
+    }
+  }
+</script>
 <style>
-  .spl { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 1.5rem; background: radial-gradient(120% 80% at 50% 20%, #2a2033 0%, #141218 60%); color: #fff; transition: opacity 0.55s ease; }
+  .spl { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 1.5rem; overflow: hidden; background: radial-gradient(120% 80% at 50% 20%, #2a2033 0%, #141218 60%); color: #fff; transition: opacity 0.55s ease, background 0.8s ease; }
+  .spl.festive { background: radial-gradient(120% 80% at 50% 15%, color-mix(in srgb, var(--fb) 88%, #fff 12%) 0%, var(--fb) 45%, #0e0c12 100%); }
   .spl[hidden] { display: none; }
   .spl.out { opacity: 0; pointer-events: none; }
-  .spl-in { display: grid; justify-items: center; gap: 1.1rem; text-align: center; }
+  .spl-in { position: relative; z-index: 1; display: grid; justify-items: center; gap: 1.1rem; max-width: 34rem; text-align: center; }
   :global(.spl-logo) { width: 104px; height: auto; animation: spl-logo 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; filter: drop-shadow(0 10px 30px rgba(255, 140, 40, 0.35)); }
+  .festive :global(.spl-logo) { width: 72px; }
   .spl-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem 0.7rem; margin: 0; }
   .spl-name { font-family: var(--font-serif, serif); font-size: clamp(1.25rem, 5.2vw, 1.8rem); letter-spacing: 0.04em; animation: spl-up 0.7s 0.45s ease-out both; }
   .spl-bar { width: 2px; height: 1.4em; background: linear-gradient(#ff6a1a, #ffb14a); border-radius: 2px; animation: spl-bar 0.5s 0.95s ease-out both; }
   .spl-tag { font-family: var(--font-serif, serif); font-style: italic; color: var(--gold, #e8b64c); font-size: clamp(1rem, 4.2vw, 1.3rem); animation: spl-in 0.8s 1.15s ease-out both; }
+  .spl-fest { display: grid; justify-items: center; gap: 0.55rem; margin-top: 0.6rem; padding: 1.2rem 1.2rem 1.1rem; border-radius: 20px; background: rgba(255, 255, 255, 0.07); border: 1px solid color-mix(in srgb, var(--fa) 45%, transparent); animation: spl-up 0.8s 1.4s ease-out both; }
+  .spl-fest[hidden] { display: none; }
+  .spl-emoji { font-size: 2.6rem; line-height: 1; animation: spl-pop 0.9s 1.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  .spl-title { font-family: var(--font-serif, serif); font-size: clamp(1.5rem, 6.5vw, 2.2rem); line-height: 1.15; color: var(--fa); }
+  .spl-text { color: rgba(255, 255, 255, 0.85); line-height: 1.45; }
+  .spl-verse { margin: 0.2rem 0 0; font-family: var(--font-serif, serif); font-style: italic; color: rgba(255, 255, 255, 0.9); line-height: 1.5; }
+  .spl-verse cite { display: block; margin-top: 0.2rem; font-style: normal; font-size: 0.82rem; color: rgba(255, 255, 255, 0.6); }
+  .spl-go { margin-top: 0.4rem; border: 0; border-radius: 999px; padding: 0.6rem 1.3rem; font: inherit; font-weight: 800; background: var(--fa); color: #141218; cursor: pointer; }
+  .spl-confetti { position: absolute; inset: 0; pointer-events: none; }
+  .spl-confetti :global(i) { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0.9; animation: spl-fall linear infinite; }
   @keyframes spl-logo { from { opacity: 0; transform: scale(0.7) translateY(10px); } }
   @keyframes spl-up { from { opacity: 0; transform: translateY(12px); } }
   @keyframes spl-bar { from { opacity: 0; transform: scaleY(0); } }
   @keyframes spl-in { from { opacity: 0; transform: translateX(-10px); letter-spacing: 0.15em; } }
+  @keyframes spl-pop { from { opacity: 0; transform: scale(0.3); } }
+  @keyframes spl-fall { to { transform: translateY(110vh) rotate(540deg); } }
   @media (max-width: 420px) { .spl-bar { display: none; } .spl-line { flex-direction: column; } }
-  @media (prefers-reduced-motion: reduce) { :global(.spl-logo), .spl-name, .spl-bar, .spl-tag { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { :global(.spl-logo), .spl-name, .spl-bar, .spl-tag, .spl-fest, .spl-emoji { animation: none; } }
 </style>

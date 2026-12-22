@@ -24,6 +24,7 @@ const defaults = settingsDefaults();
 
 <script>
   import { supabase } from '../../scripts/chat';
+  import { CELEBRATION_NAMES } from '../../lib/celebrations';
 
   type F = { k: string; label: string; type?: 'text' | 'textarea' | 'url' | 'email' | 'time' | 'number' | 'bool' | 'day' | 'csv' | 'tel'; help?: string; wide?: boolean };
   type Group = { key: string; title: string; icon: string; intro: string; kind: 'object' | 'list'; fields: F[]; nested?: { k: string; title: string; fields: F[] }[]; item?: string; seo?: boolean };
@@ -49,6 +50,8 @@ const defaults = settingsDefaults();
       { k: 'team_clear_after', label: 'Clears for the media team (signed in, on the live page): minutes after the stream ends', type: 'number', help: 'Between 5 and 10080 (7 days). Built-in: 30. The chat admin page always keeps everything for 30 days.' }] },
     { key: 'audio_stats', title: 'Audio library', icon: '🎧', kind: 'object', intro: 'Every message counts how many times it was played and downloaded. The media team always sees the counts on the audio library page when signed in. Turn this on to show them to everyone too.', fields: [
       { k: 'show_public', label: 'Show listen and download counts to visitors', type: 'bool', help: 'Off by default.' }] },
+    { key: 'celebrations', title: 'App celebrations', icon: '🎉', kind: 'object', intro: 'When the installed app opens on one of these days, members see a festive greeting with a Bible verse. Dates that move (Easter, Pentecost, Mothering Sunday…) are worked out each year. The church anniversary, the Pastor’s day and the C&S founding anniversary are picked up from the church calendar when an event that day mentions them.', fields:
+      Object.entries(CELEBRATION_NAMES).map(([k, label]) => ({ k, label, type: 'bool' })) },
     { key: 'branches', title: 'Branches & map', icon: '📍', kind: 'list', item: 'branch', intro: 'The first branch is the main church. Pin: the link from Google Maps → Share. Exact spot: “latitude,longitude” (in Google Maps, press and hold the spot, then copy the numbers).', fields: [
       { k: 'name', label: 'Name' }, { k: 'address', label: 'Address', wide: true }, { k: 'mapsQuery', label: 'Search words for Maps', wide: true },
       { k: 'pin', label: 'Google Maps pin link', type: 'url', wide: true }, { k: 'coords', label: 'Exact spot (lat,lng)', help: 'e.g. 7.273015,5.165366' }] },

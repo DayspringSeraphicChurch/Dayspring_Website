@@ -395,15 +395,18 @@ insert into public.fin_funds (name, kind, description, sort) values
 on conflict (name) do nothing;
 
 -- The church's units (the request form also has "Other" with a box to type in).
+-- Technical and Logistics were merged into one unit (22 Dec 2026); the old Technical row keeps its history.
+update public.fin_units set name = 'Technical and Logistics'
+ where name = 'Technical' and not exists (select 1 from public.fin_units where name = 'Technical and Logistics');
 -- Renamed unit: keeps its history (requests, budgets) under the new name.
 update public.fin_units set name = 'Creative Arts and Content Creation'
  where name = 'Creative Arts and Drama' and not exists (select 1 from public.fin_units where name = 'Creative Arts and Content Creation');
 update public.fin_units set active = false
- where name not in ('Sanitation', 'Decoration', 'Logistics', 'Technical', 'Media and Publicity', 'Creative Arts and Content Creation', 'Choir', 'Prayer',
+ where name not in ('Sanitation', 'Decoration', 'Technical and Logistics', 'Media and Publicity', 'Creative Arts and Content Creation', 'Choir', 'Prayer',
    'Evangelism and Bible Study', 'Follow-up and Discipleship', 'Secretariat / Admin', 'Diaspora', 'Welfare and Pastoral', 'Children',
    'Elderly Care', 'Protocol', 'Oke-Aro Branch');
 insert into public.fin_units (name) values
-  ('Sanitation'), ('Decoration'), ('Logistics'), ('Technical'), ('Media and Publicity'), ('Creative Arts and Content Creation'), ('Choir'), ('Prayer'),
+  ('Sanitation'), ('Decoration'), ('Technical and Logistics'), ('Media and Publicity'), ('Creative Arts and Content Creation'), ('Choir'), ('Prayer'),
   ('Evangelism and Bible Study'), ('Follow-up and Discipleship'), ('Secretariat / Admin'), ('Diaspora'), ('Welfare and Pastoral'), ('Children'),
   ('Elderly Care'), ('Protocol'), ('Oke-Aro Branch')
 on conflict (name) do update set active = true;
