@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — security sweep
+- Removed `public/legacy-home.html` (old homepage copy that shipped a Google/YouTube API key to the browser). Key still needs restricting or deleting in Google Cloud.
+- `setup/supabase-office-alerts.sql`: `has_access` now keeps `staff_gate()` so re-running it can’t switch off the two-step/lock check.
+- Astro updated to 7.5.3 (within range). Remaining `npm audit` items are build-time only (tar in the Vercel adapter, svgo, path-to-regexp); the suggested fixes are downgrades, so left as is.
+- New read-only `setup/security-check.sql` to list tables without RLS, open write policies, public buckets, the two-step check and staff without two-step.
+
 ### 2026-12-22 — two live chat clear times
 - Site settings → Live chat: “Clears for everyone” (`clear_after`) and “Clears for the media team” (`team_clear_after`), minutes after the stream ends, 5–10080. Public page asks `chat_view_cutoff()`, which picks the team time for people with `live` access. Chat admin page unchanged (everything).
 - SQL: `setup/supabase-chat-team-clear.sql` (replaces `chat_cutoff`; supersedes `supabase-chat-clear-setting.sql`).

@@ -10,5 +10,6 @@ create or replace function public.has_access(p_section text) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.admin_staff
                  where user_id = auth.uid() and active
-                   and (role = 'owner' or p_section = 'requests' or p_section = any (sections)));
+                   and (role = 'owner' or p_section = 'requests' or p_section = any (sections)))
+     and public.staff_gate(); -- keep the two-step / lock check (supabase-signin-security.sql)
 $$;
