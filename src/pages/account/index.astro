@@ -3,12 +3,13 @@
 import Base from '../../layouts/Base.astro';
 ---
 
-<Base title="My password" description="Change your Dayspring password.">
+<Base title="My account" description="Your Dayspring account: password and two-step sign-in.">
   <meta slot="head" name="robots" content="noindex, nofollow" />
   <section class="tw:min-h-[70vh] tw:bg-cream tw:pt-space-2xl tw:pb-space-3xl">
     <div class="container tw:max-w-[30rem]">
       <p class="eyebrow">Dayspring account</p>
-      <h1 class="tw:text-step-4">Change my password</h1>
+      <h1 class="tw:text-step-4">My account</h1>
+      <p class="tw:mt-1 tw:text-step--1"><a class="tw:font-bold tw:text-purple-text" href="#two-step">🛡️ Two-step sign-in ↓</a></p>
       <p class="tw:mt-[0.4rem] tw:mb-space-l tw:text-muted" data-who>Checking your sign-in…</p>
       <p class="tw:mb-space-m tw:rounded-[12px] tw:bg-(--d-warm,#fff4e5) tw:px-4 tw:py-[0.9rem] tw:font-semibold tw:text-(--d-warm-ink,#7a3d00)" data-must hidden>👋 Welcome! Please choose your own password now — the one you were given was only to get you in.</p>
 

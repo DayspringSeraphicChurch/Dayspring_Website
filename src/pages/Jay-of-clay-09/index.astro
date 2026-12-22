@@ -56,7 +56,8 @@ const tools = [
           <p class="eyebrow">Dayspring Seraphic Church</p>
           <h1>Admin</h1>
           <p class="who" data-who></p>
-          <p class="who"><a href="/account/" data-pw-link hidden>Change my password</a></p>
+          <p class="who"><a href="/account/" data-pw-link hidden>👤 My account — password &amp; two-step sign-in</a></p>
+          <p class="pw-nudge" data-mfa-nudge hidden>🛡️ Two-step sign-in is off for your account. <a href="/account/#two-step">Turn it on (2 minutes) →</a></p>
           <p class="pw-nudge" data-pw-nudge hidden>🔐 You are still using the password you were given. <a href="/account/">Choose your own password →</a></p>
         </div>
         <div class="top-btns" data-actions hidden>
@@ -196,6 +197,7 @@ const tools = [
     $('[data-tools]').hidden = false;
     $('[data-pw-link]').hidden = false;
     $('[data-pw-nudge]').hidden = !data.session!.user.user_metadata?.must_change_password;
+    sb.auth.mfa.listFactors().then(({ data: f }) => { $('[data-mfa-nudge]').hidden = !!f?.totp?.some((x) => x.status === 'verified'); }).catch(() => {});
     $('[data-actions]').hidden = false;
     $('[data-rebuild]').hidden = !['live', 'sermons', 'pastors_desk', 'testimonies', 'learning'].some(has);
     $('[data-who]').textContent = `Signed in as ${me.name || data.session!.user.email}${me.owner ? ' · Full access' : me.unit ? ' · ' + me.unit : ''}`;
@@ -254,6 +256,7 @@ const tools = [
   .pw-nudge { margin-top: 0.6rem; padding: 0.7rem 1rem; border-radius: 12px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-weight: 600; }
   [data-pw-link] { font-weight: 700; color: var(--purple-text); }
   .pw-nudge[hidden], [data-pw-link][hidden] { display: none; }
+  [data-mfa-nudge] { margin-top: 0.4rem; }
   .group[hidden], .tool[hidden], [data-rebuild][hidden], .glance[hidden] { display: none; }
   .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); margin-bottom: var(--space-xl); }
   .g { display: grid; gap: 0.15rem; padding: var(--space-m) var(--space-l); border-radius: var(--radius-lg); background: var(--purple); color: #fff; text-decoration: none; }
