@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — Daily Devotional
+- New public page `/learn/devotional/` (first under Learn, plus a banner on /learn/): shows today’s devotional and the 2 days before (Lagos time), loaded live from Supabase (no rebuild). Memory verse, reading link, prayer, action point, WhatsApp share.
+- Responses (name + text, no sign-in, via `devotional_comment` RPC with flood check) and 12 emoji reactions per response (`devotional_react`, one of each per device).
+- Admin `/Jay-of-clay-09/devotionals/` (Pastor’s Desk access): schedule by date, coverage alert for the next 14 days with one-tap gap filling, Upcoming/Showing/Past filters, live preview, bulk add (paste many with `Date:` … `---`), responses tab to hide/delete.
+- SQL: `setup/supabase-devotionals.sql` (adds 3 SAMPLE placeholders).
+
 ### 2026-12-21 — held announcements + listen/download counts
 - Telegram "📣 Yes, announce it" on a big audio (over 20 MB, not yet copied to archive.org) now waits: the cron (`releaseHeldAnnouncements` in `src/lib/announce.ts`, run from `/api/notify.json`) posts to the channel the moment it is playable and tells the admin in the bot chat.
 - Audio library counts plays (once per message per visit) and downloads via the `audio_count` RPC. Media team always sees counts; Site settings → Audio library → "Show listen and download counts to visitors" (off by default).

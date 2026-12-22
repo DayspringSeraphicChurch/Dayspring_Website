@@ -1,0 +1,261 @@
+---
+// Daily Devotional: shows today's devotional and the two before it (Lagos time). Content is loaded
+// in the browser from Supabase, so new days appear without a website rebuild. Comments + emoji reactions.
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import notebook from '../../assets/photos/notebook.jpg';
+---
+
+<Base title="Daily Devotional" description="A fresh word every day from Dayspring Seraphic Church: scripture, a short devotional, prayer and a step to take.">
+  <PageHeader title="Daily Devotional" intro="A fresh word for each day. Read, pray, and share what God is saying to you." image={notebook} crumbs={[{ label: 'Learn', href: '/learn/' }, { label: 'Daily Devotional' }]} />
+
+  <section class="section dv">
+    <div class="container dv-wrap">
+      <p class="dv-note" data-note hidden></p>
+      <div class="dv-days" role="tablist" aria-label="Choose a day" data-days></div>
+
+      <article class="dv-card" data-article aria-live="polite">
+        <p class="dv-loading">Loading today’s devotional…</p>
+      </article>
+
+      <section class="dv-talk" data-talk hidden>
+        <header>
+          <h2>Responses <span data-ccount></span></h2>
+          <p>What is God saying to you through today’s word? Share a thought, a prayer, or simply “Amen”.</p>
+        </header>
+        <form class="dv-form" data-form>
+          <input name="name" maxlength="60" required placeholder="Your name" autocomplete="name" aria-label="Your name" />
+          <textarea name="body" maxlength="1500" required rows="3" placeholder="Write your response…" aria-label="Your response"></textarea>
+          <div class="dv-form-row">
+            <button class="btn btn-primary" type="submit">Post response</button>
+            <p class="dv-msg" data-fmsg role="status"></p>
+          </div>
+        </form>
+        <ul class="dv-comments" data-comments></ul>
+      </section>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase, deviceId, savedName } from '../../scripts/chat';
+  import { renderProse } from '../../lib/prose';
+
+  type Dev = { id: number; day: string; title: string; scripture: string | null; memory_verse: string | null; body: string; prayer: string | null; action_point: string | null; author: string };
+  type Com = { id: number; devotional_id: number; name: string; body: string; created_at: string };
+  type Rx = { comment_id: number; device: string; emoji: string };
+  const EMOJI = ['🙏🏾', '❤️', '🙌🏾', '🔥', '👏🏾', '😂', '👍🏾', '😭', '🎉', '💯', '🕊️', '✨'];
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const lagos = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const back = (n: number) => lagos(new Date(Date.now() - n * 864e5));
+  const longDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const shortDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const ago = (iso: string) => {
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  };
+  const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=KJV`;
+
+  const sb = supabase();
+  const me = deviceId();
+  let devs: Dev[] = [];
+  let cur: Dev | null = null;
+  let comments: Com[] = [];
+  let rx: Rx[] = [];
+
+  // Preview (no Supabase): sample content so the layout can be seen.
+  const SAMPLE: Dev[] = [0, 1, 2].map((n) => ({
+    id: -n - 1, day: back(n), author: 'Pastor Sam Makanju',
+    title: ['SAMPLE — Morning Mercies', 'SAMPLE — Rooted and Built Up', 'SAMPLE — Peace in the Storm'][n],
+    scripture: ['Lamentations 3:22-23', 'Colossians 2:6-7', 'Mark 4:39'][n],
+    memory_verse: ['His compassions fail not. They are new every morning.', 'As ye have therefore received Christ Jesus the Lord, so walk ye in him.', 'Peace, be still.'][n],
+    body: 'This is placeholder text so you can see the layout.\n\nEvery morning is a fresh invitation from God. Yesterday’s failures do not cancel today’s mercy.\n\n> Great is thy faithfulness.\n\nTake a moment today to thank God for one specific mercy you can see in your life.',
+    prayer: 'Lord, thank You for new mercies this morning. Help me walk in Your faithfulness today. Amen.',
+    action_point: 'Write down three mercies you noticed today.',
+  }));
+
+  function drawDays() {
+    const box = $('[data-days]');
+    box.innerHTML = '';
+    [0, 1, 2].forEach((n) => {
+      const d = back(n);
+      const dev = devs.find((x) => x.day === d);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.className = 'dv-day' + (cur?.day === d ? ' on' : '');
+      b.setAttribute('aria-selected', String(cur?.day === d));
+      b.disabled = !dev;
+      b.innerHTML = `<span class="k">${['Today', 'Yesterday', '2 days ago'][n]}</span><span class="d">${shortDay(d)}</span>`;
+      b.addEventListener('click', () => { if (dev) show(dev); });
+      box.append(b);
+    });
+  }
+
+  function show(d: Dev) {
+    cur = d;
+    drawDays();
+    history.replaceState(null, '', d.day === back(0) ? location.pathname : `?day=${d.day}`);
+    const a = $('[data-article]');
+    a.innerHTML = `
+      <p class="dv-date">${esc(longDay(d.day))}</p>
+      <h2 class="dv-title">${esc(d.title)}</h2>
+      ${d.scripture ? `<p class="dv-scr">📖 Read: <a href="${bible(d.scripture)}" target="_blank" rel="noopener">${esc(d.scripture)}</a></p>` : ''}
+      ${d.memory_verse ? `<blockquote class="dv-mv"><span>Memory verse</span>${esc(d.memory_verse)}${d.scripture ? ` <cite>— ${esc(d.scripture)}</cite>` : ''}</blockquote>` : ''}
+      <div class="dv-body">${renderProse(d.body)}</div>
+      ${d.prayer ? `<div class="dv-box pray"><h3>🙏🏾 Prayer</h3><p>${esc(d.prayer)}</p></div>` : ''}
+      ${d.action_point ? `<div class="dv-box act"><h3>✅ Action point</h3><p>${esc(d.action_point)}</p></div>` : ''}
+      <footer class="dv-foot"><span>— ${esc(d.author)}</span>
+        <a class="btn btn-ghost dark" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${d.title} — Daily Devotional\n${location.origin}/learn/devotional/?day=${d.day}`)}">Share on WhatsApp</a></footer>`;
+    $('[data-talk]').hidden = false;
+    loadComments();
+  }
+
+  async function loadComments() {
+    if (!cur) return;
+    if (!sb || cur.id < 0) { comments = []; rx = []; return drawComments(); }
+    const { data } = await sb.from('devotional_comments').select('id,devotional_id,name,body,created_at').eq('devotional_id', cur.id).order('created_at', { ascending: false });
+    comments = (data ?? []) as Com[];
+    const ids = comments.map((c) => c.id);
+    rx = ids.length ? (((await sb.from('devotional_reactions').select('comment_id,device,emoji').in('comment_id', ids)).data ?? []) as Rx[]) : [];
+    drawComments();
+  }
+
+  function drawComments() {
+    $('[data-ccount]').textContent = comments.length ? `(${comments.length})` : '';
+    const ul = $('[data-comments]');
+    ul.innerHTML = comments.length ? '' : '<li class="dv-empty">No responses yet. Be the first to share.</li>';
+    for (const c of comments) {
+      const li = document.createElement('li');
+      li.className = 'dv-c';
+      li.innerHTML = `<p class="who"><span class="av">${esc(c.name.trim()[0]?.toUpperCase() ?? '?')}</span><strong></strong><small>${ago(c.created_at)}</small></p><p class="txt"></p><div class="rxs"></div>`;
+      li.querySelector('strong')!.textContent = c.name;
+      li.querySelector('.txt')!.textContent = c.body;
+      const box = li.querySelector<HTMLElement>('.rxs')!;
+      const mine = rx.filter((r) => r.comment_id === c.id);
+      EMOJI.forEach((e) => {
+        const n = mine.filter((r) => r.emoji === e).length;
+        if (!n) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'rx' + (mine.some((r) => r.emoji === e && r.device === me) ? ' on' : '');
+        b.textContent = `${e} ${n}`;
+        b.addEventListener('click', () => react(c.id, e));
+        box.append(b);
+      });
+      const add = document.createElement('details');
+      add.className = 'rx-add';
+      add.innerHTML = '<summary aria-label="React to this response">☺︎+</summary>';
+      const pick = document.createElement('span');
+      pick.className = 'rx-pick';
+      EMOJI.forEach((e) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = e; x.addEventListener('click', () => { add.open = false; react(c.id, e); }); pick.append(x); });
+      add.append(pick);
+      box.append(add);
+      ul.append(li);
+    }
+  }
+
+  async function react(id: number, emoji: string) {
+    const had = rx.some((r) => r.comment_id === id && r.emoji === emoji && r.device === me);
+    rx = had ? rx.filter((r) => !(r.comment_id === id && r.emoji === emoji && r.device === me)) : [...rx, { comment_id: id, emoji, device: me }];
+    drawComments();
+    if (sb && id > 0) await sb.rpc('devotional_react', { p_comment: id, p_emoji: emoji, p_device: me });
+  }
+
+  const form = $<HTMLFormElement>('[data-form]');
+  (form.elements.namedItem('name') as HTMLInputElement).value = savedName();
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!cur) return;
+    const fd = new FormData(form);
+    const name = String(fd.get('name')).trim();
+    const body = String(fd.get('body')).trim();
+    const msg = $('[data-fmsg]');
+    savedName(name);
+    if (!sb || cur.id < 0) {
+      comments.unshift({ id: -Date.now(), devotional_id: cur.id, name, body, created_at: new Date().toISOString() });
+      (form.elements.namedItem('body') as HTMLTextAreaElement).value = '';
+      msg.textContent = 'Preview: responses are saved once the devotional is published.';
+      return drawComments();
+    }
+    msg.textContent = 'Posting…';
+    const { error } = await sb.rpc('devotional_comment', { p_devotional: cur.id, p_name: name, p_body: body, p_device: me });
+    if (error) { msg.textContent = error.message.replace(/^.*?:\s*/, '') || 'Couldn’t post. Please try again.'; return; }
+    (form.elements.namedItem('body') as HTMLTextAreaElement).value = '';
+    msg.textContent = 'Thank you! Your response is posted. 🙏🏾';
+    loadComments();
+  });
+
+  (async () => {
+    if (sb) {
+      const { data } = await sb.from('devotionals').select('id,day,title,scripture,memory_verse,body,prayer,action_point,author').eq('status', 'published').gte('day', back(2)).lte('day', back(0)).order('day', { ascending: false });
+      devs = (data ?? []) as Dev[];
+    }
+    if (!sb) { devs = SAMPLE; const n = $('[data-note]'); n.hidden = false; n.textContent = 'Preview: sample devotionals. Real ones appear once they are added in the admin page.'; }
+    const want = new URLSearchParams(location.search).get('day');
+    const pick = devs.find((d) => d.day === want) ?? devs.find((d) => d.day === back(0)) ?? devs[0];
+    if (!pick) {
+      drawDays();
+      $('[data-article]').innerHTML = '<p class="dv-loading">Today’s devotional is on its way. Please check back a little later.</p>';
+      return;
+    }
+    show(pick);
+  })();
+</script>
+
+<style>
+  .dv { background: var(--cream); }
+  .dv-wrap { max-width: 46rem; display: grid; gap: var(--space-l); }
+  .dv-note { padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
+  .dv-note[hidden], .dv-talk[hidden] { display: none; }
+  .dv-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+  :global(.dv-day) { display: grid; gap: 0.1rem; padding: 0.7rem 0.6rem; border: 1.5px solid var(--line); border-radius: 14px; background: var(--d-surface, #fff); font: inherit; cursor: pointer; text-align: center; transition: border-color 0.2s, transform 0.2s; }
+  :global(.dv-day:hover:not(:disabled)) { transform: translateY(-2px); border-color: var(--text); }
+  :global(.dv-day.on) { border-color: var(--orange); background: var(--text); color: var(--paper, #fff); }
+  :global(.dv-day:disabled) { opacity: 0.45; cursor: default; }
+  :global(.dv-day .k) { font-weight: 800; font-size: 0.95rem; }
+  :global(.dv-day .d) { font-size: 0.78rem; opacity: 0.8; }
+
+  .dv-card { padding: clamp(1.4rem, 1rem + 2vw, 2.6rem); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 10px 40px -22px rgba(20, 18, 24, 0.35); display: grid; gap: var(--space-s); }
+  :global(.dv-loading) { color: var(--muted); }
+  :global(.dv-date) { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  :global(.dv-title) { font-size: var(--step-4); line-height: 1.15; }
+  :global(.dv-scr a) { color: var(--purple-text); font-weight: 700; }
+  :global(.dv-mv) { margin: 0.4rem 0; padding: 1rem 1.2rem; border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0; background: var(--cream); font-family: var(--font-serif, serif); font-size: var(--step-1); font-style: italic; line-height: 1.5; }
+  :global(.dv-mv span) { display: block; margin-bottom: 0.3rem; font-family: var(--font-sans, sans-serif); font-style: normal; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  :global(.dv-mv cite) { font-style: normal; font-size: 0.85em; color: var(--muted); }
+  :global(.dv-body) { display: grid; gap: 1em; font-family: var(--font-serif, serif); font-size: clamp(1.06rem, 1rem + 0.3vw, 1.2rem); line-height: 1.85; }
+  :global(.dv-body blockquote) { margin: 0; padding-left: 1em; border-left: 3px solid var(--gold, #d9a441); color: var(--purple-text); font-style: italic; }
+  :global(.dv-box) { padding: 1rem 1.2rem; border-radius: 14px; display: grid; gap: 0.3rem; }
+  :global(.dv-box h3) { font-size: 0.95rem; }
+  :global(.dv-box.pray) { background: var(--d-purple-soft, #f2eefb); }
+  :global(.dv-box.act) { background: var(--d-green, #e6f6ee); }
+  :global(.dv-foot) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding-top: var(--space-s); border-top: 1px solid var(--line); color: var(--muted); font-weight: 700; }
+
+  .dv-talk { display: grid; gap: var(--space-m); }
+  .dv-talk h2 { font-size: var(--step-2); }
+  .dv-talk header p { color: var(--muted); }
+  .dv-form { display: grid; gap: 0.5rem; padding: var(--space-m); border-radius: var(--radius-lg); background: var(--d-surface, #fff); }
+  .dv-form input, .dv-form textarea { width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark, #ccc); border-radius: 12px; font: inherit; font-size: 16px; background: transparent; color: inherit; }
+  .dv-form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+  .dv-msg { font-size: var(--step--1); color: var(--muted); }
+  .dv-comments { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  :global(.dv-empty) { color: var(--muted); text-align: center; padding: 1rem; }
+  :global(.dv-c) { padding: 0.9rem 1rem; border-radius: 14px; background: var(--d-surface, #fff); display: grid; gap: 0.35rem; }
+  :global(.dv-c .who) { display: flex; align-items: center; gap: 0.5rem; }
+  :global(.dv-c .who small) { color: var(--muted); }
+  :global(.dv-c .av) { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--orange); color: var(--ink, #111); font-weight: 800; font-size: 0.85rem; }
+  :global(.dv-c .txt) { white-space: pre-wrap; line-height: 1.55; }
+  :global(.dv-c .rxs) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+  :global(.dv-c .rx) { border: 1px solid var(--line); background: var(--cream); border-radius: 999px; padding: 0.1rem 0.55rem; font: inherit; font-size: 0.85rem; cursor: pointer; }
+  :global(.dv-c .rx.on) { border-color: var(--orange); background: var(--d-warm, #fff4e5); }
+  :global(.dv-c .rx-add) { position: relative; }
+  :global(.dv-c .rx-add summary) { list-style: none; cursor: pointer; padding: 0.1rem 0.5rem; border-radius: 999px; color: var(--muted); font-size: 0.85rem; border: 1px dashed var(--line); }
+  :global(.dv-c .rx-add summary::-webkit-details-marker) { display: none; }
+  :global(.dv-c .rx-pick) { position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 0; display: flex; gap: 0.1rem; padding: 0.35rem; border-radius: 999px; background: var(--d-surface, #fff); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+  :global(.dv-c .rx-pick button) { border: 0; background: none; font-size: 1.25rem; padding: 0.15rem; cursor: pointer; border-radius: 8px; }
+  :global(.dv-c .rx-pick button:hover) { background: var(--cream); transform: scale(1.15); }
+  @media (max-width: 560px) { :global(.dv-c .rx-pick) { flex-wrap: wrap; width: 14rem; border-radius: 14px; } }
+</style>

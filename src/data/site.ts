@@ -118,6 +118,7 @@ export const nav: NavItem[] = [
     label: 'Learn',
     href: '/learn/',
     children: [
+      { label: 'Daily Devotional', href: '/learn/devotional/' },
       { label: 'Foundational Class', href: '/learn/foundational-class/' },
       { label: 'Discipleship Class', href: '/learn/discipleship-class/' },
       { label: 'Dayspring School of Ministry', href: '/learn/school-of-ministry/' },
@@ -231,6 +232,7 @@ export const drawer: { title: string; compact?: boolean; items: DrawerItem[] }[]
   {
     title: 'Learn & grow',
     items: [
+      { label: 'Daily Devotional', note: 'A fresh word for each day', href: '/learn/devotional/', icon: 'book' },
       { label: 'Foundational Class', note: 'Start here — the basics of the faith', href: '/learn/foundational-class/', icon: 'seed' },
       { label: 'Discipleship Class', note: 'Grow as a follower of Jesus', href: '/learn/discipleship-class/', icon: 'steps' },
       { label: 'School of Ministry', note: 'Training for service', href: '/learn/school-of-ministry/', icon: 'cap' },

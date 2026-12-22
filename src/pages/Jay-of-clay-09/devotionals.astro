@@ -1,0 +1,433 @@
+---
+// Daily Devotional editor: schedule devotionals by date (visitors see today + the 2 days before),
+// bulk-add many at once, preview, and moderate responses. Access: Pastor's Desk section.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Daily Devotional editor" description="Schedule daily devotionals and moderate responses.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="ed">
+    <div class="container wide">
+      <header class="top">
+        <p class="eyebrow"><a class="adm-home" href="/Jay-of-clay-09/">← Admin home</a> · Media team</p>
+        <h1>Daily Devotional — editor</h1>
+        <p class="help">Give each devotional a date. Visitors see <b>today’s</b> and the <b>two days before</b>; future ones wait quietly until their day. <a href="/learn/devotional/" target="_blank">Open the public page ↗</a></p>
+      </header>
+      <p class="note" data-preview hidden>Preview: sign-in and saving switch on once Supabase is connected.</p>
+
+      <form class="login card" data-login hidden>
+        <h2>Sign in</h2>
+        <label>Email<input type="email" name="email" required autocomplete="username" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <p class="err" data-login-msg></p>
+      </form>
+
+      <div class="layout" data-tool hidden>
+        <aside class="card side">
+          <div class="cover" data-cover></div>
+          <div class="row tight">
+            <button type="button" class="btn btn-primary" data-new>+ New</button>
+            <button type="button" class="btn btn-ghost dark" data-bulk-open>Bulk add</button>
+          </div>
+          <input type="search" autocomplete="off" data-lpignore="true" class="pd-search" data-q placeholder="Search devotionals…" aria-label="Search" />
+          <div class="pd-filter" role="radiogroup" aria-label="Show">
+            <button type="button" class="on" data-show="all">All</button><button type="button" data-show="upcoming">Upcoming</button><button type="button" data-show="live">Showing</button><button type="button" data-show="past">Past</button>
+          </div>
+          <ul class="pd-list" data-list></ul>
+          <p class="pd-count" data-count></p>
+        </aside>
+
+        <div class="main">
+          <section class="card" data-editor>
+            <div class="tabs" role="tablist">
+              <button type="button" class="on" data-tab="write">✍️ Write</button>
+              <button type="button" data-tab="talk">💬 Responses <span data-rcount></span></button>
+            </div>
+
+            <div data-pane="write" class="pane">
+              <div class="three">
+                <label>Date<input type="date" data-f="day" /></label>
+                <label>Bible reading<input data-f="scripture" placeholder="e.g. Psalm 23:1-6" /></label>
+                <label>Author<input data-f="author" value="Pastor Sam Makanju" /></label>
+              </div>
+              <label>Title<input data-f="title" maxlength="140" placeholder="e.g. The Lord Is My Shepherd" /></label>
+              <label>Memory verse <small>(optional)</small><textarea data-f="memory_verse" rows="2"></textarea></label>
+              <label>Devotional
+                <small>Blank line = new paragraph · ## Heading · &gt; quote · - list · **bold** · *italic*</small>
+                <textarea data-f="body" rows="12"></textarea>
+              </label>
+              <div class="two">
+                <label>Prayer <small>(optional)</small><textarea data-f="prayer" rows="3"></textarea></label>
+                <label>Action point <small>(optional)</small><textarea data-f="action_point" rows="3"></textarea></label>
+              </div>
+              <div class="row actions">
+                <button type="button" class="btn btn-ghost dark" data-save="draft">Save draft</button>
+                <button type="button" class="btn btn-primary" data-save="published">Save &amp; schedule</button>
+                <button type="button" class="btn btn-ghost dark danger" data-del hidden>Delete</button>
+                <p class="msg" data-save-msg role="status"></p>
+              </div>
+            </div>
+
+            <div data-pane="talk" class="pane" hidden>
+              <p class="help">Responses from readers. Hide anything unsuitable (the writer won’t be told), or delete it for good.</p>
+              <ul class="talk" data-talk></ul>
+            </div>
+          </section>
+
+          <section class="card pv">
+            <p class="eyebrow">Preview <span class="pv-when" data-pv-when></span></p>
+            <p class="pv-date" data-pv-date></p>
+            <h2 class="pv-title" data-pv-title>Title</h2>
+            <p class="pv-scr" data-pv-scr></p>
+            <blockquote class="pv-mv" data-pv-mv hidden></blockquote>
+            <div class="prose" data-pv-body></div>
+            <div class="pv-box pray" data-pv-pray hidden></div>
+            <div class="pv-box act" data-pv-act hidden></div>
+          </section>
+        </div>
+      </div>
+
+      <dialog class="bulk" data-bulk>
+        <form method="dialog" class="bulk-in">
+          <h2>Bulk add devotionals</h2>
+          <p class="help">Paste as many as you like. Start each one with <code>Date:</code>; separate them with a line of <code>---</code>. Lines starting <code>Title:</code>, <code>Scripture:</code>, <code>Memory verse:</code>, <code>Prayer:</code>, <code>Action:</code>, <code>Author:</code> fill those boxes; everything else is the devotional text. Dates can be <code>2027-01-05</code> or <code>5 Jan 2027</code>. An existing date is updated.</p>
+          <textarea data-bulk-text rows="14" placeholder={'Date: 5 Jan 2027\nTitle: Walking in Faith\nScripture: Hebrews 11:1-6\nMemory verse: Now faith is the substance of things hoped for…\n\nFaith is not a feeling…\n\nPrayer: Lord, increase my faith. Amen.\nAction: Name one thing you will trust God for this week.\n---\nDate: 6 Jan 2027\nTitle: …'}></textarea>
+          <p class="msg" data-bulk-msg role="status"></p>
+          <div class="row">
+            <button type="button" class="btn btn-ghost dark" data-bulk-check>Check</button>
+            <button type="button" class="btn btn-primary" data-bulk-save disabled>Add them</button>
+            <button class="btn btn-ghost dark" value="cancel">Close</button>
+          </div>
+          <ol class="bulk-list" data-bulk-list></ol>
+        </form>
+      </dialog>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { staffSignIn } from '../../scripts/signin';
+  import { supabase, chatConfigured } from '../../scripts/chat';
+  import { canUse } from '../../scripts/access';
+  import { renderProse } from '../../lib/prose';
+
+  type Row = { id?: number; day: string; title: string; scripture: string | null; memory_verse: string | null; body: string; prayer: string | null; action_point: string | null; author: string; status?: string };
+  type Com = { id: number; name: string; body: string; created_at: string; hidden: boolean };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const f = (k: string) => $<HTMLInputElement | HTMLTextAreaElement>(`[data-f="${k}"]`);
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const lagos = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const addDays = (d: string, n: number) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const today = () => lagos();
+  const nice = (d: string) => (d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const phase = (r: Row) => (r.status !== 'published' ? 'draft' : r.day > today() ? 'upcoming' : r.day >= addDays(today(), -2) ? 'live' : 'past');
+  const PH: Record<string, [string, string]> = { draft: ['Draft', 'draft'], upcoming: ['Scheduled', 'up'], live: ['Showing now', 'pub'], past: ['Past', 'past'] };
+
+  let rows: Row[] = [];
+  let current: Row | null = null;
+  let showWhat = 'all';
+  const sbOf = () => (chatConfigured ? supabase() : null);
+
+  function nextFreeDay() {
+    let d = today();
+    const taken = new Set(rows.map((r) => r.day));
+    while (taken.has(d)) d = addDays(d, 1);
+    return d;
+  }
+  function fill(r: Partial<Row>) {
+    f('day').value = r.day ?? nextFreeDay();
+    f('title').value = r.title ?? '';
+    f('scripture').value = r.scripture ?? '';
+    f('memory_verse').value = r.memory_verse ?? '';
+    f('body').value = r.body ?? '';
+    f('prayer').value = r.prayer ?? '';
+    f('action_point').value = r.action_point ?? '';
+    f('author').value = r.author ?? 'Pastor Sam Makanju';
+    $('[data-del]').hidden = !r.id;
+    $('[data-save-msg]').textContent = '';
+    preview();
+    loadTalk();
+  }
+  function read(): Row {
+    const v = (k: string) => f(k).value.trim() || null;
+    return { day: f('day').value || today(), title: f('title').value.trim(), scripture: v('scripture'), memory_verse: v('memory_verse'), body: f('body').value.trim(), prayer: v('prayer'), action_point: v('action_point'), author: f('author').value.trim() || 'Pastor Sam Makanju' };
+  }
+  function preview() {
+    const r = read();
+    const p = phase({ ...r, status: 'published' });
+    $('[data-pv-when]').textContent = p === 'upcoming' ? `· goes live ${nice(r.day)}` : p === 'live' ? '· showing on the website now' : '· past (no longer shown)';
+    $('[data-pv-date]').textContent = nice(r.day);
+    $('[data-pv-title]').textContent = r.title || 'Title';
+    $('[data-pv-scr]').textContent = r.scripture ? `📖 Read: ${r.scripture}` : '';
+    const mv = $('[data-pv-mv]'); mv.hidden = !r.memory_verse; mv.textContent = r.memory_verse ?? '';
+    $('[data-pv-body]').innerHTML = renderProse(r.body || 'The devotional appears here as you type.');
+    const pr = $('[data-pv-pray]'); pr.hidden = !r.prayer; pr.innerHTML = r.prayer ? `<b>🙏🏾 Prayer</b><br>${esc(r.prayer)}` : '';
+    const ac = $('[data-pv-act]'); ac.hidden = !r.action_point; ac.innerHTML = r.action_point ? `<b>✅ Action point</b><br>${esc(r.action_point)}` : '';
+  }
+  document.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('input', preview));
+
+  // Coverage: how far ahead is it scheduled, and which of the next 14 days are empty.
+  function cover() {
+    const pub = new Set(rows.filter((r) => r.status === 'published').map((r) => r.day));
+    const gaps: string[] = [];
+    for (let i = 0; i < 14; i++) { const d = addDays(today(), i); if (!pub.has(d)) gaps.push(d); }
+    const last = [...pub].sort().pop();
+    const box = $('[data-cover]');
+    box.className = 'cover ' + (gaps.length ? (gaps[0] === today() ? 'bad' : 'warn') : 'ok');
+    box.innerHTML = `<b>${!pub.has(today()) ? '⚠️ Nothing for today' : gaps.length ? `${gaps.length} empty day${gaps.length === 1 ? '' : 's'} in the next 2 weeks` : '✓ Next 2 weeks covered'}</b><span>${last && last >= today() ? `Scheduled up to ${nice(last)}` : 'Nothing scheduled ahead yet'}</span>`;
+    if (gaps.length) {
+      const g = document.createElement('span');
+      g.className = 'gaps';
+      gaps.slice(0, 6).forEach((d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); b.title = 'Write one for this day'; b.onclick = () => { current = null; fill({ day: d }); renderList(); f('title').focus(); }; g.append(b); });
+      box.append(g);
+    }
+  }
+
+  function renderList() {
+    const q = $<HTMLInputElement>('[data-q]').value.trim().toLowerCase();
+    const shown = rows.filter((r) => (showWhat === 'all' || phase(r) === showWhat || (showWhat === 'upcoming' && phase(r) === 'draft')) && (!q || `${r.title} ${r.scripture ?? ''}`.toLowerCase().includes(q)));
+    const ul = $('[data-list]');
+    ul.innerHTML = '';
+    shown.forEach((r) => {
+      const [label, cls] = PH[phase(r)];
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pd-item' + (current?.id === r.id ? ' on' : '');
+      b.innerHTML = `<span class="pd-t"></span><span class="pd-m"><span class="pd-st ${cls}">${label}</span><span class="pd-d"></span></span>`;
+      b.querySelector('.pd-t')!.textContent = r.title || 'Untitled';
+      b.querySelector('.pd-d')!.textContent = nice(r.day);
+      b.addEventListener('click', () => { current = r; fill(r); renderList(); });
+      li.append(b);
+      ul.append(li);
+    });
+    if (!shown.length) ul.innerHTML = `<li class="pd-empty">${rows.length ? 'Nothing matches.' : 'No devotionals yet.'}</li>`;
+    const c = (p: string) => rows.filter((r) => phase(r) === p).length;
+    $('[data-count]').textContent = `${c('upcoming')} scheduled · ${c('live')} showing · ${c('past')} past${c('draft') ? ` · ${c('draft')} draft` : ''}`;
+    cover();
+  }
+  $('[data-q]').addEventListener('input', renderList);
+  document.querySelectorAll<HTMLButtonElement>('[data-show]').forEach((b) => b.addEventListener('click', () => {
+    showWhat = b.dataset.show!; document.querySelectorAll('[data-show]').forEach((x) => x.classList.toggle('on', x === b)); renderList();
+  }));
+
+  async function loadRows() {
+    const sb = sbOf();
+    if (sb) rows = (((await sb.from('devotionals').select('*').order('day', { ascending: false })).data ?? []) as Row[]);
+    if (current?.id) current = rows.find((r) => r.id === current!.id) ?? null;
+    renderList();
+  }
+  $('[data-new]').addEventListener('click', () => { current = null; fill({}); renderList(); f('title').focus(); });
+
+  // Tabs
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll<HTMLElement>('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.tab));
+  }));
+
+  // Save / delete
+  document.querySelectorAll<HTMLButtonElement>('[data-save]').forEach((b) => b.addEventListener('click', async () => {
+    const msg = $('[data-save-msg]');
+    const r = read();
+    if (!r.title || r.body.length < 20) { msg.textContent = 'Add a title and the devotional text first.'; return; }
+    const clash = rows.find((x) => x.day === r.day && x.id !== current?.id);
+    if (clash && !confirm(`“${clash.title}” is already on ${nice(r.day)}. Replace it with this one?`)) return;
+    const sb = sbOf();
+    if (!sb) { msg.textContent = 'Preview: saving switches on once Supabase is connected.'; return; }
+    msg.textContent = 'Saving…';
+    if (clash) await sb.from('devotionals').delete().eq('id', clash.id!);
+    const payload = { ...r, status: b.dataset.save, updated_at: new Date().toISOString() };
+    const { data, error } = current?.id
+      ? await sb.from('devotionals').update(payload).eq('id', current.id).select().single()
+      : await sb.from('devotionals').insert(payload).select().single();
+    if (error) { msg.textContent = 'Could not save. Are you signed in with Pastor’s Desk access?'; return; }
+    current = data as Row;
+    await loadRows();
+    fill(current);
+    const p = phase(current);
+    msg.textContent = b.dataset.save === 'draft' ? 'Draft saved (visitors won’t see it).' : p === 'upcoming' ? `Scheduled ✓ It goes live on ${nice(current.day)}.` : p === 'live' ? 'Saved ✓ It is showing on the website now.' : 'Saved ✓ (this date has passed, so visitors no longer see it).';
+  }));
+  $('[data-del]').addEventListener('click', async () => {
+    const sb = sbOf();
+    if (!current?.id || !sb) return;
+    if (!confirm(`Delete “${current.title}” and all its responses? This can’t be undone.`)) return;
+    await sb.from('devotionals').delete().eq('id', current.id);
+    current = null; await loadRows(); fill({});
+  });
+
+  // Responses
+  async function loadTalk() {
+    const ul = $('[data-talk]');
+    const sb = sbOf();
+    if (!current?.id || !sb) { ul.innerHTML = '<li class="pd-empty">Save the devotional first. Responses appear here.</li>'; $('[data-rcount]').textContent = ''; return; }
+    const { data } = await sb.from('devotional_comments').select('id,name,body,created_at,hidden').eq('devotional_id', current.id).order('created_at', { ascending: false });
+    const list = (data ?? []) as Com[];
+    $('[data-rcount]').textContent = list.length ? `(${list.length})` : '';
+    ul.innerHTML = list.length ? '' : '<li class="pd-empty">No responses yet.</li>';
+    for (const c of list) {
+      const li = document.createElement('li');
+      li.className = 'tk' + (c.hidden ? ' off' : '');
+      li.innerHTML = `<p class="tk-h"><strong></strong> <small>${new Date(c.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${c.hidden ? ' · hidden' : ''}</small></p><p class="tk-b"></p><p class="row tight"><button type="button" class="linkish" data-h>${c.hidden ? 'Show again' : 'Hide'}</button><button type="button" class="linkish danger" data-x>Delete</button></p>`;
+      li.querySelector('strong')!.textContent = c.name;
+      li.querySelector('.tk-b')!.textContent = c.body;
+      li.querySelector<HTMLButtonElement>('[data-h]')!.onclick = async () => { await sb.from('devotional_comments').update({ hidden: !c.hidden }).eq('id', c.id); loadTalk(); };
+      li.querySelector<HTMLButtonElement>('[data-x]')!.onclick = async () => { if (confirm('Delete this response for good?')) { await sb.from('devotional_comments').delete().eq('id', c.id); loadTalk(); } };
+      ul.append(li);
+    }
+  }
+
+  // Bulk add
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function parseDate(s: string) {
+    s = s.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const m = s.toLowerCase().replace(/(st|nd|rd|th),?/g, '').match(/(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})/) || s.toLowerCase().match(/([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/);
+    if (!m) { const n = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); return n ? `${n[3]}-${n[2].padStart(2, '0')}-${n[1].padStart(2, '0')}` : ''; }
+    const [day, mon] = /^\d/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]];
+    const mi = MONTHS.indexOf(mon.slice(0, 3));
+    return mi < 0 ? '' : `${m[3]}-${String(mi + 1).padStart(2, '0')}-${day.padStart(2, '0')}`;
+  }
+  let parsed: Row[] = [];
+  function parseBulk() {
+    const keys: Record<string, keyof Row> = { date: 'day', title: 'title', scripture: 'scripture', 'bible reading': 'scripture', reading: 'scripture', 'memory verse': 'memory_verse', prayer: 'prayer', action: 'action_point', 'action point': 'action_point', author: 'author' };
+    const out: { row: Row; err: string }[] = [];
+    $<HTMLTextAreaElement>('[data-bulk-text]').value.split(/^\s*-{3,}\s*$/m).map((b) => b.trim()).filter(Boolean).forEach((block) => {
+      const r: any = { title: '', body: '', scripture: null, memory_verse: null, prayer: null, action_point: null, author: 'Pastor Sam Makanju', day: '' };
+      const body: string[] = [];
+      for (const line of block.split('\n')) {
+        const m = line.match(/^\s*([A-Za-z ]{4,13}):\s*(.*)$/);
+        const k = m && keys[m[1].trim().toLowerCase()];
+        if (k) r[k] = k === 'day' ? parseDate(m![2]) : m![2].trim();
+        else body.push(line);
+      }
+      r.body = body.join('\n').trim();
+      out.push({ row: r, err: !r.day ? 'date not understood' : !r.title ? 'no title' : r.body.length < 20 ? 'text too short' : '' });
+    });
+    parsed = out.filter((o) => !o.err).map((o) => o.row);
+    $('[data-bulk-list]').innerHTML = out.map((o) => `<li class="${o.err ? 'bad' : ''}">${o.row.day ? nice(o.row.day) : '??'} — ${esc(o.row.title || 'Untitled')}${o.err ? ` <b>(${o.err})</b>` : rows.some((x) => x.day === o.row.day) ? ' <i>(replaces the one on this date)</i>' : ''}</li>`).join('');
+    $('[data-bulk-msg]').textContent = out.length ? `${parsed.length} ready${out.length - parsed.length ? `, ${out.length - parsed.length} need fixing` : ''}.` : 'Nothing found. Start each with “Date:”.';
+    $<HTMLButtonElement>('[data-bulk-save]').disabled = !parsed.length;
+  }
+  $('[data-bulk-open]').addEventListener('click', () => $<HTMLDialogElement>('[data-bulk]').showModal());
+  $('[data-bulk-check]').addEventListener('click', parseBulk);
+  $('[data-bulk-save]').addEventListener('click', async () => {
+    const sb = sbOf();
+    const msg = $('[data-bulk-msg]');
+    if (!sb) { msg.textContent = 'Preview: saving switches on once Supabase is connected.'; return; }
+    msg.textContent = 'Adding…';
+    const { error } = await sb.from('devotionals').upsert(parsed.map((r) => ({ ...r, status: 'published', updated_at: new Date().toISOString() })), { onConflict: 'day' });
+    if (error) { msg.textContent = 'Could not add them. Are you signed in with Pastor’s Desk access?'; return; }
+    msg.textContent = `✓ ${parsed.length} devotional${parsed.length === 1 ? '' : 's'} scheduled.`;
+    $<HTMLTextAreaElement>('[data-bulk-text]').value = '';
+    $('[data-bulk-list]').innerHTML = '';
+    $<HTMLButtonElement>('[data-bulk-save]').disabled = true;
+    loadRows();
+  });
+
+  (async () => {
+    const start = async () => { if (chatConfigured && !(await canUse('pastors_desk'))) return; $('[data-login]').hidden = true; $('[data-tool]').hidden = false; await loadRows(); fill(rows.find((r) => r.day === today()) ?? {}); current = rows.find((r) => r.day === today()) ?? null; renderList(); };
+    const sb = sbOf();
+    if (!sb) { $('[data-preview]').hidden = false; return start(); }
+    const { data } = await sb.auth.getSession();
+    if (data.session) return start();
+    const form = $<HTMLFormElement>('[data-login]');
+    form.hidden = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const { error } = await staffSignIn(String(fd.get('email')), String(fd.get('password')));
+      if (error) { $('[data-login-msg]').textContent = error; return; }
+      start();
+    });
+  })();
+</script>
+
+<style>
+
+  .ed { background: var(--cream); padding-block: var(--space-xl) var(--space-3xl); min-height: 80vh; }
+  .wide { max-width: 90rem; }
+  .top { display: grid; gap: var(--space-xs); margin-bottom: var(--space-l); }
+  h1 { font-size: var(--step-4); }
+  .note { margin-bottom: var(--space-m); padding: 0.7rem 1rem; border-radius: 10px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-size: var(--step--1); }
+  .card { display: grid; gap: var(--space-m); padding: var(--space-l); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 6px 24px -14px rgba(20, 18, 24, 0.3); align-content: start; }
+  .login { max-width: 24rem; }
+  .login[hidden], .layout[hidden] { display: none; }
+  .layout { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: var(--space-m); align-items: start; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-m); align-items: start; min-width: 0; }
+  @media (max-width: 1500px) { .main { grid-template-columns: 1fr; } }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  .side { position: sticky; top: calc(var(--header-h) + 1rem); }
+  .pd-search { width: 100%; min-height: 42px; padding: 0.5rem 0.8rem; border: 1.5px solid var(--line-dark); border-radius: 999px; font: inherit; font-size: 15px; }
+  .pd-filter { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 999px; background: var(--cream); }
+  .pd-filter button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 0.35rem 0.5rem; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .pd-filter button.on { background: var(--d-surface, #fff); color: var(--text); box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.3); }
+  .pd-count { font-size: 0.75rem; color: var(--muted); text-align: center; }
+  :global(.pd-list) { list-style: none; margin: 0 -0.4rem; padding: 0 0.4rem; display: grid; gap: 0.25rem; max-height: 62vh; overflow-y: auto; overflow-x: hidden; }
+  :global(.pd-item) { display: grid; gap: 0.3rem; width: 100%; text-align: left; padding: 0.65rem 0.8rem; border: 0; border-left: 3px solid transparent; border-radius: 10px; background: none; font: inherit; cursor: pointer; }
+  :global(.pd-item:hover) { background: var(--cream); }
+  :global(.pd-item.on) { background: var(--cream); border-left-color: var(--orange); }
+  :global(.pd-t) { font-weight: 700; font-size: 0.92rem; line-height: 1.3; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  :global(.pd-m) { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--muted); }
+  :global(.pd-st) { padding: 0.05rem 0.5rem; border-radius: 999px; font-weight: 800; font-size: 0.68rem; letter-spacing: 0.02em; }
+  :global(.pd-st.pub) { background: var(--d-green, #e6f6ee); color: var(--d-green-ink, #127a3d); }
+  :global(.pd-st.draft) { background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #a34100); }
+  :global(.pd-empty) { font-size: 0.85rem; color: var(--muted); padding: 0.5rem; }
+  label { display: grid; gap: 0.35rem; font-weight: 600; font-size: var(--step--1); }
+  label small { font-weight: 400; color: var(--muted); }
+  input, textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.85rem; border: 1.5px solid var(--line-dark); border-radius: 10px; font: inherit; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
+  textarea { line-height: 1.6; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(66, 62, 97, 0.15); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-m); }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-m); }
+  .help { font-size: var(--step--1); color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; }
+  .btn-ghost.dark { color: var(--text); }
+  .msg { font-weight: 600; color: var(--purple-text); }
+  .msg:empty { display: none; }
+  .actions .msg { flex-basis: 100%; }
+  .err { color: var(--d-red-ink, #b3261e); }
+  .pv { position: sticky; top: calc(var(--header-h) + 1rem); max-height: calc(100vh - var(--header-h) - 2rem); max-height: calc(100dvh - var(--header-h) - 2rem); overflow: auto; }
+  .pv-title { font-size: var(--step-3); }
+  .pv-scr { font-family: var(--font-serif); font-style: italic; color: var(--purple-text); }
+  .prose { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.8; display: grid; gap: 1em; }
+  .prose :global(h2) { font-size: var(--step-2); }
+  .prose :global(blockquote) { margin: 0; padding-left: 1em; border-left: 4px solid var(--orange); font-style: italic; color: var(--purple-text); }
+  .prose :global(ul) { margin: 0; padding-left: 1.3em; }
+  .row.tight { gap: 0.4rem; }
+  .cover { display: grid; gap: 0.2rem; padding: 0.7rem 0.85rem; border-radius: 12px; font-size: 0.82rem; }
+  .cover.ok { background: var(--d-green, #e6f6ee); color: var(--d-green-ink, #127a3d); }
+  .cover.warn { background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #a34100); }
+  .cover.bad { background: #fde8e6; color: var(--d-red-ink, #b3261e); }
+  .cover :global(.gaps) { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.25rem; }
+  .cover :global(.gaps button) { border: 1px dashed currentColor; background: none; color: inherit; border-radius: 999px; padding: 0.05rem 0.5rem; font: inherit; font-size: 0.75rem; cursor: pointer; }
+  :global(.pd-st.up) { background: #e8eefc; color: #2a4fa8; }
+  :global(.pd-st.past) { background: var(--cream); color: var(--muted); }
+  .tabs { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 999px; background: var(--cream); justify-self: start; }
+  .tabs button { border: 0; background: none; border-radius: 999px; padding: 0.45rem 1rem; font: inherit; font-weight: 700; font-size: 0.88rem; color: var(--muted); cursor: pointer; }
+  .tabs button.on { background: var(--d-surface, #fff); color: var(--text); box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.3); }
+  .pane { display: grid; gap: var(--space-m); }
+  .pane[hidden] { display: none; }
+  .danger { color: var(--d-red-ink, #b3261e) !important; }
+  .talk { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  :global(.tk) { padding: 0.75rem 0.9rem; border-radius: 12px; background: var(--cream); display: grid; gap: 0.3rem; }
+  :global(.tk.off) { opacity: 0.55; }
+  :global(.tk-h small) { color: var(--muted); }
+  :global(.tk-b) { white-space: pre-wrap; }
+  :global(.linkish) { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; font-size: 0.85rem; color: var(--purple-text); text-decoration: underline; cursor: pointer; }
+  .pv-date { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  .pv-when { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); }
+  .pv-mv { margin: 0; padding: 0.8rem 1rem; border-left: 4px solid var(--orange); border-radius: 0 10px 10px 0; background: var(--cream); font-family: var(--font-serif); font-style: italic; }
+  .pv-mv[hidden], .pv-box[hidden] { display: none; }
+  .pv-box { padding: 0.8rem 1rem; border-radius: 12px; line-height: 1.5; }
+  .pv-box.pray { background: var(--d-purple-soft, #f2eefb); }
+  .pv-box.act { background: var(--d-green, #e6f6ee); }
+  .bulk { width: min(52rem, 94vw); border: 0; border-radius: var(--radius-lg); padding: 0; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.5); }
+  .bulk::backdrop { background: rgba(20, 18, 24, 0.5); }
+  .bulk-in { display: grid; gap: var(--space-s); padding: var(--space-l); }
+  .bulk-in textarea { font-family: ui-monospace, monospace; font-size: 14px; }
+  .bulk-list { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; font-size: 0.88rem; max-height: 14rem; overflow: auto; }
+  .bulk-list :global(li.bad) { color: var(--d-red-ink, #b3261e); }
+  .bulk-list :global(i) { color: var(--muted); }
+  code { background: var(--cream); padding: 0.05rem 0.3rem; border-radius: 5px; font-size: 0.85em; }
+</style>
