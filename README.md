@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — live chat moves under the audio player
+- `/live/`: on phones and narrow windows (≤1001px), while audio is live the chat moves from the bottom of the page to just under the Listen live card (`placeChat()` in `src/pages/live/index.astro`), and back when audio ends or the window widens. Wide screens keep the chat in the right-hand column.
+
 ### 2026-12-22 — installable app (PWA)
 - `public/manifest.webmanifest`: opens on the homepage, shortcuts (Listen live, Today’s devotional, Audio messages, Give), separate maskable icon.
 - `public/sw.js` (v2): offline support. Pages network-first with a 6 s fallback to the saved copy, else `/offline/`; `/_astro/` files and images cache-first; Supabase `devotionals` requests saved for offline reading. Never caches admin, `/api/`, `/account/`, student portal, audio/video ranges or non-GET. Keeps the existing live notifications.

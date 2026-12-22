@@ -85,6 +85,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
                 <p class="tw:text-step--1 tw:leading-[1.5] tw:text-[rgba(243,241,247,0.72)] tw:[.onair.on_&]:hidden" data-oa-off>We’re not broadcasting right now. Tap <b>Notify me when we go live</b> above and we’ll alert you.</p>
               </div>
             </div>
+            <div class="tw:mt-space-m tw:h-[min(70vh,34rem)] tw:empty:hidden" data-chat-slot></div>
             <div class="tw:mt-space-m tw:grid tw:gap-space-xs">
               <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
                   <a class="btn btn-ghost tw:inline-flex tw:items-center tw:gap-2 tw:text-white" href={site.seraph.page} target="_blank" rel="noopener">Open in Seraphmedia</a>
@@ -143,7 +144,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
             <a class="tw:text-step--1 tw:font-bold tw:text-gold tw:no-underline tw:hover:underline" data-le-more href="/live/nmnm/">See all prayer excerpts →</a>
           </span>
         </div>
-        <div class="tw:sticky tw:top-[calc(var(--header-h)+1rem)] tw:h-[min(calc(100dvh-var(--header-h)-2rem),46rem)] tw:max-[1001px]:static tw:max-[1001px]:h-[min(70vh,34rem)]"><LiveChat /></div>
+        <div class="tw:sticky tw:top-[calc(var(--header-h)+1rem)] tw:h-[min(calc(100dvh-var(--header-h)-2rem),46rem)] tw:max-[1001px]:static tw:max-[1001px]:h-[min(70vh,34rem)] tw:empty:hidden" data-chat-home><div class="tw:h-full" data-chat-box><LiveChat /></div></div>
       </div>
     </div>
   </section>
@@ -331,12 +332,26 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     };
   })();
 
+  // On phones / narrow windows the chat sits at the bottom of the page. While audio is live, move it
+  // right under the audio player so listeners can chat without scrolling; put it back afterwards.
+  const narrow = matchMedia('(max-width: 1001px)');
+  function placeChat() {
+    const chat = document.querySelector<HTMLElement>('[data-chat-box]');
+    const slot = document.querySelector<HTMLElement>('[data-chat-slot]');
+    const home = document.querySelector<HTMLElement>('[data-chat-home]');
+    if (!chat || !slot || !home) return;
+    const target = audioOn && narrow.matches ? slot : home;
+    if (chat.parentElement !== target) target.append(chat);
+  }
+  narrow.addEventListener('change', placeChat);
+
   let since: number | null = null;
   function setAudio(a?: { live: boolean; listeners?: number; since?: string }) {
     if (!a) return;
     audioOn = a.live;
     announce();
     player.onAir(a.live);
+    placeChat();
     const box = $('[data-audio-status]');
     box.classList.toggle('on', a.live);
     $('[data-audio-label]').textContent = a.live ? 'On air' : 'Off air';
