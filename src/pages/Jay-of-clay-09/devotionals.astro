@@ -1,6 +1,6 @@
 ---
 // Daily Devotional editor: schedule devotionals by date (visitors see today + the 2 days before),
-// bulk-add many at once, preview, and moderate responses. Access: Pastor's Desk section.
+// bulk-add many at once, preview, and moderate responses. Access: Daily Devotional section.
 import Base from '../../layouts/Base.astro';
 ---
 
@@ -241,7 +241,7 @@ import Base from '../../layouts/Base.astro';
     const { data, error } = current?.id
       ? await sb.from('devotionals').update(payload).eq('id', current.id).select().single()
       : await sb.from('devotionals').insert(payload).select().single();
-    if (error) { msg.textContent = 'Could not save. Are you signed in with Pastor’s Desk access?'; return; }
+    if (error) { msg.textContent = 'Could not save. Are you signed in with Daily Devotional access?'; return; }
     current = data as Row;
     await loadRows();
     fill(current);
@@ -317,7 +317,7 @@ import Base from '../../layouts/Base.astro';
     if (!sb) { msg.textContent = 'Preview: saving switches on once Supabase is connected.'; return; }
     msg.textContent = 'Adding…';
     const { error } = await sb.from('devotionals').upsert(parsed.map((r) => ({ ...r, status: 'published', updated_at: new Date().toISOString() })), { onConflict: 'day' });
-    if (error) { msg.textContent = 'Could not add them. Are you signed in with Pastor’s Desk access?'; return; }
+    if (error) { msg.textContent = 'Could not add them. Are you signed in with Daily Devotional access?'; return; }
     msg.textContent = `✓ ${parsed.length} devotional${parsed.length === 1 ? '' : 's'} scheduled.`;
     $<HTMLTextAreaElement>('[data-bulk-text]').value = '';
     $('[data-bulk-list]').innerHTML = '';
@@ -326,7 +326,7 @@ import Base from '../../layouts/Base.astro';
   });
 
   (async () => {
-    const start = async () => { if (chatConfigured && !(await canUse('pastors_desk'))) return; $('[data-login]').hidden = true; $('[data-tool]').hidden = false; await loadRows(); fill(rows.find((r) => r.day === today()) ?? {}); current = rows.find((r) => r.day === today()) ?? null; renderList(); };
+    const start = async () => { if (chatConfigured && !(await canUse('devotionals'))) return; $('[data-login]').hidden = true; $('[data-tool]').hidden = false; await loadRows(); fill(rows.find((r) => r.day === today()) ?? {}); current = rows.find((r) => r.day === today()) ?? null; renderList(); };
     const sb = sbOf();
     if (!sb) { $('[data-preview]').hidden = false; return start(); }
     const { data } = await sb.auth.getSession();

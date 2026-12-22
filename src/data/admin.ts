@@ -1,12 +1,13 @@
 // The parts of the admin area, and who can be given each one.
 // Owners ("Full access") see everything; everyone else sees only the sections ticked for them.
 
-export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision' | 'announcements' | 'settings' | 'content' | 'forms' | 'events';
+export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'devotionals' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision' | 'announcements' | 'settings' | 'content' | 'forms' | 'events';
 
 export const sections: { id: SectionId; title: string; unit: string; text: string }[] = [
   { id: 'live', title: 'Live & prayer', unit: 'Media', text: 'Live chat and alerts, weekly prayer points, NMNM prayer excerpts.' },
   { id: 'sermons', title: 'Sermons & audio', unit: 'Media', text: 'Audio library and sermon discussion guides.' },
   { id: 'pastors_desk', title: 'Pastor’s Desk', unit: 'Media', text: 'Write and publish letters.' },
+  { id: 'devotionals', title: 'Daily Devotional', unit: 'Media', text: 'Schedule daily devotionals and moderate readers’ responses.' },
   { id: 'testimonies', title: 'Testimonies', unit: 'Media', text: 'Review and publish testimonies.' },
   { id: 'announcements', title: 'Announcements', unit: 'Media', text: 'Paste the weekly announcements; the AI sorts them into sections for the Announcements page.' },
   { id: 'learn_fc', title: 'Foundational Class', unit: 'Education', text: 'Applications, students, lessons, quizzes and assignments for this class only.' },
@@ -47,8 +48,8 @@ export const presets: { name: string; sections: SectionId[]; alerts?: AlertKind[
   // Runs the admin side without Full access: everything except the finance office, approving spending
   // and Team & access (that page is Full access only).
   { name: 'Admin', sections: sections.map((x) => x.id).filter((id) => id !== 'finance' && id !== 'approve'), alerts: alertKinds.map((a) => a.id) },
-  { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book', 'forms'] },
-  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'testimonies', 'announcements', 'content', 'events'], alerts: ['testimony', 'prayer'] },
+  { name: 'Pastor’s Office', sections: ['attendance', 'pastors_desk', 'devotionals', 'followup', 'requests'], alerts: ['firsttimer', 'visit', 'salvation', 'prayer', 'testimony', 'class', 'book', 'forms'] },
+  { name: 'Media', sections: ['live', 'sermons', 'pastors_desk', 'devotionals', 'testimonies', 'announcements', 'content', 'events'], alerts: ['testimony', 'prayer'] },
   { name: 'Treasury', sections: ['treasury'], alerts: [] },
   { name: 'Finance office', sections: ['finance'], alerts: [] },
   { name: 'Pastor', sections: ['approve', 'vision', 'announcements'], alerts: ['salvation', 'prayer', 'testimony'] },
