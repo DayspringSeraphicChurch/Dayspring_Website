@@ -10,6 +10,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TodayBar from '../components/TodayBar.astro';
 import InstallApp from '../components/InstallApp.astro';
+import AppSplash from '../components/AppSplash.astro';
 import { site, services, branches, seo, geo, announcement, giving, dailyPrayer } from '../data/site';
 import { pageSeo } from '../lib/settings';
 
@@ -75,7 +76,7 @@ const jsonLd = {
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Dayspring" />
+    <meta name="apple-mobile-web-app-title" content="Dayspring SC" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
@@ -97,6 +98,7 @@ const jsonLd = {
     <slot name="head" />
   </head>
   <body>
+    <AppSplash />
     <a class="skip-link" href="#main">Skip to content</a>
     <Header showBack={showBack} currentPath={Astro.url.pathname} />
     <main id="main">

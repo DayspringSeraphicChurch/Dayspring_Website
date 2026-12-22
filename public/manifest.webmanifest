@@ -1,7 +1,7 @@
 {
   "id": "/?app",
   "name": "Dayspring Seraphic Church",
-  "short_name": "Dayspring",
+  "short_name": "Dayspring SC",
   "description": "Watch live, listen to messages, read the daily devotional and stay connected with Dayspring Seraphic Church, Akure.",
   "start_url": "/?source=app",
   "scope": "/",

@@ -1,0 +1,42 @@
+---
+// Opening screen inside the installed app only (not on the website): logo, then the church name and
+// "Heralds of the New Dawn" animate in, then it fades away. Once per app launch.
+import { Image } from 'astro:assets';
+import logoMark from '../assets/logo-mark.png';
+import { site } from '../data/site';
+---
+<div class="spl" data-splash hidden aria-hidden="true">
+  <div class="spl-in">
+    <Image src={logoMark} alt="" width={120} height={111} class="spl-logo" loading="eager" />
+    <p class="spl-line"><span class="spl-name">{site.name}</span><span class="spl-bar"></span><span class="spl-tag">{site.tagline}</span></p>
+  </div>
+</div>
+<script is:inline>
+  (function () {
+    var inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    var el = document.querySelector('[data-splash]');
+    if (!el || !inApp) return;
+    try { if (sessionStorage.getItem('ds-splash')) return; sessionStorage.setItem('ds-splash', '1'); } catch (e) {}
+    el.hidden = false;
+    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 600); }, calm ? 900 : 2300);
+    el.addEventListener('click', function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 400); });
+  })();
+</script>
+<style>
+  .spl { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 1.5rem; background: radial-gradient(120% 80% at 50% 20%, #2a2033 0%, #141218 60%); color: #fff; transition: opacity 0.55s ease; }
+  .spl[hidden] { display: none; }
+  .spl.out { opacity: 0; pointer-events: none; }
+  .spl-in { display: grid; justify-items: center; gap: 1.1rem; text-align: center; }
+  :global(.spl-logo) { width: 104px; height: auto; animation: spl-logo 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; filter: drop-shadow(0 10px 30px rgba(255, 140, 40, 0.35)); }
+  .spl-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem 0.7rem; margin: 0; }
+  .spl-name { font-family: var(--font-serif, serif); font-size: clamp(1.25rem, 5.2vw, 1.8rem); letter-spacing: 0.04em; animation: spl-up 0.7s 0.45s ease-out both; }
+  .spl-bar { width: 2px; height: 1.4em; background: linear-gradient(#ff6a1a, #ffb14a); border-radius: 2px; animation: spl-bar 0.5s 0.95s ease-out both; }
+  .spl-tag { font-family: var(--font-serif, serif); font-style: italic; color: var(--gold, #e8b64c); font-size: clamp(1rem, 4.2vw, 1.3rem); animation: spl-in 0.8s 1.15s ease-out both; }
+  @keyframes spl-logo { from { opacity: 0; transform: scale(0.7) translateY(10px); } }
+  @keyframes spl-up { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes spl-bar { from { opacity: 0; transform: scaleY(0); } }
+  @keyframes spl-in { from { opacity: 0; transform: translateX(-10px); letter-spacing: 0.15em; } }
+  @media (max-width: 420px) { .spl-bar { display: none; } .spl-line { flex-direction: column; } }
+  @media (prefers-reduced-motion: reduce) { :global(.spl-logo), .spl-name, .spl-bar, .spl-tag { animation: none; } }
+</style>
