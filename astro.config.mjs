@@ -44,5 +44,6 @@ export default defineConfig({
     '/Announcements': '/announcements/',
     '/powerforexploit/pfe.html': '/power-for-exploit/',
     '/powerforexploit': '/power-for-exploit/',
+    '/live/travailing-prayer': '/live/nmnm/',
   },
 });

@@ -84,7 +84,7 @@ Rules:
 - Keep the church's meaning and every fact exactly: names, titles (Pastor, Prophet, Evangelist, Sister/Brother, Mummy/Daddy), amounts in Naira, account numbers, phone numbers, venues. Never invent a date, time, venue, amount or person. If something is unclear, leave that field empty and mention it in notes.
 - Write clearly: fix obvious typos and spacing, turn ALL CAPS into normal sentence case (keep proper names capitalised), remove emojis, hashtags, forwarded-message clutter and repeated greetings ("Good morning saints", "Shalom"). Keep scripture references.
 - Headlines: short and specific ("Holy Communion Service", "Choir Rehearsal", "Building Project Levy"), not "Announcement 1".
-- Do not include the weekly regular programmes (Sunday service, Tuesday prayer meeting, Thursday Bible study, daily Travailing Prayer) unless something about them changes this week.
+- Do not include the weekly regular programmes (Sunday service, Tuesday prayer meeting, Thursday Bible study, daily NMNM (New Morning New Mercy) prayer) unless something about them changes this week.
 - If the text is not church announcements at all, return no sections and explain in notes.`;
 }
 

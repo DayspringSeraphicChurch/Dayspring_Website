@@ -18,7 +18,7 @@ The church's public website plus the team's admin tools (finance, treasury, atte
 | Hosting | **Vercel** via `@astrojs/vercel` 11 | `output: 'server'` with **ISR**: pages are drawn on first visit, cached, and refreshed at most once a minute. `/api/*` and `/ics/*` always run fresh. Push to `main` → live in about 70 s. |
 | Database & sign-in | **Supabase** (Postgres + Auth + Realtime + Storage), project `dtypthmohkihaqvwocnz`, eu-west-1 | Row-level security everywhere; team access through `has_access(section)`. |
 | AI | **Google Gemini** (`GEMINI_API_KEY`) | Sermon transcripts and discussion guides, announcements sorting, receipt/bank-statement reading, exam papers and marking, letter proofreading, prayer-excerpt checks. |
-| Messaging | **Telegram bot** | Sermon audio from the channel, Travailing Prayer excerpts, "we're live" posts, team alerts. |
+| Messaging | **Telegram bot** | Sermon audio from the channel, NMNM (New Morning New Mercy) excerpts, "we're live" posts, team alerts. |
 | Forms / backups | **Google Apps Script + Google Sheets** (`setup/*.gs`) | Form e-mails, the "Dayspring Website Responses" sheet, first-timer/class sync, nightly finance backup, bank alert e-mails. |
 | Notifications | Web Push (VAPID, `web-push`) | "Notify me when we go live". |
 | Live audio | Seraphmedia stream | Our own player on `/live/`. |
@@ -37,7 +37,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 
 ## How content gets onto the site
 
-1. **Admin → Site settings** (`/Jay-of-clay-09/settings/`, section `settings`) — church name & description, contact numbers, socials, service times, Travailing Prayer times, branches & exact map pins, the "New here?" bar, giving links & bank accounts, SEO (home title, share picture, keywords, Search Console code, per-page title/description/noindex) and location (geo). Saved in Supabase `site_settings` / `page_seo`. **Live within about a minute — no rebuild.**
+1. **Admin → Site settings** (`/Jay-of-clay-09/settings/`, section `settings`) — church name & description, contact numbers, socials, service times, NMNM (New Morning New Mercy) times, branches & exact map pins, the "New here?" bar, giving links & bank accounts, SEO (home title, share picture, keywords, Search Console code, per-page title/description/noindex) and location (geo). Saved in Supabase `site_settings` / `page_seo`. **Live within about a minute — no rebuild.**
 2. **Admin → Page content** (`/Jay-of-clay-09/pages/`, section `content`) — the words, lists, photos and section order/on-off of each editable page (Homepage, What to Expect, Vision 2030, About Us, Leadership, Our History, School of Ministry admissions & faculty, Mission & Vision, Statement of Faith, Our Pledge, New life in Christ, Give, Ministries, Children’s Church, the three classes, the wording of the salvation/prayer, Plan-your-visit, testimony, book-order, class sign-up and souls-won forms, Footer, 404). Saved in Supabase `page_content` (one row per page, only the changes from the built-in text); photos go to the public Storage bucket `site-media`. **Live within about a minute.**
 3. **Admin → Forms** (`/Jay-of-clay-09/forms/`, section `forms`) — build any form (short/long answer, name, phone, email, number, date, dropdown, choice buttons, tick boxes, yes/no, section headings; required; options), publish it at `/forms/<slug>/`, and manage the answers (new / done / archived, team notes, WhatsApp/Call, CSV). Each answer is saved in `form_responses` and, per form, sent as a Telegram alert ("Form responses"), a Google Sheet tab ("Form · <title>") and an e-mail copy. Optional closing date and answer limit.
 4. **Admin → Special events** (`/Jay-of-clay-09/events/`, section `events`) — add, edit, hide or delete events: title, dates, kind, venue, theme, scripture, flyer (upload), session times, speakers (with photos), registration link, about, what to expect, programme, giving account, notes, YouTube sermon label. Built-in events (`src/data/events.ts`) can be changed (saved as a row with the same slug in `church_events`), hidden, or put back to the built-in version. Changes reach Special Events, event pages, the homepage "Coming up", Announcements and `.ics` calendar files within a minute.
@@ -45,6 +45,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 6. **Built-in defaults** live in `src/data/site.ts`. An empty field in Site settings means "use the default". *Back to built-in values* removes the saved row.
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
+
+### 2026-12-22 — Travailing Prayer renamed NMNM (New Morning New Mercy)
+- All site text, admin labels, Telegram alerts, calendar file and audio titles now say NMNM (New Morning New Mercy). Page moved to `/live/nmnm/`; `/live/travailing-prayer/` redirects there and `/ics/travailing-prayer.ics` still works.
+- The bot still recognises old "Travailing" posts, and now also "NMNM" / "New Morning New Mercy" for excerpts and recordings.
+- SQL: `setup/rename-nmnm.sql` renames the saved setting and existing audio titles.
 
 ### 2026-12-22 — Daily Devotional
 - New public page `/learn/devotional/` (first under Learn, plus a banner on /learn/): shows today’s devotional and the 2 days before (Lagos time), loaded live from Supabase (no rebuild). Memory verse, reading link, prayer, action point, WhatsApp share.
@@ -236,7 +241,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 
 ### Public pages
 
-`/` · `/about/` (history, leadership, mission & vision, pledge, statement of faith) · `/visit/` · `/plan-a-visit/` · `/live/` (+ prayer points, Travailing Prayer) · `/sermons/` (+ `/sermons/audio/`, each sermon) · `/sermon-discussions/` · `/pastors-desk/` · `/events/` · `/calendar/` · `/announcements/` · `/testimonies/` · `/learn/` (+ School of Ministry, student portal, certificate check) · `/ministries/` · `/give/` · `/vision-2030/` (+ `/vision-2030/report/`, short link `/souls`) · `/new-life/` · `/power-for-exploit/` · `/404`
+`/` · `/about/` (history, leadership, mission & vision, pledge, statement of faith) · `/visit/` · `/plan-a-visit/` · `/live/` (+ prayer points, NMNM (New Morning New Mercy)) · `/sermons/` (+ `/sermons/audio/`, each sermon) · `/sermon-discussions/` · `/pastors-desk/` · `/events/` · `/calendar/` · `/announcements/` · `/testimonies/` · `/learn/` (+ School of Ministry, student portal, certificate check) · `/ministries/` · `/give/` · `/vision-2030/` (+ `/vision-2030/report/`, short link `/souls`) · `/new-life/` · `/power-for-exploit/` · `/404`
 
 ---
 
@@ -339,7 +344,7 @@ Newest first. One line per major change.
 - **Homepage redesign** (approved on the design canvas): the welcome area keeps the photo and logo, with the line now in the serif font, the three round buttons replaced by one bar of three wide buttons (Plan your visit in orange, Service times, About us) and a new "Next service" strip with a "See all times" button. Watch online puts the video first; Vision 2030 shows all seven goals in one row; Find your place uses taller photo tiles and white link cards; the phone shortcut strip under "New here?" still scrolls, now as tiles with gold icons. **New footer on every page**: sunrise line on top, service times with SUN/TUE/THU badges, icons for addresses, phones and email.
 
 ### 2026-12-13 (all public pages on Tailwind)
-- **The rest of the public site moved to Tailwind**: header (menus, phone drawer, announcement bar), footer, Give, Plan a visit, Special events and event pages, Testimonies, Announcements, Calendar, Learn (classes, School of Ministry, certificate check), Power for Exploit, Sermons (list, sermon page, audio library, sermon cards and video player), Pastor's Desk, Sermon Discussions, Live (page, chat, prayer count, respond forms), Travailing Prayer, Vision 2030 (page and souls report), My password, and the shared bank-account card, notify button, class sign-up form and "Today" bar. Each page was checked with before/after screenshots on phone, desktop and dark mode, and the script-driven states (on air, playing, menus open, copied, forms sent) were checked the same way; they match.
+- **The rest of the public site moved to Tailwind**: header (menus, phone drawer, announcement bar), footer, Give, Plan a visit, Special events and event pages, Testimonies, Announcements, Calendar, Learn (classes, School of Ministry, certificate check), Power for Exploit, Sermons (list, sermon page, audio library, sermon cards and video player), Pastor's Desk, Sermon Discussions, Live (page, chat, prayer count, respond forms), NMNM (New Morning New Mercy), Vision 2030 (page and souls report), My password, and the shared bank-account card, notify button, class sign-up form and "Today" bar. Each page was checked with before/after screenshots on phone, desktop and dark mode, and the script-driven states (on air, playing, menus open, copied, forms sent) were checked the same way; they match.
 - One intended difference: the numbers on the live page's prayer points list are now gold, as the old CSS meant them to be (it never reached that list because the script builds it).
 
 ### 2026-12-13 (Tailwind pages)
@@ -380,7 +385,7 @@ Newest first. One line per major change.
 - The visitor "Today" pill is hidden on admin screens.
 
 ### 2026-12-13
-- **CMS stage 1 — Site settings & SEO/geo.** New `/Jay-of-clay-09/settings/` (section `settings`): church details, contact, socials, service times, Travailing Prayer, branches & map pins, "New here?" bar (with on/off), giving, search & sharing (home title, share picture, keywords, Search Console code, per-page title/description/share picture/hide from Google) and location. Saved in Supabase `site_settings`/`page_seo` (migration `cms_settings`), live within a minute.
+- **CMS stage 1 — Site settings & SEO/geo.** New `/Jay-of-clay-09/settings/` (section `settings`): church details, contact, socials, service times, NMNM (New Morning New Mercy), branches & map pins, "New here?" bar (with on/off), giving, search & sharing (home title, share picture, keywords, Search Console code, per-page title/description/share picture/hide from Google) and location. Saved in Supabase `site_settings`/`page_seo` (migration `cms_settings`), live within a minute.
 - Site switched from fully static to **on-demand pages with Vercel ISR (60 s)**; middleware loads settings; item pages look up their item per request; sitemap lists item pages via `customPages` (55 URLs).
 - SEO: geo meta tags, `GeoCoordinates`/`Place` per branch in JSON-LD, keywords, optional `noindex`.
 - README rewritten: stack, architecture, admin sections, env settings, database scripts, roadmap and this change log.
@@ -406,7 +411,7 @@ Newest first. One line per major change.
 - Light & dark theme site-wide; slide-in phone menu; app-like phone sizing; homepage shortcuts.
 - Share menu (phone share sheet / desktop menu); clearer form e-mails.
 - Vision 2030 public dashboard, Global Intercessory Network, prayer manual, admin progress page; Camp Nehemiah page.
-- Give page: bank accounts with tap-to-copy; Travailing Prayer excerpts weekdays only; old addresses redirected.
+- Give page: bank accounts with tap-to-copy; NMNM (New Morning New Mercy) excerpts weekdays only; old addresses redirected.
 - iPhone menu and scroll fixes; unit renamed to Creative Arts and Content Creation.
 
 ### 2026-12-04
@@ -421,8 +426,8 @@ Newest first. One line per major change.
 
 ### 2026-12-02
 - Audio library (tabs, series, speakers, queue player), Telegram sermons via Internet Archive, sermon pages with discussion guides and one-click transcribe + draft.
-- Live page: Seraphmedia audio, Telegram live, Travailing Prayer daily, prayer points, I'm-praying count, alerts.
-- About: pastors, Our Pledge; testimonies from admin; Travailing Prayer excerpts from Telegram.
+- Live page: Seraphmedia audio, Telegram live, NMNM (New Morning New Mercy) daily, prayer points, I'm-praying count, alerts.
+- About: pastors, Our Pledge; testimonies from admin; NMNM (New Morning New Mercy) excerpts from Telegram.
 - One admin home (`/Jay-of-clay-09/`); Announcements and Power For Exploit pages; e-learning portal with lessons, quizzes, assignments and certificates; School of Ministry front door.
 
 ### 2026-12-01

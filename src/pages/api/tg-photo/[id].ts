@@ -19,7 +19,7 @@ export const GET: APIRoute = async ({ params, url }) => {
   // ?download=1 saves the picture instead of opening it, named by its date.
   if (url.searchParams.has('download')) {
     const ext = (file.result.file_path.split('.').pop() || 'jpg').toLowerCase();
-    headers['Content-Disposition'] = `attachment; filename="travailing-prayer-${row.day}.${ext}"`;
+    headers['Content-Disposition'] = `attachment; filename="nmnm-${row.day}.${ext}"`;
   }
   return new Response(img.body, { headers });
 };

@@ -27,7 +27,7 @@ const td = 'tw:text-step--1 tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:
 const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
 ---
 
-<Base title="Watch & Listen Live" description="Join Dayspring Seraphic Church live — video or audio. Travailing Prayer every day at 6 AM, Victory Service every Sunday from 7:45 AM, Prayer Meeting on Tuesday and Bible Study on Thursday.">
+<Base title="Watch & Listen Live" description="Join Dayspring Seraphic Church live — video or audio. NMNM (New Morning New Mercy) every weekday at 6 AM, Victory Service every Sunday from 7:45 AM, Prayer Meeting on Tuesday and Bible Study on Thursday.">
   <section class="tw:bg-ink tw:pt-space-l tw:pb-space-2xl tw:text-white">
     <div class="container-wide tw:grid tw:grid-cols-[minmax(0,1fr)_clamp(320px,26vw,420px)] tw:items-start tw:gap-space-l tw:max-[1001px]:grid-cols-1">
       <div class="tw:min-w-0">
@@ -140,7 +140,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
           <span class="tw:line-clamp-3 tw:font-serif tw:text-step--1 tw:leading-[1.5] tw:text-white/85" data-le-text></span>
           <span class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-[1.25rem] tw:gap-y-2">
             <a class="tw:rounded-full tw:bg-white/12 tw:px-[0.8rem] tw:py-[0.35rem] tw:text-step--1 tw:font-bold tw:text-white tw:no-underline tw:hover:bg-white/20" data-le-dl hidden download>⬇ Download picture</a>
-            <a class="tw:text-step--1 tw:font-bold tw:text-gold tw:no-underline tw:hover:underline" data-le-more href="/live/travailing-prayer/">See all prayer excerpts →</a>
+            <a class="tw:text-step--1 tw:font-bold tw:text-gold tw:no-underline tw:hover:underline" data-le-more href="/live/nmnm/">See all prayer excerpts →</a>
           </span>
         </div>
         <div class="tw:sticky tw:top-[calc(var(--header-h)+1rem)] tw:h-[min(calc(100dvh-var(--header-h)-2rem),46rem)] tw:max-[1001px]:static tw:max-[1001px]:h-[min(70vh,34rem)]"><LiveChat /></div>
@@ -156,7 +156,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
           <summary class="tw:inline-flex tw:min-h-[40px] tw:cursor-pointer tw:list-none tw:items-center tw:gap-[0.4rem] tw:rounded-full tw:border tw:border-line tw:bg-cream tw:px-4 tw:text-step--1 tw:font-extrabold tw:text-text tw:[&::-webkit-details-marker]:hidden">📅 Add all to my calendar</summary>
           <div class="tw:absolute tw:top-[calc(100%+6px)] tw:right-0 tw:left-auto tw:z-5 tw:grid tw:min-w-[16rem] tw:rounded-[14px] tw:bg-surface tw:p-[0.4rem] tw:shadow-[0_16px_40px_rgba(0,0,0,0.3)] tw:[&_a]:rounded-[10px] tw:[&_a]:px-[0.8rem] tw:[&_a]:py-[0.7rem] tw:[&_a]:text-step--1 tw:[&_a]:font-bold tw:[&_a]:text-text tw:[&_a]:no-underline tw:[&_a]:hover:bg-cream">
             <a href={gSunday} target="_blank" rel="noopener">Google Calendar — Sunday service</a>
-            <a href={gPrayer} target="_blank" rel="noopener">Google Calendar — Travailing Prayer</a>
+            <a href={gPrayer} target="_blank" rel="noopener">Google Calendar — NMNM</a>
             <a href="/ics/services.ics">iPhone / Outlook — everything</a>
           </div>
         </details>
@@ -389,12 +389,12 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     if (!r) return;
     const box = document.querySelector<HTMLElement>('[data-last-ex]')!;
     const day = new Date(r.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
-    $('[data-le-day]').textContent = `From Travailing Prayer · ${day}`;
+    $('[data-le-day]').textContent = `From NMNM · ${day}`;
     const text = r.body.replace(/\s+/g, ' ').trim();
     $('[data-le-text]').textContent = text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text;
     if (r.photo_file_id) {
-      const img = Object.assign(document.createElement('img'), { src: `/api/tg-photo/${r.id}`, alt: `Travailing Prayer, ${day}`, loading: 'lazy', className: 'tw:block tw:aspect-auto tw:w-full tw:rounded-[8px]' });
-      const link = Object.assign(document.createElement('a'), { href: `/live/travailing-prayer/#d-${r.day}` });
+      const img = Object.assign(document.createElement('img'), { src: `/api/tg-photo/${r.id}`, alt: `NMNM, ${day}`, loading: 'lazy', className: 'tw:block tw:aspect-auto tw:w-full tw:rounded-[8px]' });
+      const link = Object.assign(document.createElement('a'), { href: `/live/nmnm/#d-${r.day}` });
       link.append(img);
       $('[data-le-text]').before(link);
       const dl = $<HTMLAnchorElement>('[data-le-dl]');
@@ -402,7 +402,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       dl.hidden = false;
     }
     if (!text) $('[data-le-text]').remove();
-    $<HTMLAnchorElement>('[data-le-more]').href = `/live/travailing-prayer/#d-${r.day}`;
+    $<HTMLAnchorElement>('[data-le-more]').href = `/live/nmnm/#d-${r.day}`;
     box.hidden = false;
   })();
   announce();

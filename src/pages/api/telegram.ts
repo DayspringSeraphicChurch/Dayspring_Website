@@ -7,9 +7,9 @@
 //   /title 12 New    → rename audio #12
 //   /hide 12, /show 12
 //
-// Travailing Prayer excerpts (Monday–Friday only): a picture posted in the group between 6:25 and 6:45 AM whose
+// NMNM prayer excerpts (Monday–Friday only): a picture posted in the group between 6:25 and 6:45 AM whose
 // text (read by Gemini, GEMINI_API_KEY) says "Travailing Prayer" or any text that mentions "Travailing" / #PrayerExcerpt, is saved and shown on
-// /live/travailing-prayer/. Pictures forwarded to the bot by the media team count too. Edits are picked up.
+// /live/nmnm/. Pictures forwarded to the bot by the media team count too. Edits are picked up.
 import type { APIRoute } from 'astro';
 import { youtubeLive } from '../../lib/youtube';
 import { seraphLive } from '../../lib/seraph';
@@ -37,9 +37,9 @@ function titleFor(m: any, a: any) {
   const fromFile = a.file_name?.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ');
   const title = (a.title || firstLine || fromFile || (a.kind === 'voice' ? 'Voice message' : 'Audio message')).slice(0, 160);
   // Daily prayer recordings get one tidy, dated title so they group as a series on the Listen page.
-  if (/travail/i.test(`${title} ${m.caption ?? ''}`)) {
+  if (/travail|nmnm|new\s*morning,?\s*new\s*merc/i.test(`${title} ${m.caption ?? ''}`)) {
     const when = new Date(((m.forward_origin?.date ?? m.date) as number) * 1000).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
-    return `Travailing Prayer — ${when}`;
+    return `NMNM (New Morning New Mercy) — ${when}`;
   }
   return title;
 }
@@ -65,7 +65,7 @@ async function readPrayerImage(fileId: string): Promise<{ travailing: boolean; t
       body: JSON.stringify({
         contents: [{ parts: [
           { inlineData: { mimeType: 'image/jpeg', data } },
-          { text: 'Read all the text in this church graphic exactly as written, keeping line breaks (leave out logos and small footer text such as "EVERY WEEKDAY AT 6AM" or "LIVE"). Set travailing to true only if the image shows the words "Travailing Prayer" or "#TravailingPrayer" in any capitalisation.' },
+          { text: 'Read all the text in this church graphic exactly as written, keeping line breaks (leave out logos and small footer text such as "EVERY WEEKDAY AT 6AM" or "LIVE"). Set travailing to true only if the image shows "New Morning New Mercy", "NMNM", "#NMNM", "Travailing Prayer" or "#TravailingPrayer" in any capitalisation.' },
         ] }],
         generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { travailing: { type: 'BOOLEAN' }, text: { type: 'STRING' } }, required: ['travailing', 'text'] } },
       }),
@@ -207,11 +207,11 @@ ${note}` }).catch(() => null);
     // caption at another time is an announcement.
     if (m.photo?.length) return inWindow;
     // A long text post about Travailing Prayer (or tagged #prayerexcerpt) on a weekday.
-    return words.length >= 60 && /travail|#prayerexcerpt/i.test(words);
+    return words.length >= 60 && /travail|nmnm|new\s*morning,?\s*new\s*merc|#prayerexcerpt/i.test(words);
   })();
   // Second check for pictures: read the text in the image. It must say "Travailing Prayer".
   let readText = '';
-  if (isExcerpt && m.photo?.length && !(words.length >= 60 && /travail/i.test(words))) {
+  if (isExcerpt && m.photo?.length && !(words.length >= 60 && /travail|nmnm|new\s*morning,?\s*new\s*merc/i.test(words))) {
     const seen = await readPrayerImage(m.photo[m.photo.length - 1].file_id);
     if (seen) {
       if (!seen.travailing && !fromAdmin) return json({ ok: true }); // some other picture: ignore
@@ -242,7 +242,7 @@ ${note}` }).catch(() => null);
       ? await sb.from('prayer_excerpts').update({ ...row, hidden: false }).eq('id', other.id)
       : await sb.from('prayer_excerpts').upsert(row, { onConflict: 'tg_chat,tg_msg' });
     await purgeOldExcerpts(sb);
-    if (fromAdmin && !edited) await reply(error ? 'Sorry, that excerpt could not be saved.' : `✅ Prayer excerpt for ${day} is on the website: ${siteUrl(new URL(request.url).origin)}/live/travailing-prayer/`);
+    if (fromAdmin && !edited) await reply(error ? 'Sorry, that excerpt could not be saved.' : `✅ Prayer excerpt for ${day} is on the website: ${siteUrl(new URL(request.url).origin)}/live/nmnm/`);
     return json({ ok: true });
   }
 

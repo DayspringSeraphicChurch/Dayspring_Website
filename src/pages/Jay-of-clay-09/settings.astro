@@ -42,7 +42,7 @@ const defaults = settingsDefaults();
     { key: 'services', title: 'Service times', icon: '🕗', kind: 'list', item: 'service', intro: 'Weekly services, Lagos time. They drive the homepage “next service”, the LIVE times, calendars and Google.', fields: [
       { k: 'name', label: 'Name', wide: true }, { k: 'short', label: 'Short name' }, { k: 'day', label: 'Day', type: 'day' }, { k: 'start', label: 'Starts', type: 'time' },
       { k: 'durationMins', label: 'Length (minutes)', type: 'number' }, { k: 'note', label: 'Note (optional)', wide: true }] },
-    { key: 'daily_prayer', title: 'Travailing Prayer', icon: '🙏', kind: 'object', intro: 'The weekday morning prayer line.', fields: [
+    { key: 'daily_prayer', title: 'NMNM (New Morning New Mercy)', icon: '🙏', kind: 'object', intro: 'The weekday morning prayer line.', fields: [
       { k: 'name', label: 'Name' }, { k: 'tagline', label: 'Tagline' }, { k: 'start', label: 'Starts', type: 'time' }, { k: 'end', label: 'Ends', type: 'time' }, { k: 'when', label: 'Days, as written', wide: true }] },
     { key: 'live_chat', title: 'Live chat', icon: '💬', kind: 'object', intro: 'After a live stream ends, the chat clears for members after this many minutes, so the next service starts fresh. The media team still sees old messages on the chat admin page for 30 days.', fields: [
       { k: 'clear_after', label: 'Clear the chat this many minutes after the stream ends', type: 'number', help: 'Between 5 and 720. Built-in: 30.' }] },

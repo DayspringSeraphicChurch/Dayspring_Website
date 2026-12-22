@@ -114,5 +114,5 @@ export async function audioMessage() {
     if (data?.theme) extra = ` Today: ${data.theme}.`;
     else if (pts.length) extra = ` Today we pray for: ${pts.slice(0, 2).join('; ')}${pts.length > 2 ? '…' : '.'}`;
   }
-  return { title: '🎙️ Travailing Prayer is live', body: `A Daily Contact — join the prayer on the website now.${extra}`.slice(0, 230) };
+  return { title: '🎙️ NMNM (New Morning New Mercy) is live', body: `A Daily Contact — join the prayer on the website now.${extra}`.slice(0, 230) };
 }

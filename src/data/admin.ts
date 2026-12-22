@@ -4,7 +4,7 @@
 export type SectionId = 'live' | 'sermons' | 'pastors_desk' | 'testimonies' | 'learn_fc' | 'learn_dc' | 'learn_som' | 'treasury' | 'attendance' | 'followup' | 'learning' | 'finance' | 'approve' | 'requests' | 'vision' | 'announcements' | 'settings' | 'content' | 'forms' | 'events';
 
 export const sections: { id: SectionId; title: string; unit: string; text: string }[] = [
-  { id: 'live', title: 'Live & prayer', unit: 'Media', text: 'Live chat and alerts, weekly prayer points, Travailing Prayer excerpts.' },
+  { id: 'live', title: 'Live & prayer', unit: 'Media', text: 'Live chat and alerts, weekly prayer points, NMNM prayer excerpts.' },
   { id: 'sermons', title: 'Sermons & audio', unit: 'Media', text: 'Audio library and sermon discussion guides.' },
   { id: 'pastors_desk', title: 'Pastor’s Desk', unit: 'Media', text: 'Write and publish letters.' },
   { id: 'testimonies', title: 'Testimonies', unit: 'Media', text: 'Review and publish testimonies.' },
