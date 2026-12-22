@@ -359,6 +359,10 @@ const icons = { live: '🔴', sermons: '🎧', pastors_desk: '✍️', testimoni
 </script>
 
 <style is:global>
+  .seclog summary::-webkit-details-marker { display: none; }
+  .seclog summary::after { content: "▸"; transition: transform 0.2s; }
+  .seclog[open] summary::after { transform: rotate(90deg); }
+  .seclog[hidden] { display: none; }
   .team .tm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-s); margin-bottom: var(--space-s); }
   .team .tm-head h2 { font-size: var(--step-1); }
   .team td.wrap { white-space: normal; max-width: 26rem; }
