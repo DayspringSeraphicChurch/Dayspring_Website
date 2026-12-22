@@ -20,7 +20,10 @@ create or replace function public.signin_locked(p_email text) returns boolean
 language sql stable security definer set search_path = public as $$
   select count(*) >= 5 from public.auth_events e
   where lower(e.email) = lower(p_email) and e.kind = 'fail' and e.created_at > now() - interval '15 minutes'
-    and e.created_at > coalesce((select max(created_at) from public.auth_events g where lower(g.email) = lower(p_email) and g.kind = 'signin'), '-infinity'::timestamptz)
+    and e.created_at > greatest(
+      coalesce((select max(created_at) from public.auth_events g where lower(g.email) = lower(p_email) and g.kind = 'signin'), '-infinity'::timestamptz),
+      -- a password-reset or sign-in link also clears the lock (it sets last_sign_in_at)
+      coalesce((select u.last_sign_in_at from auth.users u where lower(u.email) = lower(p_email)), '-infinity'::timestamptz))
 $$;
 revoke execute on function public.signin_locked(text) from public, anon, authenticated;
 

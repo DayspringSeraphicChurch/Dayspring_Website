@@ -1,5 +1,6 @@
 // Who is signed in to the admin area, and what they may open.
 import { supabase, fillAdminLinks } from './chat';
+import { ensureTwoStep } from './signin';
 import { sections, classSection, LEARN_SECTIONS, type SectionId } from '../data/admin';
 
 export type Access = { name: string; email: string; role: 'owner' | 'staff'; owner: boolean; sections: SectionId[]; branches: string[]; unit: string; mfa?: 'on' | 'off' };
@@ -13,8 +14,11 @@ export function myAccess(fresh = false): Promise<Access | null> {
       if (!sb) return null;
       const { data: s } = await sb.auth.getSession();
       if (!s.session) return null;
-      const { data, error } = await sb.rpc('my_access');
-      // Locked after wrong passwords, or two-step code not entered yet: no access for now.
+      let { data, error } = await sb.rpc('my_access');
+      // Signed in (e.g. from a password-reset link) but the two-step code hasn't been entered in this
+      // browser yet: ask for it now instead of saying "not on the team".
+      if (data?.mfa === 'verify' && (await ensureTwoStep())) ({ data, error } = await sb.rpc('my_access'));
+      // Locked after wrong passwords, or two-step code still not entered: no access for now.
       if (data && (data.locked || data.mfa === 'verify')) return null;
       if (error || !data) {
         // Before the roles setup has been run, fall back to the old "admin = everything" check.

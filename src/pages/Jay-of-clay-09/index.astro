@@ -187,7 +187,13 @@ const tools = [
     const { data } = await sb.auth.getSession();
     me = data.session ? await myAccess(true) : null;
     if (!me) {
-      if (data.session) $('[data-login-msg]').textContent = 'This account is not on the church team.';
+      if (data.session) {
+        const { data: a } = await sb.rpc('my_access');
+        $('[data-login-msg]').textContent = a?.locked ? 'Too many wrong passwords. This account is locked for 15 minutes, or use “Forgot password?” to get in now.'
+          : a?.mfa === 'verify' ? 'Sign-in needs your 6-digit two-step code. Sign in again to enter it.'
+          : 'This account is not on the church team.';
+        if (a?.mfa === 'verify' || a?.locked) await sb.auth.signOut();
+      }
       $('[data-login]').hidden = false;
       return;
     }

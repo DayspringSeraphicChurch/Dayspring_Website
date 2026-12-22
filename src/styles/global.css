@@ -194,3 +194,11 @@ button { font: inherit; cursor: pointer; }
 
 /* "← Admin home" link on media-team pages */
 .adm-home { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; }
+
+/* Show/hide password eye (src/scripts/pwtoggle.ts) */
+.pw-wrap { position: relative; display: block; width: 100%; }
+.pw-wrap > input { width: 100%; padding-right: 3rem !important; }
+.pw-eye { position: absolute; top: 50%; right: 0.45rem; transform: translateY(-50%); display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted, #6b6878); cursor: pointer; }
+.pw-eye:hover, .pw-eye[aria-pressed="true"] { color: var(--text, #141218); background: rgba(127, 127, 127, 0.12); }
+.pw-eye:focus-visible { outline: 2px solid var(--orange, #ff6600); outline-offset: 1px; }
+.pw-eye svg { width: 1.2rem; height: 1.2rem; }

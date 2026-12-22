@@ -10,7 +10,7 @@ import { env } from '../../../lib/env';
 export const prerender = false;
 
 const GENERIC = 'Sign-in failed. Check the email and password.';
-const LOCKED = 'Too many wrong passwords. This account is locked for 15 minutes. Ask the church office if you need help.';
+const LOCKED = 'Too many wrong passwords. This account is locked for 15 minutes. To get in now, tap “Forgot password?” below.';
 
 // Per address: at most 20 tries in 15 minutes (per server instance), whatever the email.
 const recent = new Map<string, number[]>();
