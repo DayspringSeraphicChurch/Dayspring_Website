@@ -1,0 +1,99 @@
+---
+// "Install the app": Android/desktop Chrome use the browser's own install prompt; iPhone/iPad get
+// step-by-step help (Share → Add to Home Screen). Hidden inside the installed app. Any element with
+// [data-install-app] (e.g. the footer link) opens it too. Also registers the service worker (offline).
+---
+<div class="ia" data-ia hidden role="dialog" aria-labelledby="ia-t">
+  <img src="/icon-192.png" alt="" width="52" height="52" />
+  <div class="ia-txt">
+    <strong id="ia-t">Get the Dayspring app</strong>
+    <span data-ia-why>Live services, messages and the daily devotional — one tap from your home screen, even on low data.</span>
+    <ol class="ia-ios" data-ia-ios hidden>
+      <li>Tap <b>Share</b> <svg viewBox="0 0 24 24" aria-label="Share icon"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> at the bottom (or top) of Safari</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b></li>
+      <li>Tap <b>Add</b>. Then open Dayspring from your home screen.</li>
+    </ol>
+  </div>
+  <div class="ia-btns">
+    <button type="button" class="btn btn-primary" data-ia-go>Install</button>
+    <button type="button" class="ia-x" data-ia-close aria-label="Not now">✕</button>
+  </div>
+</div>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-ia]')!;
+  const go = box.querySelector<HTMLButtonElement>('[data-ia-go]')!;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inApp = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+  const framed = window.self !== window.top;
+  let prompt: (Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null = null;
+
+  // Offline support for everyone (the app and the website).
+  if ('serviceWorker' in navigator && !framed && location.protocol === 'https:') {
+    addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
+  }
+
+  const snoozed = () => { try { return Number(localStorage.getItem('ds-ia-later') || 0) > Date.now(); } catch { return false; } };
+  const snooze = (days: number) => { try { localStorage.setItem('ds-ia-later', String(Date.now() + days * 864e5)); } catch {} };
+  const visits = (() => { try { const n = Number(localStorage.getItem('ds-visits') || 0) + 1; localStorage.setItem('ds-visits', String(n)); return n; } catch { return 1; } })();
+
+  function open(manual: boolean) {
+    if (inApp) return;
+    if (!prompt && !ios && !manual) return;
+    box.querySelector<HTMLElement>('[data-ia-ios]')!.hidden = !ios;
+    box.querySelector<HTMLElement>('[data-ia-why]')!.hidden = ios;
+    go.hidden = ios;
+    if (!prompt && !ios) {
+      // Browser can't install from a button (e.g. Firefox, or already installed): show how instead.
+      box.querySelector<HTMLElement>('[data-ia-why]')!.textContent = 'Open this site in Chrome, tap the ⋮ menu, then “Install app” or “Add to Home screen”.';
+      go.hidden = true;
+    }
+    box.hidden = false;
+  }
+
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    prompt = e as typeof prompt;
+    document.querySelectorAll<HTMLElement>('[data-install-app]').forEach((b) => (b.hidden = false));
+    if (visits >= 2 && !snoozed()) setTimeout(() => open(false), 4000);
+  });
+  addEventListener('appinstalled', () => { box.hidden = true; snooze(3650); });
+
+  go.addEventListener('click', async () => {
+    if (!prompt) return;
+    await prompt.prompt();
+    const { outcome } = await prompt.userChoice;
+    prompt = null;
+    box.hidden = true;
+    snooze(outcome === 'accepted' ? 3650 : 14);
+  });
+  box.querySelector('[data-ia-close]')!.addEventListener('click', () => { box.hidden = true; snooze(14); });
+
+  // iPhone: suggest it on the 2nd visit (Safari has no install prompt of its own).
+  if (ios && !inApp && visits >= 2 && !snoozed()) setTimeout(() => open(false), 4000);
+
+  // Footer link / any [data-install-app] button.
+  document.querySelectorAll<HTMLElement>('[data-install-app]').forEach((b) => {
+    if (inApp) { b.hidden = true; return; }
+    if (ios) b.hidden = false;
+    b.addEventListener('click', (e) => { e.preventDefault(); open(true); });
+  });
+</script>
+
+<style>
+  .ia { position: fixed; z-index: 60; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 5.2rem); transform: translateX(-50%); width: min(30rem, calc(100vw - 1.5rem)); display: grid; grid-template-columns: auto 1fr auto; gap: 0.8rem; align-items: start; padding: 0.9rem; border-radius: 18px; background: #141218; color: #fff; box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.6); animation: ia-in 0.35s ease-out; }
+  .ia[hidden] { display: none; }
+  .ia img { border-radius: 12px; }
+  .ia-txt { display: grid; gap: 0.25rem; font-size: 0.9rem; line-height: 1.4; }
+  .ia-txt span { color: rgba(255, 255, 255, 0.78); }
+  .ia-txt [hidden] { display: none; }
+  .ia-ios { margin: 0.2rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; color: rgba(255, 255, 255, 0.85); }
+  .ia-ios svg { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; color: #4ea1ff; }
+  .ia-btns { display: grid; gap: 0.3rem; justify-items: end; }
+  .ia-btns .btn { padding: 0.5rem 1rem; min-height: 0; }
+  .ia-btns .btn[hidden] { display: none; }
+  .ia-x { border: 0; background: none; color: rgba(255, 255, 255, 0.6); font-size: 1rem; cursor: pointer; padding: 0.2rem 0.4rem; }
+  .ia-btns:has(.btn[hidden]) { order: 0; }
+  @keyframes ia-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+  @media (prefers-reduced-motion: reduce) { .ia { animation: none; } }
+</style>

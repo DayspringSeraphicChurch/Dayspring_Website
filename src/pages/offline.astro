@@ -1,0 +1,19 @@
+---
+// Shown by the app (service worker) when there is no connection and the page wasn't saved before.
+export const prerender = true;
+import Base from '../layouts/Base.astro';
+---
+<Base title="You’re offline" description="No connection right now.">
+  <meta slot="head" name="robots" content="noindex" />
+  <section class="section tw:min-h-[60vh]">
+    <div class="container tw:grid tw:max-w-[34rem] tw:gap-space-m tw:text-center">
+      <p class="tw:text-[3rem]" aria-hidden="true">📶</p>
+      <h1 class="tw:text-step-4">You’re offline</h1>
+      <p class="tw:text-muted">This page hasn’t been saved on your phone yet. Pages you’ve opened before, and today’s devotional, still work without data.</p>
+      <div class="tw:flex tw:flex-wrap tw:justify-center tw:gap-2">
+        <a class="btn btn-primary" href="/learn/devotional/">Read today’s devotional</a>
+        <button class="btn btn-ghost dark" type="button" onclick="location.reload()">Try again</button>
+      </div>
+    </div>
+  </section>
+</Base>

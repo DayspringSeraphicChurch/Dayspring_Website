@@ -9,6 +9,7 @@ import '../styles/tw.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TodayBar from '../components/TodayBar.astro';
+import InstallApp from '../components/InstallApp.astro';
 import { site, services, branches, seo, geo, announcement, giving, dailyPrayer } from '../data/site';
 import { pageSeo } from '../lib/settings';
 
@@ -71,6 +72,10 @@ const jsonLd = {
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Dayspring" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
@@ -99,6 +104,7 @@ const jsonLd = {
     </main>
     <Footer />
     <TodayBar />
+    <InstallApp />
     <script>
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } }),
