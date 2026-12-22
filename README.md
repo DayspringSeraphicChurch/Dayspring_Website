@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-22 — live sound meter on the On-air card
+- `/live/`: the 36 bars are now driven by script (`meter` in `src/pages/live/index.astro`). On a computer, while listening, they follow the real stream through a Web Audio analyser (log-spaced 80 Hz–8 kHz, quick rise, slow fall). The stream is requested with `crossorigin` for this; if Seraphmedia refuses (no CORS) the player retries without it, remembers that (`ds-meter-cors`), and the bars fall back.
+- Phones, visitors not listening, reduced-motion: a speech-like simulated pattern. Phones never use the analyser because it can stop playback when the screen locks.
+
 ### 2026-12-22 — live chat moves under the audio player
 - `/live/`: on phones and narrow windows (≤1001px), while audio is live the chat moves from the bottom of the page to just under the Listen live card (`placeChat()` in `src/pages/live/index.astro`), and back when audio ends or the window widens. Wide screens keep the chat in the right-hand column.
 
