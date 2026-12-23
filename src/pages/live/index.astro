@@ -119,6 +119,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
                 }
                 <div class="tw:absolute tw:inset-0 tw:z-1 tw:grid tw:place-content-center tw:justify-items-center tw:gap-space-xs tw:p-space-m tw:text-center">
                   <p class="tw:inline-flex tw:items-center tw:gap-[0.45rem] tw:rounded-full tw:bg-white/12 tw:px-[0.8rem] tw:py-[0.3rem] tw:text-step--1 tw:font-bold tw:tracking-[0.1em] tw:uppercase tw:max-[561px]:hidden"><span class="tw:size-[8px] tw:rounded-full tw:bg-[#9a97a8]"></span><span data-vstate>Checking…</span></p>
+                  <p class="tw:rounded-full tw:bg-orange tw:px-4 tw:py-1 tw:text-step--1 tw:font-extrabold tw:text-ink tw:empty:hidden" data-programme></p>
                   <p class="tw:max-w-[28ch] tw:font-serif tw:text-step-2 tw:max-[561px]:text-step-0" data-next></p>
                   <p class="tw:text-step-1 tw:font-bold tw:tracking-[0.05em] tw:text-gold tw:tabular-nums tw:max-[561px]:text-step-0" data-countdown aria-live="off"></p>
                   <div class="btn-row center tw:mt-space-xs">
@@ -262,17 +263,47 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     });
   }
 
-  function showOffline() {
+  // Church-calendar events beat the weekly programme: a timed event before the next weekly service
+  // becomes "Next", and a programme running over several days (e.g. a 7-day Reboot) is shown as on now.
+  type CalEv = { title: string; start: string; end: string; allDay: boolean };
+  let special: { title: string; at: Date } | null = null;
+  async function calendarNext() {
+    try {
+      const now = lagosNow();
+      const day = (n: number) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+      const today = day(0);
+      const { events } = (await (await fetch(`/api/calendar.json?from=${day(-14)}&to=${day(14)}`)).json()) as { events: CalEv[] };
+      const run = events.find((e) => e.allDay && e.start.slice(0, 10) <= today && e.end.slice(0, 10) > today && e.end.slice(0, 10) > day(1));
+      if (run) {
+        const last = new Date(new Date(run.end.slice(0, 10) + 'T12:00:00Z').getTime() - 864e5);
+        const n = Math.round((Date.parse(today) - Date.parse(run.start.slice(0, 10))) / 864e5) + 1;
+        $('[data-programme]').textContent = `On now: ${run.title} · day ${n} · until ${last.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`;
+      }
+      const [w] = upcoming();
+      const weeklyAt = Date.now() + w.diff * 60e3;
+      const timed = events.filter((e) => !e.allDay && Date.parse(e.start) > Date.now() - 5 * 60e3 && Date.parse(e.start) < weeklyAt - 30 * 60e3)
+        .sort((a, b) => a.start.localeCompare(b.start))[0];
+      void now;
+      if (timed) special = { title: timed.title, at: new Date(timed.start) };
+    } catch { /* weekly programme only */ }
+  }
+
+  let ticking = 0 as unknown as ReturnType<typeof setInterval>, calAt = 0;
+  async function showOffline() {
     const [n] = upcoming();
     $('[data-vstate]').textContent = 'Offline';
     $('[data-next]').textContent = `Next: ${n.s.name} · ${n.s.dayName} ${fmt(n.s.start)}${n.s.note ? ' — ' + n.s.note.replace(/^Pre-service prayer from /, 'prayer from ') : ''}`;
+    if (Date.now() - calAt > 30 * 60e3) { calAt = Date.now(); special = null; await calendarNext(); }
+    if (special) $('[data-next]').textContent = `Next: ${special.title} · ${special.at.toLocaleString('en-GB', { timeZone: 'Africa/Lagos', weekday: 'long', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/ (am|pm)$/, (x) => x.toUpperCase())}`;
     const tick = () => {
       const [u] = upcoming();
+      if (special && special.at.getTime() > Date.now() - 60e3) u.diff = Math.max(0, Math.round((special.at.getTime() - Date.now()) / 60e3));
       const d = Math.floor(u.diff / 1440), h = Math.floor((u.diff % 1440) / 60), m = u.diff % 60;
       $('[data-countdown]').textContent = u.diff <= 0 ? 'Starting now' : [d && `${d}d`, (d || h) && `${h}h`, `${m}m`].filter(Boolean).join(' ');
     };
     tick();
-    setInterval(tick, 30_000);
+    clearInterval(ticking);
+    ticking = setInterval(tick, 30_000);
   }
 
   async function check() {
