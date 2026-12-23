@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-23 — online count confirmed
+- Seraphmedia confirmed their listener count includes people playing the stream on our website. Online = Seraphmedia listeners + live-page visitors who are NOT playing the audio (they never ping while playing), so nobody is counted twice. Wording updated in Attendance and in the automatic record note.
+
 ### 2026-12-23 — online attendance files itself
 - `fileOnlineAttendance()` (`src/lib/livepeak.ts`, run by `/api/notify.json`): 30 min after a stream ends, its peak goes into Attendance (Laibuga House) as the Online number for the matching service: weekly service by day/time, else the church-calendar event or the stream title as a special service. Existing record: only an empty Online box is filled; none yet: a record is started (in-person 0, note says so) for Protocol to complete. `live_peaks.filed` / `attendance_id` (added live) mark each stream as done.
 
