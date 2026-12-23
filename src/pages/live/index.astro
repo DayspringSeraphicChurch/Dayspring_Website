@@ -235,7 +235,31 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     if (title) $('[data-title]').textContent = title;
     if (playing) return;
     const ch = screen.dataset.channel;
-    embed(videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&rel=0` : `https://www.youtube.com/embed/live_stream?channel=${ch}&autoplay=1&mute=1&playsinline=1`, 'Live service');
+    const api = `&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+    embed(videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&rel=0${api}` : `https://www.youtube.com/embed/live_stream?channel=${ch}&autoplay=1&mute=1&playsinline=1${api}`, 'Live service');
+    watchVideo(screen.querySelector('iframe')!);
+  }
+
+  // Online attendance counts people actually WATCHING the live video here: playing AND sound on (the video
+  // starts muted on its own, so a muted autoplay is just someone with the page open). Audio listeners are
+  // counted by Seraphmedia. Read via the YouTube player's postMessage events; LiveChat checks
+  // window.dsWatching before each attendance ping.
+  function watchVideo(f: HTMLIFrameElement) {
+    (window as unknown as { dsWatching: boolean }).dsWatching = false;
+    let st = -1, muted = true;
+    const hello = () => f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'live', channel: 'widget' }), '*');
+    f.addEventListener('load', () => { hello(); setTimeout(hello, 1500); });
+    window.addEventListener('message', (e) => {
+      if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname) || e.source !== f.contentWindow) return;
+      let d: { event?: string; info?: { playerState?: number; muted?: boolean } } = {};
+      try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+      if (d.event === 'onStateChange' && typeof d.info === 'number') st = d.info as unknown as number;
+      if (d.info && typeof d.info === 'object') {
+        if (typeof d.info.playerState === 'number') st = d.info.playerState;
+        if (typeof d.info.muted === 'boolean') muted = d.info.muted;
+      }
+      (window as unknown as { dsWatching: boolean }).dsWatching = st === 1 && !muted;
+    });
   }
 
   function showOffline() {

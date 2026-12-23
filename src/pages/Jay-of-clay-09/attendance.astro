@@ -117,7 +117,7 @@ import { periodOptions } from '../../scripts/stats';
     const top = data[0];
     const at = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
     if (!onlineTouched) f.online.value = top.total_peak;
-    hint.textContent = `Peak ${num(top.total_peak)} online${top.peak_at ? ' at ' + at(top.peak_at) : ''} (Seraphmedia listeners ${num(top.seraph_peak)}, which includes everyone playing the audio on our website, + ${num(top.web_peak)} more on our live page watching or chatting without the audio).` + (data.length > 1 ? ` ${data.length} streams that day; the biggest is used.` : '');
+    hint.textContent = `Peak ${num(top.total_peak)} online${top.peak_at ? ' at ' + at(top.peak_at) : ''} (Seraphmedia listeners ${num(top.seraph_peak)}, which includes everyone playing the audio on our website, + ${num(top.web_peak)} watching the live video with sound on, on our website).` + (data.length > 1 ? ` ${data.length} streams that day; the biggest is used.` : '');
     syncTotal();
   }
   f.day.addEventListener('change', () => { onlineTouched = false; void fillOnline(); });

@@ -91,10 +91,12 @@
   list.addEventListener('scroll', () => { if (atBottom()) jump.hidden = true; });
   jump.addEventListener('click', () => { list.scrollTop = list.scrollHeight; jump.hidden = true; });
 
-  // Count this visitor for online attendance (a random device id only), once a minute while open.
-  // Someone playing the Seraphmedia audio here is already counted by Seraphmedia, so they don't ping.
+  // Online attendance: count this device (random id only), once a minute, ONLY while it is watching the
+  // live video with sound on. Just having the page open doesn't count. Audio listeners (on Seraphmedia or
+  // on this page, which plays Seraphmedia's stream) are counted by Seraphmedia, so they never ping here.
   const onSeraph = () => { const a = document.querySelector<HTMLAudioElement>('[data-pl-audio]'); return !!a && !a.paused; };
-  const ping = () => { if (document.visibilityState === 'visible' && !onSeraph()) supabase()?.rpc('live_ping', { p_device: me }).then(() => {}, () => {}); };
+  const watching = () => (window as unknown as { dsWatching?: boolean }).dsWatching === true;
+  const ping = () => { if (watching() && !onSeraph()) supabase()?.rpc('live_ping', { p_device: me }).then(() => {}, () => {}); };
   ping(); setInterval(ping, 60_000);
 
   (async () => {

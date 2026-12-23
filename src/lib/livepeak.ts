@@ -2,7 +2,8 @@
 // Seraphmedia listener count and the website's live-page visitors (who "ping" once a minute).
 // Confirmed by Seraphmedia (23 Dec 2026): their listener count includes people playing the stream on
 // OUR website too (our player connects to their stream). So website visitors who are playing the audio
-// do not ping (LiveChat.astro); only those watching/chatting without it add to the website number.
+// do not ping (LiveChat.astro). From 23 Dec 2026 the website number counts ONLY people watching the live
+// video with sound on (YouTube player state), not visitors who merely have the page open.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { services } from '../data/site';
 import { plannedService } from './replays';
@@ -48,7 +49,7 @@ export async function fileOnlineAttendance(sb: SupabaseClient) {
     if (had) {
       if (!had.online) await sb.from('attendance').update({ online: p.total_peak }).eq('id', had.id);
     } else {
-      const { data: row } = await sb.from('attendance').insert({ ...key, online: p.total_peak, entered_name: 'Automatic (live stream peak)', note: `Online filled automatically: peak ${p.total_peak} (Seraphmedia listeners, incl. our website's audio, + live-page viewers without audio). In-person numbers still to be entered.` }).select('id').single();
+      const { data: row } = await sb.from('attendance').insert({ ...key, online: p.total_peak, entered_name: 'Automatic (live stream peak)', note: `Online filled automatically: peak ${p.total_peak} (Seraphmedia listeners, incl. our website's audio, + live-video watchers on our website). In-person numbers still to be entered.` }).select('id').single();
       id = row?.id;
     }
     await sb.from('live_peaks').update({ filed: true, attendance_id: id ?? null }).eq('started_at', p.started_at);
