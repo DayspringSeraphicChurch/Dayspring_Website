@@ -42,7 +42,8 @@ export async function fileOnlineAttendance(sb: SupabaseClient) {
       const [h, m] = s.start.split(':').map(Number);
       return s.day === lagos.getUTCDay() && mins >= h * 60 + m - 120 && mins <= h * 60 + m + s.durationMins;
     });
-    const named = weekly ? '' : ((await plannedService(began).catch(() => null)) || p.title || 'Live stream').slice(0, 80);
+    // Name: the Seraphmedia broadcast title (from the webhook) first, then the church calendar.
+    const named = weekly ? '' : (p.title || (await plannedService(began).catch(() => null)) || 'Live stream').slice(0, 80);
     const key = { day: p.day, branch: 'laibuga', service: weekly ? weekly.id : 'special', service_name: named };
     const { data: had } = await sb.from('attendance').select('id,online').match(key).maybeSingle();
     let id = had?.id as number | undefined;
