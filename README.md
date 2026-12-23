@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-23 — online attendance files itself
+- `fileOnlineAttendance()` (`src/lib/livepeak.ts`, run by `/api/notify.json`): 30 min after a stream ends, its peak goes into Attendance (Laibuga House) as the Online number for the matching service: weekly service by day/time, else the church-calendar event or the stream title as a special service. Existing record: only an empty Online box is filled; none yet: a record is started (in-person 0, note says so) for Protocol to complete. `live_peaks.filed` / `attendance_id` (added live) mark each stream as done.
+
 ### 2026-12-22 — replay titles from the church calendar; who gets audio prompts
 - `importReplays`: if Seraphmedia gave no broadcast title, the replay is named after what was on the church calendar when the stream started (stream start = feed time − duration), else the weekly service (Prayer Meeting / Bible Study / Victory Service), e.g. “Prayer Meeting — 22 December 2026”. Replay #381 renamed to match.
 - New Team & access alert “New audio & live replays” (in the Media quick pick; owners get it unless muted). `audioTeamChats()` = `TELEGRAM_ADMIN_IDS` + those people; they receive the new-replay / 45-day prompts and may tap Announce / Keep.

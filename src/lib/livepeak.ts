@@ -1,6 +1,8 @@
 // Records the peak number of people online during each live stream (server only), from the
 // Seraphmedia listener count and the website's live-page visitors (who "ping" once a minute).
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { services } from '../data/site';
+import { plannedService } from './replays';
 
 export async function recordPeak(sb: SupabaseClient, seraphListeners: number | undefined, title?: string) {
   const { data: s } = await sb.from('live_seen').select('started_at').eq('id', 'stream').maybeSingle();
@@ -18,4 +20,34 @@ export async function recordPeak(sb: SupabaseClient, seraphListeners: number | u
     total_peak: Math.max(p?.total_peak ?? 0, total), peak_at: total > (p?.total_peak ?? -1) ? now : p?.peak_at,
     ...(title || p?.title ? { title: title || p?.title } : {}),
   });
+}
+
+/** After a stream has ended (no sign of it for 30 minutes), put its peak into Attendance as the
+ *  "Online" number for that service at Laibuga House, so Protocol never types it. If Protocol already
+ *  entered that service, only an empty Online box is filled; otherwise a record is started for them to
+ *  complete (in-person numbers 0 until they do). Each stream is filed once. */
+export async function fileOnlineAttendance(sb: SupabaseClient) {
+  const { data: peaks, error } = await sb.from('live_peaks').select('started_at,day,total_peak,title').eq('filed', false)
+    .lt('last_seen', new Date(Date.now() - 30 * 60e3).toISOString()).order('started_at').limit(5);
+  if (error) return; // column not added yet
+  for (const p of peaks ?? []) {
+    const began = new Date(p.started_at);
+    const lagos = new Date(began.getTime() + 3600e3);
+    const mins = lagos.getUTCHours() * 60 + lagos.getUTCMinutes();
+    const weekly = services.find((s) => {
+      const [h, m] = s.start.split(':').map(Number);
+      return s.day === lagos.getUTCDay() && mins >= h * 60 + m - 120 && mins <= h * 60 + m + s.durationMins;
+    });
+    const named = weekly ? '' : ((await plannedService(began).catch(() => null)) || p.title || 'Live stream').slice(0, 80);
+    const key = { day: p.day, branch: 'laibuga', service: weekly ? weekly.id : 'special', service_name: named };
+    const { data: had } = await sb.from('attendance').select('id,online').match(key).maybeSingle();
+    let id = had?.id as number | undefined;
+    if (had) {
+      if (!had.online) await sb.from('attendance').update({ online: p.total_peak }).eq('id', had.id);
+    } else {
+      const { data: row } = await sb.from('attendance').insert({ ...key, online: p.total_peak, entered_name: 'Automatic (live stream peak)', note: 'Online filled automatically. In-person numbers still to be entered.' }).select('id').single();
+      id = row?.id;
+    }
+    await sb.from('live_peaks').update({ filed: true, attendance_id: id ?? null }).eq('started_at', p.started_at);
+  }
 }

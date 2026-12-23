@@ -87,7 +87,7 @@ export async function replayRetention(sb: SupabaseClient, site: string) {
 }
 
 /** The church calendar event (or weekly service) that was on when a stream started, by name. */
-async function plannedService(began: Date): Promise<string | null> {
+export async function plannedService(began: Date): Promise<string | null> {
   const lagos = new Date(began.getTime() + 3600e3); // Lagos is UTC+1 all year
   const day = lagos.toISOString().slice(0, 10);
   const mins = lagos.getUTCHours() * 60 + lagos.getUTCMinutes();

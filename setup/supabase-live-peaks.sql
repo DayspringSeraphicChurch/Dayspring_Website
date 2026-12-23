@@ -37,3 +37,7 @@ grant select on public.live_peaks to authenticated;
 
 -- The title given to the broadcast on Seraphmedia, so its replay keeps the same title.
 alter table public.live_peaks add column if not exists title text;
+
+-- Each stream's peak is filed into Attendance once (fileOnlineAttendance in src/lib/livepeak.ts).
+alter table public.live_peaks add column if not exists filed boolean not null default false;
+alter table public.live_peaks add column if not exists attendance_id bigint;
