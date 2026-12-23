@@ -154,7 +154,7 @@ ${note}` }).catch(() => null);
     // A restart within 20 minutes of the last break is the same service: say nothing.
     if ((video.live || audio.live) && !(await resumedWithin(22, false)) && !(await sentRecently(90))) {
       const { date, hour } = lagosClock();
-      const a = await audioMessage();
+      const a = await audioMessage(audio.title);
       await sendLive({ origin: new URL(request.url).origin, key: `tg-${date}-${hour}`, title: a.title.replace('on audio', 'on Telegram & the website'), body: a.body, path: '/live/#audio' });
     }
     return json({ ok: true });

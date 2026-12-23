@@ -4,6 +4,7 @@ import webpush from 'web-push';
 import { db, telegram } from './server';
 import { env } from './env';
 import { site } from '../data/site';
+import { plannedService } from './replays';
 
 /**
  * The address of THIS website, for links in alerts and bot replies. Never the old site:
@@ -101,10 +102,17 @@ export function lagosClock() {
   return { date: `${g('year')}-${g('month')}-${g('day')}`, hour: g('hour'), minutes, day };
 }
 
-export async function audioMessage() {
+export async function audioMessage(streamTitle?: string) {
   const { minutes, day, date } = lagosClock();
   const prayer = day >= 1 && day <= 5 && minutes >= 5 * 60 + 45 && minutes <= 6 * 60 + 40; // Mon–Fri
-  if (!prayer) return { title: '🎙️ We’re live on audio', body: 'Listen live on the Dayspring website.' };
+  if (!prayer) {
+    // Name it: the title given on Seraphmedia, else what's on the church calendar / weekly programme now.
+    const own = streamTitle && !/^dayspring seraphic church$/i.test(streamTitle.trim()) ? streamTitle.trim() : '';
+    const name = own || (await plannedService(new Date()).catch(() => null)) || '';
+    return name
+      ? { title: `🎙️ ${name} is live`.slice(0, 80), body: `We’re live on audio: ${name}. Listen on the Dayspring website.`.slice(0, 230) }
+      : { title: '🎙️ We’re live on audio', body: 'Listen live on the Dayspring website.' };
+  }
   // Add today's prayer points (typed by the media team on /Jay-of-clay-09/prayer-points/) when there are any.
   let extra = '';
   const sb = db();

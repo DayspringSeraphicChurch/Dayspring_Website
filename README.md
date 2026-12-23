@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-23 — live alerts name the service
+- `audioMessage(streamTitle)` (`src/lib/notify.ts`): the audio “we’re live” alert (push and Telegram) is titled with the Seraphmedia broadcast title if there is one, else the church-calendar event / weekly service on now (`plannedService`), e.g. “🎙️ Prayer Meeting is live”. NMNM mornings unchanged.
+
 ### 2026-12-23 — Seraphmedia channel added
 - Channel key `dayspring-seraphic-church` added to `site.seraph.keys` (stream `https://live.seraphmedia.com.ng/dayspring-seraphic-church`, replays feed `…/api/v1/live/dayspring-seraphic-church/replays.rss`). The main page key `p-2a039723e4` stays.
 
