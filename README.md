@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-23 — several Seraphmedia stream keys (main page + channel)
+- `site.seraph.keys` (plus optional Vercel `SERAPHMEDIA_KEYS`, comma-separated) lists every key we broadcast on. `seraphLive()` checks all of them: live alerts, the On-air card, listener counts / online attendance (summed if two are live) and the `/live/` player (plays whichever key is on air; “Open in Seraphmedia” follows it). `importReplays()` reads every key’s replays feed.
+
 ### 2026-12-23 — online attendance counts listeners and watchers only
 - Website number now = devices watching the live video on `/live/` with it playing and sound on (YouTube player events via `enablejsapi`, `window.dsWatching`). Visitors who only have the page open (or the muted autoplay) no longer count. Audio listeners stay counted by Seraphmedia.
 - Past peaks recorded the old way (page visitors) were corrected to the Seraphmedia number.

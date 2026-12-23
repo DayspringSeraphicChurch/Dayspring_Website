@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { env } from './env';
 import { telegram } from './server';
 import { audioTeamChats } from './alerts';
+import { seraphKeys } from './seraph';
 import { expandCalendar, loadFeed } from './calendar';
 import { services } from '../data/site';
 
@@ -19,10 +20,15 @@ const attr = (xml: string, name: string, a: string) => xml.match(new RegExp(`<${
 const unescape = (s: string) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 export async function importReplays(sb: SupabaseClient, site: string) {
-  const res = await fetch(env('SERAPHMEDIA_REPLAYS_RSS') || REPLAYS_RSS, { signal: AbortSignal.timeout(8000) }).catch(() => null);
-  if (!res?.ok) return 0;
-  const xml = await res.text();
-  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+  // Every Seraphmedia key we stream on (main page + channel), plus an optional extra feed URL.
+  const feeds = [...seraphKeys().map((k) => `https://www.seraphmedia.com.ng/api/v1/live/${k}/replays.rss`), env('SERAPHMEDIA_REPLAYS_RSS')].filter(Boolean) as string[];
+  const items: string[] = [];
+  for (const url of [...new Set(feeds)]) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+    if (!res?.ok) continue;
+    items.push(...[...(await res.text()).matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((m) => m[1]));
+  }
+  if (!items.length) return 0;
   let added = 0;
   for (const it of items) {
     const url = unescape(attr(it, 'enclosure', 'url'));

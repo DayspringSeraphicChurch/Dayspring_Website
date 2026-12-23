@@ -37,6 +37,10 @@ export const site = {
     stream: 'https://live.seraphmedia.com.ng/p-2a039723e4',
     page: 'https://www.seraphmedia.com.ng/live/c/p-2a039723e4',
     profile: 'https://www.seraphmedia.com.ng/u/dayspringseraphicchurch/live',
+    /** Every Seraphmedia stream key we broadcast on. Live alerts, the player, listener counts and replays
+     *  cover all of them; whichever is on air is the one the website plays. Add a key here (or in the
+     *  Vercel variable SERAPHMEDIA_KEYS, comma-separated) and nothing else needs changing. */
+    keys: ['p-2a039723e4'] as string[],
   },
   /** Joins the live voice/video chat in the Telegram group directly. */
   telegramLive: 'https://t.me/dayspringSC?videochat',
