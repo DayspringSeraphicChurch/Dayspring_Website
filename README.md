@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-23 — audio library buttons when off air
+- `/live/` Off-air card: “🎧 Audio library” and “Live replays” buttons (hidden while on air).
+
 ### 2026-12-23 — live page follows the church calendar
 - `/live/` offline panel: a multi-day programme on the church calendar today shows “On now: Reboot - 7 Days, 7 Hours · day 1 · until Thu 31 Dec”; a timed calendar event before the next weekly service becomes “Next:” with its own countdown. Calendar read every 30 min; fixed the countdown timer stacking on each check.
 
