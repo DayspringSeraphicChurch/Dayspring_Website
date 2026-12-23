@@ -1,0 +1,30 @@
+# Transcribes uploaded sermons (not live replays) with Gemini. See scripts/transcribe_audio.py.
+# Needs the GitHub secret GEMINI_API_KEY (Settings → Secrets and variables → Actions).
+name: Transcribe sermons
+
+on:
+  schedule:
+    - cron: '15 */2 * * *'   # every 2 hours
+  workflow_dispatch:
+
+concurrency:
+  group: transcribe-audio
+  cancel-in-progress: false
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'requests>=2.31'
+      - run: python scripts/transcribe_audio.py
+        env:
+          SUPABASE_URL: https://dtypthmohkihaqvwocnz.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}

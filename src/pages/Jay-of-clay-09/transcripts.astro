@@ -1,0 +1,123 @@
+---
+// Check AI transcripts of uploaded messages (made by .github/workflows/transcribe-audio.yml), fix words,
+// then publish. Visitors only see approved ones (/sermons/message/<id>/). Access: Sermons & audio.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Transcripts" description="Check and publish sermon transcripts.">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <section class="section">
+    <div class="container tw:grid tw:max-w-[64rem] tw:gap-space-m">
+      <header>
+        <p class="eyebrow"><a class="adm-home" href="/Jay-of-clay-09/">← Admin home</a> · Media team</p>
+        <h1 class="tw:text-step-4">Transcripts</h1>
+        <p class="tw:text-muted">Uploaded messages are transcribed automatically (never live replays). Read each one, fix names or Yoruba words the AI misheard, then <b>Publish</b>. New ones arrive every couple of hours.</p>
+      </header>
+      <p class="tw:text-muted" data-msg>Loading…</p>
+      <div class="tw:flex tw:flex-wrap tw:gap-2" role="tablist" data-tabs>
+        <button type="button" class="chip on" data-s="ready">To check</button>
+        <button type="button" class="chip" data-s="approved">Published</button>
+        <button type="button" class="chip" data-s="failed">Failed</button>
+      </div>
+      <ul class="tw:grid tw:gap-2" data-list></ul>
+      <dialog class="tx" data-dlg>
+        <form method="dialog" class="tw:grid tw:gap-space-s tw:p-space-l">
+          <h2 class="tw:text-step-2" data-dt></h2>
+          <label class="tw:grid tw:gap-1">Summary<textarea rows="3" data-f="summary"></textarea></label>
+          <label class="tw:grid tw:gap-1">Key points <small>(one per line)</small><textarea rows="4" data-f="key_points"></textarea></label>
+          <div class="tw:grid tw:gap-2 tw:sm:grid-cols-2">
+            <label class="tw:grid tw:gap-1">Scriptures <small>(one per line)</small><textarea rows="3" data-f="scriptures"></textarea></label>
+            <label class="tw:grid tw:gap-1">Topics <small>(one per line)</small><textarea rows="3" data-f="topics"></textarea></label>
+          </div>
+          <label class="tw:grid tw:gap-1">Transcript <small>Blank line = new paragraph · ## Heading · [unclear] = AI couldn’t hear</small><textarea rows="16" data-f="transcript"></textarea></label>
+          <p class="tw:text-step--1 tw:text-muted" data-dm></p>
+          <div class="tw:flex tw:flex-wrap tw:gap-2">
+            <button type="button" class="btn btn-primary" data-save="approved">Save &amp; publish</button>
+            <button type="button" class="btn btn-ghost dark" data-save="ready">Save, keep unpublished</button>
+            <button type="button" class="btn btn-ghost dark" data-redo>Transcribe again</button>
+            <button class="btn btn-ghost dark" value="close">Close</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  import { canUse } from '../../scripts/access';
+  type Tx = { audio_id: number; status: string; summary: string | null; transcript: string | null; key_points: string[]; scriptures: string[]; topics: string[]; error: string | null; updated_at: string; audio_messages: { title: string; performer: string | null; posted_at: string } | null };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const sb = supabase();
+  let all: Tx[] = [], tab = 'ready', cur: Tx | null = null;
+  const f = (k: string) => $<HTMLTextAreaElement>(`[data-f="${k}"]`);
+  const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+
+  async function load() {
+    const { data, error } = await sb!.from('audio_transcripts').select('audio_id,status,summary,transcript,key_points,scriptures,topics,error,updated_at,audio_messages(title,performer,posted_at)').order('updated_at', { ascending: false });
+    if (error) { $('[data-msg]').textContent = 'Transcripts aren’t set up yet (run setup/supabase-transcripts.sql).'; return; }
+    all = (data ?? []) as unknown as Tx[];
+    const n = (s: string) => all.filter((t) => t.status === s).length;
+    $('[data-msg]').textContent = `${n('ready')} to check · ${n('approved')} published · ${n('failed')} failed`;
+    draw();
+  }
+  function draw() {
+    const ul = $('[data-list]');
+    ul.innerHTML = '';
+    const rows = all.filter((t) => t.status === tab);
+    if (!rows.length) ul.innerHTML = '<li class="tw:text-muted">Nothing here.</li>';
+    for (const t of rows) {
+      const li = document.createElement('li');
+      li.className = 'tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:rounded-site-lg tw:bg-surface tw:p-space-s';
+      li.innerHTML = '<div class="tw:grid"><strong></strong><small class="tw:text-muted"></small></div><div class="tw:flex tw:gap-2"></div>';
+      li.querySelector('strong')!.textContent = t.audio_messages?.title ?? `#${t.audio_id}`;
+      li.querySelector('small')!.textContent = [t.audio_messages?.performer, t.audio_messages && new Date(t.audio_messages.posted_at).toLocaleDateString('en-GB'), t.status === 'failed' ? t.error : t.summary?.slice(0, 90) + '…'].filter(Boolean).join(' · ');
+      const box = li.querySelector('div:last-child')!;
+      if (t.status !== 'failed') { const b = document.createElement('button'); b.className = 'btn btn-primary btn-sm'; b.textContent = t.status === 'approved' ? 'Edit' : 'Check'; b.onclick = () => open(t); box.append(b); }
+      if (t.status === 'approved') { const a = document.createElement('a'); a.className = 'btn btn-ghost dark btn-sm'; a.href = `/sermons/message/${t.audio_id}/`; a.target = '_blank'; a.textContent = 'View'; box.append(a); }
+      if (t.status === 'failed') { const b = document.createElement('button'); b.className = 'btn btn-ghost dark btn-sm'; b.textContent = 'Try again'; b.onclick = () => redo(t); box.append(b); }
+      ul.append(li);
+    }
+  }
+  function open(t: Tx) {
+    cur = t;
+    $('[data-dt]').textContent = t.audio_messages?.title ?? '';
+    f('summary').value = t.summary ?? ''; f('transcript').value = t.transcript ?? '';
+    f('key_points').value = (t.key_points ?? []).join('\n'); f('scriptures').value = (t.scriptures ?? []).join('\n'); f('topics').value = (t.topics ?? []).join('\n');
+    $('[data-dm]').textContent = '';
+    $<HTMLDialogElement>('[data-dlg]').showModal();
+  }
+  async function redo(t: Tx) {
+    if (!confirm('Delete this transcript and make a new one at the next run (within 2 hours)?')) return;
+    await sb!.from('audio_transcripts').delete().eq('audio_id', t.audio_id);
+    $<HTMLDialogElement>('[data-dlg]').close();
+    load();
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-save]').forEach((b) => b.addEventListener('click', async () => {
+    if (!cur) return;
+    const status = b.dataset.save!;
+    const { data: u } = await sb!.auth.getUser();
+    const { error } = await sb!.from('audio_transcripts').update({
+      summary: f('summary').value.trim(), transcript: f('transcript').value.trim(), key_points: lines(f('key_points').value), scriptures: lines(f('scriptures').value), topics: lines(f('topics').value),
+      status, updated_at: new Date().toISOString(), ...(status === 'approved' ? { approved_at: new Date().toISOString(), approved_by: u.user?.id } : {}),
+    }).eq('audio_id', cur.audio_id);
+    if (error) { $('[data-dm]').textContent = 'Could not save. Do you have Sermons & audio access?'; return; }
+    $<HTMLDialogElement>('[data-dlg]').close();
+    load();
+  }));
+  $('[data-redo]').addEventListener('click', () => cur && redo(cur));
+  document.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.s!; document.querySelectorAll('[data-s]').forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
+
+  (async () => {
+    if (!sb) { $('[data-msg]').textContent = 'Preview: connect Supabase to use this page.'; return; }
+    const { data } = await sb.auth.getSession();
+    if (!data.session || !(await canUse('sermons'))) { $('[data-msg]').innerHTML = 'Please <a href="/Jay-of-clay-09/">sign in</a> with Sermons &amp; audio access.'; return; }
+    load();
+  })();
+</script>
+<style>
+  .tx { width: min(52rem, 95vw); border: 0; border-radius: var(--radius-lg); padding: 0; }
+  .tx::backdrop { background: rgba(20, 18, 24, 0.55); }
+  .tx textarea { width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark, #ccc); border-radius: 12px; font: inherit; font-size: 15px; background: transparent; color: inherit; }
+  .chip { border: 1.5px solid var(--line); border-radius: 999px; padding: 0.35rem 0.9rem; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
+  .chip.on { background: var(--text); color: var(--paper, #fff); border-color: var(--text); }
+</style>

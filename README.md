@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-23 — sermon transcripts (uploaded messages only)
+- `.github/workflows/transcribe-audio.yml` + `scripts/transcribe_audio.py`: every 2 hours, up to 3 uploaded messages (bot / admin upload, never live replays, not hidden, ≤150 min) are sent to Gemini (`GEMINI_API_KEY` GitHub secret, optional `GEMINI_MODEL` variable) for transcript + summary + key points + scriptures + topics, saved to `audio_transcripts` as “ready”.
+- Admin → 📄 Transcripts (`/Jay-of-clay-09/transcripts/`, Sermons & audio access): check, edit, publish, or transcribe again.
+- Published: `/sermons/message/<id>/` (server-rendered, for Google) and a 📄 “Read” button in the audio library; summary/topics/scriptures feed library search.
+- SQL: `setup/supabase-transcripts.sql`.
+
 ### 2026-12-23 — audio library buttons when off air
 - `/live/` Off-air card: “🎧 Audio library” and “Live replays” buttons (hidden while on air).
 

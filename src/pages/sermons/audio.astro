@@ -122,7 +122,7 @@ const ICON = {
   import { myAccess, can } from '../../scripts/access';
   import { shareLink } from '../../scripts/share';
 
-  type Row = { id: number; source?: string | null; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean; plays?: number; downloads?: number };
+  type Row = { id: number; source?: string | null; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean; plays?: number; downloads?: number; tx?: string };
   type Track = Row & { name: string; kind: 'Message' | 'Prayer' | 'Live'; series: string | null; speaker: string; spKey: string; q: string };
 
   const ICON = {
@@ -219,7 +219,7 @@ const ICON = {
     const name = cleanName(r.title);
     const kind = r.source === 'replay' ? 'Live' : /prayer|intercession|vigil|praying/i.test(name) ? 'Prayer' : 'Message';
     const speaker = speakerOf(r.performer);
-    return { ...r, name, kind, series: seriesOf(name), speaker, spKey: speaker === 'Others' ? 'others' : spKey(speaker), q: `${name} ${speaker} ${r.caption ?? ''}`.toLowerCase() };
+    return { ...r, name, kind, series: seriesOf(name), speaker, spKey: speaker === 'Others' ? 'others' : spKey(speaker), q: `${name} ${speaker} ${r.caption ?? ''} ${r.tx ?? ''}`.toLowerCase() };
   }
 
   // Series only count when two or more messages share them.
@@ -308,6 +308,7 @@ const ICON = {
       <div class="r-act">
         <button type="button" class="ib" data-a="next" aria-label="Play next" title="Play next">${svg(ICON.queue)}</button>
         <button type="button" class="ib" data-a="dl" aria-label="Download" title="Download">${svg(ICON.dl)}</button>
+        ${t.tx ? `<a class="ib rd" href="/sermons/message/${t.id}/" aria-label="Read the message" title="Read the message">📄</a>` : ''}
       </div>`;
     li.querySelector('.t')!.textContent = t.name;
     const meta = [day(t.posted_at), t.series && state.series ? '' : t.series ? `Series: ${t.series}` : ''].filter(Boolean);
@@ -628,6 +629,10 @@ const ICON = {
         rows.push(...((data ?? []) as Row[]));
         if (!data || data.length < 1000) break;
       }
+      // Approved transcripts: a "Read" link, and their summary / topics / scriptures make search smarter.
+      const { data: tx } = await sb.from('audio_transcripts').select('audio_id,summary,topics,scriptures').eq('status', 'approved');
+      const txMap = new Map((tx ?? []).map((x) => [x.audio_id as number, [x.summary, ...(x.topics ?? []), ...(x.scriptures ?? [])].join(' ')]));
+      rows.forEach((r) => { if (txMap.has(r.id)) r.tx = txMap.get(r.id) || ' '; });
       const { data: st } = await sb.from('site_settings').select('value').eq('key', 'audio_stats').maybeSingle();
       showCounts = !!(st?.value as any)?.show_public;
       if (isAdmin) {
