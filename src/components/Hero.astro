@@ -50,6 +50,10 @@ const actions = [
 <script>
   import { nextService, todaysService } from '../scripts/schedule';
   import { formatTime } from '../data/site';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-next-lbl], [data-next-text]', (ctx) => {
+
   // "Next service" line: today's if it hasn't finished, otherwise the next one.
   const today = todaysService();
   const s = today ?? nextService();
@@ -57,6 +61,7 @@ const actions = [
   const txt = document.querySelector('[data-next-text]');
   if (lbl) lbl.textContent = today ? 'Today' : 'Next service';
   if (txt) txt.textContent = `${today ? '' : s.dayName + ' · '}${s.name} · ${formatTime(s.start)}`;
+  });
 </script>
 
 <style>

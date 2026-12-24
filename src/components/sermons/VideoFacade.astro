@@ -15,6 +15,11 @@ const { sermon } = Astro.props;
 </div>
 
 <script>
+
+  import { onPage } from '../../scripts/page';
+
+  onPage('.player[data-yt]', (ctx) => {
+
   document.querySelectorAll<HTMLElement>('.player[data-yt]').forEach((p) => {
     p.querySelector('.play')?.addEventListener('click', () => {
       const f = document.createElement('iframe');
@@ -25,5 +30,6 @@ const { sermon } = Astro.props;
       f.allowFullscreen = true;
       p.replaceChildren(f);
     }, { once: true });
+  });
   });
 </script>

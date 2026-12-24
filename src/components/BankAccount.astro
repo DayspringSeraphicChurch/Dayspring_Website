@@ -14,6 +14,11 @@ const { bank, number, name, label, tone = 'light' } = Astro.props;
 </div>
 
 <script>
+
+  import { onPage } from '../scripts/page';
+
+  onPage('.acct', (ctx) => {
+
   // Tapping the number or the Copy button copies it (big target on phones).
   document.querySelectorAll<HTMLElement>('.acct .a-num').forEach((row) =>
     row.addEventListener('click', async () => {
@@ -22,4 +27,5 @@ const { bank, number, name, label, tone = 'light' } = Astro.props;
       setTimeout(() => { b.textContent = 'Copy'; row.classList.remove('done'); }, 2500);
     }),
   );
+  });
 </script>

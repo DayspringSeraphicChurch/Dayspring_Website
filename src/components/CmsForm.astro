@@ -113,6 +113,10 @@ const pill = 'tw:inline-flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:ga
 
 <script>
   import { isOneName } from '../lib/forms';
+  import { onPage } from '../scripts/page';
+
+  onPage('form[data-cms-form]', (ctx) => {
+
   // Send each builder form to /api/forms/<slug> and show answers' problems next to the questions.
   document.querySelectorAll<HTMLFormElement>('form[data-cms-form]').forEach((form) => {
     const wrap = form.closest<HTMLElement>('[data-cms-form-wrap]')!;
@@ -179,5 +183,6 @@ const pill = 'tw:inline-flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:ga
         btn.textContent = label;
       }
     });
+  });
   });
 </script>

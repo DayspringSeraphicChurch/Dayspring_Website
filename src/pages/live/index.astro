@@ -197,6 +197,10 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   import '../../scripts/share';
   import { lagosNow } from '../../scripts/schedule';
   import { supabase } from '../../scripts/chat';
+  import { onPage } from '../../scripts/page';
+
+  onPage('#screen', (pg) => {
+
 
   type Svc = { name: string; day: number; dayName: string; start: string; dur: number; note: string };
   const screen = document.getElementById('screen')!;
@@ -254,7 +258,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     let st = -1, muted = true;
     const hello = () => f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'live', channel: 'widget' }), '*');
     f.addEventListener('load', () => { hello(); setTimeout(hello, 1500); });
-    window.addEventListener('message', (e) => {
+    pg.on(window, 'message', ((e: MessageEvent) => {
       if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname) || e.source !== f.contentWindow) return;
       let d: { event?: string; info?: { playerState?: number; muted?: boolean } } = {};
       try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
@@ -265,7 +269,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       }
       (window as unknown as { dsWatching: boolean }).dsWatching = st === 1 && !muted;
       (window as unknown as { dsVideoPlaying: boolean }).dsVideoPlaying = st === 1;
-    });
+    }) as EventListener);
   }
 
   // Church-calendar events beat the weekly programme: a timed event before the next weekly service
@@ -309,6 +313,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     tick();
     clearInterval(ticking);
     ticking = setInterval(tick, 30_000);
+    pg.add(() => clearInterval(ticking));
   }
 
   async function check() {
@@ -331,8 +336,22 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   const inPrayer = () => { const { day, minutes } = lagosNow(); return day >= 1 && day <= 5 && minutes >= 6 * 60 - 5 && minutes < 6 * 60 + 35; };
   const announce = () => window.dispatchEvent(new CustomEvent('ds-live', { detail: videoOn || audioOn || inPrayer() || upcoming()[0].inWindow }));
   // ---- keep playing on other pages (PlayDock in Base): hand over what's playing when leaving this page
-  addEventListener('pagehide', () => {
-    const dock = (window as unknown as { dsDock?: { save: (d: unknown) => void } }).dsDock;
+  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; video: (src: string) => void; stop: () => void; current: () => unknown };
+  const dockApi = () => (window as unknown as { dsDock?: DockApi }).dsDock;
+  // Smooth navigation away: the bottom player takes over this page's <audio> (no break in the sound),
+  // or carries the live video on in the corner. Registered first, so it runs after this page's own
+  // listeners are gone. Also tidy what this page set on <html> / window.
+  pg.add(() => {
+    const a = document.querySelector<HTMLAudioElement>('[data-pl-audio]');
+    const f = document.querySelector<HTMLIFrameElement>('#screen iframe');
+    const w = window as unknown as { dsWatching?: boolean; dsVideoPlaying?: boolean };
+    if (a && !a.paused && a.src) dockApi()?.adopt(a, { kind: 'live-audio', title: 'Dayspring Live · audio', src: a.src.split('?')[0] });
+    else if (f && w.dsVideoPlaying && document.documentElement.classList.contains('is-live')) dockApi()?.video(f.src);
+    document.documentElement.classList.remove('is-live');
+    w.dsWatching = false; w.dsVideoPlaying = false;
+  });
+  pg.on(window, 'pagehide', () => {
+    const dock = dockApi();
     if (!dock) return;
     const a = document.querySelector<HTMLAudioElement>('[data-pl-audio]');
     const f = document.querySelector<HTMLIFrameElement>('#screen iframe');
@@ -365,6 +384,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     let ranges: number[][] = [];
     const real = () => !!(an && freq && playing);
     function frame() {
+      if (!pg.alive()) return; // page left: stop the animation
       requestAnimationFrame(frame);
       if (!card?.classList.contains('on') || calm) return;
       t++;
@@ -463,13 +483,15 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     };
     btn.addEventListener('click', () => {
       if (want) return stop();
+      if (dockApi()?.current()) dockApi()!.stop(); // the bottom player steps aside
       want = true; tries = 0; set('connecting'); meter.wire(audio); start();
     });
-    audio.addEventListener('playing', () => { tries = 0; set('playing'); });
+    pg.on(audio, 'playing', () => { tries = 0; set('playing'); });
+    pg.add(() => clearTimeout(retry));
     // Watchdog: a live stream can stall without any error (weak network, phone in a pocket). If the sound
     // hasn't moved for 20 s while we're meant to be listening, reconnect.
     let wdT = 0, wdMove = Date.now();
-    setInterval(() => {
+    pg.every(() => {
       if (!want) return;
       if (audio.currentTime !== wdT) { wdT = audio.currentTime; wdMove = Date.now(); return; }
       if (Date.now() - wdMove > 20_000 && root.dataset.state !== 'reconnecting') { wdMove = Date.now(); again(); }
@@ -479,14 +501,14 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       navigator.mediaSession.setActionHandler('pause', () => stop());
       navigator.mediaSession.setActionHandler('play', () => { if (!want && live) btn.click(); });
     }
-    audio.addEventListener('waiting', () => { if (want && root.dataset.state === 'playing') set('connecting'); });
-    ['error', 'ended'].forEach((ev) => audio.addEventListener(ev, () => {
+    pg.on(audio, 'waiting', () => { if (want && root.dataset.state === 'playing') set('connecting'); });
+    ['error', 'ended'].forEach((ev) => pg.on(audio, ev, () => {
       if (ev === 'error' && meter.corsFailed(audio)) { start(); return; } // stream doesn't allow the meter: play without it
       if (want) again();
     }));
     // Watchdog: if the sound hasn't moved for 8 seconds while listening, reconnect.
     let lastT = 0, stuck = 0;
-    setInterval(() => {
+    pg.every(() => {
       if (!want || root.dataset.state === 'reconnecting') { stuck = 0; return; }
       if (audio.currentTime === lastT) { if (++stuck >= 4) { stuck = 0; again(); } } else stuck = 0;
       lastT = audio.currentTime;
@@ -523,7 +545,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     const target = audioOn && narrow.matches ? slot : home;
     if (chat.parentElement !== target) target.append(chat);
   }
-  narrow.addEventListener('change', placeChat);
+  pg.on(narrow, 'change', placeChat);
 
   let since: number | null = null;
   function setAudio(a?: { live: boolean; listeners?: number; since?: string; stream?: string; page?: string }) {
@@ -552,7 +574,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
     el.textContent = `${hh ? hh + ':' : ''}${String(mm).padStart(hh ? 2 : 1, '0')}:${String(ss).padStart(2, '0')}`;
   }
-  setInterval(tickOnAir, 1000);
+  pg.every(tickOnAir, 1000);
 
   // Today's prayer points (or the next prayer day's), typed by the media team.
   async function loadPoints() {
@@ -602,9 +624,9 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     box.hidden = false;
   })();
   announce();
-  setInterval(announce, 60_000);
+  pg.every(announce, 60_000);
   // keep the audio status fresh even when the video is playing
-  setInterval(async () => { try { const j = await (await fetch('/api/live.json')).json(); setAudio(j.audio); } catch {} }, 60_000);
+  pg.every(async () => { try { const j = await (await fetch('/api/live.json')).json(); if (pg.alive()) setAudio(j.audio); } catch {} }, 60_000);
 
   $('[data-play-latest]')?.addEventListener('click', () => {
     embed(`https://www.youtube-nocookie.com/embed/${screen.dataset.latest}?autoplay=1&rel=0&playsinline=1`, 'Latest message');
@@ -613,8 +635,9 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
 
   check();
   // Re-check every minute near service time, every 5 minutes otherwise.
-  const loop = () => setTimeout(async () => { await check(); loop(); }, upcoming()[0].diff < 30 ? 60_000 : 300_000);
+  const loop = () => pg.later(async () => { if (!pg.alive()) return; await check(); loop(); }, upcoming()[0].diff < 30 ? 60_000 : 300_000);
   loop();
+  });
 </script>
 
 <style>

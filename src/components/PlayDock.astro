@@ -20,48 +20,141 @@
 </div>
 
 <script>
-  type Dock = { kind: 'live-audio' | 'live-video' | 'sermon'; src: string; title: string; sub?: string; id?: number; t?: number; at: number };
+  // The dock is created once and kept across smooth page changes (transition:persist).
+  //  • Smooth navigation: the live page / audio library hand over their <audio> element itself
+  //    (dsDock.adopt) just before the page is swapped, so the sound never stops. Live video is handed
+  //    over as a small floating player (an iframe can't be moved without reloading, so a short restart).
+  //  • Ordinary page loads: they save what was playing in sessionStorage on 'pagehide', and the dock on
+  //    the next page picks it up (resuming sermons where they were; one tap if the phone blocks sound).
+  type Kind = 'live-audio' | 'live-video' | 'sermon';
+  type Dock = { kind: Kind; src: string; title: string; sub?: string; id?: number; t?: number; at: number };
   const KEY = 'ds-dock';
-  const here = location.pathname;
-  const owns = /^\/live\/?$/.test(here) || /^\/sermons\/audio\/?$/.test(here); // those pages run their own players
+  const ownsPage = () => /^\/live\/?$/.test(location.pathname) || /^\/sermons\/audio\/?$/.test(location.pathname);
   const read = (): Dock | null => { try { const d = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return d && Date.now() - d.at < 3 * 3600e3 ? d : null; } catch { return null; } };
   const save = (d: Dock | null) => { try { d ? sessionStorage.setItem(KEY, JSON.stringify(d)) : sessionStorage.removeItem(KEY); } catch {} };
-  (window as unknown as { dsDock: { save: typeof save; read: typeof read } }).dsDock = { save, read };
 
-  // Smooth navigation swaps <body>: keep the page padding while the dock is showing.
-  document.addEventListener('astro:after-swap', () => { const b = document.querySelector('[data-dock]'); if (b && !(b as HTMLElement).hidden) document.body.classList.add('has-dock'); });
-  const d = read();
   const box = document.querySelector<HTMLElement>('[data-dock]')!;
-  if (d && !owns) {
-    box.hidden = false;
-    document.body.classList.add('has-dock');
-    const close = () => { save(null); audio.pause(); audio.removeAttribute('src'); box.remove(); document.body.classList.remove('has-dock'); };
-    box.querySelectorAll('[data-dx]').forEach((b) => b.addEventListener('click', close));
-    const audio = box.querySelector<HTMLAudioElement>('[data-daudio]')!;
+  const bar = box.querySelector<HTMLElement>('[data-dbar]')!;
+  const vid = box.querySelector<HTMLElement>('[data-dvid]')!;
+  const titleEl = box.querySelector<HTMLElement>('[data-dtitle]')!;
+  const sub = box.querySelector<HTMLElement>('[data-dsub]')!;
+  const go = box.querySelector<HTMLAnchorElement>('[data-dgo]')!;
+  const icon = box.querySelector<SVGPathElement>('[data-dicon]')!;
+  const pp = box.querySelector<HTMLButtonElement>('[data-dpp]')!;
+  let audio = box.querySelector<HTMLAudioElement>('[data-daudio]')!;
+  let cur: Dock | null = null;
+  let userPaused = false;
+  let unbind: (() => void) | null = null;
 
-    if (d.kind === 'live-video') {
-      const v = box.querySelector<HTMLElement>('[data-dvid]')!;
-      v.hidden = false;
-      const f = document.createElement('iframe');
-      // Browsers only allow a video to start by itself when muted: start muted, "Sound on" unmutes.
-      const u = new URL(d.src); u.searchParams.set('autoplay', '1'); u.searchParams.set('mute', '1'); u.searchParams.set('enablejsapi', '1'); u.searchParams.set('origin', location.origin);
-      f.src = u.toString(); f.title = 'Live service'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
-      box.querySelector('[data-dframe]')!.append(f);
-      const cmd = (func: string) => f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
-      box.querySelector('[data-dvsound]')!.addEventListener('click', (e) => { cmd('unMute'); cmd('playVideo'); (e.currentTarget as HTMLElement).remove(); });
-      addEventListener('pagehide', () => save({ ...d, at: Date.now() }));
-    } else {
-      const bar = box.querySelector<HTMLElement>('[data-dbar]')!;
-      bar.hidden = false;
-      box.querySelector('[data-dtitle]')!.textContent = d.title;
-      const sub = box.querySelector<HTMLElement>('[data-dsub]')!;
-      sub.textContent = d.kind === 'live-audio' ? '● Live now' : d.sub || '';
-      const go = box.querySelector<HTMLAnchorElement>('[data-dgo]')!;
-      go.href = d.kind === 'sermon' ? `/sermons/audio/?a=${d.id}` : '/live/';
-      const icon = box.querySelector<SVGPathElement>('[data-dicon]')!;
-      const pp = box.querySelector<HTMLButtonElement>('[data-dpp]')!;
-      const paint = () => { const on = !audio.paused; icon.setAttribute('d', on ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z'); pp.setAttribute('aria-label', on ? 'Pause' : 'Play'); bar.classList.toggle('blocked', false); };
-      audio.addEventListener('play', paint); audio.addEventListener('pause', paint);
+  const bodyPad = () => document.body.classList.toggle('has-dock', !box.hidden);
+  const subText = () => (cur?.kind === 'live-audio' ? '● Live now' : cur?.sub || '');
+  const paint = () => { const on = !audio.paused; icon.setAttribute('d', on ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z'); pp.setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { bar.classList.remove('blocked'); sub.textContent = subText(); } };
+
+  function hide() {
+    unbind?.(); unbind = null;
+    audio.pause(); audio.removeAttribute('src'); audio.load();
+    vid.querySelector('[data-dframe]')!.innerHTML = '';
+    bar.hidden = true; vid.hidden = true; box.hidden = true; cur = null; save(null); bodyPad();
+  }
+  box.querySelectorAll('[data-dx]').forEach((b) => b.addEventListener('click', hide));
+
+  // Listeners on whichever <audio> the dock is driving (its own, or one handed over by a page).
+  function bind(el: HTMLAudioElement) {
+    unbind?.();
+    const offs: (() => void)[] = [];
+    const on = (t: EventTarget, e: string, f: EventListener) => { t.addEventListener(e, f); offs.push(() => t.removeEventListener(e, f)); };
+    on(el, 'play', paint); on(el, 'pause', paint); on(el, 'playing', paint);
+    if (cur?.kind === 'live-audio') {
+      // Live audio reconnects by itself if the stream drops or stalls (also with the app in the background).
+      let tries = 0, lastT = 0, lastMove = Date.now(), wait = 0 as unknown as ReturnType<typeof setTimeout>;
+      const reconnect = () => {
+        if (userPaused || ++tries > 200 || !cur) return;
+        clearTimeout(wait);
+        wait = setTimeout(() => { el.src = `${cur!.src.split('?')[0]}?t=${Date.now()}`; el.play().catch(() => {}); }, Math.min(1500 * tries, 10_000));
+      };
+      on(el, 'playing', () => { tries = 0; });
+      on(el, 'error', reconnect); on(el, 'ended', reconnect);
+      const h = setInterval(() => {
+        if (userPaused || el.paused) return;
+        if (el.currentTime !== lastT) { lastT = el.currentTime; lastMove = Date.now(); return; }
+        if (Date.now() - lastMove > 20_000) { lastMove = Date.now(); reconnect(); }
+      }, 5000);
+      offs.push(() => { clearInterval(h); clearTimeout(wait); });
+    } else if (cur?.kind === 'sermon') {
+      on(el, 'ended', hide);
+    }
+    unbind = () => offs.splice(0).forEach((f) => f());
+  }
+
+  function showBar(d: Dock, el?: HTMLAudioElement) {
+    vid.hidden = true; vid.querySelector('[data-dframe]')!.innerHTML = '';
+    cur = d; userPaused = false;
+    if (el && el !== audio) {
+      // Take over the page's own player element (moving it in the same moment keeps it playing).
+      el.removeAttribute('data-pl-audio'); el.removeAttribute('data-audio');
+      el.setAttribute('data-daudio', '');
+      audio.replaceWith(el); audio = el;
+    }
+    titleEl.textContent = d.title;
+    sub.textContent = subText();
+    go.href = d.kind === 'sermon' ? `/sermons/audio/?a=${d.id}` : '/live/';
+    bar.hidden = false; box.hidden = false; bodyPad();
+    bind(audio);
+    paint();
+    claimMedia();
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.title, artist: d.kind === 'live-audio' ? 'Dayspring Live' : d.sub || 'Dayspring Seraphic Church', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+  }
+
+  function showVideo(d: Dock) {
+    unbind?.(); unbind = null;
+    audio.pause(); bar.hidden = true;
+    cur = d; vid.hidden = false; box.hidden = false; bodyPad();
+    const f = document.createElement('iframe');
+    // Browsers only allow a video to start by itself when muted: start muted, "Sound on" unmutes.
+    const u = new URL(d.src); u.searchParams.set('autoplay', '1'); u.searchParams.set('mute', '1'); u.searchParams.set('enablejsapi', '1'); u.searchParams.set('origin', location.origin);
+    f.src = u.toString(); f.title = 'Live service'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    const frame = vid.querySelector('[data-dframe]')!; frame.innerHTML = ''; frame.append(f);
+    const snd = vid.querySelector<HTMLButtonElement>('[data-dvsound]')!; snd.hidden = false;
+    snd.onclick = () => { ['unMute', 'playVideo'].forEach((func) => f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*')); snd.hidden = true; };
+  }
+
+  pp.addEventListener('click', () => {
+    if (audio.paused) {
+      userPaused = false;
+      if (cur?.kind === 'live-audio' && (!audio.src || audio.error)) audio.src = `${cur.src.split('?')[0]}?t=${Date.now()}`;
+      audio.play().catch(() => {});
+    } else { userPaused = true; audio.pause(); }
+  });
+  // Lock-screen / notification buttons belong to the dock while it plays (a page that handed over its
+  // player may have set its own, which no longer exist).
+  function claimMedia() {
+    if (!('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    ms.setActionHandler('pause', () => { if (box.hidden) return; userPaused = true; audio.pause(); });
+    ms.setActionHandler('play', () => { if (box.hidden) return; userPaused = false; audio.play().catch(() => {}); });
+    (['seekbackward', 'seekforward', 'previoustrack', 'nexttrack'] as MediaSessionAction[]).forEach((a) => { try { ms.setActionHandler(a, cur?.kind === 'sermon' && a.startsWith('seek') ? () => { audio.currentTime += a === 'seekforward' ? 15 : -15; } : null); } catch {} });
+  }
+
+  // Public API used by the live page and the audio library.
+  const api = {
+    save, read,
+    /** Smooth navigation: keep this exact <audio> playing in the dock. */
+    adopt(el: HTMLAudioElement, d: Omit<Dock, 'at' | 'src'> & { src?: string }) { showBar({ ...d, src: d.src || el.currentSrc || el.src, at: Date.now() }, el); },
+    /** Smooth navigation: carry the live video on as a small player. */
+    video(src: string) { showVideo({ kind: 'live-video', src, title: 'Live service', at: Date.now() }); },
+    /** The page's own player started: the dock steps aside. */
+    stop: hide,
+    /** What the dock is playing right now (or null). */
+    current: () => (box.hidden ? null : cur),
+  };
+  (window as unknown as { dsDock: typeof api }).dsDock = api;
+
+  // Ordinary page load: pick up what the previous page saved.
+  const d = read();
+  if (d && !ownsPage()) {
+    if (d.kind === 'live-video') showVideo(d);
+    else {
+      showBar(d);
       audio.src = d.src;
       if (d.kind === 'sermon' && d.t) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = d.t!; } catch {} }, { once: true });
       audio.play().then(paint).catch(() => {
@@ -70,38 +163,19 @@
         sub.textContent = '▶ Tap to keep listening';
         icon.setAttribute('d', 'M8 5v14l11-7z');
       });
-      let userPaused = false;
-      // Live audio: reconnect by itself if the stream drops or stalls (also while the app is in the background).
-      if (d.kind === 'live-audio') {
-        let tries = 0, lastT = 0, lastMove = Date.now(), wait = 0 as unknown as ReturnType<typeof setTimeout>;
-        const reconnect = () => {
-          if (userPaused || ++tries > 200) return;
-          clearTimeout(wait);
-          wait = setTimeout(() => { audio.src = `${d.src.split('?')[0]}?t=${Date.now()}`; audio.play().catch(() => {}); }, Math.min(1500 * tries, 10_000));
-        };
-        audio.addEventListener('playing', () => { tries = 0; });
-        audio.addEventListener('error', reconnect);
-        audio.addEventListener('ended', reconnect);
-        setInterval(() => {
-          if (userPaused || audio.paused) return;
-          if (audio.currentTime !== lastT) { lastT = audio.currentTime; lastMove = Date.now(); return; }
-          if (Date.now() - lastMove > 20_000) { lastMove = Date.now(); reconnect(); }
-        }, 5000);
-      }
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.setActionHandler('pause', () => { userPaused = true; audio.pause(); });
-        navigator.mediaSession.setActionHandler('play', () => { userPaused = false; audio.play().catch(() => {}); });
-      }
-      pp.addEventListener('click', () => { userPaused = !audio.paused; if (audio.paused) { if (d.kind === 'live-audio') { audio.src = d.src; } audio.play().catch(() => {}); sub.textContent = d.kind === 'live-audio' ? '● Live now' : d.sub || ''; } else audio.pause(); });
-      // Keep the hand-off going to the next page, with the current position for sermons.
-      addEventListener('pagehide', () => {
-        if (audio.paused && userPaused) return save(null); // stopped on purpose; a blocked start carries on to the next page
-        if (d.kind === 'sermon' && d.id) try { localStorage.setItem('ds-audio-' + d.id, String(Math.floor(audio.currentTime))); } catch {}
-        save({ ...d, t: audio.currentTime, at: Date.now() });
-      });
-      if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.title, artist: d.kind === 'live-audio' ? 'Dayspring Live' : d.sub || 'Dayspring Seraphic Church', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
     }
-  }
+  } else if (d && ownsPage()) save(null);
+
+  // Hand on to the next ordinary page load (sermon position included).
+  addEventListener('pagehide', () => {
+    if (box.hidden || !cur) return;
+    if (cur.kind === 'live-video') return save({ ...cur, at: Date.now() });
+    if (audio.paused && userPaused) return save(null); // stopped on purpose; a blocked start carries on
+    if (cur.kind === 'sermon' && cur.id) try { localStorage.setItem('ds-audio-' + cur.id, String(Math.floor(audio.currentTime))); } catch {}
+    save({ ...cur, src: cur.kind === 'live-audio' ? cur.src : audio.currentSrc || cur.src, t: audio.currentTime, at: Date.now() });
+  });
+  // Smooth navigation swaps <body>: keep the page padding while the dock is showing.
+  document.addEventListener('astro:after-swap', bodyPad);
 </script>
 
 <style>

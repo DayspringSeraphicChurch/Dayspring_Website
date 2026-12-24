@@ -24,10 +24,15 @@ const defaultSlugs = new Set(upcoming(buildToday).slice(0, 3).map((e) => e.slug)
 
 <script>
   import { lagosToday } from '../scripts/schedule';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-coming]', (ctx) => {
+
   const today = lagosToday();
   const section = document.querySelector<HTMLElement>('[data-coming]');
   const cards = [...document.querySelectorAll<HTMLElement>('[data-coming] [data-event]')];
   const next = cards.filter((c) => (c.dataset.end ?? '') >= today).slice(0, 3);
   cards.forEach((c) => (c.hidden = !next.includes(c)));
   if (section && next.length === 0) section.hidden = true;
+  });
 </script>

@@ -13,6 +13,10 @@
 
 <script>
   import { supabase, deviceId } from '../../scripts/chat';
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-praying]', (ctx) => {
+
 
   const root = document.querySelector<HTMLElement>('[data-praying]')!;
   const btn = root.querySelector<HTMLButtonElement>('[data-pray]')!;
@@ -69,7 +73,7 @@
   });
 
   // The live page tells us when we're live (audio or video).
-  window.addEventListener('ds-live', (e) => {
+  ctx.on(window, 'ds-live', (e) => {
     const on = !!(e as CustomEvent<boolean>).detail;
     root.hidden = !on;
     if (!on) return;
@@ -79,7 +83,9 @@
     join();
     refresh();
   });
-  setInterval(() => !root.hidden && refresh(), 30_000);
+  ctx.every(() => { if (!root.hidden) void refresh(); }, 30_000);
+  ctx.add(() => { channel?.unsubscribe(); channel = null; });
+  });
 </script>
 
 <style>

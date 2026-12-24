@@ -33,7 +33,7 @@ const noindex = over?.noindex ?? false;
 const isHome = Astro.url.pathname === '/';
 // Option 2 (smooth navigation), switched on part by part. Pages listed here move without a browser
 // reload; any other page still loads normally. See src/scripts/page.ts.
-const SMOOTH_PATHS = [/^\/learn\/devotional\/?$/, /^\/learn\/devotional\/archive\/?$/, /^\/sermons\/message\/\d+\/?$/];
+const SMOOTH_PATHS = [/^\/$/, /^\/live\/?$/, /^\/sermons\/audio\/?$/, /^\/learn\/devotional\/?$/, /^\/learn\/devotional\/archive\/?$/, /^\/sermons\/message\/\d+\/?$/];
 const smooth = SMOOTH_PATHS.some((r) => r.test(Astro.url.pathname));
 const fullTitle = over?.title && !isHome ? over.title : title ? `${title} | ${site.name}` : seo.homeTitle || `${site.name} | ${geo.locality} | Cherubim & Seraphim | ${site.tagline}`;
 const canonical = new URL(Astro.url.pathname, site.url).href;

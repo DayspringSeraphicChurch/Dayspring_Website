@@ -22,10 +22,16 @@ const arr = 'arr tw:grid tw:size-[40px] tw:place-items-center tw:rounded-full tw
 </section>
 
 <script>
+
+  import { onPage } from '../../scripts/page';
+
+  onPage('.more-s', (ctx) => {
+
   document.querySelectorAll<HTMLElement>('.more-s').forEach((sec) => {
     const track = sec.querySelector<HTMLElement>('.track')!;
     sec.querySelectorAll<HTMLButtonElement>('.arr').forEach((b) =>
       b.addEventListener('click', () => track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.9, behavior: 'smooth' })),
     );
+  });
   });
 </script>

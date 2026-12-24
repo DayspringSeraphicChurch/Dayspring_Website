@@ -94,6 +94,8 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
   });
 
   return {
+    /** Close the live connection (leaving the page with smooth navigation). */
+    leave: () => { void sb.removeChannel(ch); },
     send: async (name: string, body: string, fromAdmin = false) => {
       const { error } = await sb.from('chat_messages').insert({ room: ROOM, name, body, device: deviceId(), from_admin: fromAdmin });
       if (error) throw new Error(error.message.includes('wait') ? 'Please wait a moment before sending again.' : 'Message not sent. Please try again.');
@@ -171,5 +173,6 @@ export async function fillAdminLinks(root: ParentNode = document) {
 if (typeof document !== 'undefined') {
   const run = () => void fillAdminLinks();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  document.addEventListener('astro:page-load', run); // smooth navigation: new page, new admin links
   supabase()?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN') run(); });
 }

@@ -16,7 +16,12 @@ const { tone = 'dark', telegram = true } = Astro.props;
 
 <script>
   import { initNotifyButtons } from '../scripts/notify';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-notify]', (ctx) => {
+
   initNotifyButtons();
+  });
 </script>
 
 <style>

@@ -33,6 +33,11 @@ const fmt = (n: number) => n.toLocaleString('en-GB');
 </section>
 
 <script>
+
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-vb-live]', (ctx) => {
+
   const m = (() => {
     const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
     return Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value);
@@ -42,6 +47,7 @@ const fmt = (n: number) => n.toLocaleString('en-GB');
     el.classList.add('live');
     el.querySelector('[data-vb-text]')!.textContent = 'Praying the Vision now — until 9:30 PM. Join us!';
   }
+  });
 </script>
 
 <style>

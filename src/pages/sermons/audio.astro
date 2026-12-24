@@ -121,6 +121,10 @@ const ICON = {
   import { supabase } from '../../scripts/chat';
   import { myAccess, can } from '../../scripts/access';
   import { shareLink } from '../../scripts/share';
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-player]', (ctx) => {
+
 
   type Row = { id: number; source?: string | null; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean; plays?: number; downloads?: number; tx?: string };
   type Track = Row & { name: string; kind: 'Message' | 'Prayer' | 'Live'; series: string | null; speaker: string; spKey: string; q: string };
@@ -411,11 +415,18 @@ const ICON = {
 
   // ---- player ----------------------------------------------------------------
   // Keep playing on other pages (PlayDock in Base): hand over the sermon and its position when leaving.
-  addEventListener('pagehide', () => {
-    const dock = (window as unknown as { dsDock?: { save: (d: unknown) => void } }).dsDock;
-    if (!dock) return;
-    if (current && !audio.paused) dock.save({ kind: 'sermon', id: current.id, src: audio.currentSrc || audio.src, title: current.name, sub: current.speaker, t: audio.currentTime, at: Date.now() });
-    else dock.save(null);
+  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; stop: () => void; current: () => unknown };
+  const dock = () => (window as unknown as { dsDock?: DockApi }).dsDock;
+  // Leaving with smooth navigation: the bottom player takes over this very <audio>, so it never stops.
+  // (Registered first, so it runs after this page's own listeners have been removed.)
+  ctx.add(() => {
+    if (current && !audio.paused) dock()?.adopt(audio, { kind: 'sermon', id: current.id, title: current.name, sub: current.speaker });
+    if ('mediaSession' in navigator) (['seekbackward', 'seekforward', 'previoustrack', 'nexttrack'] as MediaSessionAction[]).forEach((a) => { try { navigator.mediaSession.setActionHandler(a, null); } catch {} });
+  });
+  // Leaving with an ordinary page load: hand over through sessionStorage.
+  ctx.on(window, 'pagehide', () => {
+    if (current && !audio.paused) dock()?.save({ kind: 'sermon', id: current.id, src: audio.currentSrc || audio.src, title: current.name, sub: current.speaker, t: audio.currentTime, at: Date.now() });
+    else dock()?.save(null);
   });
 
   function start(t: Track, list: Track[]) {
@@ -443,7 +454,7 @@ const ICON = {
     }
     const u = new URL(location.href);
     u.searchParams.set('a', String(t.id));
-    history.replaceState(null, '', u);
+    history.replaceState(history.state, '', u);
   }
   function step(d: number) {
     if (!current) return;
@@ -487,18 +498,18 @@ const ICON = {
     $('[data-icon]').setAttribute('d', audio.paused ? ICON.play : 'M7 5h4v14H7zM13 5h4v14h-4z');
     $('[data-pp]').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
   };
-  audio.addEventListener('play', icon);
-  audio.addEventListener('pause', icon);
-  audio.addEventListener('ended', () => step(1));
-  audio.addEventListener('error', () => current && toast('This message could not be played right now. Please try again shortly.'));
-  audio.addEventListener('loadedmetadata', () => { $('[data-dur]').textContent = clock(audio.duration); seek.max = String(Math.floor(audio.duration) || 100); });
-  audio.addEventListener('timeupdate', () => {
+  ctx.on(audio, 'play', () => { icon(); if (dock()?.current()) dock()!.stop(); }); // the bottom player steps aside
+  ctx.on(audio, 'pause', icon);
+  ctx.on(audio, 'ended', () => step(1));
+  ctx.on(audio, 'error', () => current && toast('This message could not be played right now. Please try again shortly.'));
+  ctx.on(audio, 'loadedmetadata', () => { $('[data-dur]').textContent = clock(audio.duration); seek.max = String(Math.floor(audio.duration) || 100); });
+  ctx.on(audio, 'timeupdate', () => {
     $('[data-cur]').textContent = clock(audio.currentTime);
     if (document.activeElement !== seek) seek.value = String(Math.floor(audio.currentTime));
     seek.style.setProperty('--p', `${(audio.currentTime / (audio.duration || 1)) * 100}%`);
     if (current) try { localStorage.setItem('ds-audio-' + current.id, String(Math.floor(audio.currentTime))); } catch {}
   });
-  audio.addEventListener('loadeddata', () => {
+  ctx.on(audio, 'loadeddata', () => {
     try { const pos = Number(localStorage.getItem('ds-audio-' + current?.id)); if (pos > 10 && pos < audio.duration - 10) audio.currentTime = pos; } catch {}
   });
   seek.addEventListener('input', () => (audio.currentTime = Number(seek.value)));
@@ -688,6 +699,7 @@ const ICON = {
     }
   }
   init();
+  });
 </script>
 <style>
   /* Rows, chips, series cards and queue items are built by the script above, so their styles stay here. */
