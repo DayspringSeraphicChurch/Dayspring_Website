@@ -27,6 +27,10 @@ import { dailyPrayer, formatTime } from '../../data/site';
   import { supabase } from '../../scripts/chat';
   import { myAccess, can } from '../../scripts/access';
   import { excerptHtml, dayLabel, type Excerpt } from '../../scripts/excerpts';
+  import { onPage } from '../../scripts/page';
+
+  onPage('.ex-day', (ctx) => {
+
 
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const PAGE = 15;
@@ -84,6 +88,7 @@ import { dailyPrayer, formatTime } from '../../data/site';
     }
     load();
   })();
+  });
 </script>
 
 <style>

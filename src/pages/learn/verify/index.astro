@@ -20,6 +20,10 @@ import Base from '../../../layouts/Base.astro';
 <script>
   import { supabase } from '../../../scripts/chat';
   import { courseTitle, fmtDate, esc } from '../../../scripts/lms';
+  import { onPage } from '../../../scripts/page';
+
+  onPage('[data-f]', (ctx) => {
+
   const f = document.querySelector<HTMLFormElement>('[data-f]')!;
   const res = document.querySelector<HTMLElement>('[data-res]')!;
   async function check(no: string) {
@@ -34,4 +38,5 @@ import Base from '../../../layouts/Base.astro';
   f.addEventListener('submit', (e) => { e.preventDefault(); check(String(new FormData(f).get('no')).trim()); });
   const no = new URLSearchParams(location.search).get('no');
   if (no) { (f.elements.namedItem('no') as HTMLInputElement).value = no; check(no); }
+  });
 </script>

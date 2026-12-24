@@ -91,6 +91,11 @@ const groups = [
 </Base>
 
 <script>
+
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-panel]', (ctx) => {
+
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const card = $<HTMLFormElement>('[data-card]'), back = $<HTMLFormElement>('[data-back]');
   const panel = (name: string) => document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.style.display = p.dataset.panel === name ? 'block' : 'none'));
@@ -128,5 +133,6 @@ const groups = [
     if (r.unknown) { $('[data-back-msg]').textContent = 'We couldn’t find that number. Please fill in the “First time here” card instead.'; return; }
     if (r.error) { $('[data-back-msg]').textContent = r.error; return; }
     thanks(`Welcome back, ${r.name}! 🙌 We’re so glad to see you again. God bless you.`);
+  });
   });
 </script>

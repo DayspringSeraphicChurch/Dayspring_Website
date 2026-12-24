@@ -195,6 +195,10 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
   import '../../scripts/share';
   import { supabase } from '../../scripts/chat';
   import { prayers, goals, vision, focusFor } from '../../data/vision';
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-pray-goal], [data-now]', (ctx) => {
+
 
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -240,7 +244,7 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
       $('[data-net-text]').textContent = `Tonight at 9:00 PM WAT — in ${h ? `${h}h ` : ''}${mm}m`;
     }
   }
-  status(); setInterval(status, 30000);
+  status(); ctx.every(status, 30000);
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const off = (z: string) => { const d = new Date(); const s = d.toLocaleString('en-US', { timeZone: z }); return (Date.parse(s) - Date.parse(d.toLocaleString('en-US', { timeZone: 'UTC' }))) / 60000; };
@@ -326,6 +330,7 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
   document.querySelectorAll('.goal').forEach((g) => io.observe(g));
   void prayers;
+  });
 </script>
 
 <style>

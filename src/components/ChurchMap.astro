@@ -65,6 +65,11 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
 </section>
 
 <script>
+
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-church-map]', (ctx) => {
+
   document.querySelectorAll<HTMLElement>('[data-church-map]').forEach((root) => {
     const frame = root.querySelector<HTMLIFrameElement>('.frame')!;
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
@@ -88,5 +93,6 @@ const route = (b: { mapsQuery: string; pin?: string }) => b.pin || `https://www.
     document.querySelectorAll<HTMLAnchorElement>('[data-map-loc]').forEach((a) =>
       a.addEventListener('click', () => select(Number(a.dataset.mapLoc))),
     );
+  });
   });
 </script>

@@ -123,6 +123,10 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
 
 <script>
   import { lagosToday } from '../scripts/schedule';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-gdialog]', (ctx) => {
+
 
 
   // "Add to Google Calendar" on phones.
@@ -157,7 +161,7 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
       gadd.removeAttribute('target');
     }
     if (gdlg && new URLSearchParams(location.search).get('gcal') === 'help') {
-      history.replaceState(null, '', location.pathname + location.hash);
+      history.replaceState(history.state, '', location.pathname + location.hash);
       gdlg.showModal();
     }
   }
@@ -269,7 +273,7 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
     caption.textContent = `Church calendar for ${label}`;
     document.title = `${label} | Calendar | Dayspring Seraphic Church`;
     picker.value = `${year}-${pad(month + 1)}`;
-    history.replaceState(null, '', `#${year}-${pad(month + 1)}`);
+    history.replaceState(history.state, '', `#${year}-${pad(month + 1)}`);
 
     status.hidden = false;
     status.textContent = 'Loading the calendar…';
@@ -351,7 +355,7 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
     dialog.showModal();
   }
 
-  document.addEventListener('click', (ev) => {
+  ctx.on(document, 'click', ((ev: MouseEvent) => {
     const t = ev.target as HTMLElement;
     const evBtn = t.closest<HTMLElement>('[data-ev]');
     if (evBtn) {
@@ -368,7 +372,7 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
       dayBtn.closest('td')?.classList.add('selected');
       renderAgenda();
     }
-  });
+  }) as EventListener);
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
   const go = (delta: number) => {
@@ -383,8 +387,8 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
   $('[data-next]').addEventListener('click', () => go(1));
   $('[data-today]').addEventListener('click', () => { year = Number(today.slice(0, 4)); month = Number(today.slice(5, 7)) - 1; selected = today; render(); });
   picker.addEventListener('change', () => { const [y, m] = picker.value.split('-').map(Number); year = y; month = m - 1; selected = `${picker.value}-01`; if (today.startsWith(picker.value)) selected = today; render(); });
-  window.addEventListener('hashchange', () => { fromHash(); render(); });
-  matchMedia('(max-width: 720px)').addEventListener('change', renderAgenda);
+  ctx.on(window, 'hashchange', () => { fromHash(); render(); });
+  ctx.on(matchMedia('(max-width: 720px)'), 'change', renderAgenda);
 
   // ---------- upcoming list ----------
   let upcoming: CalEvent[] = [];
@@ -406,6 +410,7 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
   if (!today.startsWith(`${year}-${pad(month + 1)}`)) selected = `${year}-${pad(month + 1)}-01`;
   render();
   renderUpcoming();
+  });
 </script>
 
 <style>

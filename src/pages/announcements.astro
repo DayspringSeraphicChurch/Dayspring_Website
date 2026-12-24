@@ -146,6 +146,10 @@ const locS = 'tw:ml-[0.3rem] tw:font-sans tw:text-step--1 tw:font-bold tw:text-o
 <script>
   import { supabase } from '../scripts/chat';
   import { KIND_ICON, type Bulletin, type Item } from '../lib/announcements';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-wk-list], [data-wk]', (ctx) => {
+
 
   (async () => {
     const sb = supabase();
@@ -210,6 +214,7 @@ const locS = 'tw:ml-[0.3rem] tw:font-sans tw:text-step--1 tw:font-bold tw:text-o
     if (first) { li.classList.add('next'); li.querySelector<HTMLElement>('.soon')!.hidden = false; first = false; }
   }
   if (first) document.querySelector<HTMLElement>('[data-ev-empty]')!.hidden = false;
+  });
 </script>
 <style>
   /* This week's bulletin is built by the script above, so its styles stay here. */

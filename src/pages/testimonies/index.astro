@@ -155,6 +155,10 @@ const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] 
   import '../../scripts/share';
   import { supabase } from '../../scripts/chat';
   const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-testimony]', (ctx) => {
+
   const f = document.querySelector<HTMLFormElement>('[data-testimony]')!;
   const pub = f.querySelector<HTMLElement>('[data-public]')!;
   const agree = f.querySelector<HTMLInputElement>('[data-agree]')!;
@@ -235,4 +239,5 @@ const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] 
   );
   // Linked testimony (#t-…): highlight it
   if (location.hash.startsWith('#t-')) document.querySelector(location.hash)?.classList.add('lit');
+  });
 </script>

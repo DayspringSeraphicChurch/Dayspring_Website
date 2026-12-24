@@ -67,6 +67,11 @@ const chipCls = 'tw:min-h-[40px] tw:rounded-full tw:border-[1.5px] tw:border-lin
 </Base>
 
 <script>
+
+  import { onPage } from '../../scripts/page';
+
+  onPage('.chip, .list li', (ctx) => {
+
   document.querySelectorAll<HTMLButtonElement>('.chip').forEach((b) =>
     b.addEventListener('click', () => {
       document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b));
@@ -74,4 +79,5 @@ const chipCls = 'tw:min-h-[40px] tw:rounded-full tw:border-[1.5px] tw:border-lin
       document.querySelectorAll<HTMLElement>('.list li').forEach((li) => (li.hidden = !!t && !li.dataset.tags!.split('|').includes(t)));
     }),
   );
+  });
 </script>

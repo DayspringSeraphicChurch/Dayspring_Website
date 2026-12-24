@@ -31,6 +31,10 @@ const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]
 
 <script>
   const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-signup]', (ctx) => {
+
   document.querySelectorAll<HTMLFormElement>('[data-signup]').forEach((f) =>
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -54,4 +58,5 @@ const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]
       }
     }),
   );
+  });
 </script>

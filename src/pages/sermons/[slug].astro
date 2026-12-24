@@ -126,10 +126,16 @@ const subscribe = `https://www.youtube.com/channel/${site.youtubeChannelId}?sub_
 
 <script>
   import '../../scripts/share';
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-disc-dlg]', (ctx) => {
+
   const dlg = document.querySelector<HTMLDialogElement>('[data-disc-dlg]')!;
+  ctx.add(() => { document.body.style.overflow = ''; });
   document.querySelector('[data-open-disc]')?.addEventListener('click', () => { dlg.showModal(); document.body.style.overflow = 'hidden'; });
   const close = () => dlg.close();
   document.querySelector('[data-close-disc]')?.addEventListener('click', close);
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   dlg.addEventListener('close', () => (document.body.style.overflow = ''));
+  });
 </script>

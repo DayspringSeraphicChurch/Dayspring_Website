@@ -58,6 +58,11 @@ const leg = 'tw:mb-[0.35rem] tw:text-step--1 tw:font-semibold';
 </section>
 
 <script>
+
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-dc]', (ctx) => {
+
   const f = document.querySelector<HTMLFormElement>('[data-dc]')!;
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -69,5 +74,6 @@ const leg = 'tw:mb-[0.35rem] tw:text-step--1 tw:font-semibold';
     if (r.error) { err.textContent = r.error; return; }
     document.querySelector<HTMLElement>('[data-dc-done]')!.textContent = r.message;
     document.querySelectorAll<HTMLElement>('[data-dc-panel]').forEach((p) => (p.style.display = p.dataset.dcPanel === 'done' ? 'block' : 'none'));
+  });
   });
 </script>

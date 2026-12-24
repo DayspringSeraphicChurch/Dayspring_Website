@@ -59,6 +59,10 @@ const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] 
 
 <script>
   import '../../scripts/share';
+  import { onPage } from '../../scripts/page';
+
+  onPage('#grid', (ctx) => {
+
   const q = document.getElementById('q') as HTMLInputElement;
   const cells = [...document.querySelectorAll<HTMLElement>('#grid .cell')];
   const empty = document.querySelector<HTMLElement>('.empty')!;
@@ -81,4 +85,5 @@ const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] 
       apply();
     }),
   );
+  });
 </script>

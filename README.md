@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-24 — Option 2, Part 2: smooth navigation on every public page
+- `Base.astro` now turns the router on for all pages except `NOT_SMOOTH` (staff admin `/Jay-of-clay-09/`, `/account/`, `/learn/portal/`, `/offline/`), which still load normally; going to them from a smooth page does a full load.
+- Converted to `onPage`: plan-a-visit, announcements, calendar (document click / hashchange / media-query listeners via `ctx.on`, `replaceState(history.state…)`), power-for-exploit, children's church, Vision 2030 (+ report; 30s status timer via `ctx.every`), events (+ event page), testimonies, certificate verify, NMNM, Pastor's Desk list, sermons list and sermon page (body scroll unlocked on leave), welcome, and the ClassSignup / DecisionCard / ChurchMap / Pledge components.
+- Tested: smooth navigation through 20 public pages with no reload or errors, calendar handlers not doubled after repeat visits, admin page full-loads, Back works.
+
 ### 2026-12-24 — Option 2, Part 1b: home, live page and audio library are smooth
 - `SMOOTH_PATHS` now also covers `/`, `/live/`, `/sermons/audio/`.
 - Live page, audio library, live chat (`joinChat().leave()`), praying counter, respond forms, home sections (hero, watch live, vision band, coming up, forms), bank-account copy, notify buttons, more-sermons, video facade: all run inside `onPage` and stop their timers / live connections / animation when the page is left. `fillAdminLinks` re-runs on `astro:page-load`; `history.replaceState` keeps the router state.

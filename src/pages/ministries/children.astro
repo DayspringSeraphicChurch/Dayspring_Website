@@ -46,6 +46,11 @@ const childrensSunday = events.find((e) => e.slug.startsWith('childrens-sunday')
 
 <script>
   import { lagosToday } from '../../scripts/schedule';
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-event]', (ctx) => {
+
   const today = lagosToday();
   document.querySelectorAll<HTMLElement>('[data-event]').forEach((c) => { if ((c.dataset.end ?? '') < today) c.classList.add('is-past'); });
+  });
 </script>

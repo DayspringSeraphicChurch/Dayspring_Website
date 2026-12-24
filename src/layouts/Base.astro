@@ -33,8 +33,9 @@ const noindex = over?.noindex ?? false;
 const isHome = Astro.url.pathname === '/';
 // Option 2 (smooth navigation), switched on part by part. Pages listed here move without a browser
 // reload; any other page still loads normally. See src/scripts/page.ts.
-const SMOOTH_PATHS = [/^\/$/, /^\/live\/?$/, /^\/sermons\/audio\/?$/, /^\/learn\/devotional\/?$/, /^\/learn\/devotional\/archive\/?$/, /^\/sermons\/message\/\d+\/?$/];
-const smooth = SMOOTH_PATHS.some((r) => r.test(Astro.url.pathname));
+// Smooth (no-reload) navigation on every public page; staff, account and portal pages load normally.
+const NOT_SMOOTH = [/^\/Jay-of-clay-09(\/|$)/, /^\/account(\/|$)/, /^\/learn\/portal(\/|$)/, /^\/offline\/?$/];
+const smooth = !NOT_SMOOTH.some((r) => r.test(Astro.url.pathname));
 const fullTitle = over?.title && !isHome ? over.title : title ? `${title} | ${site.name}` : seo.homeTitle || `${site.name} | ${geo.locality} | Cherubim & Seraphim | ${site.tagline}`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const ogUrl = new URL(ogImage, site.url).href;

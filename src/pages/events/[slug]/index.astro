@@ -227,6 +227,10 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
 <script>
   import '../../../scripts/share';
   import { lagosToday } from '../../../scripts/schedule';
+  import { onPage } from '../../../scripts/page';
+
+  onPage('.ev', (ctx) => {
+
   const ev = document.querySelector<HTMLElement>('.ev')!;
   if ((ev.dataset.end ?? '') < lagosToday()) {
     document.querySelector<HTMLElement>('[data-ended]')!.hidden = false;
@@ -242,4 +246,5 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
     tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
     document.querySelectorAll<HTMLElement>('[data-day-panel]').forEach((p) => (p.hidden = p.dataset.dayPanel !== t.dataset.day));
   }));
+  });
 </script>

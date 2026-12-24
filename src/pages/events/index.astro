@@ -34,6 +34,10 @@ import campWorship from '../../assets/photos/camp-worship.jpg';
 
 <script>
   import { lagosToday } from '../../scripts/schedule';
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-upcoming], [data-past]', (ctx) => {
+
   const today = lagosToday();
   const up = document.querySelector('[data-upcoming]')!;
   const past = document.querySelector('[data-past]')!;
@@ -47,4 +51,5 @@ import campWorship from '../../assets/photos/camp-worship.jpg';
   });
   if (pastCount) document.querySelector<HTMLElement>('[data-past-wrap]')!.hidden = false;
   if (!up.children.length) document.querySelector<HTMLElement>('[data-empty]')!.hidden = false;
+  });
 </script>
