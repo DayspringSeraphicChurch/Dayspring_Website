@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-24 — live audio keeps going in the background
+- Live audio (on `/live/` and in the PlayDock): a 20-second stall watchdog reconnects a stream that freezes without an error; up to 200 quiet retries while the app is in the background; reconnect on error/ended in the dock too; lock-screen play/pause buttons wired. YouTube video still pauses in the background (YouTube’s rule on phones).
+
 ### 2026-12-24 — keep playing across the site (Option 1)
 - `src/components/PlayDock.astro` (in Base): when you leave `/live/` or the audio library while something plays, the next page carries on: live audio or the sermon (from where it was) in a bar at the bottom, live video as a small floating player (muted start, “Sound on”). Phones that block sound after a page change get “▶ Tap to keep listening”. Hand-off via sessionStorage `ds-dock`, saved on `pagehide` by the live page, the audio library and the dock itself; expires after 3 h; ✕ stops it.
 - Next: Option 2 (Astro client-side navigation) in parts, public pages first.

@@ -69,6 +69,27 @@
         icon.setAttribute('d', 'M8 5v14l11-7z');
       });
       let userPaused = false;
+      // Live audio: reconnect by itself if the stream drops or stalls (also while the app is in the background).
+      if (d.kind === 'live-audio') {
+        let tries = 0, lastT = 0, lastMove = Date.now(), wait = 0 as unknown as ReturnType<typeof setTimeout>;
+        const reconnect = () => {
+          if (userPaused || ++tries > 200) return;
+          clearTimeout(wait);
+          wait = setTimeout(() => { audio.src = `${d.src.split('?')[0]}?t=${Date.now()}`; audio.play().catch(() => {}); }, Math.min(1500 * tries, 10_000));
+        };
+        audio.addEventListener('playing', () => { tries = 0; });
+        audio.addEventListener('error', reconnect);
+        audio.addEventListener('ended', reconnect);
+        setInterval(() => {
+          if (userPaused || audio.paused) return;
+          if (audio.currentTime !== lastT) { lastT = audio.currentTime; lastMove = Date.now(); return; }
+          if (Date.now() - lastMove > 20_000) { lastMove = Date.now(); reconnect(); }
+        }, 5000);
+      }
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.setActionHandler('pause', () => { userPaused = true; audio.pause(); });
+        navigator.mediaSession.setActionHandler('play', () => { userPaused = false; audio.play().catch(() => {}); });
+      }
       pp.addEventListener('click', () => { userPaused = !audio.paused; if (audio.paused) { if (d.kind === 'live-audio') { audio.src = d.src; } audio.play().catch(() => {}); sub.textContent = d.kind === 'live-audio' ? '● Live now' : d.sub || ''; } else audio.pause(); });
       // Keep the hand-off going to the next page, with the current position for sermons.
       addEventListener('pagehide', () => {

@@ -455,7 +455,8 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     // The stream dropped while someone is listening: try again quietly (about a minute's worth).
     const again = () => {
       if (!want) return;
-      if (++tries > 20) { stop(); stateEl.textContent = 'Couldn’t reconnect — tap to try again'; return; }
+      // In the background (phone locked / app minimised) keep trying much longer: nobody can tap to retry.
+      if (++tries > (document.visibilityState === 'hidden' ? 200 : 20)) { stop(); stateEl.textContent = 'Couldn’t reconnect — tap to try again'; return; }
       set('reconnecting');
       clearTimeout(retry);
       retry = setTimeout(start, Math.min(1500 * tries, 5000));
@@ -465,6 +466,19 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       want = true; tries = 0; set('connecting'); meter.wire(audio); start();
     });
     audio.addEventListener('playing', () => { tries = 0; set('playing'); });
+    // Watchdog: a live stream can stall without any error (weak network, phone in a pocket). If the sound
+    // hasn't moved for 20 s while we're meant to be listening, reconnect.
+    let lastT = 0, lastMove = Date.now();
+    setInterval(() => {
+      if (!want) return;
+      if (audio.currentTime !== lastT) { lastT = audio.currentTime; lastMove = Date.now(); return; }
+      if (Date.now() - lastMove > 20_000 && root.dataset.state !== 'reconnecting') { lastMove = Date.now(); again(); }
+    }, 5000);
+    // Lock-screen / notification controls.
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.setActionHandler('pause', () => stop());
+      navigator.mediaSession.setActionHandler('play', () => { if (!want && live) btn.click(); });
+    }
     audio.addEventListener('waiting', () => { if (want && root.dataset.state === 'playing') set('connecting'); });
     ['error', 'ended'].forEach((ev) => audio.addEventListener(ev, () => {
       if (ev === 'error' && meter.corsFailed(audio)) { start(); return; } // stream doesn't allow the meter: play without it
