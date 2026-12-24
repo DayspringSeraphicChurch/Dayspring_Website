@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-24 — Discussion guides instead of full transcripts
+- `scripts/transcribe_audio.py`: Gemini now listens and writes a home-cell discussion guide (no transcript): summary, highlights (point + detail), scriptures, conversation starter, highlight questions, additional questions, prayer prompt, closing prayer, topics. Stored in `audio_transcripts.guide` (jsonb; setup/supabase-discussion-guides.sql, applied). Music-only recordings come back as skipped. Output limit 8k tokens.
+- New `components/sermons/DiscussionBody.astro` (the Elevation layout body), shared by `/sermon-discussions/[slug]` (video sermons) and `/sermons/message/[id]` (audio messages, now a discussion page with "Listen to the full message").
+- `/sermon-discussions/` also lists published audio guides (🎧 Audio message cards).
+- Admin page renamed **Discussion guides** with a field per section. Old transcript text cleared; real messages requeued.
+
 ### 2026-12-24 — Transcripts: "Don't publish" and a Not published tab
 - Admin → Transcripts: "Don't publish" in the check window (status `skipped`, note "Not published (team decision)"); new **Not published** tab listing these and the songs the job skipped, with "Move back to check" (has a transcript) or "Transcribe anyway" (queues it).
 - List rows: title and summary on the left (one line), buttons always on the right.

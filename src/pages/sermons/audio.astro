@@ -319,7 +319,7 @@ const ICON = {
       <div class="r-act">
         <button type="button" class="ib" data-a="next" aria-label="Play next" title="Play next">${svg(ICON.queue)}</button>
         <button type="button" class="ib" data-a="dl" aria-label="Download" title="Download">${svg(ICON.dl)}</button>
-        ${t.tx ? `<a class="ib rd" href="/sermons/message/${t.id}/" aria-label="Read the message" title="Read the message">📄</a>` : ''}
+        ${t.tx ? `<a class="ib rd" href="/sermons/message/${t.id}/" aria-label="Discussion guide" title="Discussion guide">📄</a>` : ''}
       </div>`;
     li.querySelector('.t')!.textContent = t.name;
     const meta = [day(t.posted_at), t.series && state.series ? '' : t.series ? `Series: ${t.series}` : ''].filter(Boolean);
@@ -615,14 +615,14 @@ const ICON = {
     b.type = 'button';
     if (st === 'pending') { b.textContent = '📝 Queued'; b.disabled = true; b.title = 'Transcribing at the next run (within the hour)'; return b; }
     b.textContent = '📝 Transcribe';
-    b.title = st === 'skipped' ? 'Skipped automatically (song or too long): transcribe it anyway' : st === 'failed' ? 'Last try failed: try again' : 'Make a transcript of this message';
+    b.title = st === 'skipped' ? 'Skipped automatically (song or too long): transcribe it anyway' : st === 'failed' ? 'Last try failed: try again' : 'Make a discussion guide for this message';
     b.addEventListener('click', async () => {
       b.disabled = true;
       const sbc = supabase();
       const { error } = await sbc!.from('audio_transcripts').upsert({ audio_id: t.id, status: 'pending', error: null, updated_at: new Date().toISOString() });
       if (error) { b.disabled = false; return toast('Could not queue it: ' + error.message); }
       txStatus.set(t.id, 'pending'); b.textContent = '📝 Queued';
-      toast('Queued: the transcript will be ready for review in Admin → Transcripts within about an hour.');
+      toast('Queued: the discussion guide will be ready for review in Admin → Discussion guides within about an hour.');
     });
     return b;
   }

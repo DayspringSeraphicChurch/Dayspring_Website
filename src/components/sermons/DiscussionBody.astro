@@ -1,0 +1,92 @@
+---
+// The body of a sermon discussion guide (Elevation layout): Summary → Highlights → Scriptures →
+// Discussion → Prayer → Additional content. Used for video sermons and for audio messages.
+import type { Discussion } from '../../data/discussions';
+interface Props { d: Discussion; fullHref: string; fullLabel: string }
+const { d, fullHref, fullLabel } = Astro.props;
+const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=KJV`;
+---
+    <div class="container tw:grid tw:max-w-[46rem] tw:gap-space-2xl tw:pt-space-2xl tw:[&_h2]:mb-space-2xs tw:[&_h2]:text-step-3 tw:[&_h3]:mt-space-s tw:[&_h3]:font-sans tw:[&_h3]:text-step-0 tw:[&_h3]:font-bold tw:[&_h3]:tracking-[0.04em] tw:[&_li]:text-step-0 tw:[&_li]:leading-[1.75] tw:[&_li]:text-(--d-text-soft,#2f2d39) tw:[&_p]:text-step-0 tw:[&_p]:leading-[1.75] tw:[&_p]:text-(--d-text-soft,#2f2d39) tw:[&_section]:grid tw:[&_section]:gap-space-s">
+      <section>
+        <h2>Sermon Summary</h2>
+        {d.summary.map((p) => <p>{p}</p>)}
+      </section>
+
+      {
+        (d.highlights?.length || d.quotes?.length) && (
+          <section>
+            <h2>Sermon Highlights</h2>
+            {d.quotes?.map((q) => <blockquote class="tw:m-0 tw:border-l-4 tw:border-orange tw:pl-space-m tw:font-serif tw:text-step-1 tw:leading-[1.5]">“{q}”</blockquote>)}
+            {d.highlights && (
+              <ul class="tw:m-0 tw:grid tw:list-none tw:gap-space-m tw:p-0">
+                {d.highlights.map((h) => (
+                  <li class="tw:border-l-[3px] tw:border-purple tw:pl-space-m">
+                    <strong class="tw:block tw:font-bold">{h.point}</strong>
+                    {h.detail && <p>{h.detail}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )
+      }
+
+      {
+        d.scriptures?.length && (
+          <section>
+            <h2>Scriptures</h2>
+            <ul class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-space-xs tw:p-0">
+              {d.scriptures.map((s) => (
+                <li><a class="tw:inline-block tw:rounded-full tw:bg-cream tw:px-[0.9rem] tw:py-[0.4rem] tw:text-step--1 tw:font-semibold tw:no-underline tw:hover:bg-orange tw:hover:text-on-orange" href={bible(s)} target="_blank" rel="noopener">{s}</a></li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        (d.starter || d.highlightQuestions?.length || d.additionalQuestions?.length) && (
+          <section>
+            <h2>Sermon Discussion</h2>
+            {d.starter && (
+              <>
+                <h3>Conversation Starter</h3>
+                <p>{d.starter}</p>
+              </>
+            )}
+            {d.highlightQuestions?.length && (
+              <>
+                <h3>Highlights Questions</h3>
+                <ol class="tw:m-0 tw:grid tw:gap-space-xs tw:pl-[1.3rem] tw:marker:font-bold tw:marker:text-orange">{d.highlightQuestions.map((q) => <li>{q}</li>)}</ol>
+              </>
+            )}
+            {d.additionalQuestions?.length && (
+              <>
+                <h3>Additional Questions</h3>
+                <ol class="tw:m-0 tw:grid tw:gap-space-xs tw:pl-[1.3rem] tw:marker:font-bold tw:marker:text-orange">{d.additionalQuestions.map((q) => <li>{q}</li>)}</ol>
+              </>
+            )}
+          </section>
+        )
+      }
+
+      {
+        (d.prayerPrompt || d.prayer) && (
+          <section class="tw:rounded-site-lg tw:bg-purple tw:p-space-l tw:[&_h2]:text-white tw:[&&_p]:text-white">
+            <h2>Prayer Prompt</h2>
+            {d.prayerPrompt && <p>{d.prayerPrompt}</p>}
+            {d.prayer && <p class="tw:font-serif tw:italic">{d.prayer}</p>}
+          </section>
+        )
+      }
+
+      <section>
+        <h2>Additional Content</h2>
+        <ul class="tw:m-0 tw:pl-[1.2rem] tw:[&_a]:font-semibold">
+          {(d.additional ?? []).map((a) => <li><a href={a.href}>{a.label}</a></li>)}
+          <li><a href={fullHref}>{fullLabel}</a></li>
+          <li><a href="/calendar/">Prayer Meeting (Tuesday) and Bible Study (Thursday) times</a></li>
+          <li><a href="/live/#pray">Send us a prayer request</a></li>
+        </ul>
+      </section>
+    </div>

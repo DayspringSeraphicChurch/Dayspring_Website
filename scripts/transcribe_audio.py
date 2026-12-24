@@ -1,9 +1,10 @@
-"""Transcribe uploaded sermons (never live replays) with Google Gemini.
+"""Make home-cell discussion guides for uploaded sermons (never live replays) with Google Gemini.
+Gemini listens to the audio and writes the guide directly (no full transcript is kept).
 
 Picks messages from audio_messages that were uploaded (Telegram bot or the admin upload page), are not
 hidden, and have no transcript row yet; newest first, a few per run so it stays inside Gemini's free
-allowance. Saves transcript + summary + key points + scriptures + topics to audio_transcripts with
-status 'ready'; the team approves it in Admin -> Transcripts before visitors see it.
+allowance. Saves the guide (jsonb `guide`) + summary/scriptures/topics (for search) to audio_transcripts with
+status 'ready'; the team approves it in Admin -> Discussion guides before visitors see it.
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, optional GEMINI_MODEL, PER_RUN, SITE.
 """
@@ -23,16 +24,22 @@ PER_RUN = int(os.environ.get('PER_RUN', '3'))
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '150'))  # skip anything longer (not a sermon upload)
 H = {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'application/json'}
 
-PROMPT = """You are transcribing a sermon or church message from Dayspring Seraphic Church (Cherubim & Seraphim), Akure, Nigeria.
-Speech is mostly Nigerian English, sometimes Yoruba. Return ONLY JSON:
-{"transcript": "...", "summary": "...", "key_points": ["..."], "scriptures": ["..."], "topics": ["..."]}
-- transcript: everything the preacher says, faithfully, in clean paragraphs (blank line between). Use "## " headings at clear changes of topic.
-  Keep Yoruba as spoken, followed by an English meaning in [square brackets]. Leave out long songs/music, write [Song] instead.
-  Skip filler like "uhm". Write Bible references as "John 3:16". Do not invent words you cannot hear; write [unclear].
-- summary: 3-5 sentences in plain English.
-- key_points: 3-6 short points.
-- scriptures: every Bible passage quoted or referred to.
-- topics: 3-8 one or two word topics (e.g. "faith", "prayer", "marriage")."""
+PROMPT = """Listen to this sermon from Dayspring Seraphic Church (Cherubim & Seraphim), Akure, Nigeria. Speech is mostly
+Nigerian English, sometimes Yoruba. Do NOT transcribe it. Write a home-cell discussion guide from it, in the preacher's
+own ideas (never invent points he did not make). Plain, warm English. Return ONLY JSON:
+{"summary": ["..."], "highlights": [{"point": "...", "detail": "..."}], "scriptures": ["..."],
+ "starter": "...", "highlightQuestions": ["..."], "additionalQuestions": ["..."],
+ "prayerPrompt": "...", "prayer": "...", "topics": ["..."]}
+- summary: 1-2 short paragraphs (each a string) saying what the message is about and its main call.
+- highlights: the 3-5 main points in the order preached; point = one sentence, detail = 1-2 sentences explaining it.
+- scriptures: every Bible passage read or referred to, as "John 3:16" or "Matthew 1:17-25".
+- starter: one easy conversation starter question linked to the theme.
+- highlightQuestions: 4-5 questions, one following each highlight, that help people apply it.
+- additionalQuestions: 2-3 deeper questions.
+- prayerPrompt: one or two sentences inviting the group to share prayer requests linked to the message.
+- prayer: a short closing prayer (3-5 sentences) the group can say together.
+- topics: 3-8 one or two word topics (e.g. "faith", "prayer", "marriage").
+If the recording is mostly music or singing with no real message, return {"summary": [], "music": true}."""
 
 
 def sb(method, path, **kw):
@@ -106,7 +113,7 @@ def transcribe(row):
         info = gemini_upload(path, mime if mime.startswith('audio/') else 'audio/mpeg')
         try:
             body = {'contents': [{'parts': [{'file_data': {'mime_type': info['mimeType'], 'file_uri': info['uri']}}, {'text': PROMPT}]}],
-                    'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.2, 'maxOutputTokens': 65536}}
+                    'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.2, 'maxOutputTokens': 8192}}
             last = None
             for model in MODELS:
                 for wait in (0, 30, 90):
@@ -143,10 +150,22 @@ def main():
         print(f"#{row['id']} {row['title']}", flush=True)
         try:
             out = transcribe(row)
+            if out.get('music') or not out.get('summary'):
+                sb('POST', 'audio_transcripts', headers={'Prefer': 'resolution=merge-duplicates'},
+                   json={'audio_id': row['id'], 'status': 'skipped', 'error': 'song, not a sermon (no message heard)'})
+                print('  music only: skipped', flush=True)
+                done += 1
+                continue
+            lst = lambda k: [str(x).strip() for x in (out.get(k) or []) if str(x).strip()]
+            guide = {'summary': lst('summary'), 'scriptures': lst('scriptures'),
+                     'highlights': [{'point': str(h.get('point', '')).strip(), 'detail': str(h.get('detail', '')).strip()} for h in (out.get('highlights') or []) if isinstance(h, dict) and h.get('point')],
+                     'starter': str(out.get('starter') or '').strip(), 'highlightQuestions': lst('highlightQuestions'),
+                     'additionalQuestions': lst('additionalQuestions'), 'prayerPrompt': str(out.get('prayerPrompt') or '').strip(),
+                     'prayer': str(out.get('prayer') or '').strip()}
             sb('POST', 'audio_transcripts', headers={'Prefer': 'resolution=merge-duplicates'}, json={
-                'audio_id': row['id'], 'status': 'ready', 'model': out.get('_model', MODEL),
-                'transcript': str(out.get('transcript', '')).strip(), 'summary': str(out.get('summary', '')).strip(),
-                'key_points': out.get('key_points') or [], 'scriptures': out.get('scriptures') or [], 'topics': out.get('topics') or [],
+                'audio_id': row['id'], 'status': 'ready', 'model': out.get('_model', MODEL), 'error': None,
+                'guide': guide, 'transcript': None, 'summary': ' '.join(guide['summary']),
+                'key_points': [h['point'] for h in guide['highlights']], 'scriptures': guide['scriptures'], 'topics': lst('topics'),
                 'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
             print('  done', flush=True)
         except NotYet as e:

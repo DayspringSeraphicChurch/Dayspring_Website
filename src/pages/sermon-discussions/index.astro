@@ -5,13 +5,33 @@ import SermonThumb from '../../components/sermons/SermonThumb.astro';
 import bibleStudy from '../../assets/photos/notebook.jpg';
 import { sermons, formatSermonDate } from '../../data/sermons';
 import { discussions } from '../../data/discussions';
+import { Image } from 'astro:assets';
+import { db } from '../../lib/server';
 const list = sermons.filter((s) => discussions[s.id]);
+// Published guides for uploaded audio messages (Admin → Discussion guides).
+const sb = db();
+const { data: aud } = sb ? await sb.from('audio_transcripts').select('audio_id,updated_at,audio_messages!inner(title,performer,posted_at,hidden)').eq('status', 'approved').not('guide', 'is', null).eq('audio_messages.hidden', false) : { data: null };
+const audio = ((aud ?? []) as any[]).map((r) => ({ id: r.audio_id as number, title: String(r.audio_messages.title).replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_+/g, ' ').trim(), who: r.audio_messages.performer || 'Dayspring Seraphic Church', at: r.audio_messages.posted_at as string }))
+  .sort((a, b) => b.at.localeCompare(a.at));
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
 ---
 
 <Base title="Sermon Discussions" description="Summaries, scriptures and discussion questions for each sermon — for home cells and personal study.">
   <PageHeader title="Sermon Discussions" intro="Go deeper with each message — on your own, with your family or in your home cell." image={bibleStudy} crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Discussions' }]} />
   <section class="section">
     <div class="container tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] tw:gap-x-space-l tw:gap-y-space-xl">
+      {
+        audio.map((a) => (
+          <a class="tw:group/i tw:grid tw:gap-space-xs tw:no-underline" href={`/sermons/message/${a.id}/`}>
+            <span class="tw:relative tw:block tw:overflow-hidden tw:rounded-site-lg">
+              <Image src={bibleStudy} alt="" width={640} class="tw:aspect-video tw:w-full tw:object-cover" />
+              <span class="tw:absolute tw:bottom-2 tw:left-2 tw:rounded-full tw:bg-black/70 tw:px-3 tw:py-1 tw:text-step--1 tw:font-bold tw:text-white">🎧 Audio message</span>
+            </span>
+            <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange">{a.title}</span>
+            <span class="tw:text-step--1 tw:text-muted">{a.who} · {new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}</span>
+          </a>
+        ))
+      }
       {
         list.map((s) => (
           <a class="tw:group/i tw:grid tw:gap-space-xs tw:no-underline" href={`/sermon-discussions/${s.slug}/`}>
