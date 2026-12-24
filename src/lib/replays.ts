@@ -66,7 +66,7 @@ export async function importReplays(sb: SupabaseClient, site: string) {
     added++;
     // Ask the media team whether to announce it on the channel (same buttons as audio sent to the bot).
     for (const id of await audioTeamChats())
-      await telegram('sendMessage', { chat_id: id, text: `🔴 New live replay is on the website (Live replays): “${row.title}”\n${site}/sermons/audio/?a=${row.id}&tab=live\n\nAnnounce it on the church Telegram channel?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${row.id}:yes` }, { text: 'Not now', callback_data: `aa:${row.id}:no` }]] } }).catch(() => null);
+      await telegram('sendMessage', { chat_id: id, text: `🔴 New live replay is on the website (Live replays): “${row.title}”\n${site}/sermons/audio/?a=${row.id}&tab=live\n\nAnnounce it on the church Telegram channel?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${row.id}:yes` }, { text: 'Not now', callback_data: `aa:${row.id}:no` }], [{ text: '✏️ Rename it first', callback_data: `rn:${row.id}` }]] } }).catch(() => null);
   }
   return added;
 }

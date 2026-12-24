@@ -107,6 +107,19 @@ export const POST: APIRoute = async ({ request }) => {
     await edit(r ? `📣 Announced on Telegram.` : '⚠️ Couldn’t post to the channel. Is the bot an admin there with “Post messages” on?');
     return json({ ok: true });
   }
+  // "✏️ Rename": ask for the new name as a reply (Telegram opens the keyboard with a reply box).
+  if (update?.callback_query?.data?.startsWith('rn:')) {
+    const cb = update.callback_query;
+    const sbx = db();
+    const done = (text: string) => telegram('answerCallbackQuery', { callback_query_id: cb.id, text });
+    if (!(await audioTeamChats()).includes(String(cb.from?.id)) || !sbx) { await done('Only the media team can do this.'); return json({ ok: true }); }
+    const id = Number(String(cb.data).split(':')[1]);
+    const { data: au } = await sbx.from('audio_messages').select('id,title').eq('id', id).maybeSingle();
+    if (!au) { await done('That audio was removed.'); return json({ ok: true }); }
+    await done('Type the new name');
+    await telegram('sendMessage', { chat_id: cb.message?.chat?.id ?? cb.from.id, text: `✏️ Rename #${au.id}\nNow: “${au.title}”\n\nReply to this message with the new name.`, reply_markup: { force_reply: true, input_field_placeholder: 'New name, e.g. REBOOT - DAY 2' } });
+    return json({ ok: true });
+  }
   // Live replay retention: "Keep it" / "Let it go".
   if (update?.callback_query?.data?.startsWith('rk:')) {
     const cb = update.callback_query;
@@ -160,8 +173,21 @@ ${note}` }).catch(() => null);
     return json({ ok: true });
   }
 
-  // Commands (private chat)
+  // Reply to "✏️ Rename #12" with the new name.
   const text: string = m.text ?? '';
+  const asked = String(m.reply_to_message?.text ?? '').match(/^✏️ Rename #(\d+)/);
+  if (isPrivate && asked && m.reply_to_message?.from?.is_bot && text.trim() && !text.startsWith('/')) {
+    if (!(await audioTeamChats()).includes(String(m.from?.id))) return json({ ok: true });
+    const id = Number(asked[1]);
+    const name = text.trim().replace(/\s+/g, ' ').slice(0, 160);
+    const { data: au } = await sb.from('audio_messages').update({ title: name }).eq('id', id).select('id,source').maybeSingle();
+    if (!au) { await reply('That audio was removed.'); return json({ ok: true }); }
+    await telegram('sendMessage', { chat_id: chat.id, text: `✅ Renamed #${id} to “${name}” on the website.\n\nAnnounce it on the church Telegram channel now?`, reply_parameters: { message_id: m.message_id },
+      reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${id}:yes` }, { text: 'Not now', callback_data: `aa:${id}:no` }], [{ text: '✏️ Rename again', callback_data: `rn:${id}` }]] } });
+    return json({ ok: true });
+  }
+
+  // Commands (private chat)
   if (isPrivate && text.startsWith('/')) {
     if (text.startsWith('/start')) {
       await reply(`Hello! Your Telegram ID is ${m.from?.id}.${fromAdmin ? '\nYou are on the media team: forward any audio here and it will appear on the website.' : '\nTo get finance alerts (requests to approve, money paid), give this number to the church office.'}`);
@@ -186,7 +212,7 @@ ${note}` }).catch(() => null);
       if (!au) await reply(id ? `There's no #${id}.` : 'No live replay yet.');
       else await reply((await announceAudio(au, siteUrl(new URL(request.url).origin))) ? `📣 Announced #${au.id} “${au.title}” on the channel.` : '⚠️ Couldn’t post to the channel. Is the bot an admin there with “Post messages” on?');
     } else {
-      await reply('Commands: /list, /title 12 New title, /hide 12, /show 12, /announce 12 (or /announce for the latest live replay)');
+      await reply('Commands: /list, /title 12 New title (or tap ✏️ Rename on a message), /hide 12, /show 12, /announce 12 (or /announce for the latest live replay)');
     }
     return json({ ok: true });
   }
@@ -289,7 +315,7 @@ ${note}` }).catch(() => null);
     // Offer to announce it on the channel so people go to the website to listen or download.
     const fromOurChannel = !!origin?.chat && (sources.includes(String(origin.chat.id)) || (origin.chat.username && sources.includes('@' + String(origin.chat.username).toLowerCase())));
     if (data && !fromOurChannel && announceChat())
-      await telegram('sendMessage', { chat_id: chat.id, text: `Announce “${data.title}” on the church Telegram channel, with a link to listen or download on the website?`, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${data.id}:yes` }, { text: 'Not now', callback_data: `aa:${data.id}:no` }]] } });
+      await telegram('sendMessage', { chat_id: chat.id, text: `Announce “${data.title}” on the church Telegram channel, with a link to listen or download on the website?`, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${data.id}:yes` }, { text: 'Not now', callback_data: `aa:${data.id}:no` }], [{ text: '✏️ Rename it first', callback_data: `rn:${data.id}` }]] } });
   }
   return json({ ok: true });
 };

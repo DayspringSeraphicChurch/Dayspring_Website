@@ -329,6 +329,13 @@ const ICON = {
       adm.title = t.hidden ? 'Show this on the website again' : 'Hide this from the website';
       adm.addEventListener('click', () => setHidden(t, !t.hidden));
       li.querySelector('.r-act')!.prepend(adm);
+      const ren = document.createElement('button');
+      ren.type = 'button';
+      ren.className = 'adm';
+      ren.textContent = '✏️ Rename';
+      ren.title = 'Change the name shown on the website';
+      ren.addEventListener('click', () => rename(t));
+      li.querySelector('.r-act')!.prepend(ren);
     }
 
     li.querySelector('.r-play')!.addEventListener('click', () => (ok ? start(t, view) : t.link && window.open(t.link, '_blank', 'noopener')));
@@ -573,6 +580,18 @@ const ICON = {
   }
 
   // ---- media team: hide / show -----------------------------------------------
+  async function rename(t: Track) {
+    const name = prompt(`New name for #${t.id}:`, t.title)?.trim().replace(/\s+/g, ' ').slice(0, 160);
+    if (!name || name === t.title) return;
+    const sb = supabase();
+    if (!sb) return;
+    const { error } = await sb.from('audio_messages').update({ title: name }).eq('id', t.id);
+    if (error) return toast('Could not rename it. Are you still signed in?');
+    Object.assign(t, enrich({ ...t, title: name }));
+    toast(`Renamed to “${name}”.`);
+    finaliseSeries(); speakerOptions(); counts(); apply();
+  }
+
   async function setHidden(t: Track, hidden: boolean) {
     const sb = supabase();
     if (!sb) return;
