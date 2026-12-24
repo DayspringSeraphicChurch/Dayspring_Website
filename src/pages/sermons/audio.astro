@@ -163,6 +163,7 @@ const ICON = {
     sbc.rpc('audio_count', { p_id: t.id, p_kind: kind }).then(() => {}, () => {});
   }
   let isAdmin = false;
+  const txStatus = new Map<number, string>(); // media team: transcript status per message
   const state = { tab: 'all', sort: 'new', speaker: '', series: '', q: '' };
 
   // ---- helpers ---------------------------------------------------------------
@@ -346,6 +347,7 @@ const ICON = {
       ren.title = 'Change the name shown on the website';
       ren.addEventListener('click', () => rename(t));
       li.querySelector('.r-act')!.prepend(ren);
+      if (t.kind !== 'Live') li.querySelector('.r-act')!.prepend(txButton(t));
     }
 
     li.querySelector('.r-play')!.addEventListener('click', () => (ok ? start(t, view) : t.link && window.open(t.link, '_blank', 'noopener')));
@@ -604,6 +606,26 @@ const ICON = {
   }
 
   // ---- media team: hide / show -----------------------------------------------
+  // Media team: ask for a transcript of an uploaded message (never live replays).
+  function txButton(t: Track) {
+    const st = txStatus.get(t.id);
+    const b = document.createElement(st === 'ready' || st === 'approved' ? 'a' : 'button') as HTMLButtonElement & HTMLAnchorElement;
+    b.className = 'adm';
+    if (st === 'ready' || st === 'approved') { b.textContent = st === 'ready' ? '📝 Review' : '📝 Transcribed'; b.href = '/Jay-of-clay-09/transcripts/'; return b; }
+    b.type = 'button';
+    if (st === 'pending') { b.textContent = '📝 Queued'; b.disabled = true; b.title = 'Transcribing at the next run (within the hour)'; return b; }
+    b.textContent = '📝 Transcribe';
+    b.title = st === 'skipped' ? 'Skipped automatically (song or too long): transcribe it anyway' : st === 'failed' ? 'Last try failed: try again' : 'Make a transcript of this message';
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const sbc = supabase();
+      const { error } = await sbc!.from('audio_transcripts').upsert({ audio_id: t.id, status: 'pending', error: null, updated_at: new Date().toISOString() });
+      if (error) { b.disabled = false; return toast('Could not queue it: ' + error.message); }
+      txStatus.set(t.id, 'pending'); b.textContent = '📝 Queued';
+      toast('Queued: the transcript will be ready for review in Admin → Transcripts within about an hour.');
+    });
+    return b;
+  }
   async function rename(t: Track) {
     const name = prompt(`New name for #${t.id}:`, t.title)?.trim().replace(/\s+/g, ' ').slice(0, 160);
     if (!name || name === t.title) return;
@@ -679,6 +701,8 @@ const ICON = {
       const { data: st } = await sb.from('site_settings').select('value').eq('key', 'audio_stats').maybeSingle();
       showCounts = !!(st?.value as any)?.show_public;
       if (isAdmin) {
+        const { data: all2 } = await sb.from('audio_transcripts').select('audio_id,status');
+        (all2 ?? []).forEach((x) => txStatus.set(x.audio_id as number, x.status as string));
         const note = $('[data-note]');
         note.hidden = false;
         note.textContent = 'You’re signed in as media team: use the #number buttons to hide or show messages. Listen and download counts show under each title (visitors see them only if turned on in Site settings → Audio library).';

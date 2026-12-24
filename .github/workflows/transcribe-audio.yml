@@ -4,7 +4,7 @@ name: Transcribe sermons
 
 on:
   schedule:
-    - cron: '15 */2 * * *'   # every 2 hours
+    - cron: '15 * * * *'   # every hour
   workflow_dispatch:
 
 concurrency:

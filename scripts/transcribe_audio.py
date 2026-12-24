@@ -17,7 +17,7 @@ MODEL = os.environ.get('GEMINI_MODEL') or 'gemini-3.8-flash'
 # If the first model is busy (503) or not available (404), try the next one.
 MODELS = list(dict.fromkeys([MODEL, 'gemini-3.5-flash', 'gemini-2.5-flash']))
 # Songs (choir renditions, hymns) are not sermons: nothing to transcribe.
-MUSIC = re.compile(r'\b(hymn|choir|chior|rendition|song|special number|praise session|worship session)s?\b', re.I)
+MUSIC = re.compile(r'\b(hymn|choir|chior|rendition|ministration|minstration|song|special number|praise session|worship session)s?\b', re.I)
 SITE = os.environ.get('SITE', 'https://www.dayspringsc.org')
 PER_RUN = int(os.environ.get('PER_RUN', '3'))
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '150'))  # skip anything longer (not a sermon upload)
@@ -43,11 +43,16 @@ def sb(method, path, **kw):
 
 def todo():
     # A failure because Gemini was busy (5xx) is tried again on the next run.
-    done = {r['audio_id'] for r in sb('GET', 'audio_transcripts?select=audio_id,status,error')
-            if not (r['status'] == 'failed' and re.search(r'\b5\d\d\b', r.get('error') or ''))}
+    have = sb('GET', 'audio_transcripts?select=audio_id,status,error')
+    asked = {r['audio_id'] for r in have if r['status'] == 'pending'}  # the media team pressed "Transcribe"
+    done = {r['audio_id'] for r in have
+            if r['status'] != 'pending' and not (r['status'] == 'failed' and re.search(r'\b5\d\d\b', r.get('error') or ''))}
     rows = sb('GET', 'audio_messages?select=id,title,duration,source,size,mime,file_id,audio_url&hidden=is.false'
-              '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=200')
-    return [r for r in rows if r['id'] not in done]
+              '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=1000')
+    for r in rows:
+        r['asked'] = r['id'] in asked
+    rows = [r for r in rows if r['id'] not in done]
+    return sorted(rows, key=lambda r: not r['asked'])  # requested ones first
 
 
 class NotYet(Exception):
@@ -129,10 +134,10 @@ def main():
     for row in todo():
         if done >= PER_RUN:
             break
-        if row.get('duration') and row['duration'] > MAX_MIN * 60:
+        if not row['asked'] and row.get('duration') and row['duration'] > MAX_MIN * 60:
             sb('POST', 'audio_transcripts', json={'audio_id': row['id'], 'status': 'skipped', 'error': 'longer than limit'}, headers={'Prefer': 'resolution=merge-duplicates'})
             continue
-        if MUSIC.search(row.get('title') or ''):
+        if not row['asked'] and MUSIC.search(row.get('title') or ''):
             sb('POST', 'audio_transcripts', json={'audio_id': row['id'], 'status': 'skipped', 'error': 'song, not a sermon'}, headers={'Prefer': 'resolution=merge-duplicates'})
             continue
         print(f"#{row['id']} {row['title']}", flush=True)
