@@ -41,6 +41,10 @@ import notebook from '../../assets/photos/notebook.jpg';
 <script>
   import { supabase, deviceId, savedName } from '../../scripts/chat';
   import { renderProse } from '../../lib/prose';
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-days]', (ctx) => {
+
 
   type Dev = { id: number; day: string; title: string; scripture: string | null; memory_verse: string | null; body: string; prayer: string | null; action_point: string | null; author: string };
   type Com = { id: number; devotional_id: number; name: string; body: string; created_at: string };
@@ -98,7 +102,7 @@ import notebook from '../../assets/photos/notebook.jpg';
   function show(d: Dev) {
     cur = d;
     drawDays();
-    history.replaceState(null, '', d.day === back(0) ? location.pathname : `?day=${d.day}`);
+    history.replaceState(history.state, '', d.day === back(0) ? location.pathname : `?day=${d.day}`);
     const a = $('[data-article]');
     a.innerHTML = `
       <p class="dv-date">${esc(longDay(d.day))}</p>
@@ -204,6 +208,7 @@ import notebook from '../../assets/photos/notebook.jpg';
     }
     show(pick);
   })();
+  });
 </script>
 
 <style>

@@ -182,6 +182,10 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
 
 <script>
   import { watchOnAir } from '../scripts/onair';
+  import { onPage } from '../scripts/page';
+
+  onPage(null, (ctx) => {
+
 
   // ← Back: previous page on this site if there is one, otherwise home.
   document.querySelectorAll<HTMLAnchorElement>('[data-back]').forEach((el) => {
@@ -213,15 +217,15 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
     });
     li.addEventListener('focusout', (e) => { if (!li.contains(e.relatedTarget as Node)) { li.classList.remove('open'); btn?.setAttribute('aria-expanded', 'false'); } });
   });
-  document.addEventListener('click', () => closeAll());
+  ctx.on(document, 'click', () => closeAll());
 
   // LIVE badge: only when we're really on air (YouTube video or Seraphmedia audio), never by the clock.
   const live = document.querySelector<HTMLElement>('[data-live]');
-  if (live) watchOnAir((s) => {
+  if (live) ctx.add(watchOnAir((s) => {
     live.hidden = !(s.video || s.audio);
     live.title = s.video ? 'Watch live now' : 'Listen live now';
     live.setAttribute('href', s.video ? '/live/' : '/live/#audio');
-  });
+  }));
 
   // Phone & tablet menu (slide-in drawer)
   const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
@@ -260,11 +264,11 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
   };
   toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
   menu?.querySelectorAll('[data-menu-close]').forEach((b) => b.addEventListener('click', () => { setOpen(false); toggle?.focus({ preventScroll: true }); }));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setOpen(false); closeAll(); } });
+  ctx.on(document, 'keydown', ((e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); closeAll(); } }) as EventListener);
   menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
   const wide = window.matchMedia('(min-width: 1080px)');
   const onWide = (e: MediaQueryListEvent) => { if (e.matches) setOpen(false); };
-  if (wide.addEventListener) wide.addEventListener('change', onWide); else (wide as any).addListener(onWide);
+  if (wide.addEventListener) ctx.on(wide, 'change', onWide as EventListener); else (wide as any).addListener(onWide);
   // swipe right to close
   let sx = 0, sy = 0;
   drawerEl?.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
@@ -283,7 +287,7 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
     // follow the phone/computer until the visitor chooses
     const mq = matchMedia('(prefers-color-scheme: dark)');
     const follow = () => { if (!localStorage.getItem('ds-theme')) { delete root.dataset.theme; paint(); } };
-    try { mq.addEventListener('change', follow); } catch {}
+    try { ctx.on(mq, 'change', follow); } catch {}
   }
   paint();
   document.querySelectorAll('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => {
@@ -292,6 +296,9 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
     try { localStorage.setItem('ds-theme', next); } catch {}
     paint();
   }));
+    // A page swapped in while the drawer was open must not stay scroll-locked.
+    ctx.add(() => lockScroll(false));
+  });
 </script>
 
 <style>

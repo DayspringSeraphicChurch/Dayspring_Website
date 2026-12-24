@@ -12,6 +12,9 @@
 <script>
   import { todaysService } from '../scripts/schedule';
   import { formatTime } from '../data/site';
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-today]', () => {
 
   const bar = document.querySelector<HTMLElement>('[data-today]');
   const link = document.querySelector<HTMLAnchorElement>('[data-today-link]');
@@ -27,4 +30,5 @@
       try { sessionStorage.setItem(key, svc.id); } catch {}
     });
   }
+  });
 </script>

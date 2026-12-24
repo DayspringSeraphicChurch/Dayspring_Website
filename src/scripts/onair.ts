@@ -17,7 +17,8 @@ export function onAir(fresh = false): Promise<OnAir> {
 }
 
 /** Call `fn` now and every minute with the current on-air state. */
-export function watchOnAir(fn: (s: OnAir) => void) {
+export function watchOnAir(fn: (s: OnAir) => void): () => void {
   onAir().then(fn);
-  setInterval(() => { if (document.visibilityState === 'visible') onAir(true).then(fn); }, 60_000);
+  const h = setInterval(() => { if (document.visibilityState === 'visible') onAir(true).then(fn); }, 60_000);
+  return () => clearInterval(h);
 }

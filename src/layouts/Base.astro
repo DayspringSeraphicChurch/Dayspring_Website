@@ -12,6 +12,7 @@ import TodayBar from '../components/TodayBar.astro';
 import InstallApp from '../components/InstallApp.astro';
 import AppSplash from '../components/AppSplash.astro';
 import PlayDock from '../components/PlayDock.astro';
+import { ClientRouter } from 'astro:transitions';
 import { site, services, branches, seo, geo, announcement, giving, dailyPrayer } from '../data/site';
 import { pageSeo } from '../lib/settings';
 
@@ -30,6 +31,10 @@ const description = over?.description || props.description || site.description;
 const ogImage = over?.og_image || props.ogImage || seo.ogImage || '/og-image.jpg';
 const noindex = over?.noindex ?? false;
 const isHome = Astro.url.pathname === '/';
+// Option 2 (smooth navigation), switched on part by part. Pages listed here move without a browser
+// reload; any other page still loads normally. See src/scripts/page.ts.
+const SMOOTH_PATHS = [/^\/learn\/devotional\/?$/, /^\/learn\/devotional\/archive\/?$/, /^\/sermons\/message\/\d+\/?$/];
+const smooth = SMOOTH_PATHS.some((r) => r.test(Astro.url.pathname));
 const fullTitle = over?.title && !isHome ? over.title : title ? `${title} | ${site.name}` : seo.homeTitle || `${site.name} | ${geo.locality} | Cherubim & Seraphim | ${site.tagline}`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const ogUrl = new URL(ogImage, site.url).href;
@@ -96,6 +101,8 @@ const jsonLd = {
     <script is:inline>document.documentElement.classList.remove('no-js');try{var t=localStorage.getItem('ds-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script id="ds-settings" type="application/json" set:html={JSON.stringify(clientSettings).replace(/</g, '\\u003c')} />
+    {smooth && <ClientRouter fallback="none" />}
+    {smooth && <script is:inline>document.addEventListener('astro:after-swap',function(){try{var t=localStorage.getItem('ds-theme');var d=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=d;}catch(e){}document.documentElement.classList.remove('no-js');});</script>}
     <slot name="head" />
   </head>
   <body>
@@ -111,14 +118,19 @@ const jsonLd = {
     <PlayDock />
     <script>import '../scripts/pwtoggle';</script>
     <script>
-      const io = new IntersectionObserver(
-        (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } }),
-        { rootMargin: '0px 0px -8% 0px' }
-      );
-      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+      import { onPage } from '../scripts/page';
+      onPage(null, (ctx) => {
+        const io = new IntersectionObserver(
+          (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } }),
+          { rootMargin: '0px 0px -8% 0px' }
+        );
+        document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+        ctx.add(() => io.disconnect());
+      });
     </script>
   
     <script>
+      import { onPage } from '../scripts/page';
       // Browsers sometimes autofill a saved email into search boxes, which then filters every list
       // to nothing. Clear an email that appears in a search box without the person typing it.
       {
@@ -127,7 +139,7 @@ const jsonLd = {
         const clean = () => document.querySelectorAll<HTMLInputElement>('input[type=search]').forEach((i) => {
           if (!typed.has(i) && /@/.test(i.value)) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }
         });
-        [300, 1000, 2500, 5000].forEach((t) => setTimeout(clean, t));
+        onPage(null, (ctx) => { [300, 1000, 2500, 5000].forEach((t) => ctx.later(clean, t)); });
       }
     </script>
   </body>

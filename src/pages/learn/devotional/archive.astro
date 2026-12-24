@@ -25,6 +25,10 @@ import notebook from '../../../assets/photos/notebook.jpg';
 <script>
   import { supabase } from '../../../scripts/chat';
   import { renderProse } from '../../../lib/prose';
+  import { onPage } from '../../../scripts/page';
+
+  onPage('[data-one]', (ctx) => {
+
 
   type Item = { id: number; day: string; title: string; scripture: string | null };
   type Dev = Item & { memory_verse: string | null; body: string; prayer: string | null; action_point: string | null; author: string };
@@ -53,13 +57,12 @@ import notebook from '../../../assets/photos/notebook.jpg';
       li.innerHTML = `<a href="?day=${d.day}"><span class="dd">${new Date(d.day + 'T12:00:00Z').getUTCDate()}</span><span class="tt"><strong></strong><small></small></span><span class="go">Read →</span></a>`;
       li.querySelector('strong')!.textContent = d.title;
       li.querySelector('small')!.textContent = [new Date(d.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long' }), d.scripture].filter(Boolean).join(' · ');
-      li.querySelector('a')!.addEventListener('click', (e) => { e.preventDefault(); open(d.day); });
+      // Real links (?day=…): smooth navigation reloads this page's content, and Back works as normal.
       ul!.append(li);
     }
   }
 
   async function open(day: string) {
-    history.pushState(null, '', `?day=${day}`);
     const one = $('[data-one]');
     $('[data-list]').hidden = true; $('[data-count]').hidden = true; $<HTMLElement>('.ar-bar input').hidden = true;
     one.hidden = false;
@@ -67,9 +70,9 @@ import notebook from '../../../assets/photos/notebook.jpg';
     if (!sb) return;
     const { data } = await sb.from('devotionals').select('id,day,title,scripture,memory_verse,body,prayer,action_point,author').eq('status', 'published').eq('day', day).maybeSingle();
     const d = data as Dev | null;
-    if (!d) { one.innerHTML = '<p class="muted">That devotional isn’t available.</p><p><a href="?">← All past devotionals</a></p>'; return; }
+    if (!d) { one.innerHTML = '<p class="muted">That devotional isn’t available.</p><p><a href="/learn/devotional/archive/">← All past devotionals</a></p>'; return; }
     one.innerHTML = `
-      <a class="ar-back" href="?">← All past devotionals</a>
+      <a class="ar-back" href="/learn/devotional/archive/">← All past devotionals</a>
       <p class="dv-date">${esc(longDay(d.day))}</p>
       <h2 class="dv-title">${esc(d.title)}</h2>
       ${d.scripture ? `<p class="dv-scr">📖 Read: <a href="${bible(d.scripture)}" target="_blank" rel="noopener">${esc(d.scripture)}</a></p>` : ''}
@@ -90,8 +93,6 @@ import notebook from '../../../assets/photos/notebook.jpg';
     if (day) return open(day);
     $('[data-one]').hidden = true; $('[data-list]').hidden = false; $('[data-count]').hidden = false; $<HTMLElement>('.ar-bar input').hidden = false;
   }
-  window.addEventListener('popstate', route);
-  document.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest('a[href="?"]'); if (a) { e.preventDefault(); history.pushState(null, '', location.pathname); route(); } });
   $('[data-q]').addEventListener('input', drawList);
 
   (async () => {
@@ -105,6 +106,7 @@ import notebook from '../../../assets/photos/notebook.jpg';
     drawList();
     route();
   })();
+  });
 </script>
 
 <style>

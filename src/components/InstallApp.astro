@@ -3,7 +3,7 @@
 // step-by-step help (Share → Add to Home Screen). Hidden inside the installed app. Any element with
 // [data-install-app] (e.g. the footer link) opens it too. Also registers the service worker (offline).
 ---
-<div class="ia" data-ia hidden role="dialog" aria-labelledby="ia-t">
+<div class="ia" data-ia hidden role="dialog" aria-labelledby="ia-t" transition:persist="install-app">
   <img src="/icon-192.png" alt="" width="52" height="52" />
   <div class="ia-txt">
     <strong id="ia-t">Get the Dayspring app</strong>
@@ -21,6 +21,7 @@
 </div>
 
 <script>
+  import { onPage } from '../scripts/page';
   const box = document.querySelector<HTMLElement>('[data-ia]')!;
   const go = box.querySelector<HTMLButtonElement>('[data-ia-go]')!;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -72,12 +73,12 @@
   // iPhone: suggest it on the 2nd visit (Safari has no install prompt of its own).
   if (ios && !inApp && visits >= 2 && !snoozed()) setTimeout(() => open(false), 4000);
 
-  // Footer link / any [data-install-app] button.
-  document.querySelectorAll<HTMLElement>('[data-install-app]').forEach((b) => {
+  // Footer link / any [data-install-app] button (bound again on every page).
+  onPage('[data-install-app]', () => document.querySelectorAll<HTMLElement>('[data-install-app]').forEach((b) => {
     if (inApp) { b.hidden = true; return; }
-    if (ios) b.hidden = false;
+    if (ios || prompt) b.hidden = false;
     b.addEventListener('click', (e) => { e.preventDefault(); open(true); });
-  });
+  }));
 </script>
 
 <style>

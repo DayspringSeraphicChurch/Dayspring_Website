@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-24 — Option 2 (smooth navigation), Part 1a
+- Astro `<ClientRouter />` switched on page by page via `SMOOTH_PATHS` in `src/layouts/Base.astro` (now: Daily Devotional, Past devotionals, sermon message pages). Other pages load normally; links from a smooth page to them do a normal full load.
+- `src/scripts/page.ts` `onPage(guard, fn)`: runs page code on every (smooth) page load and undoes its timers/listeners/connections when the page is left (`ctx.every/later/on/add`); on normal pages it just runs once. Rule for future code: page scripts go inside `onPage`, and never `history.replaceState(null, …)` (use `history.state`).
+- Converted: Header (menu, dropdowns, LIVE badge, theme), Today bar, reveal-on-scroll, search-autofill guard, password eye, install button, devotional + archive pages. Theme re-applied after each swap. `watchOnAir()` now returns a stop function.
+- PlayDock and the install prompt use `transition:persist`, so on smooth pages audio carries on with no gap.
+
 ### 2026-12-24 — live audio keeps going in the background
 - Live audio (on `/live/` and in the PlayDock): a 20-second stall watchdog reconnects a stream that freezes without an error; up to 200 quiet retries while the app is in the background; reconnect on error/ended in the dock too; lock-screen play/pause buttons wired. YouTube video still pauses in the background (YouTube’s rule on phones).
 

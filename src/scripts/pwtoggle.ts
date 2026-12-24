@@ -1,3 +1,4 @@
+import { onPage } from './page';
 // Adds a show/hide "eye" button inside every password box on the site (including ones added later,
 // e.g. in dialogs). The password is hidden again when the form is submitted.
 const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
@@ -28,6 +29,9 @@ function enhance(input: HTMLInputElement) {
   input.form?.addEventListener('submit', () => { input.type = 'password'; b.innerHTML = EYE; b.setAttribute('aria-pressed', 'false'); });
 }
 const scan = (root: ParentNode) => root.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach(enhance);
-scan(document);
-new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n instanceof HTMLElement) { if (n.matches('input[type="password"]')) enhance(n as HTMLInputElement); else scan(n); } })))
-  .observe(document.body, { childList: true, subtree: true });
+onPage(null, (ctx) => {
+  scan(document);
+  const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n instanceof HTMLElement) { if (n.matches('input[type="password"]')) enhance(n as HTMLInputElement); else scan(n); } })));
+  mo.observe(document.body, { childList: true, subtree: true });
+  ctx.add(() => mo.disconnect());
+});

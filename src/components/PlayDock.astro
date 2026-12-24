@@ -5,7 +5,7 @@
 // bottom (resuming where it was), live video as a small floating player. Phones may refuse to start sound
 // on their own after a page change; then one tap ("Tap to keep listening") resumes it.
 ---
-<div class="dock" data-dock hidden role="region" aria-label="Now playing">
+<div class="dock" data-dock hidden role="region" aria-label="Now playing" transition:persist="playdock">
   <div class="dock-bar" data-dbar hidden>
     <button type="button" class="dock-pp" data-dpp aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path data-dicon d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg></button>
     <div class="dock-txt"><strong data-dtitle></strong><span data-dsub></span></div>
@@ -28,6 +28,8 @@
   const save = (d: Dock | null) => { try { d ? sessionStorage.setItem(KEY, JSON.stringify(d)) : sessionStorage.removeItem(KEY); } catch {} };
   (window as unknown as { dsDock: { save: typeof save; read: typeof read } }).dsDock = { save, read };
 
+  // Smooth navigation swaps <body>: keep the page padding while the dock is showing.
+  document.addEventListener('astro:after-swap', () => { const b = document.querySelector('[data-dock]'); if (b && !(b as HTMLElement).hidden) document.body.classList.add('has-dock'); });
   const d = read();
   const box = document.querySelector<HTMLElement>('[data-dock]')!;
   if (d && !owns) {
@@ -103,6 +105,7 @@
 </script>
 
 <style>
+  /* With smooth navigation the dock survives page changes (transition:persist), so playback has no gap. */
   .dock[hidden], .dock [hidden] { display: none !important; }
   .dock-bar { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); width: min(34rem, calc(100vw - 1.2rem)); display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.7rem; padding: 0.55rem 0.6rem 0.55rem 0.55rem; border-radius: 999px; background: #141218; color: #fff; box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.6); }
   .dock-bar.blocked { outline: 2px solid var(--orange, #ff6a00); }
