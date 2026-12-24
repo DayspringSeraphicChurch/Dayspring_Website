@@ -7,13 +7,17 @@ status 'ready'; the team approves it in Admin -> Transcripts before visitors see
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, optional GEMINI_MODEL, PER_RUN, SITE.
 """
-import json, os, sys, tempfile, time
+import json, os, re, sys, tempfile, time
 import requests
 
 SB = os.environ['SUPABASE_URL'].rstrip('/')
 KEY = os.environ['SUPABASE_SERVICE_ROLE_KEY']
 GEMINI = os.environ.get('GEMINI_API_KEY', '')
 MODEL = os.environ.get('GEMINI_MODEL') or 'gemini-3.8-flash'
+# If the first model is busy (503) or not available (404), try the next one.
+MODELS = list(dict.fromkeys([MODEL, 'gemini-3.5-flash', 'gemini-2.5-flash']))
+# Songs (choir renditions, hymns) are not sermons: nothing to transcribe.
+MUSIC = re.compile(r'\b(hymn|choir|chior|rendition|song|special number|praise session|worship session)s?\b', re.I)
 SITE = os.environ.get('SITE', 'https://www.dayspringsc.org')
 PER_RUN = int(os.environ.get('PER_RUN', '3'))
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '150'))  # skip anything longer (not a sermon upload)
@@ -38,7 +42,9 @@ def sb(method, path, **kw):
 
 
 def todo():
-    done = {r['audio_id'] for r in sb('GET', 'audio_transcripts?select=audio_id')}
+    # A failure because Gemini was busy (5xx) is tried again on the next run.
+    done = {r['audio_id'] for r in sb('GET', 'audio_transcripts?select=audio_id,status,error')
+            if not (r['status'] == 'failed' and re.search(r'\b5\d\d\b', r.get('error') or ''))}
     rows = sb('GET', 'audio_messages?select=id,title,duration,source,size,mime,file_id,audio_url&hidden=is.false'
               '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=200')
     return [r for r in rows if r['id'] not in done]
@@ -96,10 +102,21 @@ def transcribe(row):
         try:
             body = {'contents': [{'parts': [{'file_data': {'mime_type': info['mimeType'], 'file_uri': info['uri']}}, {'text': PROMPT}]}],
                     'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.2, 'maxOutputTokens': 65536}}
-            res = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={GEMINI}', json=body, timeout=900)
-            res.raise_for_status()
-            text = res.json()['candidates'][0]['content']['parts'][0]['text']
-            return json.loads(text)
+            last = None
+            for model in MODELS:
+                for wait in (0, 30, 90):
+                    time.sleep(wait)
+                    res = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI}', json=body, timeout=900)
+                    if res.status_code in (500, 502, 503, 504):
+                        last = res; print(f'  {model} busy ({res.status_code}), waiting', flush=True); continue
+                    break
+                if res.status_code in (404, 500, 502, 503, 504):
+                    last = res; continue  # model missing or still busy: next model
+                res.raise_for_status()
+                text = res.json()['candidates'][0]['content']['parts'][0]['text']
+                out = json.loads(text); out['_model'] = model
+                return out
+            last.raise_for_status()
         finally:
             requests.delete(f"https://generativelanguage.googleapis.com/v1beta/{info['name']}?key={GEMINI}", timeout=30)
 
@@ -115,11 +132,14 @@ def main():
         if row.get('duration') and row['duration'] > MAX_MIN * 60:
             sb('POST', 'audio_transcripts', json={'audio_id': row['id'], 'status': 'skipped', 'error': 'longer than limit'}, headers={'Prefer': 'resolution=merge-duplicates'})
             continue
+        if MUSIC.search(row.get('title') or ''):
+            sb('POST', 'audio_transcripts', json={'audio_id': row['id'], 'status': 'skipped', 'error': 'song, not a sermon'}, headers={'Prefer': 'resolution=merge-duplicates'})
+            continue
         print(f"#{row['id']} {row['title']}", flush=True)
         try:
             out = transcribe(row)
             sb('POST', 'audio_transcripts', headers={'Prefer': 'resolution=merge-duplicates'}, json={
-                'audio_id': row['id'], 'status': 'ready', 'model': MODEL,
+                'audio_id': row['id'], 'status': 'ready', 'model': out.get('_model', MODEL),
                 'transcript': str(out.get('transcript', '')).strip(), 'summary': str(out.get('summary', '')).strip(),
                 'key_points': out.get('key_points') or [], 'scriptures': out.get('scriptures') or [], 'topics': out.get('topics') or [],
                 'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
