@@ -47,7 +47,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
       next = p.get('share') === 'yes' ? 'They’re happy for it to be shared with the prayer team.' : 'Keep it private.';
       break;
     case 'testimony':
-      head = `🙌 New testimony: ${name}${g('category', 60) ? ` — ${g('category', 60)}` : ''}`;
+      head = `🙌 New testimony: ${name}${g('category', 60) ? ` — ${g('category', 60)}` : ''}${g('programme', 120) ? ` (${g('programme', 120)})` : ''}`;
       lines.push(g('body', 600) + (String(p.get('body') ?? '').length > 600 ? '…' : ''), p.get('visibility') === 'public' ? 'May be shared after review.' : 'Private.');
       next = 'Read it and approve it if it can be shared.';
       link = `${site}/Jay-of-clay-09/testimonies/`;

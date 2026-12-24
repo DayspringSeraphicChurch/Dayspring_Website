@@ -44,7 +44,7 @@ import Base from '../../layouts/Base.astro';
   import { staffSignIn } from '../../scripts/signin';
   import { supabase, chatConfigured } from '../../scripts/chat';
   import { canUse } from '../../scripts/access';
-  type T = { id: number; created_at: string; category: string; name: string; email: string | null; phone: string | null; country: string | null; body: string; edited_body: string | null; visibility: 'private' | 'public'; display_name: string; status: string; featured: boolean };
+  type T = { id: number; created_at: string; category: string; name: string; email: string | null; phone: string | null; country: string | null; body: string; edited_body: string | null; visibility: 'private' | 'public'; display_name: string; status: string; featured: boolean; programme: string | null };
   const $ = <E extends HTMLElement = HTMLElement>(s: string) => document.querySelector<E>(s)!;
   let rows: T[] = [];
   let filter = 'pending';
@@ -63,7 +63,7 @@ import Base from '../../layouts/Base.astro';
       li.innerHTML = `<div class="meta"><span class="tag"></span><span class="date"></span></div>
         <p class="who"></p><textarea rows="5"></textarea>
         <div class="acts"></div>`;
-      li.querySelector('.tag')!.textContent = t.category;
+      li.querySelector('.tag')!.textContent = t.category + (t.programme ? ` · ${t.programme}` : '');
       li.querySelector('.date')!.textContent = new Date(t.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' });
       li.querySelector('.who')!.textContent = `${t.name}${t.country ? ' · ' + t.country : ''}${t.phone ? ' · ' + t.phone : ''}${t.email ? ' · ' + t.email : ''}` + (t.visibility === 'public' ? `  —  will show as “${shown(t)}”` : '  —  private');
       const ta = li.querySelector('textarea')!;

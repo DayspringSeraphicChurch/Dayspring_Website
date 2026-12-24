@@ -5,6 +5,9 @@ import PageHeader from '../../components/PageHeader.astro';
 import testimonyPhoto from '../../assets/photos/testimony.jpg';
 import { testimonies } from '../../data/testimonies';
 import { pageContent } from '../../lib/content';
+import { services, dailyPrayer } from '../../data/site';
+// Regular programmes are not offered in the programme list (only special services from the calendar).
+const regular = [...services.map((s) => s.name), dailyPrayer.name, 'NMNM', 'New Morning New Mercy', 'Prayer Hour'].join('|');
 // Wording: Admin → Page content → Testimonies (page & form).
 const c = pageContent('testimonyform');
 const categories = c.list('form.categories').map((x) => x.label).filter(Boolean);
@@ -44,6 +47,11 @@ const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] 
             <select class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="category" required>
               <option value="" disabled selected>Choose one</option>
               {categories.map((c) => <option>{c}</option>)}
+            </select>
+          </label>
+          <label class="tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold" data-prog-wrap hidden><span>Is it from a special programme? <span class="tw:font-normal tw:text-muted">(optional)</span></span>
+            <select class="tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:font-semibold tw:leading-[inherit] tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none" name="programme" data-programme data-regular={regular}>
+              <option value="">No: not linked to a programme</option>
             </select>
           </label>
           <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] tw:gap-space-m">
@@ -160,6 +168,26 @@ const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] 
   onPage('[data-testimony]', (ctx) => {
 
   const f = document.querySelector<HTMLFormElement>('[data-testimony]')!;
+  // Special programmes from the church calendar (last 4 months and the next 2 weeks), newest first.
+  (async () => {
+    const sel = f.querySelector<HTMLSelectElement>('[data-programme]')!;
+    const day = (d: number) => new Date(Date.now() + 3600e3 + d * 864e5).toISOString().slice(0, 10);
+    try {
+      const { events } = await (await fetch(`/api/calendar.json?from=${day(-120)}&to=${day(14)}`)).json() as { events: { title: string; start: string }[] };
+      const regular = new RegExp(sel.dataset.regular!.split('|').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+      // One entry per programme: "Reboot – Day 2" and "Reboot – Day 3" become "Reboot".
+      const name = (t: string) => t.replace(/\s*[-–—:|]?\s*\(?\bday\s*\d+\)?\s*$/i, '').trim();
+      const seen = new Map<string, string>();
+      for (const e of events.slice().sort((a, b) => b.start.localeCompare(a.start))) {
+        const n = name(e.title || '');
+        if (!n || regular.test(n) || seen.has(n.toLowerCase())) continue;
+        seen.set(n.toLowerCase(), n);
+      }
+      if (!ctx.alive() || !seen.size) return;
+      for (const n of seen.values()) sel.append(new Option(n, n));
+      f.querySelector<HTMLElement>('[data-prog-wrap]')!.hidden = false;
+    } catch { /* calendar unavailable: no list */ }
+  })();
   const pub = f.querySelector<HTMLElement>('[data-public]')!;
   const agree = f.querySelector<HTMLInputElement>('[data-agree]')!;
 
@@ -207,6 +235,7 @@ const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] 
           body: String(fd.get('body')).trim(),
           visibility: isPublic ? 'public' : 'private',
           display_name: isPublic ? String(fd.get('display_name') || 'first') : 'first',
+          programme: String(fd.get('programme') || '') || null,
         });
       }
       f.reset();
