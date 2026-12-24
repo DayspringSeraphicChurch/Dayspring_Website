@@ -122,7 +122,7 @@ def transcribe(row):
                     if res.status_code in (500, 502, 503, 504):
                         last = res; print(f'  {model} busy ({res.status_code}), waiting', flush=True); continue
                     break
-                if res.status_code in (404, 500, 502, 503, 504):
+                if res.status_code in (404, 429, 500, 502, 503, 504):  # 429: this model's free allowance is used up: try the next
                     last = res; continue  # model missing or still busy: next model
                 res.raise_for_status()
                 text = res.json()['candidates'][0]['content']['parts'][0]['text']
