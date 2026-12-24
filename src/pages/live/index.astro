@@ -468,11 +468,11 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     audio.addEventListener('playing', () => { tries = 0; set('playing'); });
     // Watchdog: a live stream can stall without any error (weak network, phone in a pocket). If the sound
     // hasn't moved for 20 s while we're meant to be listening, reconnect.
-    let lastT = 0, lastMove = Date.now();
+    let wdT = 0, wdMove = Date.now();
     setInterval(() => {
       if (!want) return;
-      if (audio.currentTime !== lastT) { lastT = audio.currentTime; lastMove = Date.now(); return; }
-      if (Date.now() - lastMove > 20_000 && root.dataset.state !== 'reconnecting') { lastMove = Date.now(); again(); }
+      if (audio.currentTime !== wdT) { wdT = audio.currentTime; wdMove = Date.now(); return; }
+      if (Date.now() - wdMove > 20_000 && root.dataset.state !== 'reconnecting') { wdMove = Date.now(); again(); }
     }, 5000);
     // Lock-screen / notification controls.
     if ('mediaSession' in navigator) {
