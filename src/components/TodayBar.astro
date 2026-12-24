@@ -2,7 +2,7 @@
 // Sonship-style floating "Today" pill. Filled in client-side from Lagos time.
 ---
 
-<div class="tw:fixed tw:bottom-[max(1rem,env(safe-area-inset-bottom))] tw:left-[max(1rem,env(safe-area-inset-left))] tw:z-40 tw:flex tw:max-w-[calc(100vw-2rem)] tw:items-center tw:gap-[0.6rem] tw:rounded-full tw:bg-surface tw:py-[0.45rem] tw:pr-[0.45rem] tw:pl-[0.9rem] tw:text-[0.85rem] tw:text-text tw:shadow-site" data-today hidden role="status">
+<div data-todaybar class="tw:fixed tw:bottom-[max(1rem,env(safe-area-inset-bottom))] tw:left-[max(1rem,env(safe-area-inset-left))] tw:z-40 tw:flex tw:max-w-[calc(100vw-2rem)] tw:items-center tw:gap-[0.6rem] tw:rounded-full tw:bg-surface tw:py-[0.45rem] tw:pr-[0.45rem] tw:pl-[0.9rem] tw:text-[0.85rem] tw:text-text tw:shadow-site" data-today hidden role="status">
   <span class="tw:text-[0.7rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Today</span>
   <a class="tw:truncate tw:font-semibold tw:text-purple-text tw:no-underline tw:hover:underline" href="/visit/#times" data-today-link></a>
   <button type="button" class="tw:grid tw:size-[28px] tw:flex-none tw:place-items-center tw:rounded-full tw:border-0 tw:bg-cream tw:text-[1.1rem] tw:leading-none tw:text-text" aria-label="Dismiss" data-today-close>×</button>

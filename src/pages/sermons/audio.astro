@@ -410,6 +410,14 @@ const ICON = {
   const syncSort = () => $$('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === state.sort)));
 
   // ---- player ----------------------------------------------------------------
+  // Keep playing on other pages (PlayDock in Base): hand over the sermon and its position when leaving.
+  addEventListener('pagehide', () => {
+    const dock = (window as unknown as { dsDock?: { save: (d: unknown) => void } }).dsDock;
+    if (!dock) return;
+    if (current && !audio.paused) dock.save({ kind: 'sermon', id: current.id, src: audio.currentSrc || audio.src, title: current.name, sub: current.speaker, t: audio.currentTime, at: Date.now() });
+    else dock.save(null);
+  });
+
   function start(t: Track, list: Track[]) {
     queue = list.filter(playable);
     load(t, true);

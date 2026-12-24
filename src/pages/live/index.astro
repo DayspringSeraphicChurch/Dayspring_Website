@@ -264,6 +264,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
         if (typeof d.info.muted === 'boolean') muted = d.info.muted;
       }
       (window as unknown as { dsWatching: boolean }).dsWatching = st === 1 && !muted;
+      (window as unknown as { dsVideoPlaying: boolean }).dsVideoPlaying = st === 1;
     });
   }
 
@@ -329,6 +330,17 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   let videoOn = false, audioOn = false;
   const inPrayer = () => { const { day, minutes } = lagosNow(); return day >= 1 && day <= 5 && minutes >= 6 * 60 - 5 && minutes < 6 * 60 + 35; };
   const announce = () => window.dispatchEvent(new CustomEvent('ds-live', { detail: videoOn || audioOn || inPrayer() || upcoming()[0].inWindow }));
+  // ---- keep playing on other pages (PlayDock in Base): hand over what's playing when leaving this page
+  addEventListener('pagehide', () => {
+    const dock = (window as unknown as { dsDock?: { save: (d: unknown) => void } }).dsDock;
+    if (!dock) return;
+    const a = document.querySelector<HTMLAudioElement>('[data-pl-audio]');
+    const f = document.querySelector<HTMLIFrameElement>('#screen iframe');
+    if (a && !a.paused && a.src) dock.save({ kind: 'live-audio', src: a.src, title: 'Dayspring Live · audio', at: Date.now() });
+    else if (f && (window as unknown as { dsVideoPlaying?: boolean }).dsVideoPlaying && document.documentElement.classList.contains('is-live')) dock.save({ kind: 'live-video', src: f.src, title: 'Live service', at: Date.now() });
+    else dock.save(null);
+  });
+
   // ---- sound meter on the On-air card
   // Listening on a computer: the bars follow the real sound (frequencies + loudness) through the Web Audio
   // analyser, like other streaming apps. Phones, people not listening, or a stream that doesn't allow it:

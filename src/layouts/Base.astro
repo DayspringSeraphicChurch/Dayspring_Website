@@ -11,6 +11,7 @@ import Footer from '../components/Footer.astro';
 import TodayBar from '../components/TodayBar.astro';
 import InstallApp from '../components/InstallApp.astro';
 import AppSplash from '../components/AppSplash.astro';
+import PlayDock from '../components/PlayDock.astro';
 import { site, services, branches, seo, geo, announcement, giving, dailyPrayer } from '../data/site';
 import { pageSeo } from '../lib/settings';
 
@@ -107,6 +108,7 @@ const jsonLd = {
     <Footer />
     <TodayBar />
     <InstallApp />
+    <PlayDock />
     <script>import '../scripts/pwtoggle';</script>
     <script>
       const io = new IntersectionObserver(

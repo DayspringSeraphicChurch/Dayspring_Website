@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-24 — keep playing across the site (Option 1)
+- `src/components/PlayDock.astro` (in Base): when you leave `/live/` or the audio library while something plays, the next page carries on: live audio or the sermon (from where it was) in a bar at the bottom, live video as a small floating player (muted start, “Sound on”). Phones that block sound after a page change get “▶ Tap to keep listening”. Hand-off via sessionStorage `ds-dock`, saved on `pagehide` by the live page, the audio library and the dock itself; expires after 3 h; ✕ stops it.
+- Next: Option 2 (Astro client-side navigation) in parts, public pages first.
+
 ### 2026-12-24 — rename live replays (website and Telegram)
 - Audio library (signed in with Sermons & audio): “✏️ Rename” on every message, including live replays.
 - Telegram: new-replay and new-audio prompts have “✏️ Rename it first” (`rn:` callback). The bot asks for the name as a reply, renames it on the website, then offers 📣 Announce with the new name. For anyone with the “New audio & live replays” alert.

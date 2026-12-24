@@ -1,0 +1,104 @@
+---
+// "Keep playing" across the site. Each page is a fresh page load, so leaving /live/ or the audio library
+// would stop the sound. Those pages save what was playing (sessionStorage "ds-dock") when you leave;
+// this dock, on every other page, picks it up: live audio / a sermon keeps playing in a bar at the
+// bottom (resuming where it was), live video as a small floating player. Phones may refuse to start sound
+// on their own after a page change; then one tap ("Tap to keep listening") resumes it.
+---
+<div class="dock" data-dock hidden role="region" aria-label="Now playing">
+  <div class="dock-bar" data-dbar hidden>
+    <button type="button" class="dock-pp" data-dpp aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path data-dicon d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg></button>
+    <div class="dock-txt"><strong data-dtitle></strong><span data-dsub></span></div>
+    <a class="dock-go" data-dgo href="/live/">Open</a>
+    <button type="button" class="dock-x" data-dx aria-label="Stop and close">✕</button>
+  </div>
+  <div class="dock-vid" data-dvid hidden>
+    <div class="dock-vhead"><span><span class="dock-dot"></span> Live</span><a data-dvgo href="/live/">Open</a><button type="button" data-dvsound>🔊 Sound on</button><button type="button" class="dock-x" data-dx aria-label="Close video">✕</button></div>
+    <div class="dock-frame" data-dframe></div>
+  </div>
+  <audio data-daudio preload="none" playsinline></audio>
+</div>
+
+<script>
+  type Dock = { kind: 'live-audio' | 'live-video' | 'sermon'; src: string; title: string; sub?: string; id?: number; t?: number; at: number };
+  const KEY = 'ds-dock';
+  const here = location.pathname;
+  const owns = /^\/live\/?$/.test(here) || /^\/sermons\/audio\/?$/.test(here); // those pages run their own players
+  const read = (): Dock | null => { try { const d = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return d && Date.now() - d.at < 3 * 3600e3 ? d : null; } catch { return null; } };
+  const save = (d: Dock | null) => { try { d ? sessionStorage.setItem(KEY, JSON.stringify(d)) : sessionStorage.removeItem(KEY); } catch {} };
+  (window as unknown as { dsDock: { save: typeof save; read: typeof read } }).dsDock = { save, read };
+
+  const d = read();
+  const box = document.querySelector<HTMLElement>('[data-dock]')!;
+  if (d && !owns) {
+    box.hidden = false;
+    document.body.classList.add('has-dock');
+    const close = () => { save(null); audio.pause(); audio.removeAttribute('src'); box.remove(); document.body.classList.remove('has-dock'); };
+    box.querySelectorAll('[data-dx]').forEach((b) => b.addEventListener('click', close));
+    const audio = box.querySelector<HTMLAudioElement>('[data-daudio]')!;
+
+    if (d.kind === 'live-video') {
+      const v = box.querySelector<HTMLElement>('[data-dvid]')!;
+      v.hidden = false;
+      const f = document.createElement('iframe');
+      // Browsers only allow a video to start by itself when muted: start muted, "Sound on" unmutes.
+      const u = new URL(d.src); u.searchParams.set('autoplay', '1'); u.searchParams.set('mute', '1'); u.searchParams.set('enablejsapi', '1'); u.searchParams.set('origin', location.origin);
+      f.src = u.toString(); f.title = 'Live service'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      box.querySelector('[data-dframe]')!.append(f);
+      const cmd = (func: string) => f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+      box.querySelector('[data-dvsound]')!.addEventListener('click', (e) => { cmd('unMute'); cmd('playVideo'); (e.currentTarget as HTMLElement).remove(); });
+      addEventListener('pagehide', () => save({ ...d, at: Date.now() }));
+    } else {
+      const bar = box.querySelector<HTMLElement>('[data-dbar]')!;
+      bar.hidden = false;
+      box.querySelector('[data-dtitle]')!.textContent = d.title;
+      const sub = box.querySelector<HTMLElement>('[data-dsub]')!;
+      sub.textContent = d.kind === 'live-audio' ? '● Live now' : d.sub || '';
+      const go = box.querySelector<HTMLAnchorElement>('[data-dgo]')!;
+      go.href = d.kind === 'sermon' ? `/sermons/audio/?a=${d.id}` : '/live/';
+      const icon = box.querySelector<SVGPathElement>('[data-dicon]')!;
+      const pp = box.querySelector<HTMLButtonElement>('[data-dpp]')!;
+      const paint = () => { const on = !audio.paused; icon.setAttribute('d', on ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z'); pp.setAttribute('aria-label', on ? 'Pause' : 'Play'); bar.classList.toggle('blocked', false); };
+      audio.addEventListener('play', paint); audio.addEventListener('pause', paint);
+      audio.src = d.src;
+      if (d.kind === 'sermon' && d.t) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = d.t!; } catch {} }, { once: true });
+      audio.play().then(paint).catch(() => {
+        // Phone refused to start sound by itself: one tap resumes.
+        bar.classList.add('blocked');
+        sub.textContent = '▶ Tap to keep listening';
+        icon.setAttribute('d', 'M8 5v14l11-7z');
+      });
+      let userPaused = false;
+      pp.addEventListener('click', () => { userPaused = !audio.paused; if (audio.paused) { if (d.kind === 'live-audio') { audio.src = d.src; } audio.play().catch(() => {}); sub.textContent = d.kind === 'live-audio' ? '● Live now' : d.sub || ''; } else audio.pause(); });
+      // Keep the hand-off going to the next page, with the current position for sermons.
+      addEventListener('pagehide', () => {
+        if (audio.paused && userPaused) return save(null); // stopped on purpose; a blocked start carries on to the next page
+        if (d.kind === 'sermon' && d.id) try { localStorage.setItem('ds-audio-' + d.id, String(Math.floor(audio.currentTime))); } catch {}
+        save({ ...d, t: audio.currentTime, at: Date.now() });
+      });
+      if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.title, artist: d.kind === 'live-audio' ? 'Dayspring Live' : d.sub || 'Dayspring Seraphic Church', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    }
+  }
+</script>
+
+<style>
+  .dock[hidden], .dock [hidden] { display: none !important; }
+  .dock-bar { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); width: min(34rem, calc(100vw - 1.2rem)); display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.7rem; padding: 0.55rem 0.6rem 0.55rem 0.55rem; border-radius: 999px; background: #141218; color: #fff; box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.6); }
+  .dock-bar.blocked { outline: 2px solid var(--orange, #ff6a00); }
+  .dock-pp { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: var(--orange, #ff6a00); color: #141218; cursor: pointer; }
+  .dock-pp svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
+  .dock-txt { display: grid; min-width: 0; line-height: 1.25; }
+  .dock-txt strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.92rem; }
+  .dock-txt span { font-size: 0.78rem; color: rgba(255, 255, 255, 0.7); }
+  .blocked .dock-txt span { color: #ffb14a; font-weight: 700; }
+  .dock-go, .dock-vhead a, .dock-vhead button { border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; padding: 0.3rem 0.8rem; color: #fff; text-decoration: none; font: inherit; font-size: 0.8rem; font-weight: 700; background: transparent; cursor: pointer; }
+  .dock-x { border: 0; background: none; color: rgba(255, 255, 255, 0.7); font-size: 1rem; cursor: pointer; padding: 0.3rem 0.5rem; }
+  .dock-vid { position: fixed; z-index: 70; right: 0.75rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); width: min(22rem, calc(100vw - 1.5rem)); border-radius: 16px; overflow: hidden; background: #141218; color: #fff; box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.6); }
+  .dock-vhead { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.5rem; font-size: 0.8rem; font-weight: 800; }
+  .dock-vhead > span { margin-right: auto; }
+  .dock-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; margin-right: 0.25rem; }
+  .dock-frame { aspect-ratio: 16 / 9; }
+  .dock-frame :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  :global(body.has-dock) { padding-bottom: 5rem; }
+  :global(body.has-dock [data-todaybar]) { display: none !important; }
+</style>
