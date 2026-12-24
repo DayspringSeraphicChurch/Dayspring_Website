@@ -10,12 +10,13 @@ import Base from '../../layouts/Base.astro';
       <header>
         <p class="eyebrow"><a class="adm-home" href="/Jay-of-clay-09/">← Admin home</a> · Media team</p>
         <h1 class="tw:text-step-4">Transcripts</h1>
-        <p class="tw:text-muted">Uploaded messages are transcribed automatically (never live replays). Read each one, fix names or Yoruba words the AI misheard, then <b>Publish</b>. New ones arrive every couple of hours.</p>
+        <p class="tw:text-muted">Uploaded messages are transcribed automatically (never live replays). Read each one, fix names or Yoruba words the AI misheard, then <b>Publish</b>. Not right for the website (a song, a recording problem)? Choose <b>Don’t publish</b>. New ones arrive every hour.</p>
       </header>
       <p class="tw:text-muted" data-msg>Loading…</p>
       <div class="tw:flex tw:flex-wrap tw:gap-2" role="tablist" data-tabs>
         <button type="button" class="chip on" data-s="ready">To check</button>
         <button type="button" class="chip" data-s="approved">Published</button>
+        <button type="button" class="chip" data-s="skipped">Not published</button>
         <button type="button" class="chip" data-s="failed">Failed</button>
       </div>
       <ul class="tw:grid tw:gap-2" data-list></ul>
@@ -33,6 +34,7 @@ import Base from '../../layouts/Base.astro';
           <div class="tw:flex tw:flex-wrap tw:gap-2">
             <button type="button" class="btn btn-primary" data-save="approved">Save &amp; publish</button>
             <button type="button" class="btn btn-ghost dark" data-save="ready">Save, keep unpublished</button>
+            <button type="button" class="btn btn-ghost dark" data-decline>Don’t publish</button>
             <button type="button" class="btn btn-ghost dark" data-redo>Transcribe again</button>
             <button class="btn btn-ghost dark" value="close">Close</button>
           </div>
@@ -57,7 +59,7 @@ import Base from '../../layouts/Base.astro';
     if (error) { $('[data-msg]').textContent = 'Transcripts aren’t set up yet (run setup/supabase-transcripts.sql).'; return; }
     all = (data ?? []) as unknown as Tx[];
     const n = (s: string) => all.filter((t) => t.status === s).length;
-    $('[data-msg]').textContent = `${n('ready')} to check · ${n('approved')} published · ${n('failed')} failed`;
+    $('[data-msg]').textContent = `${n('ready')} to check · ${n('approved')} published · ${n('skipped')} not published · ${n('failed')} failed`;
     draw();
   }
   function draw() {
@@ -67,12 +69,18 @@ import Base from '../../layouts/Base.astro';
     if (!rows.length) ul.innerHTML = '<li class="tw:text-muted">Nothing here.</li>';
     for (const t of rows) {
       const li = document.createElement('li');
-      li.className = 'tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:rounded-site-lg tw:bg-surface tw:p-space-s';
-      li.innerHTML = '<div class="tw:grid"><strong></strong><small class="tw:text-muted"></small></div><div class="tw:flex tw:gap-2"></div>';
+      li.className = 'tw:grid tw:grid-cols-[minmax(0,1fr)_auto] tw:items-center tw:gap-3 tw:rounded-site-lg tw:bg-surface tw:p-space-s';
+      li.innerHTML = '<div class="tw:grid tw:min-w-0"><strong></strong><small class="tw:text-muted tw:truncate"></small></div><div class="tw:flex tw:flex-wrap tw:justify-end tw:gap-2"></div>';
       li.querySelector('strong')!.textContent = t.audio_messages?.title ?? `#${t.audio_id}`;
-      li.querySelector('small')!.textContent = [t.audio_messages?.performer, t.audio_messages && new Date(t.audio_messages.posted_at).toLocaleDateString('en-GB'), t.status === 'failed' ? t.error : t.summary?.slice(0, 90) + '…'].filter(Boolean).join(' · ');
+      li.querySelector('small')!.textContent = [t.audio_messages?.performer, t.audio_messages && new Date(t.audio_messages.posted_at).toLocaleDateString('en-GB'), t.status === 'failed' || (t.status === 'skipped' && !t.transcript) ? t.error : t.summary?.slice(0, 120)].filter(Boolean).join(' · ');
       const box = li.querySelector('div:last-child')!;
-      if (t.status !== 'failed') { const b = document.createElement('button'); b.className = 'btn btn-primary btn-sm'; b.textContent = t.status === 'approved' ? 'Edit' : 'Check'; b.onclick = () => open(t); box.append(b); }
+      if (t.status === 'skipped') {
+        const b = document.createElement('button'); b.className = 'btn btn-ghost dark btn-sm';
+        if (t.transcript) { b.textContent = 'Move back to check'; b.onclick = () => setStatus(t, 'ready'); }
+        else { b.textContent = 'Transcribe anyway'; b.onclick = () => setStatus(t, 'pending'); }
+        box.append(b);
+      }
+      if (t.status === 'ready' || t.status === 'approved' || (t.status === 'skipped' && t.transcript)) { const b = document.createElement('button'); b.className = 'btn btn-primary btn-sm'; b.textContent = t.status === 'approved' ? 'Edit' : 'Check'; b.onclick = () => open(t); box.append(b); }
       if (t.status === 'approved') { const a = document.createElement('a'); a.className = 'btn btn-ghost dark btn-sm'; a.href = `/sermons/message/${t.audio_id}/`; a.target = '_blank'; a.textContent = 'View'; box.append(a); }
       if (t.status === 'failed') { const b = document.createElement('button'); b.className = 'btn btn-ghost dark btn-sm'; b.textContent = 'Try again'; b.onclick = () => redo(t); box.append(b); }
       ul.append(li);
@@ -86,8 +94,19 @@ import Base from '../../layouts/Base.astro';
     $('[data-dm]').textContent = '';
     $<HTMLDialogElement>('[data-dlg]').showModal();
   }
+  async function setStatus(t: Tx, status: string, note?: string) {
+    const { error } = await sb!.from('audio_transcripts').update({ status, updated_at: new Date().toISOString(), ...(note !== undefined ? { error: note } : {}), ...(status !== 'approved' ? { approved_at: null } : {}) }).eq('audio_id', t.audio_id);
+    if (error) { alert('Could not change it. Do you have Sermons & audio access?'); return; }
+    load();
+  }
+  $('[data-decline]').addEventListener('click', async () => {
+    if (!cur) return;
+    if (!confirm('Don’t publish this transcript? Visitors won’t see it. It moves to “Not published”, where you can bring it back later.')) return;
+    $<HTMLDialogElement>('[data-dlg]').close();
+    await setStatus(cur, 'skipped', 'Not published (team decision)');
+  });
   async function redo(t: Tx) {
-    if (!confirm('Delete this transcript and make a new one at the next run (within 2 hours)?')) return;
+    if (!confirm('Delete this transcript and make a new one at the next run (within the hour)?')) return;
     await sb!.from('audio_transcripts').delete().eq('audio_id', t.audio_id);
     $<HTMLDialogElement>('[data-dlg]').close();
     load();
