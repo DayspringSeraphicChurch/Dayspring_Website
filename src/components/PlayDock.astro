@@ -144,6 +144,16 @@
     video(src: string) { showVideo({ kind: 'live-video', src, title: 'Live service', at: Date.now() }); },
     /** The page's own player started: the dock steps aside. */
     stop: hide,
+    /** Back on the page that owns the sound: give that page the playing <audio> and close quietly. */
+    release(kind: Dock['kind']): HTMLAudioElement | null {
+      if (box.hidden || cur?.kind !== kind || audio.paused) return null;
+      unbind?.(); unbind = null;
+      const el = audio, fresh = document.createElement('audio');
+      fresh.setAttribute('data-daudio', ''); fresh.preload = 'none';
+      el.replaceWith(fresh); audio = fresh; el.removeAttribute('data-daudio');
+      bar.hidden = true; box.hidden = true; cur = null; save(null); bodyPad();
+      return el;
+    },
     /** What the dock is playing right now (or null). */
     current: () => (box.hidden ? null : cur),
   };

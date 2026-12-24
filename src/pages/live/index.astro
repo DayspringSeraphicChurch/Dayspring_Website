@@ -336,7 +336,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   const inPrayer = () => { const { day, minutes } = lagosNow(); return day >= 1 && day <= 5 && minutes >= 6 * 60 - 5 && minutes < 6 * 60 + 35; };
   const announce = () => window.dispatchEvent(new CustomEvent('ds-live', { detail: videoOn || audioOn || inPrayer() || upcoming()[0].inWindow }));
   // ---- keep playing on other pages (PlayDock in Base): hand over what's playing when leaving this page
-  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; video: (src: string) => void; stop: () => void; current: () => unknown };
+  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; video: (src: string) => void; stop: () => void; current: () => unknown; release: (k: string) => HTMLAudioElement | null };
   const dockApi = () => (window as unknown as { dsDock?: DockApi }).dsDock;
   // Smooth navigation away: the bottom player takes over this page's <audio> (no break in the sound),
   // or carries the live video on in the corner. Registered first, so it runs after this page's own
@@ -448,6 +448,9 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   // ---- our live audio player
   const player = (() => {
     const root = $('[data-player]');
+    // Back from another page while the bottom player carries the live audio: take the same player back.
+    const handed = dockApi()?.release('live-audio') ?? null;
+    if (handed) { handed.setAttribute('data-pl-audio', ''); $('[data-pl-audio]').replaceWith(handed); }
     const audio = $<HTMLAudioElement>('[data-pl-audio]');
     const btn = $<HTMLButtonElement>('[data-pl-btn]');
     const stateEl = $('[data-pl-state]'), hint = $('[data-pl-hint]');
@@ -519,6 +522,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       navigator.mediaSession.setActionHandler('play', () => { if (!want) btn.click(); });
       navigator.mediaSession.setActionHandler('pause', () => { if (want) stop(); });
     }
+    if (handed) { want = true; live = true; set('playing'); }
     return {
       onAir(on: boolean) {
         live = on;

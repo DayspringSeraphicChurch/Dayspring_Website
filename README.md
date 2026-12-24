@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-24 — Bottom player hands the sound back on "Open"
+- New `dsDock.release(kind)`: when you return to the live page (live audio) or the audio library (a sermon) while the bottom player is carrying that sound, the page takes the same playing `<audio>` element back, the bottom bar closes, and the page shows "Listening live" / the pause button instead of "tap to listen". No restart, no double sound.
+- Audio library skips reloading the source when the handed-back sermon is the one in `?a=`.
+
 ### 2026-12-24 — Special-service replays are never cleared out
 - `replayRetention` (src/lib/replays.ts) now checks each replay due for its warning or removal against the church calendar (`calendarEventAt`, start = posted_at − duration). If it was a timed calendar event that is not a regular weekly service, NMNM or Prayer Hour, it is marked `keep` and kept for good: no Telegram warning and no removal.
 - `plannedService` reuses `calendarEventAt`.

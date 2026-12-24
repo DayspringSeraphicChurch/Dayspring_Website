@@ -139,6 +139,12 @@ const ICON = {
   const BIG = 20 * 1024 * 1024;
   const STEP = 60;
 
+  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; stop: () => void; current: () => unknown; release: (k: string) => HTMLAudioElement | null };
+  const dock = () => (window as unknown as { dsDock?: DockApi }).dsDock;
+  // Back from another page while the bottom player carries a sermon: take the same player back.
+  const handedId = Number((dock()?.current() as { id?: number } | null)?.id) || 0;
+  let handed = handedId ? dock()?.release('sermon') ?? null : null;
+  if (handed) { handed.setAttribute('data-audio', ''); $('[data-audio]').replaceWith(handed); }
   const audio = $<HTMLAudioElement>('[data-audio]');
   const seek = $<HTMLInputElement>('[data-seek]');
   let all: Track[] = [];
@@ -415,8 +421,6 @@ const ICON = {
 
   // ---- player ----------------------------------------------------------------
   // Keep playing on other pages (PlayDock in Base): hand over the sermon and its position when leaving.
-  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; stop: () => void; current: () => unknown };
-  const dock = () => (window as unknown as { dsDock?: DockApi }).dsDock;
   // Leaving with smooth navigation: the bottom player takes over this very <audio>, so it never stops.
   // (Registered first, so it runs after this page's own listeners have been removed.)
   ctx.add(() => {
@@ -436,7 +440,8 @@ const ICON = {
   function load(t: Track, autoplay: boolean) {
     if (current?.id === t.id && audio.src) { if (autoplay) toggle(); return; }
     current = t;
-    audio.src = src(t);
+    if (handed && t.id === handedId) handed = null; // already playing this one: carry on
+    else audio.src = src(t);
     $('[data-ptitle]').textContent = t.name;
     $('[data-psub]').textContent = [t.speaker, day(t.posted_at)].filter(Boolean).join(' · ');
     $('[data-player]').hidden = false;
@@ -695,6 +700,7 @@ const ICON = {
     if (t && playable(t)) {
       queue = view.filter(playable);
       load(t, false);
+      if (!audio.paused) { icon(); $('[data-dur]').textContent = clock(audio.duration); seek.max = String(Math.floor(audio.duration) || 100); }
       document.querySelector(`.r[data-id="${id}"]`)?.scrollIntoView({ block: 'center' });
     }
   }
