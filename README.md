@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-27 — Souls-won report is easy to find
+- `/vision-2030/report/` is now linked from the phone shortcuts on the homepage ("Souls won"), the top menu (About Us) and the phone menu ("Report souls won"), and the homepage Vision 2030 band. On the Vision 2030 page, the "Go with us" card now says "Report souls won".
+- Printable QR poster at `/vision-2030/report/qr/` (opens the short link `/souls`), linked from Admin → Vision 2030 → Souls won.
+- New phone menu icon `soul` (Admin → Menu). A menu saved in Admin → Menu replaces the built-in one, so new built-in links must be added there too.
+
 ### 2026-12-27 — Split replays are named Part 1, Part 2
 - When a live stream drops and comes back within about 20 minutes, its replays are named “… (Part 1)”, “… (Part 2)” and so on as each new piece arrives (`src/lib/replayParts.ts`, used by `importReplays`). Only replays with the same automatic name are joined, so two different services back to back keep their own names. The Telegram prompt for the new piece says when an earlier one was renamed.
 - A name typed by the media team (website or Telegram ✏️ Rename) is never changed. `audio_messages.auto_title` keeps the name the site chose, so the next piece still gets its number after a rename (`setup/supabase-replay-parts.sql`, applied).
