@@ -717,7 +717,8 @@ const ICON = {
     apply();
 
     const qs = new URLSearchParams(location.search);
-    const id = Number(qs.get('a'));
+    // Opened from the menu (no ?a=) while the bottom player carried a sermon: show that one's controls.
+    const id = Number(qs.get('a')) || (handed ? handedId : 0);
     const t = id && all.find((x) => x.id === id);
     // A live replay (or ?tab=live) opens on the Live replays tab, where it is listed.
     if ((t && t.kind === 'Live') || /^live/i.test(qs.get('tab') ?? '')) document.querySelector<HTMLButtonElement>('[data-tab="Live"]')?.click();

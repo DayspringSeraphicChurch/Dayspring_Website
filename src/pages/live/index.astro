@@ -198,6 +198,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   import { lagosNow } from '../../scripts/schedule';
   import { supabase } from '../../scripts/chat';
   import { onPage } from '../../scripts/page';
+  import { liveVideo } from '../../scripts/livevideo';
 
   onPage('#screen', (pg) => {
 
@@ -244,33 +245,16 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     if (title) $('[data-title]').textContent = title;
     if (playing) return;
     const ch = screen.dataset.channel;
-    const api = `&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
-    embed(videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&rel=0${api}` : `https://www.youtube.com/embed/live_stream?channel=${ch}&autoplay=1&mute=1&playsinline=1${api}`, 'Live service');
-    watchVideo(screen.querySelector('iframe')!);
+    // Back from another page while the corner player carries the live video: show that same player here.
+    if (!dockApi()?.releaseVideo()) liveVideo.open(videoId ? `https://www.youtube.com/embed/${videoId}?rel=0` : `https://www.youtube.com/embed/live_stream?channel=${ch}`);
+    screen.replaceChildren();
+    liveVideo.showIn(screen);
+    playing = true;
   }
 
   // Online attendance counts people actually WATCHING the live video here: playing AND sound on (the video
   // starts muted on its own, so a muted autoplay is just someone with the page open). Audio listeners are
-  // counted by Seraphmedia. Read via the YouTube player's postMessage events; LiveChat checks
-  // window.dsWatching before each attendance ping.
-  function watchVideo(f: HTMLIFrameElement) {
-    (window as unknown as { dsWatching: boolean }).dsWatching = false;
-    let st = -1, muted = true;
-    const hello = () => f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'live', channel: 'widget' }), '*');
-    f.addEventListener('load', () => { hello(); setTimeout(hello, 1500); });
-    pg.on(window, 'message', ((e: MessageEvent) => {
-      if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname) || e.source !== f.contentWindow) return;
-      let d: { event?: string; info?: { playerState?: number; muted?: boolean } } = {};
-      try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
-      if (d.event === 'onStateChange' && typeof d.info === 'number') st = d.info as unknown as number;
-      if (d.info && typeof d.info === 'object') {
-        if (typeof d.info.playerState === 'number') st = d.info.playerState;
-        if (typeof d.info.muted === 'boolean') muted = d.info.muted;
-      }
-      (window as unknown as { dsWatching: boolean }).dsWatching = st === 1 && !muted;
-      (window as unknown as { dsVideoPlaying: boolean }).dsVideoPlaying = st === 1;
-    }) as EventListener);
-  }
+  // counted by Seraphmedia. scripts/livevideo.ts keeps window.dsWatching; LiveChat checks it before each ping.
 
   // Church-calendar events beat the weekly programme: a timed event before the next weekly service
   // becomes "Next", and a programme running over several days (e.g. a 7-day Reboot) is shown as on now.
@@ -336,27 +320,24 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   const inPrayer = () => { const { day, minutes } = lagosNow(); return day >= 1 && day <= 5 && minutes >= 6 * 60 - 5 && minutes < 6 * 60 + 35; };
   const announce = () => window.dispatchEvent(new CustomEvent('ds-live', { detail: videoOn || audioOn || inPrayer() || upcoming()[0].inWindow }));
   // ---- keep playing on other pages (PlayDock in Base): hand over what's playing when leaving this page
-  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; video: (src: string) => void; stop: () => void; current: () => unknown; release: (k: string) => HTMLAudioElement | null };
+  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; video: (src: string) => void; stop: () => void; current: () => unknown; release: (k: string) => HTMLAudioElement | null; releaseVideo: () => boolean };
   const dockApi = () => (window as unknown as { dsDock?: DockApi }).dsDock;
   // Smooth navigation away: the bottom player takes over this page's <audio> (no break in the sound),
   // or carries the live video on in the corner. Registered first, so it runs after this page's own
   // listeners are gone. Also tidy what this page set on <html> / window.
   pg.add(() => {
     const a = document.querySelector<HTMLAudioElement>('[data-pl-audio]');
-    const f = document.querySelector<HTMLIFrameElement>('#screen iframe');
-    const w = window as unknown as { dsWatching?: boolean; dsVideoPlaying?: boolean };
     if (a && !a.paused && a.src) dockApi()?.adopt(a, { kind: 'live-audio', title: 'Dayspring Live · audio', src: a.src.split('?')[0] });
-    else if (f && w.dsVideoPlaying && document.documentElement.classList.contains('is-live')) dockApi()?.video(f.src);
+    else if (liveVideo.playing()) dockApi()?.video(liveVideo.src()!);
+    else liveVideo.close();
     document.documentElement.classList.remove('is-live');
-    w.dsWatching = false; w.dsVideoPlaying = false;
   });
   pg.on(window, 'pagehide', () => {
     const dock = dockApi();
     if (!dock) return;
     const a = document.querySelector<HTMLAudioElement>('[data-pl-audio]');
-    const f = document.querySelector<HTMLIFrameElement>('#screen iframe');
     if (a && !a.paused && a.src) dock.save({ kind: 'live-audio', src: a.src, title: 'Dayspring Live · audio', at: Date.now() });
-    else if (f && (window as unknown as { dsVideoPlaying?: boolean }).dsVideoPlaying && document.documentElement.classList.contains('is-live')) dock.save({ kind: 'live-video', src: f.src, title: 'Live service', at: Date.now() });
+    else if (liveVideo.playing()) dock.save({ kind: 'live-video', src: liveVideo.src(), title: 'Live service', at: Date.now() });
     else dock.save(null);
   });
 
@@ -454,7 +435,9 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     const audio = $<HTMLAudioElement>('[data-pl-audio]');
     const btn = $<HTMLButtonElement>('[data-pl-btn]');
     const stateEl = $('[data-pl-state]'), hint = $('[data-pl-hint]');
-    let SRC = root.dataset.src!;
+    // Keep to the channel already playing: starting from the default one would make the first live check
+    // see a "different" stream and reconnect.
+    let SRC = handed ? handed.src.split('?')[0] : root.dataset.src!;
     let live = false, want = false, tries = 0, retry = 0 as unknown as ReturnType<typeof setTimeout>;
     type S = 'off' | 'ready' | 'connecting' | 'playing' | 'reconnecting';
     const set = (st: S) => {
@@ -637,6 +620,8 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     $('[data-eyebrow]').textContent = 'Latest message';
   });
 
+  // The corner player is carrying the live video: take it back at once, without waiting for the live check.
+  if ((dockApi()?.current() as { kind?: string } | null)?.kind === 'live-video') goLive(null);
   check();
   // Re-check every minute near service time, every 5 minutes otherwise.
   const loop = () => pg.later(async () => { if (!pg.alive()) return; await check(); loop(); }, upcoming()[0].diff < 30 ? 60_000 : 300_000);
