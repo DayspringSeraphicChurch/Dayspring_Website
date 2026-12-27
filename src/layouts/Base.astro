@@ -11,6 +11,7 @@ import Footer from '../components/Footer.astro';
 import TodayBar from '../components/TodayBar.astro';
 import InstallApp from '../components/InstallApp.astro';
 import AppSplash from '../components/AppSplash.astro';
+import PageLoader from '../components/PageLoader.astro';
 import PlayDock from '../components/PlayDock.astro';
 import { ClientRouter } from 'astro:transitions';
 import { site, services, branches, seo, geo, announcement, giving, dailyPrayer } from '../data/site';
@@ -109,6 +110,7 @@ const jsonLd = {
     <slot name="head" />
   </head>
   <body>
+    <PageLoader />
     <AppSplash />
     <a class="skip-link" href="#main">Skip to content</a>
     <Header showBack={showBack} currentPath={Astro.url.pathname} />
@@ -119,6 +121,7 @@ const jsonLd = {
     <TodayBar />
     <InstallApp />
     <PlayDock />
+    <script is:inline>window.dsLoader && window.dsLoader.arrived();</script>
     <script>import '../scripts/pwtoggle';</script>
     <script>
       import { onPage } from '../scripts/page';

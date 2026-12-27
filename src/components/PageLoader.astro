@@ -1,0 +1,76 @@
+---
+// The Dayspring loading animation (sun, rays and leaves), on every page that uses Base.astro.
+// It never makes anyone wait: it only covers time the page is really still loading.
+//   1. Opening a page: covers it until the page has arrived and the pictures on the first screen are in
+//      (2.5 s at most). A page that is already saved on the phone shows straight away.
+//   2. Moving to another page: appears only if the next page takes longer than 0.3 s.
+// It sits below the bottom player (z-index 70), so playing audio stays visible and is never touched.
+import loader from '../assets/dayspring-loader.svg?url';
+import still from '../assets/dayspring-loader-still.svg?url'; // for visitors who ask for reduced motion
+---
+<div class="pgl" data-page-loader role="status">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset={still} />
+    <img src={loader} alt="Loading" width="564" height="522" fetchpriority="high" decoding="async" />
+  </picture>
+</div>
+<script is:inline>
+  (function () {
+    // Runs once per real page load; after a smooth page change the listeners below are still there.
+    if (window.dsLoader) return;
+    var root = document.documentElement, wait, cap;
+    // "opening" = first load (cover at once), "moving" = on the way to another page (fades in).
+    function hide() { clearTimeout(wait); clearTimeout(cap); delete root.dataset.loading; }
+    function show(kind, max) { clearTimeout(cap); root.dataset.loading = kind; cap = setTimeout(hide, max); }
+    function soon() { clearTimeout(wait); wait = setTimeout(function () { show('moving', 15000); }, 300); }
+
+    window.dsLoader = {
+      // Called at the end of <body>: the page is here, so wait only for pictures on the first screen.
+      arrived: function () {
+        if (root.dataset.loading !== 'opening') return;
+        var left = [].filter.call(document.images, function (i) {
+          if (i.complete || i.closest('[data-page-loader]')) return false;
+          var r = i.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+        }).length;
+        if (!left) return hide();
+        function one(e) {
+          if (e.target.tagName !== 'IMG' || e.target.closest('[data-page-loader]')) return;
+          // Count again rather than counting down: slides can be added or hidden meanwhile.
+          document.removeEventListener('load', one, true); document.removeEventListener('error', one, true);
+          window.dsLoader.arrived();
+        }
+        document.addEventListener('load', one, true);
+        document.addEventListener('error', one, true);
+      },
+    };
+    show('opening', 2500);
+
+    // Smooth page changes (public pages). The page swap itself also clears the attribute on <html>.
+    document.addEventListener('astro:before-preparation', soon);
+    document.addEventListener('astro:before-swap', function () { clearTimeout(wait); });
+    document.addEventListener('astro:after-swap', hide);
+    document.addEventListener('astro:page-load', hide);
+
+    // Ordinary page changes (admin, account and student pages). Downloads, new tabs and jumps within the
+    // page are left alone, because no new page arrives to take the animation away.
+    addEventListener('click', function (e) {
+      if (document.querySelector('meta[name="astro-view-transitions-enabled"]')) return;
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self') || a.origin !== location.origin) return;
+      if (/^\/(api|ics)\//.test(a.pathname) || /\.(?!html?$)\w{2,5}$/i.test(a.pathname)) return;
+      if (a.pathname === location.pathname && a.search === location.search) return;
+      soon();
+    });
+    // Coming back with the Back button can bring a page exactly as it was left, animation included.
+    addEventListener('pageshow', function (e) { if (e.persisted) hide(); });
+  })();
+</script>
+<style>
+  .pgl { position: fixed; inset: 0; z-index: 65; display: grid; place-items: center; background: var(--paper); opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
+  .pgl img { width: clamp(88px, 24vw, 132px); height: auto; }
+  :global(html[data-loading]) .pgl { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
+  :global(html[data-loading='opening']) .pgl { transition: none; }
+  @media print { .pgl { display: none; } }
+</style>

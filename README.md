@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-27 — Dayspring loading animation on every page
+- `src/components/PageLoader.astro` (in Base, so public, admin, account and student pages): the sun-and-leaves animation (`src/assets/dayspring-loader.svg`) on the page's own light or dark background.
+- It adds no waiting time. Opening a page: shown until the page and the pictures on its first screen have arrived, 2.5 s at most. Moving to another page: shown only when the next page takes longer than 0.3 s.
+- It sits under the bottom player and touches no audio or video, so a live service keeps playing. Visitors who ask for reduced motion see the finished logo, still.
+- The two printable QR posters don't use Base and have no animation. To change the picture, replace the SVG and its `-still` copy (keep it small: it is about 12 KB compressed).
+
 ### 2026-12-27 — Second contact email
 - **info@dayspringsc.org** is shown beside the church Gmail on the Contact page, the footer, the church map block and in the details for Google. Editable in Admin → Site settings → Contact → Second email.
 
