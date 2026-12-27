@@ -32,13 +32,15 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   const branch = b.branch === 'oke-aro' ? 'oke-aro' : 'laibuga';
   const mode = ['alone', 'partner', 'team'].includes(String(b.mode)) ? String(b.mode) : 'alone';
 
-  // Who they went with: the partner's name, or the team members' names separated by commas.
+  // Who they went with: the partner, or the team members separated by commas, each as "Name" or "Name (phone)".
   // Names are asked for on the page; a report without them (a page opened before this was added) is still accepted.
   const team_name = mode === 'team' ? s(b.team_name, 80) : '';
-  const companions = mode === 'partner' ? s(b.partner_name, 80)
-    : mode === 'team' && Array.isArray(b.team_members) ? b.team_members.slice(0, 30).map((x) => s(x, 80)).filter(Boolean).join(', ') : '';
+  const person = (name: unknown, tel: unknown) => { const n = s(name, 80), p = phone(tel); return n && p ? `${n} (${p})` : n; };
+  const member = (m: unknown) => (m && typeof m === 'object' ? person((m as Record<string, unknown>).name, (m as Record<string, unknown>).phone) : person(m, ''));
+  const companions = mode === 'partner' ? person(b.partner_name, b.partner_phone)
+    : mode === 'team' && Array.isArray(b.team_members) ? b.team_members.slice(0, 30).map(member).filter(Boolean).join(', ').slice(0, 2500) : ''; // 2500 = the column's limit
   const wentWith = mode === 'partner' ? `with ${companions || 'a partner'}`
-    : mode === 'team' ? `with ${team_name ? `team “${team_name}”` : 'a team'}${companions ? `: ${companions.length > 600 ? `${companions.slice(0, 600)}…` : companions}` : ''}` : ''; // kept short: Follow-up notes have a length limit
+    : mode === 'team' ? `with ${team_name ? `team “${team_name}”` : 'a team'}${companions ? `: ${companions.length > 1200 ? `${companions.slice(0, 1200)}…` : companions}` : ''}` : ''; // kept short: Follow-up notes have a length limit
 
   if (reporter_name.length < 2) return json({ error: 'Enter your full name.' }, 400);
   if (reporter_phone.replace(/\D/g, '').length < 10) return json({ error: 'Enter your phone number.' }, 400);
