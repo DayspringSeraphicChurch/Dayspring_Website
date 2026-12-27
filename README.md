@@ -50,6 +50,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 - `src/components/PageLoader.astro` (in Base, so public, admin, account and student pages): the sun-and-leaves animation (`src/assets/dayspring-loader.svg`) on the page's own light or dark background.
 - It adds no waiting time. Opening a page: shown until the page and the pictures on its first screen have arrived, 2.5 s at most. Moving to another page: shown only when the next page takes longer than 0.3 s.
 - It sits under the bottom player and touches no audio or video, so a live service keeps playing. Visitors who ask for reduced motion see the finished logo, still.
+- The installed app's opening screen (`AppSplash.astro`) plays the same animation in place of the still logo. The church name, tagline and special-day greetings are unchanged.
 - The two printable QR posters don't use Base and have no animation. To change the picture, replace the SVG and its `-still` copy (keep it small: it is about 12 KB compressed).
 
 ### 2026-12-27 — Second contact email
