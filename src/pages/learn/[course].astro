@@ -13,7 +13,7 @@ const photo = [welcome, bibleStudy, preaching][c.step - 1];
 const next = courses.find((x) => x.step === c.step + 1);
 const facts = c.facts.filter((f) => f.value);
 const fact = 'tw:border-b tw:border-line-light tw:py-space-s';
-const dt = 'tw:text-[0.72rem] tw:font-bold tw:tracking-[0.16em] tw:text-gold tw:uppercase';
+const dt = 'tw:text-[max(12px,0.72rem)] tw:font-bold tw:tracking-[0.16em] tw:text-gold tw:uppercase';
 const dd = 'tw:mx-0 tw:mt-[0.2rem] tw:mb-0';
 ---
 
@@ -26,7 +26,7 @@ const dd = 'tw:mx-0 tw:mt-[0.2rem] tw:mb-0';
         <p class="eyebrow">Step {c.step} of {courses.length}</p>
         <p class="tw:text-step-1 tw:leading-[1.6]">{c.intro}</p>
         <h2 class="tw:mt-space-m tw:text-step-3">What you’ll gain</h2>
-        <ul class="tw:m-0 tw:grid tw:list-none tw:gap-space-s tw:p-0">{c.outcomes.map((o) => <li class="tw:relative tw:pl-8 tw:text-step-0 tw:before:absolute tw:before:top-0 tw:before:left-0 tw:before:grid tw:before:size-[1.4rem] tw:before:place-items-center tw:before:rounded-full tw:before:bg-orange tw:before:text-[0.8rem] tw:before:font-extrabold tw:before:text-ink tw:before:content-['✓']">{o}</li>)}</ul>
+        <ul class="tw:m-0 tw:grid tw:list-none tw:gap-space-s tw:p-0">{c.outcomes.map((o) => <li class="tw:relative tw:pl-8 tw:text-step-0 tw:before:absolute tw:before:top-0 tw:before:left-0 tw:before:grid tw:before:size-[1.4rem] tw:before:place-items-center tw:before:rounded-full tw:before:bg-orange tw:before:text-[max(12px,0.8rem)] tw:before:font-extrabold tw:before:text-ink tw:before:content-['✓']">{o}</li>)}</ul>
         {next && <p class="tw:mt-space-m tw:font-semibold">After this: <a class="tw:text-purple-text" href={`/learn/${next.slug}/`}>{next.title} →</a></p>}
       </div>
       <aside class="tw:sticky tw:top-[calc(var(--header-h)+1.5rem)] tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-purple-deep tw:p-space-l tw:text-white tw:max-[901px]:static">
@@ -57,9 +57,9 @@ const dd = 'tw:mx-0 tw:mt-[0.2rem] tw:mb-0';
           <ol class="tw:mx-0 tw:mt-space-l tw:mb-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] tw:gap-space-m tw:p-0">
             {c.modules.map((m, i) => (
               <li class="tw:grid tw:grid-cols-[auto_1fr] tw:items-start tw:gap-space-m tw:rounded-site-lg tw:border tw:border-line tw:bg-surface tw:p-space-l">
-                <span class="tw:font-serif tw:text-step-3 tw:leading-none tw:text-orange">{String(i + 1).padStart(2, '0')}</span>
+                <span class="tw:font-serif tw:text-step-3 tw:leading-none tw:text-orange-text">{String(i + 1).padStart(2, '0')}</span>
                 <div>
-                  <h3 class="tw:text-step-1 tw:leading-[1.25]">{m.title}{m.tag && <span class="tw:ml-2 tw:inline-block tw:rounded-full tw:bg-cream tw:px-[0.55rem] tw:py-[0.1rem] tw:align-middle tw:font-sans tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.06em] tw:text-purple-text">{m.tag}</span>}</h3>
+                  <h3 class="tw:text-step-1 tw:leading-[1.25]">{m.title}{m.tag && <span class="tw:ml-2 tw:inline-block tw:rounded-full tw:bg-cream tw:px-[0.55rem] tw:py-[0.1rem] tw:align-middle tw:font-sans tw:text-[max(12px,0.72rem)] tw:font-extrabold tw:tracking-[0.06em] tw:text-purple-text">{m.tag}</span>}</h3>
                   <p class="tw:mt-[0.35rem] tw:leading-[1.6] tw:text-muted">{m.text}</p>
                 </div>
               </li>

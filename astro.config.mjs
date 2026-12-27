@@ -33,7 +33,7 @@ export default defineConfig({
   // sitemap-index.xml for Google — public pages only (no admin, student portal, previews or redirects).
   // React (with Tailwind + shadcn/ui) is used only for admin screens; see src/styles/ui.css.
   vite: { plugins: [tailwindcss()] },
-  integrations: [react(), sitemap({ customPages: itemPages, filter: (page) => !/\/(Jay-of-clay-09|learn\/portal|account|ics)\/|\/(About_Us|Testimony|Announcements|powerforexploit)/.test(page) })],
+  integrations: [react(), sitemap({ customPages: itemPages, filter: (page) => !/\/(Jay-of-clay-09|learn\/portal|account|ics)\/|\/(About_Us|Contact_Us|thankyou|Sermons|GOAP|Testimony|Announcements|powerforexploit)/.test(page) })],
   // Old About page now lives at /about/ (its anchors map to the new sub-pages).
   redirects: {
     '/About_Us/aboutus.html': '/about/',
@@ -44,6 +44,11 @@ export default defineConfig({
     '/Announcements': '/announcements/',
     '/powerforexploit/pfe.html': '/power-for-exploit/',
     '/powerforexploit': '/power-for-exploit/',
+    '/Contact_Us/contact.html': '/contact/',
+    '/Contact_Us': '/contact/',
+    '/thankyou.html': '/contact/',
+    '/Sermons/Messages.html': '/sermons/',
+    '/GOAP.2025/GOP.2026.html': '/events/gap-convention-2026/',
     '/live/travailing-prayer': '/live/nmnm/',
   },
 });

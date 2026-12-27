@@ -17,7 +17,7 @@ const isPastorSam = /\bsam\b/i.test(l.author) && /makanju/i.test(l.author);
   {l.sample && <meta slot="head" name="robots" content="noindex" />}
   <article class="tw:pt-space-2xl tw:pb-space-3xl">
     <header class="container tw:max-w-[42rem] tw:mb-space-xl tw:grid tw:gap-space-s tw:border-b tw:border-line tw:pb-space-l">
-      <a class="tw:text-step--1 tw:font-bold tw:tracking-[0.04em] tw:text-orange tw:no-underline" href="/pastors-desk/">← From the Pastor’s Desk</a>
+      <a class="tw:text-step--1 tw:font-bold tw:tracking-[0.04em] tw:text-orange-text tw:no-underline" href="/pastors-desk/">← From the Pastor’s Desk</a>
       <h1 class="tw:text-step-5">{l.title}</h1>
       {l.scripture && <p><a class="tw:font-serif tw:text-step-1 tw:text-purple-text tw:italic" href={bible(l.scripture)} target="_blank" rel="noopener">{l.scripture}</a></p>}
       <div class="tw:mt-space-xs tw:flex tw:items-center tw:gap-space-s">
@@ -30,7 +30,7 @@ const isPastorSam = /\bsam\b/i.test(l.author) && /makanju/i.test(l.author);
       {l.sample && <p class="tw:rounded-[10px] tw:bg-(--d-warm,#fff4e5) tw:px-[0.9rem] tw:py-[0.6rem] tw:text-step--1 tw:text-(--d-warm-ink,#7a3d00)">Sample — this page shows the layout until the first letter is published.</p>}
     </header>
 
-    <div class="container tw:max-w-[42rem] tw:grid tw:gap-[1.1em] tw:font-serif tw:text-[clamp(1.08rem,1rem+0.35vw,1.25rem)] tw:leading-[1.85] tw:text-(--d-text-soft,#24222c) tw:[&_a]:text-purple-text tw:[&_blockquote]:my-[0.3em] tw:[&_blockquote]:mx-0 tw:[&_blockquote]:border-l-4 tw:[&_blockquote]:border-orange tw:[&_blockquote]:py-[0.2em] tw:[&_blockquote]:pr-0 tw:[&_blockquote]:pl-[1.1em] tw:[&_blockquote]:text-purple-text tw:[&_blockquote]:italic tw:[&_h2]:mt-[0.6em] tw:[&_h2]:text-step-3 tw:[&_ul]:m-0 tw:[&_ul]:grid tw:[&_ul]:gap-[0.4em] tw:[&_ul]:pl-[1.3em] tw:[&>p:first-child]:first-letter:float-left tw:[&>p:first-child]:first-letter:pt-[0.08em] tw:[&>p:first-child]:first-letter:pr-[0.1em] tw:[&>p:first-child]:first-letter:text-[3.4em] tw:[&>p:first-child]:first-letter:leading-[0.85] tw:[&>p:first-child]:first-letter:text-orange" set:html={renderProse(l.body)} />
+    <div class="container tw:max-w-[42rem] tw:grid tw:gap-[1.1em] tw:font-serif tw:text-[clamp(1.08rem,1rem+0.35vw,1.25rem)] tw:leading-[1.85] tw:text-(--d-text-soft,#24222c) tw:[&_a]:text-purple-text tw:[&_blockquote]:my-[0.3em] tw:[&_blockquote]:mx-0 tw:[&_blockquote]:border-l-4 tw:[&_blockquote]:border-orange tw:[&_blockquote]:py-[0.2em] tw:[&_blockquote]:pr-0 tw:[&_blockquote]:pl-[1.1em] tw:[&_blockquote]:text-purple-text tw:[&_blockquote]:italic tw:[&_h2]:mt-[0.6em] tw:[&_h2]:text-step-3 tw:[&_ul]:m-0 tw:[&_ul]:grid tw:[&_ul]:gap-[0.4em] tw:[&_ul]:pl-[1.3em] tw:[&>p:first-child]:first-letter:float-left tw:[&>p:first-child]:first-letter:pt-[0.08em] tw:[&>p:first-child]:first-letter:pr-[0.1em] tw:[&>p:first-child]:first-letter:text-[3.4em] tw:[&>p:first-child]:first-letter:leading-[0.85] tw:[&>p:first-child]:first-letter:text-orange-text" set:html={renderProse(l.body)} />
 
     <footer class="container tw:max-w-[42rem] tw:mt-space-2xl tw:grid tw:gap-space-m tw:border-t tw:border-line tw:pt-space-l">
       {l.tags.length > 0 && <ul class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-[0.4rem] tw:p-0">{l.tags.map((t) => <li class="tw:rounded-full tw:bg-cream tw:px-3 tw:py-1 tw:text-step--1 tw:font-semibold">{t}</li>)}</ul>}
@@ -50,7 +50,7 @@ const isPastorSam = /\bsam\b/i.test(l.author) && /makanju/i.test(l.author);
               <li>
                 <a class="tw:group/o tw:grid tw:border-b tw:border-line tw:py-space-s tw:no-underline" href={`/pastors-desk/${o.slug}/`}>
                   <span class="tw:text-step--1 tw:text-muted">{formatLetterDate(o.published_on)}</span>
-                  <strong class="tw:group-hover/o:text-orange">{o.title}</strong>
+                  <strong class="tw:group-hover/o:text-orange-text">{o.title}</strong>
                 </a>
               </li>
             ))}

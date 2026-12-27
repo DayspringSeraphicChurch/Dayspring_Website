@@ -223,15 +223,15 @@ import notebook from '../../assets/photos/notebook.jpg';
   :global(.dv-day.on) { border-color: var(--orange); background: var(--text); color: var(--paper, #fff); }
   :global(.dv-day:disabled) { opacity: 0.45; cursor: default; }
   :global(.dv-day .k) { font-weight: 800; font-size: 0.95rem; }
-  :global(.dv-day .d) { font-size: 0.78rem; opacity: 0.8; }
+  :global(.dv-day .d) { font-size: max(12px, 0.78rem); opacity: 0.8; }
 
   .dv-card { padding: clamp(1.4rem, 1rem + 2vw, 2.6rem); border-radius: var(--radius-lg); background: var(--d-surface, #fff); box-shadow: 0 10px 40px -22px rgba(20, 18, 24, 0.35); display: grid; gap: var(--space-s); }
   :global(.dv-loading) { color: var(--muted); }
-  :global(.dv-date) { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+  :global(.dv-date) { font-size: max(12px, 0.8rem); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange-text); }
   :global(.dv-title) { font-size: var(--step-4); line-height: 1.15; }
   :global(.dv-scr a) { color: var(--purple-text); font-weight: 700; }
   :global(.dv-mv) { margin: 0.4rem 0; padding: 1rem 1.2rem; border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0; background: var(--cream); font-family: var(--font-serif, serif); font-size: var(--step-1); font-style: italic; line-height: 1.5; }
-  :global(.dv-mv span) { display: block; margin-bottom: 0.3rem; font-family: var(--font-sans, sans-serif); font-style: normal; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  :global(.dv-mv span) { display: block; margin-bottom: 0.3rem; font-family: var(--font-sans, sans-serif); font-style: normal; font-size: max(12px, 0.72rem); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
   :global(.dv-mv cite) { font-style: normal; font-size: 0.85em; color: var(--muted); }
   :global(.dv-body) { display: grid; gap: 1em; font-family: var(--font-serif, serif); font-size: clamp(1.06rem, 1rem + 0.3vw, 1.2rem); line-height: 1.85; }
   :global(.dv-body blockquote) { margin: 0; padding-left: 1em; border-left: 3px solid var(--gold, #d9a441); color: var(--purple-text); font-style: italic; }
@@ -253,13 +253,13 @@ import notebook from '../../assets/photos/notebook.jpg';
   :global(.dv-c) { padding: 0.9rem 1rem; border-radius: 14px; background: var(--d-surface, #fff); display: grid; gap: 0.35rem; }
   :global(.dv-c .who) { display: flex; align-items: center; gap: 0.5rem; }
   :global(.dv-c .who small) { color: var(--muted); }
-  :global(.dv-c .av) { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--orange); color: var(--ink, #111); font-weight: 800; font-size: 0.85rem; }
+  :global(.dv-c .av) { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--orange); color: var(--ink, #111); font-weight: 800; font-size: max(12px, 0.85rem); }
   :global(.dv-c .txt) { white-space: pre-wrap; line-height: 1.55; }
   :global(.dv-c .rxs) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
-  :global(.dv-c .rx) { border: 1px solid var(--line); background: var(--cream); border-radius: 999px; padding: 0.1rem 0.55rem; font: inherit; font-size: 0.85rem; cursor: pointer; }
+  :global(.dv-c .rx) { border: 1px solid var(--line); background: var(--cream); border-radius: 999px; padding: 0.1rem 0.55rem; font: inherit; font-size: max(12px, 0.85rem); cursor: pointer; }
   :global(.dv-c .rx.on) { border-color: var(--orange); background: var(--d-warm, #fff4e5); }
   :global(.dv-c .rx-add) { position: relative; }
-  :global(.dv-c .rx-add summary) { list-style: none; cursor: pointer; padding: 0.1rem 0.5rem; border-radius: 999px; color: var(--muted); font-size: 0.85rem; border: 1px dashed var(--line); }
+  :global(.dv-c .rx-add summary) { list-style: none; cursor: pointer; padding: 0.1rem 0.5rem; border-radius: 999px; color: var(--muted); font-size: max(12px, 0.85rem); border: 1px dashed var(--line); }
   :global(.dv-c .rx-add summary::-webkit-details-marker) { display: none; }
   :global(.dv-c .rx-pick) { position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 0; display: flex; gap: 0.1rem; padding: 0.35rem; border-radius: 999px; background: var(--d-surface, #fff); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.35); white-space: nowrap; }
   :global(.dv-c .rx-pick button) { border: 0; background: none; font-size: 1.25rem; padding: 0.15rem; cursor: pointer; border-radius: 8px; }

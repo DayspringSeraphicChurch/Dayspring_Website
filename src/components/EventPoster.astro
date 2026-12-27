@@ -10,8 +10,9 @@ const start = firstDate(e);
 const end = lastDate(e);
 const flyer = flyerFor(e.flyer);
 const flyerLink = flyerUrl(e.flyer); // uploaded in Admin → Events
+const split = e.dates.length > 1 || monthShort(start) !== monthShort(end); // e.g. 12 June and 1 October: not one run of days
 const url = eventUrl(e);
-const badge = 'tw:absolute tw:bottom-3 tw:left-3 tw:rounded-full tw:bg-orange tw:px-[0.8rem] tw:py-[0.35rem] tw:text-[0.82rem] tw:font-bold tw:text-ink tw:shadow-[0_4px_14px_-4px_rgba(0,0,0,0.5)] tw:[.is-past_&]:bg-(--d-surface2,#e8e5ef) tw:[.is-past_&]:text-text';
+const badge = 'tw:absolute tw:bottom-3 tw:left-3 tw:rounded-full tw:bg-orange tw:px-[0.8rem] tw:py-[0.35rem] tw:text-[max(12px,0.82rem)] tw:font-bold tw:text-ink tw:shadow-[0_4px_14px_-4px_rgba(0,0,0,0.5)] tw:[.is-past_&]:bg-(--d-surface2,#e8e5ef) tw:[.is-past_&]:text-text';
 ---
 
 <article class="poster tw:grid tw:content-start tw:gap-space-s" data-event data-end={end}>
@@ -23,17 +24,23 @@ const badge = 'tw:absolute tw:bottom-3 tw:left-3 tw:rounded-full tw:bg-orange tw
         <Image src={flyer} alt="" widths={[360, 540, 720]} sizes="(max-width: 600px) 92vw, (max-width: 1100px) 45vw, 30vw" quality={70} />
       ) : (
         <span class="tw:absolute tw:inset-0 tw:flex tw:flex-col tw:justify-center tw:gap-[0.3rem] tw:bg-[radial-gradient(120%_80%_at_100%_0%,rgba(255,201,60,0.35),transparent_60%),linear-gradient(160deg,var(--purple),var(--purple-ink))] tw:p-[12%] tw:text-white" aria-hidden="true">
-          <span class="tw:font-bold tw:tracking-[0.24em] tw:text-gold tw:uppercase">{monthShort(start)}</span>
-          <span class="tw:font-serif tw:text-[clamp(3rem,2rem+4vw,5rem)] tw:leading-none tw:@max-[12rem]:text-[2.4rem]">{start === end ? dayOf(start) : `${dayOf(start)}–${dayOf(end)}`}</span>
-          <span class="tw:mt-2 tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:@max-[12rem]:text-[1rem]">{e.title}</span>
+          {split ? (
+            <span class="tw:font-serif tw:text-step-4 tw:leading-[1.1] tw:text-gold tw:@max-[12rem]:text-[1.4rem]">{formatEventDates(e)}</span>
+          ) : (
+            <>
+              <span class="tw:font-bold tw:tracking-[0.24em] tw:text-gold tw:uppercase">{monthShort(start)}</span>
+              <span class="tw:font-serif tw:text-[clamp(3rem,2rem+4vw,5rem)] tw:leading-none tw:@max-[12rem]:text-[2.4rem]">{start === end ? dayOf(start) : `${dayOf(start)}–${dayOf(end)}`}</span>
+            </>
+          )}
+          <span class="tw:mt-2 tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:@max-[13rem]:hidden">{e.title}</span>
         </span>
       )
     }
     {flyer || flyerLink ? <span class={badge}><span class="tw:hidden tw:[.is-past_&]:inline">Past · </span>{formatEventDates(e)}</span> : <span class={`${badge} tw:hidden tw:[.is-past_&]:inline`}>Past</span>}
   </a>
   <div class="tw:grid tw:gap-[0.2rem]">
-    <p class="tw:text-[0.72rem] tw:font-bold tw:tracking-[0.18em] tw:text-orange tw:uppercase">{e.tag}</p>
-    <h3 class="tw:text-step-1"><a class="tw:no-underline tw:hover:text-orange" href={url}>{e.title}</a></h3>
+    <p class="tw:text-[max(12px,0.72rem)] tw:font-bold tw:tracking-[0.18em] tw:text-orange-text tw:uppercase">{e.tag}</p>
+    <h3 class="tw:text-step-1"><a class="tw:no-underline tw:hover:text-orange-text" href={url}>{e.title}</a></h3>
     {e.theme && <p class="tw:font-serif tw:text-muted tw:italic">“{e.theme}”</p>}
   </div>
 </article>

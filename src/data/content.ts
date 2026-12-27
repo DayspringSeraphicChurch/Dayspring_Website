@@ -524,7 +524,7 @@ export const cmsPages: CmsPage[] = [
             { label: 'About Us', href: '/about/' }, { label: 'What to Expect', href: '/visit/' }, { label: 'Ministries', href: '/ministries/' },
             { label: 'Children’s Church', href: '/ministries/children/' }, { label: 'Sermons', href: '/sermons/' }, { label: 'Calendar', href: '/calendar/' },
             { label: 'Special Events', href: '/events/' }, { label: 'Vision 2030', href: '/vision-2030/' }, { label: 'Announcements', href: '/announcements/' },
-            { label: 'Contact Us', href: '/Contact_Us/contact.html' }, { label: 'Give / Partner', href: '/give/' },
+            { label: 'Contact Us', href: '/contact/' }, { label: 'Give / Partner', href: '/give/' },
           ] },
       ] },
     ],

@@ -27,7 +27,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=600, stale-while-r
               <Image src={bibleStudy} alt="" width={640} class="tw:aspect-video tw:w-full tw:object-cover" />
               <span class="tw:absolute tw:bottom-2 tw:left-2 tw:rounded-full tw:bg-black/70 tw:px-3 tw:py-1 tw:text-step--1 tw:font-bold tw:text-white">🎧 Audio message</span>
             </span>
-            <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange">{a.title}</span>
+            <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange-text">{a.title}</span>
             <span class="tw:text-step--1 tw:text-muted">{a.who} · {new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}</span>
           </a>
         ))
@@ -36,7 +36,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=600, stale-while-r
         list.map((s) => (
           <a class="tw:group/i tw:grid tw:gap-space-xs tw:no-underline" href={`/sermon-discussions/${s.slug}/`}>
             <SermonThumb sermon={s} />
-            <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange">{s.title}</span>
+            <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange-text">{s.title}</span>
             <span class="tw:text-step--1 tw:text-muted">{s.speaker ?? s.label} · {formatSermonDate(s.published)}</span>
           </a>
         ))

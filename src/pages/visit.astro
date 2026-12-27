@@ -30,7 +30,7 @@ void giveHref;
         <ol class="tw:m-0 tw:grid tw:list-none tw:gap-space-xl tw:p-0 tw:[counter-reset:p]">
           {
             parts.map((p) => (
-              <li class="tw:relative tw:grid tw:gap-space-xs tw:pl-16 tw:[counter-increment:p] tw:before:absolute tw:before:top-[0.2rem] tw:before:left-0 tw:before:font-serif tw:before:text-step-2 tw:before:text-orange tw:before:content-[counter(p,decimal-leading-zero)]">
+              <li class="tw:relative tw:grid tw:gap-space-xs tw:pl-16 tw:[counter-increment:p] tw:before:absolute tw:before:top-[0.2rem] tw:before:left-0 tw:before:font-serif tw:before:text-step-2 tw:before:text-orange-text tw:before:content-[counter(p,decimal-leading-zero)]">
                 <h2 class="tw:text-step-3">{p.title}</h2>
                 <p class="tw:max-w-[60ch] tw:text-step-1 tw:text-(--d-text-soft,#3c3a44)">{p.text}</p>
                 {p.linkLabel && p.href && <a class="link-arrow tw:text-purple-text" href={p.href}>{p.linkLabel}</a>}
@@ -60,7 +60,7 @@ void giveHref;
       <div class="tw:flex tw:flex-wrap tw:gap-space-s">
         <a class="btn btn-primary" href={`tel:${site.contact.phone}`}>Call {site.contact.phoneDisplay}</a>
         <a class="btn btn-ghost tw:text-text" href={`mailto:${site.contact.email}`}>Send an email</a>
-        <a class="btn btn-ghost tw:text-text" href="/Contact_Us/contact.html">Contact form</a>
+        <a class="btn btn-ghost tw:text-text" href="/contact/">Contact form</a>
         <p class="tw:basis-full tw:text-step--1 tw:text-muted">Also: {site.contact.phones.slice(1).map((p, i) => <>{i > 0 && ' · '}<a class="tw:font-semibold tw:text-text" href={`tel:${p.tel}`}>{p.display}</a></>)}</p>
       </div>
     </div>

@@ -93,7 +93,7 @@ export const nav: NavItem[] = [
       { label: 'Statement of Faith', href: '/about/statement-of-faith/' },
       { label: 'Leadership', href: '/about/leadership/' },
       { label: 'Announcements', href: '/announcements/' },
-      { label: 'Contact Us', href: '/Contact_Us/contact.html' },
+      { label: 'Contact Us', href: '/contact/' },
     ],
   },
   {
@@ -266,7 +266,7 @@ export const drawer: { title: string; compact?: boolean; items: DrawerItem[] }[]
       { label: 'Statement of faith', href: '/about/statement-of-faith/' },
       { label: 'Our pledge', href: '/about/pledge/' },
       { label: 'Announcements', href: '/announcements/' },
-      { label: 'Contact us', href: '/Contact_Us/contact.html' },
+      { label: 'Contact us', href: '/contact/' },
     ],
   },
 ];

@@ -19,7 +19,7 @@ const num = 'tw:grid tw:size-8 tw:flex-none tw:place-items-center tw:rounded-ful
     <div class="tw:grid tw:gap-space-xl">
       <header class="reveal tw:grid tw:gap-space-s">
         <p class="eyebrow">{c.t('main.eyebrow')}</p>
-        <h2 id="salvation-title" class="section-title">{c.t('main.title')}</h2>
+        <h1 id="salvation-title" class="section-title">{c.t('main.title')}</h1>
         <p class="section-intro">{c.t('main.intro')}</p>
       </header>
 
@@ -29,7 +29,7 @@ const num = 'tw:grid tw:size-8 tw:flex-none tw:place-items-center tw:rounded-ful
             s.verse ? (
               <li class="reveal">
                 <details class="tw:group tw:rounded-site tw:border tw:border-line tw:bg-surface">
-                  <summary class="tw:flex tw:cursor-pointer tw:list-none tw:items-start tw:gap-space-s tw:p-space-m tw:font-semibold tw:[&::-webkit-details-marker]:hidden tw:after:ml-auto tw:after:text-[1.4rem] tw:after:leading-none tw:after:text-orange tw:after:transition-transform tw:after:duration-200 tw:after:content-['+'] tw:group-open:after:rotate-45">
+                  <summary class="tw:flex tw:cursor-pointer tw:list-none tw:items-start tw:gap-space-s tw:p-space-m tw:font-semibold tw:[&::-webkit-details-marker]:hidden tw:after:ml-auto tw:after:text-[1.4rem] tw:after:leading-none tw:after:text-orange-text tw:after:transition-transform tw:after:duration-200 tw:after:content-['+'] tw:group-open:after:rotate-45">
                     <span class={num}>{i + 1}</span>
                     <span>
                       {s.step} {s.ref && <em class="tw:font-normal tw:text-muted tw:not-italic">({s.ref})</em>}

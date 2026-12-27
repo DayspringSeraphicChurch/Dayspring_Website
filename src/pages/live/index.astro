@@ -23,7 +23,7 @@ const stat = 'tw:grid';
 const statN = 'tw:text-step-1 tw:leading-[1.1] tw:tabular-nums';
 const statL = 'tw:text-step--1 tw:text-[rgba(243,241,247,0.65)]';
 const tli = 'tw:grid tw:content-start tw:gap-[0.35rem] tw:rounded-site-lg tw:bg-cream tw:p-space-l';
-const td = 'tw:text-step--1 tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase';
+const td = 'tw:text-step--1 tw:font-bold tw:tracking-[0.16em] tw:text-orange-text tw:uppercase';
 const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
 ---
 
@@ -33,7 +33,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       <div class="tw:min-w-0">
         <header class="tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-space-m">
           <div>
-            <p class="eyebrow" data-eyebrow>Dayspring Live</p>
+            <p class="eyebrow tw:text-orange" data-eyebrow>Dayspring Live</p>
             <h1 class="tw:text-step-3" data-title>Worship with us, wherever you are</h1>
           </div>
           <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
@@ -112,8 +112,8 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
               <h2 class="tw:text-step-2" id="watch-h">Watch live</h2>
               <span class={tag}>Video · Sundays, Tuesdays &amp; Thursdays</span>
             </div>
-            <div class="tw:relative tw:aspect-video tw:overflow-hidden tw:rounded-site-lg tw:bg-black tw:[&_iframe]:absolute tw:[&_iframe]:inset-0 tw:[&_iframe]:size-full tw:[&_iframe]:border-0" id="screen" data-channel={site.youtubeChannelId} data-latest={latest?.id} data-services={JSON.stringify(svc)}>
-              <div class="tw:absolute tw:inset-0 tw:after:absolute tw:after:inset-0 tw:after:bg-[linear-gradient(180deg,rgba(20,18,24,0.55),rgba(28,26,44,0.85))] tw:after:content-['']" data-offline>
+            <div class="tw:relative tw:grid tw:aspect-video tw:overflow-clip tw:rounded-site-lg tw:bg-black tw:[&_iframe]:absolute tw:[&_iframe]:inset-0 tw:[&_iframe]:size-full tw:[&_iframe]:border-0" id="screen" data-channel={site.youtubeChannelId} data-latest={latest?.id} data-services={JSON.stringify(svc)}>
+              <div class="tw:relative tw:grid tw:after:absolute tw:after:inset-0 tw:after:bg-[linear-gradient(180deg,rgba(20,18,24,0.55),rgba(28,26,44,0.85))] tw:after:content-['']" data-offline>
                 {
                   latest ? (
                     <img src={`https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`} alt="" class="tw:absolute tw:inset-0 tw:size-full tw:object-cover" decoding="async" onerror={`this.onerror=null;this.src='https://i.ytimg.com/vi/${latest.id}/hqdefault.jpg'`} />
@@ -121,7 +121,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
                     <Image src={poster} alt="" class="tw:absolute tw:inset-0 tw:size-full tw:object-cover" widths={[480, 960, 1440]} sizes="(max-width: 1000px) 100vw, 70vw" loading="eager" quality={60} />
                   )
                 }
-                <div class="tw:absolute tw:inset-0 tw:z-1 tw:grid tw:place-content-center tw:justify-items-center tw:gap-space-xs tw:p-space-m tw:text-center">
+                <div class="tw:relative tw:z-1 tw:grid tw:place-content-center tw:justify-items-center tw:gap-space-xs tw:p-space-m tw:text-center">
                   <p class="tw:inline-flex tw:items-center tw:gap-[0.45rem] tw:rounded-full tw:bg-white/12 tw:px-[0.8rem] tw:py-[0.3rem] tw:text-step--1 tw:font-bold tw:tracking-[0.1em] tw:uppercase tw:max-[561px]:hidden"><span class="tw:size-[8px] tw:rounded-full tw:bg-[#9a97a8]"></span><span data-vstate>Checking…</span></p>
                   <p class="tw:rounded-full tw:bg-orange tw:px-4 tw:py-1 tw:text-step--1 tw:font-extrabold tw:text-ink tw:empty:hidden" data-programme></p>
                   <p class="tw:max-w-[28ch] tw:font-serif tw:text-step-2 tw:max-[561px]:text-step-0" data-next></p>
@@ -142,7 +142,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
 
       <div class="tw:flex tw:flex-col tw:gap-space-m tw:self-stretch tw:max-[1001px]:self-auto">
         <div class="tw:grid tw:gap-[0.4rem] tw:rounded-site tw:border-l-4 tw:border-orange tw:bg-white/7 tw:px-space-m tw:py-space-s tw:text-white tw:no-underline" data-last-ex hidden>
-          <span class="tw:text-[0.75rem] tw:font-extrabold tw:tracking-[0.12em] tw:text-orange tw:uppercase" data-le-day></span>
+          <span class="tw:text-[max(12px,0.75rem)] tw:font-extrabold tw:tracking-[0.12em] tw:text-orange tw:uppercase" data-le-day></span>
           <span class="tw:line-clamp-3 tw:font-serif tw:text-step--1 tw:leading-[1.5] tw:text-white/85" data-le-text></span>
           <span class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-[1.25rem] tw:gap-y-2">
             <a class="tw:rounded-full tw:bg-white/12 tw:px-[0.8rem] tw:py-[0.35rem] tw:text-step--1 tw:font-bold tw:text-white tw:no-underline tw:hover:bg-white/20" data-le-dl hidden download>⬇ Download picture</a>
@@ -301,14 +301,14 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   async function showOffline() {
     const [n] = upcoming();
     $('[data-vstate]').textContent = 'Offline';
-    $('[data-next]').textContent = `Next: ${n.s.name} · ${n.s.dayName} ${fmt(n.s.start)}${n.s.note ? ' — ' + n.s.note.replace(/^Pre-service prayer from /, 'prayer from ') : ''}`;
+    $('[data-next]').textContent = `${n.diff <= 0 ? 'Now' : 'Next'}: ${n.s.name} · ${n.s.dayName} ${fmt(n.s.start)}${n.s.note ? ' — ' + n.s.note.replace(/^Pre-service prayer from /, 'prayer from ') : ''}`;
     if (Date.now() - calAt > 30 * 60e3) { calAt = Date.now(); special = null; await calendarNext(); }
     if (special) $('[data-next]').textContent = `Next: ${special.title} · ${special.at.toLocaleString('en-GB', { timeZone: 'Africa/Lagos', weekday: 'long', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/ (am|pm)$/, (x) => x.toUpperCase())}`;
     const tick = () => {
       const [u] = upcoming();
       if (special && special.at.getTime() > Date.now() - 60e3) u.diff = Math.max(0, Math.round((special.at.getTime() - Date.now()) / 60e3));
       const d = Math.floor(u.diff / 1440), h = Math.floor((u.diff % 1440) / 60), m = u.diff % 60;
-      $('[data-countdown]').textContent = u.diff <= 0 ? 'Starting now' : [d && `${d}d`, (d || h) && `${h}h`, `${m}m`].filter(Boolean).join(' ');
+      $('[data-countdown]').textContent = u.diff < -5 ? 'Service in progress' : u.diff <= 0 ? 'Starting now' : [d && `${d}d`, (d || h) && `${h}h`, `${m}m`].filter(Boolean).join(' ');
     };
     tick();
     clearInterval(ticking);

@@ -50,15 +50,15 @@ const options = [
               <h3 class="tw:text-step-3">{o.title}</h3>
               <p class="tw:text-white/82">{o.text}</p>
               <ul class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-[0.4rem] tw:p-0" aria-label="Accepted">
-                {o.chips.map((c) => <li class="tw:rounded-full tw:border tw:border-line-light tw:bg-white/10 tw:px-3 tw:py-[0.3rem] tw:text-[0.8rem] tw:font-semibold">{c}</li>)}
+                {o.chips.map((c) => <li class="tw:rounded-full tw:border tw:border-line-light tw:bg-white/10 tw:px-3 tw:py-[0.3rem] tw:text-[max(12px,0.8rem)] tw:font-semibold">{c}</li>)}
               </ul>
               {o.banks && (
                 <div class="tw:hidden tw:max-[720px]:mt-space-xs tw:max-[720px]:grid tw:max-[720px]:gap-[0.6rem]">
-                  <p class="tw:flex tw:flex-wrap tw:justify-between tw:gap-x-3 tw:gap-y-1 tw:font-bold tw:text-white">Transfer from your bank app <span class="tw:text-[0.8rem] tw:font-medium tw:text-gold">Tap the number to copy</span></p>
+                  <p class="tw:flex tw:flex-wrap tw:justify-between tw:gap-x-3 tw:gap-y-1 tw:font-bold tw:text-white">Transfer from your bank app <span class="tw:text-[max(12px,0.8rem)] tw:font-medium tw:text-gold">Tap the number to copy</span></p>
                   <BankAccount tone="dark" label={giving.bank.for} bank={giving.bank.bank} number={giving.bank.number} name={giving.bank.name} />
                   <BankAccount tone="dark" label={giving.camp.for} bank={giving.camp.bank} number={giving.camp.number} name={giving.camp.name} />
-                  <p class="tw:text-[0.85rem] tw:text-white/82">{c.t('notes.transfer')}</p>
-                  <p class="tw:mt-1 tw:flex tw:items-center tw:gap-3 tw:text-[0.8rem] tw:text-white/60 tw:before:h-px tw:before:flex-1 tw:before:bg-white/20 tw:before:content-[''] tw:after:h-px tw:after:flex-1 tw:after:bg-white/20 tw:after:content-['']"><span>or pay online with a card</span></p>
+                  <p class="tw:text-[max(12px,0.85rem)] tw:text-white/82">{c.t('notes.transfer')}</p>
+                  <p class="tw:mt-1 tw:flex tw:items-center tw:gap-3 tw:text-[max(12px,0.8rem)] tw:text-white/60 tw:before:h-px tw:before:flex-1 tw:before:bg-white/20 tw:before:content-[''] tw:after:h-px tw:after:flex-1 tw:after:bg-white/20 tw:after:content-['']"><span>or pay online with a card</span></p>
                 </div>
               )}
               <a class="btn btn-primary tw:mt-space-s tw:justify-self-start tw:max-[720px]:justify-self-stretch tw:max-[720px]:justify-center tw:max-[720px]:text-center" href={o.href} target="_blank" rel="noopener">{o.cta}</a>

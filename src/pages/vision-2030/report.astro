@@ -74,14 +74,14 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
               <span class="tw:text-step--1 tw:font-semibold">Who was in the team? <small class="tw:font-normal tw:text-muted">(not counting you; phone numbers are optional)</small></span>
               <div class="tw:grid tw:gap-[0.5rem] tw:max-[601px]:gap-4" data-members></div>
             </div>
-            <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:rounded-full tw:border-[1.5px] tw:border-dashed tw:border-orange tw:bg-transparent tw:px-[1.2rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-orange tw:hover:bg-[rgba(255,102,0,0.08)]" data-add-member>+ Add another member</button>
+            <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:rounded-full tw:border-[1.5px] tw:border-dashed tw:border-orange tw:bg-transparent tw:px-[1.2rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-orange-text tw:hover:bg-[rgba(255,102,0,0.08)]" data-add-member>+ Add another member</button>
           </div>
         </fieldset>
 
         <fieldset class="tw:m-0 tw:grid tw:gap-space-s tw:border-0 tw:p-0 tw:[fieldset+&]:border-t tw:[fieldset+&]:border-line tw:[fieldset+&]:pt-space-l">
           <h2 class="tw:mx-0 tw:mt-0 tw:mb-[0.2rem] tw:flex tw:items-center tw:gap-[0.6rem] tw:font-serif tw:text-step-2 tw:leading-[1.2] tw:font-normal"><span class="tw:inline-grid tw:size-[1.8rem] tw:place-items-center tw:rounded-full tw:bg-orange tw:font-sans tw:text-[0.95rem] tw:font-extrabold tw:text-[#1a1208]">3</span> Souls won <small class="tw:font-[inherit] tw:text-step-0 tw:text-muted" data-soul-count></small></h2>
           <div data-souls></div>
-          <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:rounded-full tw:border-[1.5px] tw:border-dashed tw:border-orange tw:bg-transparent tw:px-[1.2rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-orange tw:hover:bg-[rgba(255,102,0,0.08)]" data-add>+ Add another soul</button>
+          <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:rounded-full tw:border-[1.5px] tw:border-dashed tw:border-orange tw:bg-transparent tw:px-[1.2rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-orange-text tw:hover:bg-[rgba(255,102,0,0.08)]" data-add>+ Add another soul</button>
         </fieldset>
 
         <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
@@ -225,11 +225,30 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
   addMember.addEventListener('click', () => addMemberRow(true));
   resetCompanions(); showWith();
 
+  // A missed answer: the message goes right under it, the box turns red and the page moves there.
+  let undo: (() => void) | null = null;
+  function clearProblem() { undo?.(); undo = null; }
+  function problem(text: string, input: HTMLInputElement) {
+    clearProblem();
+    const choices = input.closest<HTMLElement>('[data-g]');
+    const p = document.createElement('p');
+    p.id = 'report-problem'; p.className = 'problem'; p.setAttribute('role', 'alert'); p.textContent = text;
+    (choices ?? input).after(p);
+    const boxes = choices ? [...choices.querySelectorAll('input')] : [input];
+    boxes.forEach((b) => { b.setAttribute('aria-invalid', 'true'); b.setAttribute('aria-describedby', p.id); });
+    const event = choices ? 'change' : 'input';
+    (choices ?? input).addEventListener(event, clearProblem, { once: true });
+    undo = () => { p.remove(); (choices ?? input).removeEventListener(event, clearProblem); boxes.forEach((b) => { b.removeAttribute('aria-invalid'); b.removeAttribute('aria-describedby'); }); };
+    input.focus({ preventScroll: true });
+    (choices ?? input).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   const pick = (el: HTMLElement, g: string) => el.querySelector<HTMLInputElement>(`[data-g="${g}"] input:checked`)?.value ?? '';
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('[data-err]'); err.textContent = '';
+    clearProblem();
     const f = new FormData(form);
     const souls = [...list.querySelectorAll<HTMLElement>('.soul')].map((el) => ({
       name: $<HTMLInputElement>('[data-f="name"]', el).value.trim(),
@@ -240,8 +259,9 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
     }));
     // Check on the phone first, so people don't wait for the server to tell them.
     const need = (v: FormDataEntryValue | null) => String(v ?? '').trim();
-    const missing = !need(f.get('reporter_name')) ? 'Enter your full name.' : need(f.get('reporter_phone')).replace(/\D/g, '').length < 10 ? 'Enter your phone number.' : !need(f.get('location')) ? 'Where did you evangelise?' : '';
-    if (missing) { err.textContent = missing; return; }
+    if (!need(f.get('reporter_name'))) return problem('Enter your full name.', field('reporter_name'));
+    if (need(f.get('reporter_phone')).replace(/\D/g, '').length < 10) return problem('Enter your phone number.', field('reporter_phone'));
+    if (!need(f.get('location'))) return problem('Where did you evangelise?', field('location'));
     const went = mode();
     const partner_name = went === 'partner' ? field('partner_name').value.trim() : '';
     const partner_phone = went === 'partner' ? field('partner_phone').value.trim() : '';
@@ -249,13 +269,13 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
     const team_members = went === 'team' ? [...members.querySelectorAll<HTMLElement>('.member')].map((el) => ({
       name: $<HTMLInputElement>('[data-member]', el).value.trim(), phone: $<HTMLInputElement>('[data-member-phone]', el).value.trim(),
     })) : [];
-    if (went === 'partner' && !partner_name) { err.textContent = 'Enter your partner’s name.'; field('partner_name').focus(); return; }
+    if (went === 'partner' && !partner_name) return problem('Enter your partner’s name.', field('partner_name'));
     const noName = team_members.findIndex((m) => m.phone && !m.name);
-    if (noName >= 0) { err.textContent = `Enter the name of team member ${noName + 1}, or clear their phone number.`; members.querySelectorAll<HTMLInputElement>('[data-member]')[noName].focus(); return; }
-    if (went === 'team' && !team_members.some((m) => m.name)) { err.textContent = 'Enter the name of at least one person in your team.'; $<HTMLInputElement>('[data-member]', members).focus(); return; }
+    if (noName >= 0) return problem(`Enter the name of team member ${noName + 1}, or clear their phone number.`, members.querySelectorAll<HTMLInputElement>('[data-member]')[noName]);
+    if (went === 'team' && !team_members.some((m) => m.name)) return problem('Enter the name of at least one person in your team.', $<HTMLInputElement>('[data-member]', members));
     for (const [i, s] of souls.entries()) {
-      const q = !s.gender ? 'gender' : !s.age_group ? 'age group' : !s.follow_up ? 'whether they agreed to follow-up' : !s.will_attend ? 'whether they agreed to attend' : '';
-      if (q) { err.textContent = `Soul ${i + 1}: choose ${q}.`; list.querySelectorAll('.soul')[i].scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      const [g, q] = !s.gender ? ['gender', 'gender'] : !s.age_group ? ['age_group', 'age group'] : !s.follow_up ? ['follow_up', 'whether they agreed to follow-up'] : !s.will_attend ? ['will_attend', 'whether they agreed to attend'] : ['', ''];
+      if (g) return problem(`Soul ${i + 1}: choose ${q}.`, list.querySelectorAll('.soul')[i].querySelector<HTMLInputElement>(`[data-g="${g}"] input`)!);
     }
     const btn = $<HTMLButtonElement>('[data-submit]');
     btn.disabled = true; btn.textContent = 'Sending…';
@@ -307,3 +327,9 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
   loadMonth().catch(() => {});
   });
 </script>
+
+<style>
+  /* Added by the script when an answer is missing. */
+  :global([data-form] .problem) { margin: 0; font-size: var(--step--1); font-weight: 600; color: var(--d-red-ink, #b42318); }
+  :global([data-form] input[aria-invalid='true']:not([type='radio'])) { box-shadow: 0 0 0 2px var(--d-red-ink, #b42318); }
+</style>

@@ -5,16 +5,16 @@ import welcome from '../assets/photos/welcome.jpg';
 import { GOOGLE_ADD_URL, WEBCAL_URL } from '../lib/calendar';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const view = 'tw:text-inherit tw:no-underline tw:hover:text-orange tw:aria-[current=page]:text-orange';
+const view = 'tw:text-inherit tw:no-underline tw:hover:text-orange-text tw:aria-[current=page]:text-orange-text';
 const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 tw:bg-surface tw:p-0 tw:text-text tw:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)] tw:backdrop:bg-[rgba(20,18,24,0.55)]';
 ---
 
 <Base title="Calendar" description="Services, prayer meetings, conferences and special events at Dayspring Seraphic Church, Akure — live from the church calendar.">
   <PageHeader title="Calendar" image={welcome} focus="50% 30%" />
 
-  <div class="container tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-x-4 tw:gap-y-2 tw:border-b tw:border-line tw:py-space-s tw:text-[0.75rem] tw:font-semibold tw:tracking-[0.12em] tw:text-muted tw:uppercase">
+  <div class="container tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-x-4 tw:gap-y-2 tw:border-b tw:border-line tw:py-space-s tw:text-[max(12px,0.75rem)] tw:font-semibold tw:tracking-[0.12em] tw:text-muted tw:uppercase">
     <nav aria-label="Breadcrumb">
-      <ol class="tw:m-0 tw:flex tw:list-none tw:gap-[0.4rem] tw:p-0"><li><a class="tw:text-inherit tw:no-underline tw:hover:text-orange" href="/">Home</a></li><li class="tw:before:mr-[0.4rem] tw:before:opacity-50 tw:before:content-['/']" aria-current="page">Calendar</li></ol>
+      <ol class="tw:m-0 tw:flex tw:list-none tw:gap-[0.4rem] tw:p-0"><li><a class="tw:text-inherit tw:no-underline tw:hover:text-orange-text" href="/">Home</a></li><li class="tw:before:mr-[0.4rem] tw:before:opacity-50 tw:before:content-['/']" aria-current="page">Calendar</li></ol>
     </nav>
     <nav class="tw:flex tw:gap-4" aria-label="Calendar views">
       <a class={view} href="/events/">Events</a>
@@ -27,14 +27,14 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
       <div class="tw:mb-space-m tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-space-s">
         <h2 id="cal-title" class="tw:text-step-3" aria-live="polite" data-title>Calendar</h2>
         <div class="tw:flex tw:items-center tw:gap-[0.4rem] tw:max-[721px]:w-full tw:max-[721px]:justify-between">
-          <button class="tw:grid tw:h-[44px] tw:min-w-[44px] tw:place-items-center tw:rounded-[10px] tw:border tw:border-line tw:bg-surface tw:px-[0.6rem] tw:py-0 tw:text-purple-text tw:hover:border-orange tw:hover:text-orange" type="button" data-prev aria-label="Previous month">
+          <button class="tw:grid tw:h-[44px] tw:min-w-[44px] tw:place-items-center tw:rounded-[10px] tw:border tw:border-line tw:bg-surface tw:px-[0.6rem] tw:py-0 tw:text-purple-text tw:hover:border-orange tw:hover:text-orange-text" type="button" data-prev aria-label="Previous month">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>
-          <button class="tw:grid tw:h-[44px] tw:min-w-[44px] tw:place-items-center tw:rounded-[10px] tw:border tw:border-line tw:bg-surface tw:px-[0.6rem] tw:py-0 tw:text-purple-text tw:hover:border-orange tw:hover:text-orange tw:text-[0.9rem] tw:font-semibold" type="button" data-today>Today</button>
-          <button class="tw:grid tw:h-[44px] tw:min-w-[44px] tw:place-items-center tw:rounded-[10px] tw:border tw:border-line tw:bg-surface tw:px-[0.6rem] tw:py-0 tw:text-purple-text tw:hover:border-orange tw:hover:text-orange" type="button" data-next aria-label="Next month">
+          <button class="tw:grid tw:h-[44px] tw:min-w-[44px] tw:place-items-center tw:rounded-[10px] tw:border tw:border-line tw:bg-surface tw:px-[0.6rem] tw:py-0 tw:text-purple-text tw:hover:border-orange tw:hover:text-orange-text tw:text-[0.9rem] tw:font-semibold" type="button" data-today>Today</button>
+          <button class="tw:grid tw:h-[44px] tw:min-w-[44px] tw:place-items-center tw:rounded-[10px] tw:border tw:border-line tw:bg-surface tw:px-[0.6rem] tw:py-0 tw:text-purple-text tw:hover:border-orange tw:hover:text-orange-text" type="button" data-next aria-label="Next month">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>
-          <label class="tw:relative tw:grid tw:size-[44px] tw:cursor-pointer tw:place-items-center tw:rounded-[10px] tw:border tw:border-line tw:bg-surface tw:text-purple-text tw:focus-within:border-orange tw:focus-within:text-orange tw:hover:border-orange tw:hover:text-orange">
+          <label class="tw:relative tw:grid tw:size-[44px] tw:cursor-pointer tw:place-items-center tw:rounded-[10px] tw:border tw:border-line tw:bg-surface tw:text-purple-text tw:focus-within:border-orange tw:focus-within:text-orange-text tw:hover:border-orange tw:hover:text-orange-text">
             <span class="visually-hidden">Jump to month</span>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
             <select class="tw:absolute tw:inset-0 tw:cursor-pointer tw:text-[16px] tw:opacity-0" data-picker></select>
@@ -46,7 +46,7 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
         <table class="cal tw:w-full tw:table-fixed tw:border-collapse" data-cal>
           <caption class="visually-hidden" data-caption>Church calendar</caption>
           <thead>
-            <tr>{DAYS.map((d) => <th class="tw:bg-purple-ink tw:px-1 tw:py-[0.8rem] tw:text-[0.72rem] tw:font-semibold tw:tracking-[0.14em] tw:text-white tw:uppercase tw:max-[721px]:px-0 tw:max-[721px]:py-[0.6rem] tw:max-[721px]:tracking-[0.06em]" scope="col"><span class="tw:max-[721px]:hidden">{d}</span><span class="tw:hidden tw:max-[721px]:inline" aria-hidden="true">{d.slice(0, 3)}</span></th>)}</tr>
+            <tr>{DAYS.map((d) => <th class="tw:bg-purple-ink tw:px-1 tw:py-[0.8rem] tw:text-[max(12px,0.72rem)] tw:font-semibold tw:tracking-[0.14em] tw:text-white tw:uppercase tw:max-[721px]:px-0 tw:max-[721px]:py-[0.6rem] tw:max-[721px]:tracking-[0.06em]" scope="col"><span class="tw:max-[721px]:hidden">{d}</span><span class="tw:hidden tw:max-[721px]:inline" aria-hidden="true">{d.slice(0, 3)}</span></th>)}</tr>
           </thead>
           <tbody data-body></tbody>
         </table>
@@ -87,10 +87,10 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
       <h3 id="g-title">Add to Google Calendar</h3>
       <div class="tw:grid tw:gap-space-s" data-g-android>
         <p class="desc">Google Calendar isn’t installed on this phone, and Google’s phone website can’t add a shared calendar. Pick one:</p>
-        <p class="tw:mt-[0.4rem] tw:text-[0.78rem] tw:font-extrabold tw:tracking-[0.12em] tw:text-orange tw:uppercase">1 · Easiest: get the free app</p>
+        <p class="tw:mt-[0.4rem] tw:text-[max(12px,0.78rem)] tw:font-extrabold tw:tracking-[0.12em] tw:text-orange-text tw:uppercase">1 · Easiest: get the free app</p>
         <p class="desc">Install Google Calendar, then come back and tap <b>Add to Google Calendar</b> again. It opens straight in the app.</p>
         <div class="btn-row"><a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.google.android.calendar" target="_blank" rel="noopener">Get Google Calendar</a></div>
-        <p class="tw:mt-[0.4rem] tw:text-[0.78rem] tw:font-extrabold tw:tracking-[0.12em] tw:text-orange tw:uppercase">2 · Without the app</p>
+        <p class="tw:mt-[0.4rem] tw:text-[max(12px,0.78rem)] tw:font-extrabold tw:tracking-[0.12em] tw:text-orange-text tw:uppercase">2 · Without the app</p>
         <ol class="tw:m-0 tw:grid tw:gap-[0.6rem] tw:pl-[1.2rem] tw:leading-[1.55]">
           <li>Tap <b>Open Google Calendar</b> below. You’ll see “No events scheduled”.</li>
           <li>On that page, tap <b>⋮</b> (top right) and tick <b>Desktop site</b>.</li>
@@ -419,24 +419,24 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
   .cal :global(td.past) { background: var(--d-surface2, #f7f6f9); }
   .cal :global(td.other) { background: var(--d-surface2, #f1eff4); }
   .cal :global(td.today) { background: var(--d-warm, #fff6e8); box-shadow: inset 0 0 0 2px var(--orange); }
-  .cal :global(.num) { display: flex; justify-content: flex-end; gap: 0.35rem; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.2rem; }
-  .cal :global(td.today .num) { color: var(--orange); font-weight: 700; }
-  .cal :global(.num .label) { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.68rem; }
-  .cal :global(.ev) { display: block; width: 100%; margin-bottom: 2px; padding: 0.15rem 0.35rem; border: 0; border-radius: 5px; background: none; color: var(--purple-text); font-size: 0.76rem; line-height: 1.3; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal :global(.num) { display: flex; justify-content: flex-end; gap: 0.35rem; font-size: max(12px, 0.78rem); color: var(--muted); margin-bottom: 0.2rem; }
+  .cal :global(td.today .num) { color: var(--orange-text); font-weight: 700; }
+  .cal :global(.num .label) { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: max(12px, 0.68rem); }
+  .cal :global(.ev) { display: block; width: 100%; margin-bottom: 2px; padding: 0.15rem 0.35rem; border: 0; border-radius: 5px; background: none; color: var(--purple-text); font-size: max(12px, 0.76rem); line-height: 1.3; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cal :global(.ev:hover) { background: rgba(66, 62, 97, 0.08); }
   .cal :global(.ev .t) { font-weight: 700; margin-right: 0.25rem; }
   .cal :global(.ev.allday) { background: var(--orange); color: var(--on-orange); font-weight: 600; }
   .cal :global(.ev.allday:hover) { background: var(--orange-hover); }
   .cal :global(td.past .ev) { opacity: 0.6; }
-  .cal :global(.more) { border: 0; background: none; padding: 0.1rem 0.35rem; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
-  .cal :global(.more:hover) { color: var(--orange); }
+  .cal :global(.more) { border: 0; background: none; padding: 0.1rem 0.35rem; font-size: max(12px, 0.72rem); font-weight: 700; color: var(--muted); }
+  .cal :global(.more:hover) { color: var(--orange-text); }
   .cal :global(.dots) { display: none; }
   .cal :global(.day-btn) { display: none; }
   :global(.agenda-item) { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-s); width: 100%; padding: var(--space-s) var(--space-m); border: 1px solid var(--line-dark); border-radius: var(--radius); background: var(--d-surface, #fff); text-align: left; color: var(--text); }
   :global(.agenda-item:hover) { border-color: var(--orange); }
   :global(.agenda-item .when) { font-weight: 700; color: var(--purple-text); font-size: 0.9rem; }
   :global(.agenda-item .what) { font-family: var(--font-serif); font-size: var(--step-1); }
-  :global(.agenda-item small) { display: block; font-family: var(--font-sans); color: var(--muted); font-size: 0.85rem; }
+  :global(.agenda-item small) { display: block; font-family: var(--font-sans); color: var(--muted); font-size: max(12px, 0.85rem); }
   .ev-dialog :global(.dlg) { display: grid; gap: var(--space-s); padding: 0 var(--space-l) var(--space-l); }
   .ev-dialog :global(.dlg h3) { font-size: var(--step-3); }
   .ev-dialog :global(.dlg .when) { font-weight: 600; color: var(--purple-text); }
@@ -445,9 +445,9 @@ const dlgCls = 'ev-dialog tw:w-[min(92vw,30rem)] tw:rounded-site-lg tw:border-0 
   @media (max-width: 720px) {
     .cal :global(td) { height: 58px; padding: 0; }
     .cal :global(.ev), .cal :global(.more) { display: none; }
-    .cal :global(.day-btn) { display: grid; align-content: start; justify-items: center; gap: 4px; width: 100%; height: 100%; padding: 0.35rem 0 0; border: 0; background: none; color: inherit; font-size: 0.85rem; }
+    .cal :global(.day-btn) { display: grid; align-content: start; justify-items: center; gap: 4px; width: 100%; height: 100%; padding: 0.35rem 0 0; border: 0; background: none; color: inherit; font-size: max(12px, 0.85rem); }
     .cal :global(.num) { display: none; }
-    .cal :global(td.today .day-btn) { color: var(--orange); font-weight: 700; }
+    .cal :global(td.today .day-btn) { color: var(--orange-text); font-weight: 700; }
     .cal :global(td.selected) { box-shadow: inset 0 0 0 2px var(--purple); }
     .cal :global(.dots) { display: flex; gap: 3px; }
     .cal :global(.dot) { width: 6px; height: 6px; border-radius: 50%; background: var(--purple); }

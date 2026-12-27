@@ -19,7 +19,7 @@ const links = [
   <ul class="tw:m-0 tw:flex tw:list-none tw:snap-x tw:snap-proximity tw:gap-2 tw:overflow-x-auto tw:px-4 tw:py-3 tw:[scrollbar-width:none] tw:sm:justify-center tw:[&::-webkit-scrollbar]:hidden">
     {links.map((l) => (
       <li class="tw:flex-none tw:snap-start">
-        <a class="tw:grid tw:w-[68px] tw:justify-items-center tw:gap-[0.4rem] tw:rounded-[16px] tw:bg-white/6 tw:px-0 tw:py-[0.65rem] tw:text-[0.78rem] tw:font-semibold tw:text-white/90 tw:no-underline tw:hover:bg-white/12 tw:hover:text-white tw:focus-visible:bg-white/12 tw:focus-visible:text-white" href={l.href}>
+        <a class="tw:grid tw:w-[68px] tw:justify-items-center tw:gap-[0.4rem] tw:rounded-[16px] tw:bg-white/6 tw:px-0 tw:py-[0.65rem] tw:text-[max(12px,0.78rem)] tw:font-semibold tw:text-white/90 tw:no-underline tw:hover:bg-white/12 tw:hover:text-white tw:focus-visible:bg-white/12 tw:focus-visible:text-white" href={l.href}>
           <svg class="tw:size-[24px] tw:text-gold" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={l.d} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <span>{l.label}</span>
         </a>

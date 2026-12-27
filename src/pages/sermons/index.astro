@@ -20,7 +20,7 @@ const chipCls = 'tw:min-h-[40px] tw:flex-none tw:rounded-full tw:border-[1.5px] 
         <span class="tw:absolute tw:top-1/2 tw:left-[80%] tw:grid tw:aspect-square tw:w-[clamp(56px,7vw,84px)] tw:-translate-1/2 tw:place-items-center tw:rounded-full tw:bg-orange tw:text-ink tw:transition-[scale] tw:duration-200 tw:ease-site tw:group-hover/f:scale-108" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
       </a>
       <div class="tw:grid tw:justify-items-start tw:gap-space-s">
-        <p class="eyebrow">Latest message</p>
+        <p class="eyebrow tw:text-orange">Latest message</p>
         <h1 class="tw:text-step-4">{latest.title}</h1>
         <p class="tw:text-white/72">{latest.speaker ?? latest.label} · {formatSermonDate(latest.published)}</p>
         <div class="btn-row tw:mt-space-xs">

@@ -3,6 +3,26 @@
   "framework": "astro",
   "redirects": [
     {
+      "source": "/Contact_Us(/.*)?",
+      "destination": "/contact/",
+      "permanent": true
+    },
+    {
+      "source": "/thankyou.html",
+      "destination": "/contact/",
+      "permanent": true
+    },
+    {
+      "source": "/Sermons/Messages.html",
+      "destination": "/sermons/",
+      "permanent": true
+    },
+    {
+      "source": "/GOAP.2025/GOP.2026.html",
+      "destination": "/events/gap-convention-2026/",
+      "permanent": true
+    },
+    {
       "source": "/Camp-Nehemiah26",
       "destination": "/events/camp-nehemiah-2026/",
       "permanent": true
