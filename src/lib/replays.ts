@@ -9,6 +9,7 @@ import { audioTeamChats } from './alerts';
 import { seraphKeys } from './seraph';
 import { expandCalendar, loadFeed } from './calendar';
 import { services } from '../data/site';
+import { partRenames, previousReplay, type ReplayRow } from './replayParts';
 
 export const REPLAYS_RSS = 'https://www.seraphmedia.com.ng/api/v1/live/p-2a039723e4/replays.rss';
 
@@ -29,6 +30,9 @@ export async function importReplays(sb: SupabaseClient, site: string) {
     items.push(...[...(await res.text()).matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((m) => m[1]));
   }
   if (!items.length) return 0;
+  // Oldest first, so Part 1 is on the site (and its message sent) before Part 2.
+  const at = (it: string) => Date.parse(tag(it, 'pubDate')) || Date.now();
+  items.sort((a, b) => at(a) - at(b));
   let added = 0;
   for (const it of items) {
     const url = unescape(attr(it, 'enclosure', 'url'));
@@ -53,22 +57,48 @@ export async function importReplays(sb: SupabaseClient, site: string) {
     const began = new Date(when.getTime() - (secs ?? 0) * 1000);
     const planned = await plannedService(began).catch(() => null);
     const day = date.replace(/^\w+,\s*/, '');
-    const title = (live?.title && !/^dayspring seraphic church$/i.test(live.title.trim()) ? live.title.trim() : '')
-      || (!generic ? raw : planned ? `${planned} — ${day}` : `${service} — ${day}`);
+    const named = (live?.title && !/^dayspring seraphic church$/i.test(live.title.trim()) ? live.title.trim() : '')
+      || (!generic ? raw : planned ? `${planned} — ${day}` : '');
+    const posted = isNaN(when.getTime()) ? new Date().toISOString() : when.toISOString();
+    const nearby = await replaysAround(sb, posted);
+    // Nothing says what this was: if it carries on from another replay, it's the same service.
+    const prev = named ? undefined : previousReplay(nearby, { id: 0, title: '', posted_at: posted, duration: secs });
+    const title = (named || prev?.auto_title || `${service} — ${day}`).slice(0, 160);
     const { data: row } = await sb.from('audio_messages').insert({
-      file_id: '', file_unique: unique, source: 'replay', title: title.slice(0, 160),
+      file_id: '', file_unique: unique, source: 'replay', title,
       // No caption: Seraphmedia's description sends people to Seraphmedia; we want them on our site.
       performer: 'Dayspring Seraphic Church (live)', caption: null,
       duration: secs, size: Number(attr(it, 'enclosure', 'length')) || null, mime: attr(it, 'enclosure', 'type') || 'audio/mpeg',
-      posted_at: isNaN(when.getTime()) ? new Date().toISOString() : when.toISOString(), audio_url: url, link: unescape(tag(it, 'link')) || null,
+      posted_at: posted, audio_url: url, link: unescape(tag(it, 'link')) || null,
     }).select('id,title').single();
     if (!row) continue;
     added++;
+    // Remember the name we chose, so a rename by the media team can be told apart (fails quietly until the column is added).
+    await sb.from('audio_messages').update({ auto_title: title }).eq('id', row.id);
+    // The stream dropped and came back: name the pieces Part 1, Part 2 …
+    const renamed: string[] = [];
+    for (const n of partRenames(nearby, { id: row.id, title, posted_at: posted, duration: secs, auto_title: title })) {
+      // Only if the name is still what we read, in case someone renamed it this moment.
+      const { data: done } = await sb.from('audio_messages').update({ title: n.to }).eq('id', n.id).eq('title', n.from).select('id').maybeSingle();
+      if (!done) continue;
+      if (n.id === row.id) row.title = n.to;
+      else renamed.push(`#${n.id} is now “${n.to}”`);
+    }
+    const partNote = renamed.length ? `\n\nThe stream restarted, so the earlier replay was renamed too: ${renamed.join(', ')}.` : '';
     // Ask the media team whether to announce it on the channel (same buttons as audio sent to the bot).
     for (const id of await audioTeamChats())
-      await telegram('sendMessage', { chat_id: id, text: `🔴 New live replay is on the website (Live replays): “${row.title}”\n${site}/sermons/audio/?a=${row.id}&tab=live\n\nAnnounce it on the church Telegram channel?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${row.id}:yes` }, { text: 'Not now', callback_data: `aa:${row.id}:no` }], [{ text: '✏️ Rename it first', callback_data: `rn:${row.id}` }]] } }).catch(() => null);
+      await telegram('sendMessage', { chat_id: id, text: `🔴 New live replay is on the website (Live replays): “${row.title}”\n${site}/sermons/audio/?a=${row.id}&tab=live${partNote}\n\nAnnounce it on the church Telegram channel?`, link_preview_options: { is_disabled: true }, reply_markup: { inline_keyboard: [[{ text: '📣 Yes, announce it', callback_data: `aa:${row.id}:yes` }, { text: 'Not now', callback_data: `aa:${row.id}:no` }], [{ text: '✏️ Rename it first', callback_data: `rn:${row.id}` }]] } }).catch(() => null);
   }
   return added;
+}
+
+/** Live replays that ended within 12 hours of this time. */
+async function replaysAround(sb: SupabaseClient, posted: string): Promise<ReplayRow[]> {
+  const t = new Date(posted).getTime(), span = 12 * 3600e3;
+  // select('*'), not a list: naming auto_title would fail until the column is added.
+  const { data } = await sb.from('audio_messages').select('*').eq('source', 'replay')
+    .gte('posted_at', new Date(t - span).toISOString()).lte('posted_at', new Date(t + span).toISOString());
+  return (data ?? []) as ReplayRow[];
 }
 
 export const REPLAY_DAYS = 45;

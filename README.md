@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-27 — Split replays are named Part 1, Part 2
+- When a live stream drops and comes back within about 20 minutes, its replays are named “… (Part 1)”, “… (Part 2)” and so on as each new piece arrives (`src/lib/replayParts.ts`, used by `importReplays`). Only replays with the same automatic name are joined, so two different services back to back keep their own names. The Telegram prompt for the new piece says when an earlier one was renamed.
+- A name typed by the media team (website or Telegram ✏️ Rename) is never changed. `audio_messages.auto_title` keeps the name the site chose, so the next piece still gets its number after a rename (**run `setup/supabase-replay-parts.sql`**; until then parts are still named, but a piece that follows a renamed replay, or an unnamed stream that restarts late in a service, may get no number).
+- Replays already on the site before this change are not renamed.
+
 ### 2026-12-27 — Souls-won report: partner and team names
 - `/vision-2030/report/`: "With a partner" asks for the partner's name; "With a team" asks for a team name (optional) and the members' names (at least one, up to 30).
 - Saved in `vision_souls.team_name` and `vision_souls.companions` (**run `setup/supabase-vision-companions.sql`**; until then reports still save, without the names in the table). Shown in Admin → Vision 2030 → Souls won (list, search, CSV), the Follow-up note and the Telegram alert.
