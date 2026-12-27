@@ -1,5 +1,5 @@
 ---
-// Vision 2030: the seven goals God gave Dayspring, live progress, the Global Intercessory Network
+// Vision 2030: the seven goals God gave Dayspring, progress shown at milestones, the Global Intercessory Network
 // (9–9:30 PM daily) with tonight's prayer focus, and giving. Built around the banner's call:
 // "Groan with us · Go with us · Give to us".
 import { Image } from 'astro:assets';
@@ -83,8 +83,8 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
               </div>
               <p class="tw:mx-0 tw:mt-1 tw:mb-0 tw:text-step-1 tw:leading-[1.15] tw:max-sm:text-[0.9rem]"><strong class="tw:block tw:font-serif tw:text-step-5 tw:leading-none tw:font-normal tw:max-sm:text-step-3">{fmt(g.target)}</strong> {g.label}</p>
               <p class="tw:text-[0.92rem] tw:opacity-85 tw:max-sm:hidden">{g.line}</p>
-              <div class="tw:h-[8px] tw:overflow-hidden tw:rounded-full tw:bg-[color-mix(in_srgb,var(--ink)_16%,transparent)]" aria-hidden="true"><span style="width:0" class="tw:block tw:h-full tw:rounded-[inherit] tw:bg-(--ink) tw:transition-[width] tw:duration-1400 tw:ease-site" data-bar></span></div>
-              <p class="tw:text-[0.88rem]"><strong data-now>0</strong> so far · <span data-left>{fmt(g.target)} to go</span></p>
+              <div class="tw:h-[8px] tw:overflow-hidden tw:rounded-full tw:bg-[color-mix(in_srgb,var(--ink)_16%,transparent)]" aria-hidden="true" data-track hidden><span style="width:0" class="tw:block tw:h-full tw:rounded-[inherit] tw:bg-(--ink) tw:transition-[width] tw:duration-1400 tw:ease-site" data-bar></span></div>
+              <p class="tw:text-[0.88rem]" data-progress hidden><strong data-now></strong> <span data-reached>reached</span></p>
               <p class="tw:text-[0.85rem] tw:italic tw:opacity-85 tw:max-sm:hidden" data-note hidden></p>
               <div class="tw:mt-1 tw:flex tw:flex-wrap tw:gap-x-4 tw:gap-y-[0.4rem] tw:max-sm:flex-col tw:max-sm:gap-[0.2rem] tw:[&_a]:text-[0.9rem] tw:[&_a]:font-bold tw:[&_a]:text-inherit tw:[&_a]:underline-offset-3 tw:max-sm:[&_a]:text-[0.8rem]">
                 <a href={`#p-${g.key}`} data-pray-goal={g.key}>Pray for this</a>
@@ -194,7 +194,7 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
 <script>
   import '../../scripts/share';
   import { supabase } from '../../scripts/chat';
-  import { prayers, goals, vision, focusFor } from '../../data/vision';
+  import { prayers, goals, vision, focusFor, milestoneReached } from '../../data/vision';
   import { onPage } from '../../scripts/page';
 
   onPage('[data-pray-goal], [data-now]', (ctx) => {
@@ -287,20 +287,23 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
       $('[data-month]').hidden = false;
     }
     const rows = (g ?? []) as { key: string; current: number; note: string; updated_at: string }[];
-    let sum = 0;
     for (const goal of goals) {
       const r = rows.find((x) => x.key === goal.key);
       const now = (r?.current ?? 0) + (extra[goal.key] ?? 0);
-      const pct = Math.min(100, (now / goal.target) * 100);
-      sum += pct;
+      // Shown only from the first milestone on, and as the milestone itself, not the running count.
+      const reached = milestoneReached(goal, now);
       const card = $(`[data-goal="${goal.key}"]`);
-      card.querySelector<HTMLElement>('[data-now]')!.textContent = fmt(now);
-      card.querySelector<HTMLElement>('[data-left]')!.textContent = now >= goal.target ? 'achieved — glory to God!' : `${fmt(goal.target - now)} to go`;
-      requestAnimationFrame(() => (card.querySelector<HTMLElement>('[data-bar]')!.style.width = `${Math.max(pct, now > 0 ? 1.5 : 0)}%`));
+      if (reached) {
+        card.querySelector<HTMLElement>('[data-now]')!.textContent = fmt(reached);
+        card.querySelector<HTMLElement>('[data-reached]')!.textContent = now >= goal.target ? 'achieved — glory to God!' : 'reached';
+        card.querySelector<HTMLElement>('[data-track]')!.hidden = false;
+        card.querySelector<HTMLElement>('[data-progress]')!.hidden = false;
+        requestAnimationFrame(() => (card.querySelector<HTMLElement>('[data-bar]')!.style.width = `${Math.min(100, (reached / goal.target) * 100)}%`));
+      }
       if (r?.note) { const n = card.querySelector<HTMLElement>('[data-note]')!; n.hidden = false; n.textContent = r.note; }
       card.classList.toggle('done', now >= goal.target);
     }
-    void sum; void pr;
+    void pr;
     const list = (ms ?? []) as { day: string; goal: string | null; title: string; body: string }[];
     if (list.length) {
       $('[data-journey]').hidden = false;

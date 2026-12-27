@@ -209,7 +209,7 @@ export const cmsPages: CmsPage[] = [
       { id: 'goals', title: 'The seven goals', fields: [
         { key: 'eyebrow', label: 'Small heading', default: 'The seven goals' },
         { key: 'title', label: 'Heading', default: 'The vision, made plain' },
-        { key: 'intro', label: 'Text', type: 'textarea', default: 'Progress is updated by the church office as each goal moves forward. Tap a goal to pray for it, or find how you can help.' },
+        { key: 'intro', label: 'Text', type: 'textarea', default: 'We share the progress of each goal as it reaches a milestone. Tap a goal to pray for it, or find how you can help.' },
       ] },
       { id: 'goalText', title: 'Wording of each goal', fields: v2030goals.flatMap((g) => [
         { key: `${g.key}Line`, label: `${g.short} — goal sentence`, type: 'textarea' as const, default: g.line },

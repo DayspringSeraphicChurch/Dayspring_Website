@@ -4,7 +4,7 @@ import Admin from '../../layouts/Admin.astro';
 import { goals } from '../../data/vision';
 ---
 
-<Admin title="Vision 2030" section="vision" eyebrow="Dayspring admin · Vision 2030" lead="Update each goal’s progress and post milestones. Everything here shows on the public Vision 2030 page.">
+<Admin title="Vision 2030" section="vision" eyebrow="Dayspring admin · Vision 2030" lead="Update each goal’s progress and post milestones. The public Vision 2030 page shows a goal’s number only once it reaches a milestone.">
   <p class="muted small"><a href="/vision-2030/" target="_blank">Open the Vision 2030 page ↗</a></p>
 
   <section class="panel">
@@ -59,14 +59,14 @@ import { goals } from '../../data/vision';
       {goals.map((g) => (
         <div class="vg" style={`--c:${g.color};--ink:${g.ink}`} data-row={g.key}>
           <span class="sw" aria-hidden="true"></span>
-          <div class="vg-name"><strong>{g.target.toLocaleString('en-GB')} {g.label} <span class="pct" data-pct></span></strong><small data-upd></small><small class="plus" data-plus></small></div>
+          <div class="vg-name"><strong>{g.target.toLocaleString('en-GB')} {g.label} <span class="pct" data-pct></span></strong><small data-upd></small><small class="plus" data-plus></small><small>Public at: {g.milestones.map((m) => m.toLocaleString('en-GB')).join(' · ')}</small></div>
           <label>{g.key === 'souls' || g.key === 'churched' ? 'Before reports' : 'So far'}<input type="number" min="0" inputmode="numeric" name={`n-${g.key}`} /></label>
           <label class="grow">Short note (optional)<input name={`t-${g.key}`} maxlength="300" placeholder="e.g. 3 outreaches in November" /></label>
         </div>
       ))}
       <div class="foot"><span data-gmsg></span><button class="btn btn-primary btn-sm" type="submit">Save progress</button></div>
     </form>
-    <p class="muted small">Souls won and churched: the public counter adds every website report to the number here, so enter only souls won <b>before</b> online reporting started. Ministers raised can follow School of Ministry graduates.</p>
+    <p class="muted small">Souls won and churched: the total adds every website report to the number here, so enter only souls won <b>before</b> online reporting started. Ministers raised can follow School of Ministry graduates.</p>
   </section>
 
   <section class="panel">
@@ -137,7 +137,7 @@ import { goals } from '../../data/vision';
       const { error } = await sb().from('vision_goals').update({ current: n, note: f[`t-${g.key}`].value.trim() }).eq('key', g.key);
       if (error) { $('[data-gmsg]').textContent = 'Could not save: ' + error.message; return; }
     }
-    $('[data-gmsg]').textContent = 'Saved ✓ — the public page shows it now.';
+    $('[data-gmsg]').textContent = 'Saved ✓ — the public page shows it once a milestone is reached.';
     load();
   });
 
