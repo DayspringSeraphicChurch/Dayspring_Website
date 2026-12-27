@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-27 — Vision 2030 progress shows only at milestones
+- The goal cards on `/vision-2030/` no longer show the running count ("10 so far · 9,990 to go"). A card shows its progress bar and "100 reached" only once the goal reaches a milestone, and keeps that number until the next one. The exact totals stay in Admin → Vision 2030.
+- The milestones are the `milestones` list of each goal in `src/data/vision.ts`; Admin → Vision 2030 lists them beside each goal.
+
 ### 2026-12-27 — Souls-won report is easy to find
 - `/vision-2030/report/` is now linked from the phone shortcuts on the homepage ("Souls won"), the top menu (About Us) and the phone menu ("Report souls won"), and the homepage Vision 2030 band. On the Vision 2030 page, the "Go with us" card now says "Report souls won".
 - Printable QR poster at `/vision-2030/report/qr/` (opens the short link `/souls`), linked from Admin → Vision 2030 → Souls won.

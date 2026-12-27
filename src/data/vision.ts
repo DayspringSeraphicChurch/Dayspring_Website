@@ -25,6 +25,8 @@ export type GoalKey = 'souls' | 'churched' | 'ministers' | 'aged' | 'students' |
 export interface Goal {
   key: GoalKey;
   target: number;
+  /** The public page shows a goal's progress only once it reaches one of these (lowest first, ending with the target). */
+  milestones: number[];
   /** "souls won into the kingdom of God" — reads after the number. */
   label: string;
   short: string;
@@ -36,14 +38,17 @@ export interface Goal {
 }
 
 export const goals: Goal[] = [
-  { key: 'souls', target: 10000, label: 'souls won', short: 'Souls won', line: 'Winning 10,000 souls into the kingdom of God.', color: '#f4f1ea', ink: '#141218', help: { text: 'Join an outreach', href: '/events/' } },
-  { key: 'churched', target: 1000, label: 'believers churched', short: 'Churched', line: 'Discipling and planting 1,000 believers in our local churches.', color: '#e0313b', ink: '#fff', help: { text: 'Foundational Class', href: '/learn/foundational-class/' } },
-  { key: 'aged', target: 100, label: 'aged cared for', short: 'Aged welfared', line: 'Providing welfare support for 100 aged and indigent individuals.', color: '#e2a54b', ink: '#141218', help: { text: 'Give to welfare', href: '/give/' } },
-  { key: 'students', target: 100, label: 'children schooled', short: 'Schooled', line: 'Providing quality education for 100 children.', color: '#2f9a55', ink: '#fff', help: { text: 'Sponsor a child', href: '/give/' } },
-  { key: 'ministers', target: 100, label: 'ministers raised', short: 'Ministers raised', line: 'Raising 100 gospel ministers.', color: '#b3263a', ink: '#fff', help: { text: 'School of Ministry', href: '/learn/school-of-ministry/' } },
-  { key: 'branches', target: 10, label: 'branches planted', short: 'Branches', line: 'Planting 10 church branches within and outside Nigeria.', color: '#2a62c9', ink: '#fff', help: { text: 'Pray for new branches', href: '#prayer' } },
-  { key: 'auditorium', target: 1, label: 'auditorium built', short: 'Auditorium', line: 'Constructing one 1,000-capacity church auditorium in Akure City.', color: '#25213a', ink: '#fff', help: { text: 'Give to the building', href: '/give/' } },
+  { key: 'souls', target: 10000, milestones: [100, 500, 1000, 2500, 5000, 7500, 10000], label: 'souls won', short: 'Souls won', line: 'Winning 10,000 souls into the kingdom of God.', color: '#f4f1ea', ink: '#141218', help: { text: 'Join an outreach', href: '/events/' } },
+  { key: 'churched', target: 1000, milestones: [50, 100, 250, 500, 750, 1000], label: 'believers churched', short: 'Churched', line: 'Discipling and planting 1,000 believers in our local churches.', color: '#e0313b', ink: '#fff', help: { text: 'Foundational Class', href: '/learn/foundational-class/' } },
+  { key: 'aged', target: 100, milestones: [10, 25, 50, 75, 100], label: 'aged cared for', short: 'Aged welfared', line: 'Providing welfare support for 100 aged and indigent individuals.', color: '#e2a54b', ink: '#141218', help: { text: 'Give to welfare', href: '/give/' } },
+  { key: 'students', target: 100, milestones: [10, 25, 50, 75, 100], label: 'children schooled', short: 'Schooled', line: 'Providing quality education for 100 children.', color: '#2f9a55', ink: '#fff', help: { text: 'Sponsor a child', href: '/give/' } },
+  { key: 'ministers', target: 100, milestones: [10, 25, 50, 75, 100], label: 'ministers raised', short: 'Ministers raised', line: 'Raising 100 gospel ministers.', color: '#b3263a', ink: '#fff', help: { text: 'School of Ministry', href: '/learn/school-of-ministry/' } },
+  { key: 'branches', target: 10, milestones: [1, 3, 5, 10], label: 'branches planted', short: 'Branches', line: 'Planting 10 church branches within and outside Nigeria.', color: '#2a62c9', ink: '#fff', help: { text: 'Pray for new branches', href: '#prayer' } },
+  { key: 'auditorium', target: 1, milestones: [1], label: 'auditorium built', short: 'Auditorium', line: 'Constructing one 1,000-capacity church auditorium in Akure City.', color: '#25213a', ink: '#fff', help: { text: 'Give to the building', href: '/give/' } },
 ];
+
+/** The highest milestone a goal has reached, or 0 if it hasn't reached one yet. */
+export const milestoneReached = (g: Goal, now: number) => g.milestones.filter((m) => now >= m).pop() ?? 0;
 
 export interface PrayerFocus { key: 'general' | GoalKey; title: string; intro?: string; points: { text: string; refs: string }[] }
 
