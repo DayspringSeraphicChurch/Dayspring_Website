@@ -87,6 +87,7 @@ export const nav: NavItem[] = [
       { label: 'First time here? Welcome card', href: '/welcome/' },
       { label: 'Mission & Vision', href: '/about/mission-vision/' },
       { label: 'Vision 2030', href: '/vision-2030/' },
+      { label: 'Report souls won', href: '/vision-2030/report/' },
       { label: 'Our Pledge', href: '/about/pledge/' },
       { label: 'Our History', href: '/about/history/' },
       { label: 'Statement of Faith', href: '/about/statement-of-faith/' },
@@ -149,7 +150,7 @@ export const giveHref = '/give/';
 /** Top-menu options (Admin → Menu). autoEvents: fill the Special Events dropdown with the next events. */
 export const menuOptions = { autoEvents: true, autoEventsCount: 4 };
 /** Icons the phone menu can show (drawn in Header.astro). */
-export const drawerIconNames = ['home', 'live', 'give', 'calendar', 'star', 'pray', 'spark', 'play', 'audio', 'pen', 'chat', 'book', 'seed', 'steps', 'cap', 'user', 'target'] as const;
+export const drawerIconNames = ['home', 'live', 'give', 'calendar', 'star', 'pray', 'spark', 'play', 'audio', 'pen', 'chat', 'book', 'seed', 'steps', 'cap', 'user', 'target', 'soul'] as const;
 
 /** Online giving (Axra) — used until the church's own Paystack account is set up. */
 export const giving = {
@@ -217,6 +218,7 @@ export const drawer: { title: string; compact?: boolean; items: DrawerItem[] }[]
       { label: 'First time here?', note: 'Fill our welcome card', href: '/welcome/', icon: 'home' },
       { label: 'Watch live', note: 'Join every service from anywhere', href: '/live/', icon: 'live' },
       { label: 'Vision 2030', note: 'Pray at 9 PM, go and give towards 2030', href: '/vision-2030/', icon: 'target' },
+      { label: 'Report souls won', note: 'After evangelism, tell us who you won', href: '/vision-2030/report/', icon: 'soul' },
       { label: 'Give', note: 'Tithes, offerings & partnership', href: '/give/', icon: 'give' },
       { label: 'Calendar', note: 'Services and what’s coming up', href: '/calendar/', icon: 'calendar' },
       { label: 'Special events', note: 'Conferences, camps & gatherings', href: '/events/', icon: 'star' },
