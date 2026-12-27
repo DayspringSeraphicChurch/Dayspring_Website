@@ -14,7 +14,7 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 // What each settings group edits, and its untouched defaults (so clearing a field restores the default).
 const objects = {
   general: { target: site as Record<string, unknown>, keys: ['name', 'shortName', 'tagline', 'description', 'pastor'] },
-  contact: { target: site.contact as Record<string, unknown>, keys: ['phones', 'email', 'whatsapp'] },
+  contact: { target: site.contact as Record<string, unknown>, keys: ['phones', 'email', 'email2', 'whatsapp'] },
   socials: { target: site.socials as Record<string, unknown>, keys: ['youtube', 'facebook', 'instagram', 'telegram'] },
   announcement: { target: announcement as Record<string, unknown>, keys: ['show', 'label', 'text', 'href', 'cta'] },
   giving: { target: giving as Record<string, unknown>, keys: ['naira', 'foreign', 'purposes', 'currencies', 'crypto', 'bank', 'camp'] },

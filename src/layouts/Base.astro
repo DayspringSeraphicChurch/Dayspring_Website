@@ -53,7 +53,7 @@ const jsonLd = {
   name: site.name,
   url: site.url,
   telephone: site.contact.phones.map((p) => p.tel),
-  email: site.contact.email,
+  email: [site.contact.email, site.contact.email2].filter(Boolean),
   slogan: site.tagline,
   description: site.description,
   ...(seo.keywords ? { keywords: seo.keywords } : {}),

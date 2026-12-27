@@ -19,7 +19,9 @@ export const site = {
     ],
     phone: '+2348127681056',
     phoneDisplay: '+234 812 768 1056',
+    // `email` is used for the "Send an email" button; both are shown wherever the contact details are listed.
     email: 'dayspringingseraphs@gmail.com',
+    email2: 'info@dayspringsc.org',
     whatsapp: '+2348127681056',
   },
   socials: {
