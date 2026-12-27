@@ -47,8 +47,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
 ### 2026-12-27 — Souls-won report is easy to find
-- `/vision-2030/report/` is now linked from the phone shortcuts on the homepage ("Souls won"), the top menu (About Us) and the phone menu ("Report souls won"), and the homepage Vision 2030 band. On the Vision 2030 page, the "Go with us" card now says "Report souls won".
+- `/vision-2030/report/` is now linked from the phone shortcuts on the homepage ("Souls won"), the header ("Report souls", on computers) and the phone menu ("Report souls won"), and the homepage Vision 2030 band. On the Vision 2030 page, the "Go with us" card now says "Report souls won".
 - Printable QR poster at `/vision-2030/report/qr/` (opens the short link `/souls`), linked from Admin → Vision 2030 → Souls won.
+- Header menu text is slightly smaller and tighter below 1360px so the extra item fits.
 - New phone menu icon `soul` (Admin → Menu). A menu saved in Admin → Menu replaces the built-in one, so new built-in links must be added there too.
 
 ### 2026-12-27 — Split replays are named Part 1, Part 2

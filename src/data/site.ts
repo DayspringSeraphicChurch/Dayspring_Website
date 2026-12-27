@@ -87,7 +87,6 @@ export const nav: NavItem[] = [
       { label: 'First time here? Welcome card', href: '/welcome/' },
       { label: 'Mission & Vision', href: '/about/mission-vision/' },
       { label: 'Vision 2030', href: '/vision-2030/' },
-      { label: 'Report souls won', href: '/vision-2030/report/' },
       { label: 'Our Pledge', href: '/about/pledge/' },
       { label: 'Our History', href: '/about/history/' },
       { label: 'Statement of Faith', href: '/about/statement-of-faith/' },
@@ -143,6 +142,7 @@ export const nav: NavItem[] = [
       { label: 'Singles Conference', href: '/events/singles-conference-2026/' },
     ],
   },
+  { label: 'Report souls', href: '/vision-2030/report/' },
 ];
 
 export const giveHref = '/give/';
