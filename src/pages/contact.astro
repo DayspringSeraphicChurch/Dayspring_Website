@@ -42,7 +42,7 @@ const socials = [
           <h2 class="tw:text-step-2">Call or write</h2>
           {site.contact.phones.map((p) => <a class={row} href={`tel:${p.tel}`}>{p.display}</a>)}
           <a class={row} href={`https://wa.me/${wa}`} target="_blank" rel="noopener">Message us on WhatsApp</a>
-          <a class={`${row} tw:[overflow-wrap:anywhere]`} href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
+          {[site.contact.email, site.contact.email2].filter(Boolean).map((e) => <a class={`${row} tw:[overflow-wrap:anywhere]`} href={`mailto:${e}`}>{e}</a>)}
         </div>
         <div class={card}>
           <h2 class="tw:text-step-2">Follow us</h2>

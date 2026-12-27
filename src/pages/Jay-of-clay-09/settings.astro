@@ -36,7 +36,7 @@ const defaults = settingsDefaults();
       { k: 'name', label: 'Church name', wide: true }, { k: 'shortName', label: 'Short name' }, { k: 'tagline', label: 'Tagline' }, { k: 'pastor', label: 'Pastor' },
       { k: 'description', label: 'Description (Google & share previews, about 150–160 characters)', type: 'textarea', wide: true }] },
     { key: 'contact', title: 'Contact', icon: '📞', kind: 'object', intro: 'The first phone number is the main line used for Call buttons and Google.', fields: [
-      { k: 'email', label: 'Email', type: 'email' }, { k: 'whatsapp', label: 'WhatsApp number (with +234)', type: 'tel' }] ,
+      { k: 'email', label: 'Email', type: 'email' }, { k: 'email2', label: 'Second email', type: 'email' }, { k: 'whatsapp', label: 'WhatsApp number (with +234)', type: 'tel' }] ,
       nested: [{ k: 'phones', title: 'Phone numbers', fields: [{ k: 'tel', label: 'Number to dial (+234…)', type: 'tel' }, { k: 'display', label: 'As shown (+234 812 …)' }] }] },
     { key: 'socials', title: 'Social media', icon: '🔗', kind: 'object', intro: 'Links in the footer and for Google.', fields: [
       { k: 'youtube', label: 'YouTube', type: 'url', wide: true }, { k: 'facebook', label: 'Facebook', type: 'url', wide: true }, { k: 'instagram', label: 'Instagram', type: 'url', wide: true }, { k: 'telegram', label: 'Telegram', type: 'url', wide: true }] },
