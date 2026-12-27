@@ -185,6 +185,8 @@ import { goals } from '../../data/vision';
     renderSouls();
   }
   const wentWith = (x: Soul) => x.mode === 'partner' ? `with ${x.companions || 'a partner'}` : x.mode === 'team' ? `with ${x.team_name ? `team “${x.team_name}”` : 'a team'}${x.companions ? `: ${x.companions}` : ''}` : 'alone';
+  // Partner and team phones are saved as "Name (phone)": make them tap-to-call.
+  const telLinks = (t: string) => esc(t).replace(/\((\+?\d[\d ]{6,})\)/g, (_, n: string) => `(<a href="tel:${n.replace(/ /g, '')}">${n}</a>)`);
   function renderSouls() {
     const q = $<HTMLInputElement>('[data-sw-q]').value.trim().toLowerCase();
     const rows = souls.filter((x) => !q || `${x.convert_name} ${x.convert_phone} ${x.location} ${x.reporter_name} ${x.team_name ?? ''} ${x.companions ?? ''}`.toLowerCase().includes(q));
@@ -197,7 +199,7 @@ import { goals } from '../../data/vision';
         <td><strong>${esc(x.convert_name || 'Name not given')}</strong>${x.convert_phone ? `<br><a href="tel:${esc(x.convert_phone)}">${esc(x.convert_phone)}</a>` : ''}</td>
         <td>${x.gender === 'male' ? 'Male' : 'Female'} · ${AGE[x.age_group] ?? ''}<br><small>${esc(x.location)}${x.will_attend ? ` · will attend${x.service ? ` (${SVC[x.service] ?? x.service})` : ''}` : ''}</small></td>
         <td>${fu}</td>
-        <td>${esc(x.reporter_name)}<br><small>${esc(wentWith(x))} · ${x.branch === 'oke-aro' ? 'Oke-Aro' : 'Laibuga'}</small></td>
+        <td>${esc(x.reporter_name)}<br><small>${telLinks(wentWith(x))} · ${x.branch === 'oke-aro' ? 'Oke-Aro' : 'Laibuga'}</small></td>
         <td><button type="button" class="link danger" data-sdel="${x.id}">Delete</button></td>
       </tr>`;
     }).join('') || '<tr><td colspan="6" class="muted">No souls reported for this month yet.</td></tr>';
