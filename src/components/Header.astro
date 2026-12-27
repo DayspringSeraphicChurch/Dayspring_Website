@@ -73,13 +73,13 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
     </a>
 
     <nav class="primary-nav tw:mx-auto tw:max-lg:hidden" aria-label="Main">
-      <ul class="tw:m-0 tw:flex tw:list-none tw:items-center tw:gap-[clamp(0.5rem,0.1rem+1vw,1.5rem)] tw:p-0 tw:max-[1360px]:gap-[clamp(0.35rem,-1.2rem+2.2vw,0.9rem)]">
+      <ul class="tw:m-0 tw:flex tw:list-none tw:items-center tw:gap-[clamp(0.5rem,0.1rem+1vw,1.5rem)] tw:p-0">
         {
           nav.map((item, i) => {
             const active = isActive(item);
             return item.children ? (
               <li class="tw:group/item tw:relative tw:flex tw:h-(--header-h) tw:items-center" data-sub>
-                <a class="tw:relative tw:py-2 tw:text-[0.8rem] tw:font-semibold tw:tracking-[0.12em] tw:max-[1360px]:text-[0.74rem] tw:max-[1360px]:tracking-[0.03em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
+                <a class="tw:relative tw:py-2 tw:text-[0.8rem] tw:font-semibold tw:tracking-[0.12em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
                 <button class="tw:ml-[2px] tw:grid tw:h-[28px] tw:w-[22px] tw:place-items-center tw:rounded-[4px] tw:border-0 tw:bg-transparent tw:p-0 tw:text-white/70 tw:group-hover/item:text-gold tw:aria-expanded:text-gold tw:[&_svg]:transition-transform tw:[&_svg]:duration-200 tw:[&_svg]:ease-site tw:group-hover/item:[&_svg]:rotate-180 tw:aria-expanded:[&_svg]:rotate-180" type="button" aria-expanded="false" aria-controls={`sub-${i}`} data-sub-toggle>
                   <span class="visually-hidden">Show {item.label} options</span>
                   <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -94,7 +94,7 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
               </li>
             ) : (
               <li class="tw:group/item tw:relative tw:flex tw:h-(--header-h) tw:items-center">
-                <a class="tw:relative tw:py-2 tw:text-[0.8rem] tw:font-semibold tw:tracking-[0.12em] tw:max-[1360px]:text-[0.74rem] tw:max-[1360px]:tracking-[0.03em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
+                <a class="tw:relative tw:py-2 tw:text-[0.8rem] tw:font-semibold tw:tracking-[0.12em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
               </li>
             );
           })
