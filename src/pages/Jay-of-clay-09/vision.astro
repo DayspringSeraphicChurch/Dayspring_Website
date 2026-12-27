@@ -151,7 +151,7 @@ import { goals } from '../../data/vision';
 
 
   // ── Souls won: monthly target, reports, labourers ──
-  type Soul = { id: number; outing_date: string; reporter_name: string; reporter_phone: string; branch: string; location: string; mode: string; convert_name: string; convert_phone: string; gender: string; age_group: string; follow_up: boolean; will_attend: boolean; service: string; followup_id: number | null; followup_people: { status: string } | null };
+  type Soul = { id: number; outing_date: string; reporter_name: string; reporter_phone: string; branch: string; location: string; mode: string; team_name?: string; companions?: string; convert_name: string; convert_phone: string; gender: string; age_group: string; follow_up: boolean; will_attend: boolean; service: string; followup_id: number | null; followup_people: { status: string } | null };
   const moIn = $<HTMLInputElement>('[data-mo]');
   const tg = $<HTMLFormElement>('[data-tg]');
   const AGE: Record<string, string> = { teenager: 'Teenager', young_adult: 'Young adult', adult: 'Adult' };
@@ -184,9 +184,10 @@ import { goals } from '../../data/vision';
     $('[data-lab]').innerHTML = [...byWho.values()].sort((a, b) => b.n - a.n).map((l) => `<li><span>${esc(l.name)}</span><strong>${l.n}</strong></li>`).join('') || '<li class="muted">No reports yet this month.</li>';
     renderSouls();
   }
+  const wentWith = (x: Soul) => x.mode === 'partner' ? `with ${x.companions || 'a partner'}` : x.mode === 'team' ? `with ${x.team_name ? `team “${x.team_name}”` : 'a team'}${x.companions ? `: ${x.companions}` : ''}` : 'alone';
   function renderSouls() {
     const q = $<HTMLInputElement>('[data-sw-q]').value.trim().toLowerCase();
-    const rows = souls.filter((x) => !q || `${x.convert_name} ${x.convert_phone} ${x.location} ${x.reporter_name}`.toLowerCase().includes(q));
+    const rows = souls.filter((x) => !q || `${x.convert_name} ${x.convert_phone} ${x.location} ${x.reporter_name} ${x.team_name ?? ''} ${x.companions ?? ''}`.toLowerCase().includes(q));
     $('[data-sw-n]').textContent = `(${rows.length})`;
     $('[data-sw-rows]').innerHTML = rows.map((x) => {
       const st = x.followup_people?.status;
@@ -196,7 +197,7 @@ import { goals } from '../../data/vision';
         <td><strong>${esc(x.convert_name || 'Name not given')}</strong>${x.convert_phone ? `<br><a href="tel:${esc(x.convert_phone)}">${esc(x.convert_phone)}</a>` : ''}</td>
         <td>${x.gender === 'male' ? 'Male' : 'Female'} · ${AGE[x.age_group] ?? ''}<br><small>${esc(x.location)}${x.will_attend ? ` · will attend${x.service ? ` (${SVC[x.service] ?? x.service})` : ''}` : ''}</small></td>
         <td>${fu}</td>
-        <td>${esc(x.reporter_name)}<br><small>${x.mode === 'team' ? 'with a team' : x.mode === 'partner' ? 'with a partner' : 'alone'} · ${x.branch === 'oke-aro' ? 'Oke-Aro' : 'Laibuga'}</small></td>
+        <td>${esc(x.reporter_name)}<br><small>${esc(wentWith(x))} · ${x.branch === 'oke-aro' ? 'Oke-Aro' : 'Laibuga'}</small></td>
         <td><button type="button" class="link danger" data-sdel="${x.id}">Delete</button></td>
       </tr>`;
     }).join('') || '<tr><td colspan="6" class="muted">No souls reported for this month yet.</td></tr>';
@@ -216,9 +217,9 @@ import { goals } from '../../data/vision';
     $('[data-tg-msg]').textContent = error ? 'Could not save: ' + error.message : 'Saved ✓ — it shows on the Vision 2030 page now.';
   });
   $('[data-csv]').addEventListener('click', () => {
-    const head = ['Date', 'Convert', 'Convert phone', 'Gender', 'Age group', 'Agreed to follow-up', 'Agreed to attend', 'Service invited to', 'Follow-up status', 'Location', 'Won by', 'Their phone', 'Branch', 'Alone/partner/team'];
+    const head = ['Date', 'Convert', 'Convert phone', 'Gender', 'Age group', 'Agreed to follow-up', 'Agreed to attend', 'Service invited to', 'Follow-up status', 'Location', 'Won by', 'Their phone', 'Branch', 'Alone/partner/team', 'Team name', 'Went with'];
     const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = souls.map((x) => [x.outing_date, x.convert_name, x.convert_phone, x.gender, AGE[x.age_group] ?? '', x.follow_up ? 'Yes' : 'No', x.will_attend ? 'Yes' : 'No', SVC[x.service] ?? '', x.followup_id ? ST[x.followup_people?.status ?? 'new'] : '', x.location, x.reporter_name, x.reporter_phone, x.branch, x.mode].map(cell).join(','));
+    const lines = souls.map((x) => [x.outing_date, x.convert_name, x.convert_phone, x.gender, AGE[x.age_group] ?? '', x.follow_up ? 'Yes' : 'No', x.will_attend ? 'Yes' : 'No', SVC[x.service] ?? '', x.followup_id ? ST[x.followup_people?.status ?? 'new'] : '', x.location, x.reporter_name, x.reporter_phone, x.branch, x.mode, x.team_name, x.companions].map(cell).join(','));
     const blob = new Blob(['﻿' + [head.map(cell).join(','), ...lines].join('\n')], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `souls-won-${moIn.value}.csv`; a.click();
   });
