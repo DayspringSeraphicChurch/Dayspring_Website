@@ -7,10 +7,12 @@ const PAGES = `ds-pages-${VERSION}`;
 const ASSETS = `ds-assets-${VERSION}`;
 const DATA = `ds-data-${VERSION}`;
 const PRECACHE = ['/offline/', '/', '/learn/devotional/', '/live/', '/icon-192.png', '/icon-512.png', '/favicon.png', '/manifest.webmanifest'];
+const PRECACHE_ASSETS = ['/app-opening-1.svg']; // the app's opening animation (AppSplash.astro)
 const MAX_PAGES = 40;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(PAGES).then((c) => Promise.allSettled(PRECACHE.map((u) => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting()));
+  const save = (name, urls) => caches.open(name).then((c) => Promise.allSettled(urls.map((u) => c.add(new Request(u, { cache: 'reload' })))));
+  e.waitUntil(Promise.all([save(PAGES, PRECACHE), save(ASSETS, PRECACHE_ASSETS)]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
@@ -25,14 +27,17 @@ async function trim(name, max) {
   const keys = await c.keys();
   for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
 }
-async function networkFirst(req, cacheName, timeoutMs) {
+// keep: also save an answer that arrives after we gave up waiting, so the next visit has it.
+async function networkFirst(req, cacheName, timeoutMs, keep) {
   const cache = await caches.open(cacheName);
   try {
-    const res = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), timeoutMs))]);
-    if (res.ok && res.type !== 'opaqueredirect') { cache.put(req, res.clone()); if (cacheName === PAGES) trim(PAGES, MAX_PAGES); }
+    const net = fetch(req);
+    if (keep) keep(net.then((r) => { if (r.ok && r.type !== 'opaqueredirect') return cache.put(req, r.clone()); }).catch(() => {}));
+    const res = await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), timeoutMs))]);
+    if (res.ok && res.type !== 'opaqueredirect') { if (!keep) cache.put(req, res.clone()); if (cacheName === PAGES) trim(PAGES, MAX_PAGES); }
     return res;
   } catch {
-    const hit = await cache.match(req, { ignoreSearch: cacheName === PAGES });
+    const hit = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: cacheName === PAGES }));
     if (hit) return hit;
     throw new Error('offline');
   }
@@ -51,8 +56,10 @@ self.addEventListener('fetch', (event) => {
       return;
     }
     if (req.mode === 'navigate') {
-      // A slow connection gets 6 s before we fall back to the saved copy.
-      event.respondWith(networkFirst(req, PAGES, 6000).catch(async () => (await caches.match('/offline/')) || new Response('You are offline.', { headers: { 'Content-Type': 'text/plain' } })));
+      // A slow connection gets 6 s before we fall back to the saved copy. Opening the installed app gets 2 s,
+      // because until the page arrives the phone shows only its own still picture.
+      const opening = url.searchParams.get('source') === 'app';
+      event.respondWith(networkFirst(req, PAGES, opening ? 2000 : 6000, opening && ((p) => event.waitUntil(p))).catch(async () => (await caches.match('/offline/')) || new Response('You are offline.', { headers: { 'Content-Type': 'text/plain' } })));
       return;
     }
     if (/\.(png|jpe?g|webp|avif|svg|ico|woff2?)$/i.test(url.pathname)) {
