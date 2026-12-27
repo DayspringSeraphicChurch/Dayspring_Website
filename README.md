@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-27 — Returning to the Live page no longer restarts the service
+- **Live video:** new `src/scripts/livevideo.ts` keeps the live YouTube player outside `<body>` and lays it over the Live page's screen or the corner player. A browser reloads an iframe that is moved, so the video used to restart (muted) on "Open", with the corner copy still playing. It now carries on with its sound, and page changes no longer interrupt it. Don't put the live iframe inside the page.
+- **Live audio:** when the broadcast was on our second Seraphmedia channel, returning reconnected the sound, because the page started from the default channel. It now keeps the channel already playing.
+- **Older browsers** (no view transitions): `ClientRouter` uses `fallback="swap"`. With `"none"` the router never started there, so nothing inside `onPage()` ran (the Live page stayed on "Checking…").
+- **Audio library:** opening it from the menu while the bottom player carries a sermon now shows that sermon's controls.
+
 ### 2026-12-27 — User experience fixes across the site
 - **Contact page rebuilt** at `/contact/` in the current design (`src/pages/contact.astro`). Messages still go through the same Formspree form as before. The last pages of the old website (contact, thank-you, `Sermons/Messages.html`, `GOP.2026.html`) are deleted and their addresses redirect to the matching new pages.
 - **Live messages:** when only the audio is live, the homepage says "We're live now" with a Listen button. The Live page says "Service in progress" once a service has started, and its "Watch live" card grows with its content instead of being cut off on phones.
