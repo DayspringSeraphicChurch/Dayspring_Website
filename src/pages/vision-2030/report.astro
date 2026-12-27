@@ -9,6 +9,8 @@ const c = pageContent('soulsform');
 const mRow = 'tw:grid tw:grid-cols-[6.5rem_1fr_auto] tw:items-center tw:gap-[0.8rem] tw:max-[601px]:grid-cols-[5.2rem_1fr_auto] tw:max-[601px]:gap-2';
 const mLbl = 'tw:text-step--1 tw:text-white/75';
 const mBar = 'tw:h-[10px] tw:overflow-hidden tw:rounded-[99px] tw:bg-white/14';
+const fIn = 'tw:w-full tw:min-w-0 tw:rounded-[12px] tw:border tw:border-line tw:bg-surface tw:px-[0.8rem] tw:py-[0.65rem] tw:font-[inherit] tw:leading-[inherit] tw:text-[max(16px,1rem)] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange tw:focus-visible:outline-solid';
+const fLbl = 'tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold';
 const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
 ---
 
@@ -62,6 +64,15 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
               <label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="mode" value="team" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">With a team</span></label>
             </div>
           </div>
+          <label class={fLbl} data-with="partner" hidden>Your partner’s name<input class={fIn} name="partner_name" maxlength="80" autocomplete="off" /></label>
+          <div class="tw:grid tw:gap-space-s" data-with="team" hidden>
+            <label class={fLbl}><span>Team name <small class="tw:font-normal tw:text-muted">(optional)</small></span><input class={fIn} name="team_name" maxlength="80" autocomplete="off" placeholder="e.g. Harvest team" /></label>
+            <div class="tw:grid tw:gap-[0.4rem]">
+              <span class="tw:text-step--1 tw:font-semibold">Who was in the team? <small class="tw:font-normal tw:text-muted">(not counting you)</small></span>
+              <div class="tw:grid tw:gap-[0.5rem]" data-members></div>
+            </div>
+            <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:rounded-full tw:border-[1.5px] tw:border-dashed tw:border-orange tw:bg-transparent tw:px-[1.2rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-orange tw:hover:bg-[rgba(255,102,0,0.08)]" data-add-member>+ Add another member</button>
+          </div>
         </fieldset>
 
         <fieldset class="tw:m-0 tw:grid tw:gap-space-s tw:border-0 tw:p-0 tw:[fieldset+&]:border-t tw:[fieldset+&]:border-line tw:[fieldset+&]:pt-space-l">
@@ -87,6 +98,13 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
       </div>
     </div>
   </section>
+
+  <template data-member-tpl>
+    <div class="member tw:flex tw:items-center tw:gap-[0.6rem]">
+      <input class={fIn} data-member maxlength="80" autocomplete="off" />
+      <button type="button" class="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:font-[inherit] tw:leading-[inherit] tw:text-step--1 tw:font-bold tw:text-(--d-red,#b42318)" data-member-del>Remove</button>
+    </div>
+  </template>
 
   <template data-soul-tpl>
     <div class="soul tw:grid tw:gap-space-s tw:rounded-[16px] tw:border tw:border-line tw:bg-(--d-tint,#faf6f0) tw:p-space-m tw:[.soul+&]:mt-space-s">
@@ -163,6 +181,41 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
   $('[data-add]').addEventListener('click', () => addSoul(true));
   addSoul();
 
+  // Who they went with: a partner's name, or a team name and its members.
+  const MAX_MEMBERS = 30;
+  const members = $('[data-members]');
+  const memberTpl = $<HTMLTemplateElement>('[data-member-tpl]');
+  const addMember = $<HTMLButtonElement>('[data-add-member]');
+  const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const mode = () => form.querySelector<HTMLInputElement>('input[name=mode]:checked')?.value ?? 'alone';
+  function renumberMembers() {
+    const rows = [...members.querySelectorAll<HTMLElement>('.member')];
+    rows.forEach((el, i) => {
+      const input = $<HTMLInputElement>('[data-member]', el);
+      input.placeholder = `Member ${i + 1}`;
+      input.setAttribute('aria-label', `Name of team member ${i + 1}`);
+      const del = $<HTMLButtonElement>('[data-member-del]', el);
+      del.hidden = rows.length === 1;
+      del.setAttribute('aria-label', `Remove team member ${i + 1}`);
+    });
+    addMember.hidden = rows.length >= MAX_MEMBERS;
+  }
+  function addMemberRow(focus = false) {
+    const el = (memberTpl.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+    $('[data-member-del]', el).addEventListener('click', () => { el.remove(); renumberMembers(); });
+    members.append(el);
+    renumberMembers();
+    if (focus) $<HTMLInputElement>('[data-member]', el).focus();
+  }
+  function resetCompanions() {
+    field('partner_name').value = ''; field('team_name').value = '';
+    members.innerHTML = ''; addMemberRow(); addMemberRow();
+  }
+  const showWith = () => form.querySelectorAll<HTMLElement>('[data-with]').forEach((el) => { el.hidden = el.dataset.with !== mode(); });
+  form.querySelectorAll('input[name=mode]').forEach((i) => i.addEventListener('change', showWith));
+  addMember.addEventListener('click', () => addMemberRow(true));
+  resetCompanions(); showWith();
+
   const pick = (el: HTMLElement, g: string) => el.querySelector<HTMLInputElement>(`[data-g="${g}"] input:checked`)?.value ?? '';
 
   form.addEventListener('submit', async (e) => {
@@ -180,6 +233,12 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
     const need = (v: FormDataEntryValue | null) => String(v ?? '').trim();
     const missing = !need(f.get('reporter_name')) ? 'Enter your full name.' : need(f.get('reporter_phone')).replace(/\D/g, '').length < 10 ? 'Enter your phone number.' : !need(f.get('location')) ? 'Where did you evangelise?' : '';
     if (missing) { err.textContent = missing; return; }
+    const went = mode();
+    const partner_name = went === 'partner' ? field('partner_name').value.trim() : '';
+    const team_name = went === 'team' ? field('team_name').value.trim() : '';
+    const team_members = went === 'team' ? [...members.querySelectorAll<HTMLInputElement>('[data-member]')].map((i) => i.value.trim()).filter(Boolean) : [];
+    if (went === 'partner' && !partner_name) { err.textContent = 'Enter your partner’s name.'; field('partner_name').focus(); return; }
+    if (went === 'team' && !team_members.length) { err.textContent = 'Enter the name of at least one person in your team.'; $<HTMLInputElement>('[data-member]', members).focus(); return; }
     for (const [i, s] of souls.entries()) {
       const q = !s.gender ? 'gender' : !s.age_group ? 'age group' : !s.follow_up ? 'whether they agreed to follow-up' : !s.will_attend ? 'whether they agreed to attend' : '';
       if (q) { err.textContent = `Soul ${i + 1}: choose ${q}.`; list.querySelectorAll('.soul')[i].scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
@@ -187,7 +246,7 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
     const btn = $<HTMLButtonElement>('[data-submit]');
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const body = { reporter_name: f.get('reporter_name'), reporter_phone: f.get('reporter_phone'), branch: f.get('branch'), outing_date: f.get('outing_date'), location: f.get('location'), mode: f.get('mode'), website: f.get('website'), souls };
+      const body = { reporter_name: f.get('reporter_name'), reporter_phone: f.get('reporter_phone'), branch: f.get('branch'), outing_date: f.get('outing_date'), location: f.get('location'), mode: went, partner_name, team_name, team_members, website: f.get('website'), souls };
       const r = await fetch('/api/vision/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({ error: 'The website didn’t answer. Please try again.' }));
       if (!r.ok || j.error) { err.textContent = j.error ?? 'Something went wrong. Please try again.'; return; }
@@ -205,6 +264,7 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
   });
   $('[data-again]').addEventListener('click', () => {
     list.innerHTML = ''; addSoul();
+    resetCompanions();
     (form.elements.namedItem('location') as HTMLInputElement).value = '';
     dateIn.value = today;
     $('[data-done]').hidden = true; form.hidden = false;

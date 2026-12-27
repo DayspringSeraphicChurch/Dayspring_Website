@@ -32,6 +32,14 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   const branch = b.branch === 'oke-aro' ? 'oke-aro' : 'laibuga';
   const mode = ['alone', 'partner', 'team'].includes(String(b.mode)) ? String(b.mode) : 'alone';
 
+  // Who they went with: the partner's name, or the team members' names separated by commas.
+  // Names are asked for on the page; a report without them (a page opened before this was added) is still accepted.
+  const team_name = mode === 'team' ? s(b.team_name, 80) : '';
+  const companions = mode === 'partner' ? s(b.partner_name, 80)
+    : mode === 'team' && Array.isArray(b.team_members) ? b.team_members.slice(0, 30).map((x) => s(x, 80)).filter(Boolean).join(', ') : '';
+  const wentWith = mode === 'partner' ? `with ${companions || 'a partner'}`
+    : mode === 'team' ? `with ${team_name ? `team “${team_name}”` : 'a team'}${companions ? `: ${companions.length > 600 ? `${companions.slice(0, 600)}…` : companions}` : ''}` : ''; // kept short: Follow-up notes have a length limit
+
   if (reporter_name.length < 2) return json({ error: 'Enter your full name.' }, 400);
   if (reporter_phone.replace(/\D/g, '').length < 10) return json({ error: 'Enter your phone number.' }, 400);
   if (!outing_date || outing_date > today || outing_date < '2026-01-01') return json({ error: 'Choose the date you went out (not in the future).' }, 400);
@@ -78,14 +86,17 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
         kind: 'new_convert',
         source: 'evangelism',
         consent_wa: true, // they agreed to be followed up
-        note: `Won at evangelism (${location}) on ${outing_date} by ${reporter_name} (${reporter_phone}).${x.will_attend ? ` Agreed to attend${x.service ? `: ${SERVICES[x.service]}` : ''}.` : ' Has not agreed to attend yet.'}`,
+        note: `Won at evangelism (${location}) on ${outing_date} by ${reporter_name} (${reporter_phone})${wentWith ? `, ${wentWith}` : ''}.${x.will_attend ? ` Agreed to attend${x.service ? `: ${SERVICES[x.service]}` : ''}.` : ' Has not agreed to attend yet.'}`,
         status: 'new',
         next_contact: today,
         entered_name: `${reporter_name} (evangelism report)`,
       }).select('id').single();
       if (f?.id) { followup_id = f.id; toFollowUp++; await startJourney(sb, f.id, siteUrl(url.origin)).catch(() => null); }
     }
-    const { error } = await sb.from('vision_souls').insert({ report_id, outing_date, reporter_name, reporter_phone, branch, location, mode, ...x, followup_id });
+    const row = { report_id, outing_date, reporter_name, reporter_phone, branch, location, mode, ...x, followup_id };
+    let { error } = await sb.from('vision_souls').insert({ ...row, team_name, companions });
+    // PGRST204 = the name columns aren't there yet (setup/supabase-vision-companions.sql not run): never lose the soul.
+    if (error?.code === 'PGRST204') ({ error } = await sb.from('vision_souls').insert(row));
     if (!error) saved++;
   }
   if (!saved) return json({ error: 'We couldn’t save your report. Please try again.' }, 500);
@@ -93,7 +104,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   const first = souls.find((x) => x.convert_phone);
   const wa = first ? waLink(first.convert_phone) : '';
   await alertTeam('salvation',
-    `🔥 ${saved} soul${saved === 1 ? '' : 's'} won — Vision 2030\n\nBy ${reporter_name}${mode === 'team' ? ' (with a team)' : mode === 'partner' ? ' (with a partner)' : ''}\n${location} · ${outing_date}\n\n` +
+    `🔥 ${saved} soul${saved === 1 ? '' : 's'} won — Vision 2030\n\nBy ${reporter_name}${wentWith ? ` (${wentWith})` : ''}\n${location} · ${outing_date}\n\n` +
     souls.map((x, i) => `${i + 1}. ${x.convert_name || 'Name not given'}${x.convert_phone ? ` — ${x.convert_phone}` : ''}${x.follow_up ? ' · follow-up ✓' : ''}${x.will_attend ? ' · will attend' : ''}`).join('\n') +
     (toFollowUp ? `\n\n➡️ ${toFollowUp} added to Follow-up — call them within 24 hours.\n${siteUrl(url.origin)}/Jay-of-clay-09/followup/` : ''),
     wa ? { text: `💬 WhatsApp ${(first?.convert_name || 'the first convert').split(' ')[0]}`, url: wa } : undefined,
