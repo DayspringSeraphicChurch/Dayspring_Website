@@ -64,12 +64,15 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
               <label class="tw:block tw:text-step--1 tw:font-semibold"><input class="tw:peer tw:pointer-events-none tw:absolute tw:opacity-0" type="radio" name="mode" value="team" /><span class="tw:inline-block tw:cursor-pointer tw:rounded-full tw:border-[1.5px] tw:border-line tw:px-4 tw:py-[0.55rem] tw:transition-[background,border-color,color] tw:duration-150 tw:peer-checked:border-orange tw:peer-checked:bg-orange tw:peer-checked:text-[#1a1208] tw:peer-focus-visible:outline-2 tw:peer-focus-visible:outline-offset-2 tw:peer-focus-visible:outline-orange tw:peer-focus-visible:outline-solid">With a team</span></label>
             </div>
           </div>
-          <label class={fLbl} data-with="partner" hidden>Your partner’s name<input class={fIn} name="partner_name" maxlength="80" autocomplete="off" /></label>
+          <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] tw:gap-space-s" data-with="partner" hidden>
+            <label class={fLbl}>Your partner’s name<input class={fIn} name="partner_name" maxlength="80" autocomplete="off" /></label>
+            <label class={fLbl}><span>Your partner’s phone <small class="tw:font-normal tw:text-muted">(optional)</small></span><input class={fIn} name="partner_phone" type="tel" maxlength="30" autocomplete="off" /></label>
+          </div>
           <div class="tw:grid tw:gap-space-s" data-with="team" hidden>
             <label class={fLbl}><span>Team name <small class="tw:font-normal tw:text-muted">(optional)</small></span><input class={fIn} name="team_name" maxlength="80" autocomplete="off" placeholder="e.g. Harvest team" /></label>
             <div class="tw:grid tw:gap-[0.4rem]">
-              <span class="tw:text-step--1 tw:font-semibold">Who was in the team? <small class="tw:font-normal tw:text-muted">(not counting you)</small></span>
-              <div class="tw:grid tw:gap-[0.5rem]" data-members></div>
+              <span class="tw:text-step--1 tw:font-semibold">Who was in the team? <small class="tw:font-normal tw:text-muted">(not counting you; phone numbers are optional)</small></span>
+              <div class="tw:grid tw:gap-[0.5rem] tw:max-[601px]:gap-4" data-members></div>
             </div>
             <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:rounded-full tw:border-[1.5px] tw:border-dashed tw:border-orange tw:bg-transparent tw:px-[1.2rem] tw:py-[0.7rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-orange tw:hover:bg-[rgba(255,102,0,0.08)]" data-add-member>+ Add another member</button>
           </div>
@@ -101,7 +104,10 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
 
   <template data-member-tpl>
     <div class="member tw:flex tw:items-center tw:gap-[0.6rem]">
-      <input class={fIn} data-member maxlength="80" autocomplete="off" />
+      <div class="tw:grid tw:min-w-0 tw:flex-1 tw:grid-cols-2 tw:gap-[0.5rem] tw:max-[601px]:grid-cols-1">
+        <input class={fIn} data-member maxlength="80" autocomplete="off" />
+        <input class={fIn} data-member-phone type="tel" maxlength="30" autocomplete="off" />
+      </div>
       <button type="button" class="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:font-[inherit] tw:leading-[inherit] tw:text-step--1 tw:font-bold tw:text-(--d-red,#b42318)" data-member-del>Remove</button>
     </div>
   </template>
@@ -194,6 +200,9 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
       const input = $<HTMLInputElement>('[data-member]', el);
       input.placeholder = `Member ${i + 1}`;
       input.setAttribute('aria-label', `Name of team member ${i + 1}`);
+      const tel = $<HTMLInputElement>('[data-member-phone]', el);
+      tel.placeholder = 'Phone';
+      tel.setAttribute('aria-label', `Phone of team member ${i + 1} (optional)`);
       const del = $<HTMLButtonElement>('[data-member-del]', el);
       del.hidden = rows.length === 1;
       del.setAttribute('aria-label', `Remove team member ${i + 1}`);
@@ -208,7 +217,7 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
     if (focus) $<HTMLInputElement>('[data-member]', el).focus();
   }
   function resetCompanions() {
-    field('partner_name').value = ''; field('team_name').value = '';
+    field('partner_name').value = ''; field('partner_phone').value = ''; field('team_name').value = '';
     members.innerHTML = ''; addMemberRow(); addMemberRow();
   }
   const showWith = () => form.querySelectorAll<HTMLElement>('[data-with]').forEach((el) => { el.hidden = el.dataset.with !== mode(); });
@@ -235,10 +244,15 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
     if (missing) { err.textContent = missing; return; }
     const went = mode();
     const partner_name = went === 'partner' ? field('partner_name').value.trim() : '';
+    const partner_phone = went === 'partner' ? field('partner_phone').value.trim() : '';
     const team_name = went === 'team' ? field('team_name').value.trim() : '';
-    const team_members = went === 'team' ? [...members.querySelectorAll<HTMLInputElement>('[data-member]')].map((i) => i.value.trim()).filter(Boolean) : [];
+    const team_members = went === 'team' ? [...members.querySelectorAll<HTMLElement>('.member')].map((el) => ({
+      name: $<HTMLInputElement>('[data-member]', el).value.trim(), phone: $<HTMLInputElement>('[data-member-phone]', el).value.trim(),
+    })) : [];
     if (went === 'partner' && !partner_name) { err.textContent = 'Enter your partner’s name.'; field('partner_name').focus(); return; }
-    if (went === 'team' && !team_members.length) { err.textContent = 'Enter the name of at least one person in your team.'; $<HTMLInputElement>('[data-member]', members).focus(); return; }
+    const noName = team_members.findIndex((m) => m.phone && !m.name);
+    if (noName >= 0) { err.textContent = `Enter the name of team member ${noName + 1}, or clear their phone number.`; members.querySelectorAll<HTMLInputElement>('[data-member]')[noName].focus(); return; }
+    if (went === 'team' && !team_members.some((m) => m.name)) { err.textContent = 'Enter the name of at least one person in your team.'; $<HTMLInputElement>('[data-member]', members).focus(); return; }
     for (const [i, s] of souls.entries()) {
       const q = !s.gender ? 'gender' : !s.age_group ? 'age group' : !s.follow_up ? 'whether they agreed to follow-up' : !s.will_attend ? 'whether they agreed to attend' : '';
       if (q) { err.textContent = `Soul ${i + 1}: choose ${q}.`; list.querySelectorAll('.soul')[i].scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
@@ -246,7 +260,7 @@ const mNum = 'tw:min-w-[5.5rem] tw:text-right tw:tabular-nums';
     const btn = $<HTMLButtonElement>('[data-submit]');
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const body = { reporter_name: f.get('reporter_name'), reporter_phone: f.get('reporter_phone'), branch: f.get('branch'), outing_date: f.get('outing_date'), location: f.get('location'), mode: went, partner_name, team_name, team_members, website: f.get('website'), souls };
+      const body = { reporter_name: f.get('reporter_name'), reporter_phone: f.get('reporter_phone'), branch: f.get('branch'), outing_date: f.get('outing_date'), location: f.get('location'), mode: went, partner_name, partner_phone, team_name, team_members, website: f.get('website'), souls };
       const r = await fetch('/api/vision/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({ error: 'The website didn’t answer. Please try again.' }));
       if (!r.ok || j.error) { err.textContent = j.error ?? 'Something went wrong. Please try again.'; return; }

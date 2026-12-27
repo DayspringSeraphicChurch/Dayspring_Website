@@ -509,7 +509,7 @@ export const cmsPages: CmsPage[] = [
       ] },
       { id: 'end', title: 'Sending', fields: [
         { key: 'button', label: 'Button', default: 'Send report' },
-        { key: 'privacy', label: 'Privacy line', default: 'Converts’ names and numbers are only seen by the follow-up and Vision 2030 teams.' },
+        { key: 'privacy', label: 'Privacy line', default: 'All names and numbers here are only seen by the follow-up and Vision 2030 teams.' },
       ] },
     ],
   },
