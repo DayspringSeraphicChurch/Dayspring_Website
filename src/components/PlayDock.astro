@@ -197,12 +197,12 @@
   .dock-pp svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
   .dock-txt { display: grid; min-width: 0; line-height: 1.25; }
   .dock-txt strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.92rem; }
-  .dock-txt span { font-size: 0.78rem; color: rgba(255, 255, 255, 0.7); }
+  .dock-txt span { font-size: max(12px, 0.78rem); color: rgba(255, 255, 255, 0.7); }
   .blocked .dock-txt span { color: #ffb14a; font-weight: 700; }
-  .dock-go, .dock-vhead a, .dock-vhead button { border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; padding: 0.3rem 0.8rem; color: #fff; text-decoration: none; font: inherit; font-size: 0.8rem; font-weight: 700; background: transparent; cursor: pointer; }
+  .dock-go, .dock-vhead a, .dock-vhead button { border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; padding: 0.3rem 0.8rem; color: #fff; text-decoration: none; font: inherit; font-size: max(12px, 0.8rem); font-weight: 700; background: transparent; cursor: pointer; }
   .dock-x { border: 0; background: none; color: rgba(255, 255, 255, 0.7); font-size: 1rem; cursor: pointer; padding: 0.3rem 0.5rem; }
   .dock-vid { position: fixed; z-index: 70; right: 0.75rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); width: min(22rem, calc(100vw - 1.5rem)); border-radius: 16px; overflow: hidden; background: #141218; color: #fff; box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.6); }
-  .dock-vhead { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.5rem; font-size: 0.8rem; font-weight: 800; }
+  .dock-vhead { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.5rem; font-size: max(12px, 0.8rem); font-weight: 800; }
   .dock-vhead > span { margin-right: auto; }
   .dock-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; margin-right: 0.25rem; }
   .dock-frame { aspect-ratio: 16 / 9; }

@@ -55,6 +55,7 @@
   /* Brand colours (unchanged — defined in global.css) */
   --color-orange: var(--orange);
   --color-orange-hover: var(--orange-hover);
+  --color-orange-text: var(--orange-text); /* orange words on light backgrounds */
   --color-gold: var(--gold);
   --color-purple: var(--purple);
   --color-purple-deep: var(--purple-deep);

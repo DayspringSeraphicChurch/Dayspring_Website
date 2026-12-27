@@ -46,6 +46,14 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-27 — User experience fixes across the site
+- **Contact page rebuilt** at `/contact/` in the current design (`src/pages/contact.astro`). Messages still go through the same Formspree form as before. The last pages of the old website (contact, thank-you, `Sermons/Messages.html`, `GOP.2026.html`) are deleted and their addresses redirect to the matching new pages.
+- **Live messages:** when only the audio is live, the homepage says "We're live now" with a Listen button. The Live page says "Service in progress" once a service has started, and its "Watch live" card grows with its content instead of being cut off on phones.
+- **Forms:** a missed answer on `/vision-2030/report/` shows its message under that box, outlined in red, and the page moves there. Plan your visit checks that the phone number has 10 to 15 digits (`src/scripts/phone.ts`).
+- **My account** (signed out) has a Sign in button that comes back to the page. Accounts with two-step sign-in are asked for their code there.
+- **Reading and tapping:** new colour `--orange-text` / `tw:text-orange-text` for orange words on light backgrounds (`--orange` is only 2.9:1 on white; keep it for buttons and dark backgrounds). Text on phones is at least 12px: write small sizes as `tw:text-[max(12px,0.75rem)]`. Footer phone numbers, the menu arrows and the Today pill's close button are larger. The Today pill is hidden on the homepage and on pages with boxes to fill.
+- **Special Events:** an event on separate dates shows them all ("Jun 12 & Oct 1"), and past events are two across on phones. The homepage and Sermons page now show the same date for a sermon.
+
 ### 2026-12-27 — Vision 2030 progress shows only at milestones
 - The goal cards on `/vision-2030/` no longer show the running count ("10 so far · 9,990 to go"). A card shows its progress bar and "100 reached" only once the goal reaches a milestone, and keeps that number until the next one. The exact totals stay in Admin → Vision 2030.
 - The milestones are the `milestones` list of each goal in `src/data/vision.ts`; Admin → Vision 2030 lists them beside each goal.

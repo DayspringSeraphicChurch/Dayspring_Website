@@ -49,10 +49,10 @@ const ICON = {
             <select class="tw:min-h-[40px] tw:max-w-[15rem] tw:appearance-none tw:rounded-full tw:border tw:border-white/18 tw:bg-white/4 tw:bg-[url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%20fill=%27%23ccc%27%3E%3Cpath%20d=%27M7%2010l5%205%205-5z%27/%3E%3C/svg%3E)] tw:bg-size-[18px] tw:bg-position-[right_0.6rem_center] tw:bg-no-repeat tw:py-0 tw:pr-8 tw:pl-[0.9rem] tw:font-[inherit] tw:leading-[inherit] tw:[font-weight:inherit] tw:text-[0.9rem] tw:text-(--tx) tw:scheme-dark tw:max-[901px]:w-full tw:max-[901px]:max-w-none tw:[&_option]:bg-[#232036] tw:[&_option]:text-white" data-speaker><option value="">All speakers</option></select>
           </label>
           <div class="tw:flex tw:rounded-full tw:border tw:border-white/14 tw:p-[3px]" role="group" aria-label="Sort">
-            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.85rem] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="true" data-sort="new">Newest</button>
-            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.85rem] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="old">Oldest</button>
-            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.85rem] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="az">A–Z</button>
-            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.85rem] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="long">Longest</button>
+            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[max(12px,0.85rem)] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="true" data-sort="new">Newest</button>
+            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[max(12px,0.85rem)] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="old">Oldest</button>
+            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[max(12px,0.85rem)] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="az">A–Z</button>
+            <button type="button" class="tw:min-h-[34px] tw:cursor-pointer tw:rounded-full tw:border-0 tw:bg-transparent tw:px-[0.85rem] tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[max(12px,0.85rem)] tw:font-bold tw:text-(--mu) tw:aria-pressed:bg-orange tw:aria-pressed:text-ink" aria-pressed="false" data-sort="long">Longest</button>
           </div>
         </div>
       </div>
@@ -64,11 +64,11 @@ const ICON = {
       <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] tw:gap-space-m" data-series hidden></div>
 
       <div class="tw:overflow-hidden tw:rounded-site-lg tw:border tw:border-(--ln) tw:bg-white/[0.015]" data-table>
-        <div class="tw:grid tw:min-h-[46px] tw:grid-cols-[52px_minmax(0,1fr)_minmax(0,13rem)_6.5rem_5rem_auto] tw:items-center tw:gap-4 tw:border-b tw:border-(--ln) tw:px-[1.1rem] tw:py-0 tw:text-[0.72rem] tw:font-bold tw:tracking-[0.12em] tw:text-(--mu) tw:uppercase tw:max-[901px]:hidden" aria-hidden="true">
+        <div class="tw:grid tw:min-h-[46px] tw:grid-cols-[52px_minmax(0,1fr)_minmax(0,13rem)_6.5rem_5rem_auto] tw:items-center tw:gap-4 tw:border-b tw:border-(--ln) tw:px-[1.1rem] tw:py-0 tw:text-[max(12px,0.72rem)] tw:font-bold tw:tracking-[0.12em] tw:text-(--mu) tw:uppercase tw:max-[901px]:hidden" aria-hidden="true">
           <span>#</span><span>Title</span><span>Speaker</span><span>Type</span><span>Length</span><span></span>
         </div>
         <ol class="tw:m-0 tw:list-none tw:p-0" data-rows aria-live="polite"></ol>
-        <p class="tw:px-[1.1rem] tw:py-[0.9rem] tw:text-[0.85rem] tw:text-(--mu)" data-found></p>
+        <p class="tw:px-[1.1rem] tw:py-[0.9rem] tw:text-[max(12px,0.85rem)] tw:text-(--mu)" data-found></p>
         <button type="button" class="btn tw:mx-auto tw:mb-space-m tw:flex tw:bg-white/8 tw:text-(--tx)" data-more hidden>Show more</button>
         <p class="tw:p-space-xl tw:text-center tw:text-(--mu)" data-empty hidden>No audio matches your search.</p>
       </div>
@@ -83,7 +83,7 @@ const ICON = {
         <span class="tw:max-[481px]:hidden" aria-hidden="true"><img class="tw:size-[46px] tw:rounded-[10px] tw:bg-surface" src="/icon-192.png" alt="" width="44" height="44" /></span>
         <div class="tw:min-w-0">
           <p class="tw:truncate tw:font-bold" data-ptitle></p>
-          <p class="tw:truncate tw:text-[0.8rem] tw:text-white/60" data-psub></p>
+          <p class="tw:truncate tw:text-[max(12px,0.8rem)] tw:text-white/60" data-psub></p>
         </div>
       </div>
       <div class="tw:grid tw:justify-items-center tw:gap-1 tw:max-[901px]:[grid-area:mid]">
@@ -94,15 +94,15 @@ const ICON = {
           <button type="button" class="ib" data-next aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" /></svg></button>
           <button type="button" class="ib tw:[&_text]:fill-current" data-skip="15" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
         </div>
-        <div class="tw:grid tw:w-full tw:grid-cols-[3.4rem_1fr_3.4rem] tw:items-center tw:gap-[0.6rem] tw:text-[0.75rem] tw:text-white/60 tw:tabular-nums">
+        <div class="tw:grid tw:w-full tw:grid-cols-[3.4rem_1fr_3.4rem] tw:items-center tw:gap-[0.6rem] tw:text-[max(12px,0.75rem)] tw:text-white/60 tw:tabular-nums">
           <span class="tw:text-right" data-cur>0:00</span>
           <input class="tw:h-[4px] tw:w-full tw:cursor-pointer tw:appearance-none tw:rounded-[4px] tw:[background:linear-gradient(var(--orange),var(--orange))_0/var(--p,0%)_100%_no-repeat,rgba(255,255,255,0.18)] tw:[&::-moz-range-thumb]:size-[14px] tw:[&::-moz-range-thumb]:rounded-full tw:[&::-moz-range-thumb]:border-0 tw:[&::-moz-range-thumb]:bg-surface tw:[&::-webkit-slider-thumb]:size-[14px] tw:[&::-webkit-slider-thumb]:appearance-none tw:[&::-webkit-slider-thumb]:rounded-full tw:[&::-webkit-slider-thumb]:bg-surface" type="range" min="0" max="100" step="1" value="0" data-seek aria-label="Seek" />
           <span data-dur>0:00</span>
         </div>
       </div>
       <div class="tw:flex tw:items-center tw:justify-end tw:gap-[0.3rem] tw:max-[901px]:[grid-area:side]">
-        <button type="button" class="tw:inline-flex tw:min-h-[36px] tw:cursor-pointer tw:items-center tw:gap-[0.35rem] tw:rounded-full tw:border tw:px-3 tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.82rem] tw:font-bold tw:[&_svg]:size-[18px] tw:[&_svg]:fill-current tw:border-[rgba(255,102,0,0.6)] tw:bg-[rgba(255,102,0,0.08)] tw:text-orange" data-qbtn aria-expanded="false" aria-label="Show queue"><svg viewBox="0 0 24 24"><path d={ICON.queue} /></svg><span data-qpos>1/1</span></button>
-        <button type="button" class="tw:inline-flex tw:min-h-[36px] tw:cursor-pointer tw:items-center tw:gap-[0.35rem] tw:rounded-full tw:border tw:px-3 tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[0.82rem] tw:font-bold tw:[&_svg]:size-[18px] tw:[&_svg]:fill-current tw:min-w-[3rem] tw:justify-center tw:border-white/20 tw:bg-transparent tw:text-white" data-speed aria-label="Playback speed">1×</button>
+        <button type="button" class="tw:inline-flex tw:min-h-[36px] tw:cursor-pointer tw:items-center tw:gap-[0.35rem] tw:rounded-full tw:border tw:px-3 tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[max(12px,0.82rem)] tw:font-bold tw:[&_svg]:size-[18px] tw:[&_svg]:fill-current tw:border-[rgba(255,102,0,0.6)] tw:bg-[rgba(255,102,0,0.08)] tw:text-orange" data-qbtn aria-expanded="false" aria-label="Show queue"><svg viewBox="0 0 24 24"><path d={ICON.queue} /></svg><span data-qpos>1/1</span></button>
+        <button type="button" class="tw:inline-flex tw:min-h-[36px] tw:cursor-pointer tw:items-center tw:gap-[0.35rem] tw:rounded-full tw:border tw:px-3 tw:py-0 tw:font-[inherit] tw:leading-[inherit] tw:text-[max(12px,0.82rem)] tw:font-bold tw:[&_svg]:size-[18px] tw:[&_svg]:fill-current tw:min-w-[3rem] tw:justify-center tw:border-white/20 tw:bg-transparent tw:text-white" data-speed aria-label="Playback speed">1×</button>
         <button type="button" class="ib tw:max-[901px]:hidden" data-pshare aria-label="Share"><svg viewBox="0 0 24 24"><path d={ICON.share} /></svg></button>
         <button type="button" class="ib tw:max-[481px]:hidden" data-pdl aria-label="Download"><svg viewBox="0 0 24 24"><path d={ICON.dl} /></svg></button>
         <button type="button" class="ib" data-close aria-label="Close player"><svg viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" /></svg></button>
@@ -743,19 +743,19 @@ const ICON = {
   :global(.lib .r.is-hidden) { opacity: 0.45; }
   :global(.lib .r-play) { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, 0.06); color: var(--tx); cursor: pointer; }
   :global(.lib .r-play svg) { width: 20px; height: 20px; fill: currentColor; opacity: 0; position: absolute; }
-  :global(.lib .r-n) { font-size: 0.85rem; color: var(--mu); font-variant-numeric: tabular-nums; }
+  :global(.lib .r-n) { font-size: max(12px, 0.85rem); color: var(--mu); font-variant-numeric: tabular-nums; }
   :global(.lib .r:hover .r-play svg), :global(.lib .r.now .r-play svg), :global(.lib .r-play:focus-visible svg) { opacity: 1; }
   :global(.lib .r:hover .r-n), :global(.lib .r.now .r-n), :global(.lib .r-play:focus-visible .r-n) { opacity: 0; }
   :global(.lib .r.now .r-play) { background: var(--orange); color: var(--ink); }
   :global(.lib .r-title) { min-width: 0; cursor: pointer; padding-block: 0.6rem; }
   :global(.lib .r-title .t) { font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  :global(.lib .r-title .m) { font-size: 0.8rem; color: var(--mu); margin-top: 0.15rem; }
+  :global(.lib .r-title .m) { font-size: max(12px, 0.8rem); color: var(--mu); margin-top: 0.15rem; }
   :global(.lib .m-mob) { display: none; }
   :global(.lib .r-sp) { font-size: 0.92rem; color: rgba(243, 241, 248, 0.85); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  :global(.lib .r-kind span) { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #8fb8ff; }
+  :global(.lib .r-kind span) { font-size: max(12px, 0.7rem); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #8fb8ff; }
   :global(.lib .r-len) { font-size: 0.9rem; color: var(--mu); font-variant-numeric: tabular-nums; }
   :global(.lib .r-act) { display: flex; gap: 0.15rem; align-items: center; justify-content: end; }
-  :global(.lib .adm) { min-height: 32px; padding: 0 0.6rem; margin-right: 0.3rem; border-radius: 999px; border: 1px dashed rgba(255, 201, 60, 0.6); background: none; color: var(--gold); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  :global(.lib .adm) { min-height: 32px; padding: 0 0.6rem; margin-right: 0.3rem; border-radius: 999px; border: 1px dashed rgba(255, 201, 60, 0.6); background: none; color: var(--gold); font: inherit; font-size: max(12px, 0.75rem); font-weight: 700; cursor: pointer; white-space: nowrap; }
   :global(.lib .ib), :global(.player .ib) { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: inherit; cursor: pointer; opacity: 0.8; }
   :global(.lib .ib:hover), :global(.player .ib:hover) { opacity: 1; background: rgba(255, 255, 255, 0.08); }
   :global(.lib .ib svg), :global(.player .ib svg) { width: 21px; height: 21px; fill: currentColor; }
@@ -763,13 +763,13 @@ const ICON = {
   :global(.ib.busy svg) { background: var(--purple-ink); border-radius: 50%; padding: 3px; width: 28px !important; height: 28px !important; }
   :global(.lib .card-s) { display: grid; gap: 0.35rem; text-align: left; padding: var(--space-l); min-height: 10rem; align-content: end; border-radius: var(--radius-lg); border: 1px solid var(--ln); background: linear-gradient(160deg, rgba(255, 102, 0, 0.22), rgba(66, 62, 97, 0.35) 55%, rgba(255, 255, 255, 0.02)); color: var(--tx); font: inherit; cursor: pointer; transition: transform 0.2s var(--ease), border-color 0.2s; }
   :global(.lib .card-s:hover) { transform: translateY(-3px); border-color: var(--orange); }
-  :global(.lib .cs-n) { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+  :global(.lib .cs-n) { font-size: max(12px, 0.72rem); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
   :global(.lib .cs-t) { font-family: var(--font-serif); font-size: var(--step-1); line-height: 1.2; }
-  :global(.lib .cs-m) { font-size: 0.85rem; color: var(--mu); }
+  :global(.lib .cs-m) { font-size: max(12px, 0.85rem); color: var(--mu); }
   @media (max-width: 900px) {
     :global(.lib .r) { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0.8rem; padding: 0 0.8rem; }
     :global(.lib .r-sp), :global(.lib .r-kind), :global(.lib .r-len) { display: none; }
-    :global(.lib .m-mob) { display: block; font-size: 0.8rem; color: rgba(243, 241, 248, 0.8); margin-top: 0.1rem; }
+    :global(.lib .m-mob) { display: block; font-size: max(12px, 0.8rem); color: rgba(243, 241, 248, 0.8); margin-top: 0.1rem; }
     :global(.lib .r-act [data-a='next']) { display: none; }
     :global(.lib .adm) { margin: 0; }
   }
@@ -778,11 +778,11 @@ const ICON = {
   :global(.player .q:hover) { background: rgba(255, 255, 255, 0.05); }
   :global(.player .q.now) { background: rgba(255, 102, 0, 0.16); }
   :global(.player .q.now b) { color: var(--orange); }
-  :global(.player .qn), :global(.player .ql) { font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); font-variant-numeric: tabular-nums; }
+  :global(.player .qn), :global(.player .ql) { font-size: max(12px, 0.75rem); color: rgba(255, 255, 255, 0.5); font-variant-numeric: tabular-nums; }
   :global(.player .qt) { min-width: 0; display: grid; }
   :global(.player .qt b), :global(.player .qt small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :global(.player .qt b) { font-size: 0.88rem; }
-  :global(.player .qt small) { font-size: 0.75rem; color: rgba(255, 255, 255, 0.55); }
+  :global(.player .qt small) { font-size: max(12px, 0.75rem); color: rgba(255, 255, 255, 0.55); }
   @media (max-width: 900px) {
     :global(body.has-player) { padding-bottom: 170px; }
   }

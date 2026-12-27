@@ -29,21 +29,21 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
         <p class="eyebrow tw:text-gold">{c.t('hero.eyebrow')}</p>
         <h1 class="tw:text-[length:var(--step-6,clamp(2.6rem,6vw,5rem))] tw:leading-[1.02]">{c.t('hero.title')}</h1>
         <p class="tw:max-w-[40ch] tw:text-step-1 tw:text-white/85" set:html={c.html('hero.lede')} />
-        <blockquote class="tw:m-0 tw:max-w-[48ch] tw:border-l-[3px] tw:border-orange tw:pl-4 tw:font-serif tw:text-step-1 tw:text-white/88 tw:italic">“{vision.verse.text}” <cite class="tw:mt-[0.3rem] tw:font-sans tw:text-[0.85rem] tw:text-gold">{vision.verse.ref}</cite></blockquote>
+        <blockquote class="tw:m-0 tw:max-w-[48ch] tw:border-l-[3px] tw:border-orange tw:pl-4 tw:font-serif tw:text-step-1 tw:text-white/88 tw:italic">“{vision.verse.text}” <cite class="tw:mt-[0.3rem] tw:font-sans tw:text-[max(12px,0.85rem)] tw:text-gold">{vision.verse.ref}</cite></blockquote>
         <div class="tw:mt-space-s tw:flex tw:flex-wrap tw:items-center tw:gap-space-l tw:max-sm:gap-space-m">
-          <div class="tw:grid tw:[&_span]:text-[0.75rem] tw:[&_span]:text-white/70 tw:[&_strong]:font-serif tw:[&_strong]:text-step-4 tw:[&_strong]:leading-none">
+          <div class="tw:grid tw:[&_span]:text-[max(12px,0.75rem)] tw:[&_span]:text-white/70 tw:[&_strong]:font-serif tw:[&_strong]:text-step-4 tw:[&_strong]:leading-none">
             <strong data-days>—</strong>
             <span>days to the end of 2030</span>
           </div>
-          <div class="tw:grid tw:[&_span]:text-[0.75rem] tw:[&_span]:text-white/70 tw:[&_strong]:font-serif tw:[&_strong]:text-step-4 tw:[&_strong]:leading-none">
+          <div class="tw:grid tw:[&_span]:text-[max(12px,0.75rem)] tw:[&_span]:text-white/70 tw:[&_strong]:font-serif tw:[&_strong]:text-step-4 tw:[&_strong]:leading-none">
             <strong>9:00 PM</strong>
             <span>we pray for the vision, every day</span>
           </div>
         </div>
         <nav class="tw:mt-space-m tw:grid tw:grid-cols-3 tw:gap-[0.6rem] tw:max-sm:grid-cols-1" aria-label="How to take part">
-          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[0.8rem] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="#pray"><b>Groan</b> with us<span>Pray every night, 9 PM</span></a>
-          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[0.8rem] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="/vision-2030/report/"><b>Go</b> with us<span>Report souls won →</span></a>
-          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[0.8rem] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="#give"><b>Give</b> to us<span>Fund the vision</span></a>
+          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[max(12px,0.8rem)] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="#pray"><b>Groan</b> with us<span>Pray every night, 9 PM</span></a>
+          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[max(12px,0.8rem)] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="/vision-2030/report/"><b>Go</b> with us<span>Report souls won →</span></a>
+          <a class="tw:grid tw:gap-[0.15rem] tw:rounded-[16px] tw:border tw:border-white/14 tw:bg-white/7 tw:px-4 tw:py-[0.9rem] tw:text-step-1 tw:text-white tw:no-underline tw:transition-[background-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:bg-white/13 tw:max-sm:grid-cols-[auto_1fr] tw:max-sm:items-baseline tw:max-sm:gap-x-2 tw:max-sm:px-[0.9rem] tw:max-sm:py-[0.7rem] tw:max-sm:text-step-0 tw:[&_b]:font-serif tw:[&_b]:text-[1.2em] tw:[&_b]:font-normal tw:[&_b]:text-gold tw:[&_span]:text-[max(12px,0.8rem)] tw:[&_span]:text-white/70 tw:max-sm:[&_span]:col-span-full" href="#give"><b>Give</b> to us<span>Fund the vision</span></a>
         </nav>
       </div>
     </section>
@@ -78,15 +78,15 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
         <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] tw:gap-space-m tw:p-0 tw:max-sm:grid-cols-2 tw:max-sm:gap-[0.6rem]">
           {goals.map((g, i) => (
             <li class="goal tw:grid tw:translate-y-[14px] tw:content-start tw:gap-2 tw:rounded-site-lg tw:bg-(--c) tw:p-space-l tw:text-(--ink) tw:opacity-0 tw:shadow-[0_14px_30px_-22px_rgba(20,18,24,0.6)] tw:transition-[opacity,translate] tw:duration-600 tw:ease-site tw:first:border tw:first:border-line tw:max-sm:gap-[0.35rem] tw:max-sm:p-[0.9rem] tw:motion-reduce:translate-none tw:motion-reduce:opacity-100 tw:[&.done]:outline-[3px] tw:[&.done]:outline-offset-3 tw:[&.done]:outline-gold tw:[&.done]:outline-solid tw:[&.in]:translate-none tw:[&.in]:opacity-100" style={`--c:${g.color};--ink:${g.ink}`} data-goal={g.key} data-target={g.target}>
-              <div class="tw:flex tw:items-center tw:justify-between tw:text-[0.85rem] tw:font-extrabold tw:opacity-85">
+              <div class="tw:flex tw:items-center tw:justify-between tw:text-[max(12px,0.85rem)] tw:font-extrabold tw:opacity-85">
                 <span>{String(i + 1).padStart(2, '0')}</span>
               </div>
               <p class="tw:mx-0 tw:mt-1 tw:mb-0 tw:text-step-1 tw:leading-[1.15] tw:max-sm:text-[0.9rem]"><strong class="tw:block tw:font-serif tw:text-step-5 tw:leading-none tw:font-normal tw:max-sm:text-step-3">{fmt(g.target)}</strong> {g.label}</p>
               <p class="tw:text-[0.92rem] tw:opacity-85 tw:max-sm:hidden">{g.line}</p>
               <div class="tw:h-[8px] tw:overflow-hidden tw:rounded-full tw:bg-[color-mix(in_srgb,var(--ink)_16%,transparent)]" aria-hidden="true" data-track hidden><span style="width:0" class="tw:block tw:h-full tw:rounded-[inherit] tw:bg-(--ink) tw:transition-[width] tw:duration-1400 tw:ease-site" data-bar></span></div>
               <p class="tw:text-[0.88rem]" data-progress hidden><strong data-now></strong> <span data-reached>reached</span></p>
-              <p class="tw:text-[0.85rem] tw:italic tw:opacity-85 tw:max-sm:hidden" data-note hidden></p>
-              <div class="tw:mt-1 tw:flex tw:flex-wrap tw:gap-x-4 tw:gap-y-[0.4rem] tw:max-sm:flex-col tw:max-sm:gap-[0.2rem] tw:[&_a]:text-[0.9rem] tw:[&_a]:font-bold tw:[&_a]:text-inherit tw:[&_a]:underline-offset-3 tw:max-sm:[&_a]:text-[0.8rem]">
+              <p class="tw:text-[max(12px,0.85rem)] tw:italic tw:opacity-85 tw:max-sm:hidden" data-note hidden></p>
+              <div class="tw:mt-1 tw:flex tw:flex-wrap tw:gap-x-4 tw:gap-y-[0.4rem] tw:max-sm:flex-col tw:max-sm:gap-[0.2rem] tw:[&_a]:text-[0.9rem] tw:[&_a]:font-bold tw:[&_a]:text-inherit tw:[&_a]:underline-offset-3 tw:max-sm:[&_a]:text-[max(12px,0.8rem)]">
                 <a href={`#p-${g.key}`} data-pray-goal={g.key}>Pray for this</a>
                 <a href={g.help.href}>{g.help.text} →</a>
               </div>
@@ -126,7 +126,7 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
           <h2 class="tw:text-step-3" data-t-title>{prayers[0].title}</h2>
           <ol class="tw:m-0 tw:grid tw:gap-[0.6rem] tw:pl-[1.3rem]" data-t-points>{prayers[0].points.map((p) => <li class="tw:leading-[1.55]">{p.text}{p.refs && <cite>{p.refs}</cite>}</li>)}</ol>
           <button type="button" class="tw:cursor-pointer tw:justify-self-start tw:border-0 tw:bg-transparent tw:p-0 tw:font-[inherit] tw:leading-[inherit] tw:[font-size:inherit] tw:font-bold tw:text-purple-text" data-more-pts hidden></button>
-          <p class="tw:font-serif tw:text-step-2 tw:text-orange">Amen!</p>
+          <p class="tw:font-serif tw:text-step-2 tw:text-orange-text">Amen!</p>
           <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
             <button type="button" class="btn btn-primary" data-pray>🙏 I prayed tonight</button>
             <span class="tw:text-[0.9rem] tw:text-muted" data-pray-note>Tap after you pray tonight.</span>
@@ -151,7 +151,7 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
             <p class="tw:font-extrabold">All prayer focuses</p>
             {prayers.map((f) => (
               <details class="tw:group/d tw:rounded-[12px] tw:border tw:border-line tw:bg-surface" id={`p-${f.key}`} data-focus={f.key}>
-                <summary class="tw:cursor-pointer tw:list-none tw:px-4 tw:py-3 tw:font-bold tw:after:float-right tw:after:font-extrabold tw:after:text-orange tw:after:content-['+'] tw:group-open/d:after:content-['–'] tw:[&::-webkit-details-marker]:hidden">{f.title}{f.intro && <span class="tw:font-medium tw:text-muted"> · {f.intro}</span>}</summary>
+                <summary class="tw:cursor-pointer tw:list-none tw:px-4 tw:py-3 tw:font-bold tw:after:float-right tw:after:font-extrabold tw:after:text-orange-text tw:after:content-['+'] tw:group-open/d:after:content-['–'] tw:[&::-webkit-details-marker]:hidden">{f.title}{f.intro && <span class="tw:font-medium tw:text-muted"> · {f.intro}</span>}</summary>
                 <ol class="tw:m-0 tw:grid tw:gap-[0.6rem] tw:pt-0 tw:pr-4 tw:pb-4 tw:pl-[2.2rem] tw:text-[0.95rem]">{f.points.map((p) => <li class="tw:leading-[1.55]">{p.text}{p.refs && <cite>{p.refs}</cite>}</li>)}</ol>
               </details>
             ))}
@@ -339,13 +339,13 @@ const bt = "tw:font-['Impact','Oswald',var(--font-sans)] tw:leading-[0.95] tw:fo
 <style>
   /* Keyframes, scripture refs, and the prayer points and milestones the script writes in. */
   @keyframes v30-pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
-  .v30 :global(cite) { display: block; font-style: normal; font-size: 0.82rem; font-weight: 600; color: var(--purple-text); margin-top: 0.15rem; }
-  .tonight :global(li::marker) { color: var(--orange); font-weight: 800; }
+  .v30 :global(cite) { display: block; font-style: normal; font-size: max(12px, 0.82rem); font-weight: 600; color: var(--purple-text); margin-top: 0.15rem; }
+  .tonight :global(li::marker) { color: var(--orange-text); font-weight: 800; }
   .tonight.short :global(li:nth-child(n + 7)) { display: none; }
   .timeline :global(li) { position: relative; display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding-left: 1.5rem; }
   .timeline :global(li::before) { content: ''; position: absolute; left: -8px; top: 0.3rem; width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid var(--paper); }
   .timeline :global(time) { font-weight: 700; color: var(--muted); }
-  .timeline :global(.tag) { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--c); color: #fff; font-size: 0.75rem; font-weight: 700; vertical-align: middle; }
+  .timeline :global(.tag) { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--c); color: #fff; font-size: max(12px, 0.75rem); font-weight: 700; vertical-align: middle; }
   .timeline :global(p) { color: var(--muted); margin-top: 0.2rem; }
   @media (max-width: 599px) { .timeline :global(li) { grid-template-columns: 1fr; gap: 0.2rem; } }
 </style>

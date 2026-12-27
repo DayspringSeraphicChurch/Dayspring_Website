@@ -30,15 +30,15 @@ const actions = [
       {actions.map((a) => (
         <a class:list={['tw:flex tw:items-center tw:gap-[0.9rem] tw:rounded-[18px] tw:px-[1.3rem] tw:py-[1.1rem] tw:text-left tw:no-underline tw:transition-[background-color,translate] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:max-sm:px-4 tw:max-sm:py-[0.85rem]', a.primary ? 'tw:bg-orange tw:text-ink tw:hover:bg-orange-hover' : 'tw:bg-white/6 tw:text-white tw:hover:bg-white/12']} href={a.href}>
           <span class:list={['tw:grid tw:size-[42px] tw:flex-none tw:place-items-center tw:rounded-[12px]', a.primary ? 'tw:bg-[rgba(20,18,24,0.12)]' : 'tw:bg-[rgba(255,201,60,0.12)] tw:text-gold']} aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d={a.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-          <span class="tw:grid tw:gap-[0.1rem]"><strong class="tw:text-step-0 tw:leading-[1.2]">{a.title}</strong><span class="tw:text-[0.82rem] tw:opacity-75">{a.sub}</span></span>
+          <span class="tw:grid tw:gap-[0.1rem]"><strong class="tw:text-step-0 tw:leading-[1.2]">{a.title}</strong><span class="tw:text-[max(12px,0.82rem)] tw:opacity-75">{a.sub}</span></span>
         </a>
       ))}
     </nav>
     <a class="tw:text-step--1 tw:font-semibold tw:text-white tw:underline tw:underline-offset-4 tw:hover:text-gold" href="/welcome/">First time with us today? Fill our welcome card →</a>
     <a class="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-x-[1.1rem] tw:gap-y-2 tw:rounded-full tw:border tw:border-white/16 tw:bg-white/8 tw:py-[0.6rem] tw:pr-[0.6rem] tw:pl-[1.3rem] tw:text-white tw:no-underline tw:backdrop-blur-[6px] tw:hover:bg-white/12 tw:max-sm:rounded-[20px] tw:max-sm:p-4" href="/visit/#times" data-next>
-      <span class="tw:flex tw:items-center tw:gap-[0.6rem] tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.16em] tw:text-gold tw:uppercase"><span class="tw:size-[9px] tw:rounded-full tw:bg-orange tw:shadow-[0_0_0_5px_rgba(255,102,0,0.25)]" aria-hidden="true"></span><span data-next-lbl>Next service</span></span>
+      <span class="tw:flex tw:items-center tw:gap-[0.6rem] tw:text-[max(12px,0.72rem)] tw:font-extrabold tw:tracking-[0.16em] tw:text-gold tw:uppercase"><span class="tw:size-[9px] tw:rounded-full tw:bg-orange tw:shadow-[0_0_0_5px_rgba(255,102,0,0.25)]" aria-hidden="true"></span><span data-next-lbl>Next service</span></span>
       <strong class="tw:text-step-0" data-next-text>Sunday · Victory Service · 8:00 AM</strong>
-      <span class="tw:rounded-full tw:bg-white tw:px-4 tw:py-2 tw:text-[0.85rem] tw:font-bold tw:text-ink">See all times →</span>
+      <span class="tw:rounded-full tw:bg-white tw:px-4 tw:py-2 tw:text-[max(12px,0.85rem)] tw:font-bold tw:text-ink">See all times →</span>
     </a>
   </div>
 

@@ -36,7 +36,7 @@ const way = 'tw:grid tw:content-start tw:gap-space-s tw:rounded-site-lg tw:px-sp
   <section class="tw:relative tw:isolate tw:grid tw:min-h-[min(86vh,760px)] tw:items-end tw:overflow-hidden tw:text-white tw:after:absolute tw:after:inset-0 tw:after:-z-1 tw:after:bg-[linear-gradient(180deg,rgba(43,40,66,0.55)_0%,rgba(28,26,44,0.85)_70%,var(--purple-ink)_100%),linear-gradient(90deg,rgba(66,62,97,0.65),transparent_70%)] tw:after:content-['']">
     <Image src={hero} alt="" class="tw:absolute tw:inset-0 tw:-z-2 tw:size-full tw:object-cover tw:object-[50%_30%]" widths={[640, 1280, 1920]} sizes="100vw" loading="eager" quality={65} />
     <div class="container tw:grid tw:gap-space-m tw:pt-space-3xl tw:pb-space-2xl">
-      <p class="tw:flex tw:items-center tw:gap-[0.8rem] tw:text-[0.8rem] tw:font-extrabold tw:tracking-[0.2em] tw:text-white/85 tw:uppercase"><span class="tw:h-[2px] tw:w-[36px] tw:bg-gold"></span> {som.name}</p>
+      <p class="tw:flex tw:items-center tw:gap-[0.8rem] tw:text-[max(12px,0.8rem)] tw:font-extrabold tw:tracking-[0.2em] tw:text-white/85 tw:uppercase"><span class="tw:h-[2px] tw:w-[36px] tw:bg-gold"></span> {som.name}</p>
       <h1 class="tw:max-w-[14ch] tw:text-[clamp(2.6rem,7vw,5.6rem)] tw:leading-[1.02]">Trained and sent for the <em class="tw:text-gold">work</em> of ministry.</h1>
       <p class="tw:font-serif tw:text-step-1 tw:text-white/85 tw:italic">“…for the perfecting of the saints, for the work of the ministry.” — Ephesians 4:12</p>
       <div class={btns}>
@@ -81,7 +81,7 @@ const way = 'tw:grid tw:content-start tw:gap-space-s tw:rounded-site-lg tw:px-sp
       <ol class="tw:m-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] tw:gap-space-m tw:p-0">
         {mods.map((m, i) => (
           <li class="tw:grid tw:content-start tw:gap-[0.4rem] tw:rounded-site-lg tw:border tw:border-white/10 tw:bg-white/5 tw:p-space-l tw:transition-[border-color,transform] tw:duration-200 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:border-orange">
-            <span class="tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.14em] tw:text-orange">{som.codes[i] ?? `DSM ${101 + i}`}</span>
+            <span class="tw:text-[max(12px,0.72rem)] tw:font-extrabold tw:tracking-[0.14em] tw:text-orange-text">{som.codes[i] ?? `DSM ${101 + i}`}</span>
             <h3 class="tw:text-step-1 tw:leading-[1.25]">{m.title}</h3>
             <p class="tw:text-step--1 tw:leading-[1.6] tw:text-white/72">{m.text}</p>
           </li>
@@ -98,7 +98,7 @@ const way = 'tw:grid tw:content-start tw:gap-space-s tw:rounded-site-lg tw:px-sp
         {ways.map((w, i) => (
           <article class:list={[way, i === 1 ? 'tw:bg-purple tw:text-white tw:[&_li]:text-white/85' : 'tw:bg-cream']}>
             <h3 class="tw:text-step-3">{w.title}</h3>
-            {w.fee && <p class="tw:font-serif tw:text-step-4 tw:leading-none tw:text-orange">{w.fee}</p>}
+            {w.fee && <p class:list={['tw:font-serif tw:text-step-4 tw:leading-none', i === 1 ? 'tw:text-gold' : 'tw:text-orange-text']}>{w.fee}</p>}
             <ul class="tw:m-0 tw:grid tw:gap-[0.45rem] tw:pl-[1.1rem]">
               <li>{w.where}</li>
               {w.when && <li>{w.when}</li>}
@@ -138,7 +138,7 @@ const way = 'tw:grid tw:content-start tw:gap-space-s tw:rounded-site-lg tw:px-sp
             {/^https?:\/\//.test(f.photo) ? <img src={f.photo} alt={f.name} loading="lazy" decoding="async" /> : f.photo && photos[f.photo as keyof typeof photos] && <Image src={photos[f.photo as keyof typeof photos]} alt={f.name} widths={[300, 600]} sizes="300px" quality={80} />}
             <div>
               <h3 class="tw:text-step-2">{f.name}</h3>
-              <p class="tw:mb-[0.4rem] tw:text-step--1 tw:font-extrabold tw:tracking-[0.08em] tw:text-orange tw:uppercase">{f.role}</p>
+              <p class="tw:mb-[0.4rem] tw:text-step--1 tw:font-extrabold tw:tracking-[0.08em] tw:text-orange-text tw:uppercase">{f.role}</p>
               <p class="tw:leading-[1.6] tw:text-(--d-text-soft,#3c3a46)">{f.bio}</p>
             </div>
           </article>

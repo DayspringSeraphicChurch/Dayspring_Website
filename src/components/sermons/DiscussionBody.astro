@@ -57,13 +57,13 @@ const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${e
             {d.highlightQuestions?.length && (
               <>
                 <h3>Highlights Questions</h3>
-                <ol class="tw:m-0 tw:grid tw:gap-space-xs tw:pl-[1.3rem] tw:marker:font-bold tw:marker:text-orange">{d.highlightQuestions.map((q) => <li>{q}</li>)}</ol>
+                <ol class="tw:m-0 tw:grid tw:gap-space-xs tw:pl-[1.3rem] tw:marker:font-bold tw:marker:text-orange-text">{d.highlightQuestions.map((q) => <li>{q}</li>)}</ol>
               </>
             )}
             {d.additionalQuestions?.length && (
               <>
                 <h3>Additional Questions</h3>
-                <ol class="tw:m-0 tw:grid tw:gap-space-xs tw:pl-[1.3rem] tw:marker:font-bold tw:marker:text-orange">{d.additionalQuestions.map((q) => <li>{q}</li>)}</ol>
+                <ol class="tw:m-0 tw:grid tw:gap-space-xs tw:pl-[1.3rem] tw:marker:font-bold tw:marker:text-orange-text">{d.additionalQuestions.map((q) => <li>{q}</li>)}</ol>
               </>
             )}
           </section>

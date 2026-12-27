@@ -92,6 +92,7 @@ const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]
 <script>
   const FORMS = import.meta.env.PUBLIC_FORMS_URL as string | undefined;
   import { onPage } from '../scripts/page';
+  import { isPhone } from '../scripts/phone';
 
   onPage('[data-visit]', (ctx) => {
 
@@ -115,6 +116,8 @@ const two = 'tw:grid tw:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]
   sel.append(other);
 
   const f = document.querySelector<HTMLFormElement>('[data-visit]')!;
+  const phone = f.elements.namedItem('phone') as HTMLInputElement;
+  phone.addEventListener('input', () => phone.setCustomValidity(isPhone(phone.value) || !phone.value ? '' : 'Enter a phone number we can call, e.g. 0812 345 6789.'));
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const status = f.querySelector<HTMLElement>('.status')!;

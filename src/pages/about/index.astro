@@ -27,7 +27,7 @@ const cards = c.list('more.cards').filter((x) => x.title);
         <p class="tw:text-step-1 tw:text-muted" set:html={c.html('who.lead')} />
         <blockquote class="tw:m-0 tw:rounded-r-site tw:border-l-4 tw:border-orange tw:bg-cream tw:px-space-l tw:py-space-m">
           <p class="tw:font-serif tw:text-step-2">“{c.t('who.quote')}”</p>
-          <cite class="tw:mt-[0.4rem] tw:block tw:text-[0.85rem] tw:font-semibold tw:text-purple-text tw:not-italic">{c.t('who.quoteBy')}</cite>
+          <cite class="tw:mt-[0.4rem] tw:block tw:text-[max(12px,0.85rem)] tw:font-semibold tw:text-purple-text tw:not-italic">{c.t('who.quoteBy')}</cite>
         </blockquote>
         <div class="btn-row">
           <a class="btn btn-primary" href="/plan-a-visit/">Plan your visit</a>
@@ -36,7 +36,7 @@ const cards = c.list('more.cards').filter((x) => x.title);
       </div>
       <figure class="tw:m-0 tw:grid tw:justify-self-center tw:gap-space-s tw:[&_img]:aspect-[3/4] tw:[&_img]:w-[min(100%,300px)] tw:[&_img]:rounded-site-lg tw:[&_img]:object-cover tw:[&_img]:object-[50%_15%] tw:[&_img]:shadow-site">
         {samPhoto ? <img src={samPhoto} alt={`${c.t('who.name')}, ${c.t('who.role')}`} loading="lazy" decoding="async" /> : <Image src={sam} alt={`${c.t('who.name')}, ${c.t('who.role')}`} widths={[310, 620]} sizes="310px" quality={85} />}
-        <figcaption class="tw:font-serif tw:text-step-1">{c.t('who.name')}<br /><span class="tw:font-sans tw:text-[0.85rem] tw:text-muted">{c.t('who.role')}</span></figcaption>
+        <figcaption class="tw:font-serif tw:text-step-1">{c.t('who.name')}<br /><span class="tw:font-sans tw:text-[max(12px,0.85rem)] tw:text-muted">{c.t('who.role')}</span></figcaption>
       </figure>
     </div>
   </section>

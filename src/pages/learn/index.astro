@@ -13,7 +13,7 @@ import { courses } from '../../data/learn';
     <div class="container">
       <a class="tw:group/dv tw:grid tw:grid-cols-[auto_1fr_auto] tw:items-center tw:gap-space-m tw:rounded-site-lg tw:bg-text tw:p-space-l tw:text-paper tw:no-underline tw:transition-transform tw:hover:-translate-y-1 tw:max-[600px]:grid-cols-1" href="/learn/devotional/">
         <span class="tw:text-[2.4rem]" aria-hidden="true">📖</span>
-        <span class="tw:grid tw:gap-1"><span class="tw:text-[0.75rem] tw:font-bold tw:tracking-[0.14em] tw:text-orange tw:uppercase">Every day</span><strong class="tw:text-step-2">Daily Devotional</strong><span class="tw:opacity-80">Today’s word, a prayer and a step to take. Read it and share your response.</span></span>
+        <span class="tw:grid tw:gap-1"><span class="tw:text-[max(12px,0.75rem)] tw:font-bold tw:tracking-[0.14em] tw:text-orange tw:uppercase">Every day</span><strong class="tw:text-step-2">Daily Devotional</strong><span class="tw:opacity-80">Today’s word, a prayer and a step to take. Read it and share your response.</span></span>
         <span class="btn btn-primary">Read today’s →</span>
       </a>
     </div>
@@ -30,7 +30,7 @@ import { courses } from '../../data/learn';
           courses.map((c) => (
             <li class="tw:group/s tw:relative tw:z-1">
               <a class="tw:grid tw:h-full tw:content-start tw:gap-space-xs tw:rounded-site-lg tw:border tw:border-line tw:bg-surface tw:p-space-l tw:no-underline tw:transition-[transform,box-shadow] tw:duration-250 tw:ease-site tw:hover:-translate-y-1 tw:hover:shadow-site" href={`/learn/${c.slug}/`}>
-                <span class="tw:justify-self-start tw:rounded-full tw:bg-text tw:px-[0.9rem] tw:py-[0.35rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.14em] tw:text-paper tw:uppercase tw:group-nth-3/s:bg-orange tw:group-nth-3/s:text-ink">Step {c.step}</span>
+                <span class="tw:justify-self-start tw:rounded-full tw:bg-text tw:px-[0.9rem] tw:py-[0.35rem] tw:text-[max(12px,0.75rem)] tw:font-bold tw:tracking-[0.14em] tw:text-paper tw:uppercase tw:group-nth-3/s:bg-orange tw:group-nth-3/s:text-ink">Step {c.step}</span>
                 <h3 class="tw:mt-space-xs tw:text-step-2">{c.title}</h3>
                 <p class="tw:text-(--d-text-soft,#3c3a46)">{c.short}</p>
                 <p class="tw:text-step--1 tw:text-muted">{c.forWho}</p>

@@ -15,7 +15,7 @@ import headerPhoto from '../../assets/photos/bible-study.jpg';
   <section class="section">
     <div class="container">
       <ol class="tw:mx-auto tw:my-0 tw:grid tw:max-w-[62rem] tw:list-none tw:gap-space-s tw:p-0 tw:[counter-reset:f]">
-        {c.list('beliefs.items').filter((s) => s.text).map((s) => <li class="tw:grid tw:grid-cols-[3rem_1fr] tw:items-start tw:gap-space-m tw:rounded-site tw:bg-cream tw:p-space-l tw:[counter-increment:f] tw:before:font-serif tw:before:text-step-2 tw:before:leading-[1.2] tw:before:text-orange tw:before:content-[counter(f,decimal-leading-zero)]"><p class="tw:text-step-1">{s.text}</p></li>)}
+        {c.list('beliefs.items').filter((s) => s.text).map((s) => <li class="tw:grid tw:grid-cols-[3rem_1fr] tw:items-start tw:gap-space-m tw:rounded-site tw:bg-cream tw:p-space-l tw:[counter-increment:f] tw:before:font-serif tw:before:text-step-2 tw:before:leading-[1.2] tw:before:text-orange-text tw:before:content-[counter(f,decimal-leading-zero)]"><p class="tw:text-step-1">{s.text}</p></li>)}
       </ol>
     </div>
   </section>

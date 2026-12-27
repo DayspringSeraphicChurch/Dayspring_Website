@@ -33,7 +33,7 @@ const chipCls = 'tw:min-h-[40px] tw:rounded-full tw:border-[1.5px] tw:border-lin
             <h2 class="tw:text-step-4">{latest.title}</h2>
             {latest.scripture && <p class="tw:font-serif tw:text-white/75 tw:italic">{latest.scripture}</p>}
             {latest.excerpt && <p class="tw:max-w-[52ch] tw:text-step-1 tw:text-white/85">{latest.excerpt}</p>}
-            <span class="tw:font-bold tw:text-orange">Read the letter →</span>
+            <span class="tw:font-bold tw:text-orange-text">Read the letter →</span>
           </a>
         )
       }
@@ -54,7 +54,7 @@ const chipCls = 'tw:min-h-[40px] tw:rounded-full tw:border-[1.5px] tw:border-lin
               <li data-tags={l.tags.join('|')}>
                 <a class="tw:group/l tw:grid tw:gap-[0.3rem] tw:border-b tw:border-line tw:py-space-l tw:no-underline" href={`/pastors-desk/${l.slug}/`}>
                   <p class="tw:text-step--1 tw:font-semibold tw:tracking-[0.04em] tw:text-muted">{formatLetterDate(l.published_on)} · {readingMinutes(l.body)} min read</p>
-                  <h3 class="tw:text-step-2 tw:group-hover/l:text-orange">{l.title}</h3>
+                  <h3 class="tw:text-step-2 tw:group-hover/l:text-orange-text">{l.title}</h3>
                   {l.excerpt && <p class="tw:text-(--d-text-soft,#3c3a46)">{l.excerpt}</p>}
                 </a>
               </li>

@@ -24,7 +24,7 @@ const lineCls = (p: (typeof pledge)[number]) => [
     <ol class="tw:m-0 tw:grid tw:list-none tw:gap-space-l tw:p-0">
       {pledge.map((p) => (
         <li class:list={['pl tw:[&.wait]:translate-y-[18px] tw:[&.wait]:opacity-0 tw:[&.wait]:transition-[opacity,translate] tw:[&.wait]:duration-700 tw:[&.wait]:ease-site tw:[&.wait.in]:translate-none tw:[&.wait.in]:opacity-100', p.call && 'tw:grid tw:gap-[0.2rem]']}>
-          {p.call && <span class="tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.16em] tw:text-[rgba(255,201,60,0.75)] tw:uppercase">Leader</span>}
+          {p.call && <span class="tw:text-[max(12px,0.72rem)] tw:font-extrabold tw:tracking-[0.16em] tw:text-[rgba(255,201,60,0.75)] tw:uppercase">Leader</span>}
           <p class:list={lineCls(p)} lang={p.yoruba ? 'yo' : undefined}>{p.lines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</p>
         </li>
       ))}

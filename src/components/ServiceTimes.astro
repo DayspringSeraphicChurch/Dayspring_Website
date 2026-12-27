@@ -19,7 +19,7 @@ const { id = 'services', heading = 'Service times & locations' } = Astro.props;
             <span class="tw:text-step--1 tw:font-bold tw:tracking-[0.2em] tw:text-purple-text tw:uppercase">{s.dayName}</span>
             <span class="tw:font-serif tw:text-step-4 tw:leading-[1.1] tw:text-text">{formatTime(s.start)}</span>
             <span class="tw:font-medium tw:text-muted">{s.name}</span>
-            {"note" in s && <span class="tw:text-[0.85rem] tw:font-semibold tw:text-orange">{s.note}</span>}
+            {"note" in s && <span class="tw:text-[max(12px,0.85rem)] tw:font-semibold tw:text-orange-text">{s.note}</span>}
           </li>
         ))
       }

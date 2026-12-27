@@ -8,6 +8,7 @@
   /* Brand colours */
   --orange: #ff6600;
   --orange-hover: #ff7a1f;
+  --orange-text: #b84700;     /* small orange words on light backgrounds: --orange is only 2.9:1 on white */
   --gold: #ffc93c;            /* from the logo's sunrise gradient */
   --purple: #423e61;
   --purple-deep: #2b2842;
@@ -27,7 +28,7 @@
   --font-sans: 'DM Sans Variable', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* Fluid type scale: 360px → 1440px viewport */
-  --step--1: clamp(0.8rem, 0.77rem + 0.13vw, 0.875rem);
+  --step--1: max(12px, clamp(0.8rem, 0.77rem + 0.13vw, 0.875rem)); /* never under 12px on phones */
   --step-0: clamp(1rem, 0.96rem + 0.19vw, 1.125rem);
   --step-1: clamp(1.2rem, 1.11rem + 0.37vw, 1.45rem);
   --step-2: clamp(1.44rem, 1.28rem + 0.69vw, 1.9rem);
@@ -69,6 +70,7 @@
   --muted: #a9a5b8;
   --line-dark: rgba(255, 255, 255, 0.14);
   --purple-text: #c6bff2;
+  --orange-text: var(--orange);
   --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.75);
   --d-surface: #1f1c29;
   --d-surface2: #24212f;
@@ -93,6 +95,7 @@
   --muted: #a9a5b8;
   --line-dark: rgba(255, 255, 255, 0.14);
   --purple-text: #c6bff2;
+  --orange-text: var(--orange);
   --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.75);
   --d-surface: #1f1c29;
   --d-surface2: #24212f;
@@ -110,7 +113,7 @@
   }
 }
 /* Things that must always look like paper (certificates). */
-.theme-light { color-scheme: light; --paper: #ffffff; --cream: #fbf6ee; --text: #141218; --muted: #6b6878; --line-dark: rgba(20, 18, 24, 0.12); --purple-text: #423e61; --shadow: 0 10px 30px -12px rgba(20, 18, 24, 0.35);
+.theme-light { color-scheme: light; --paper: #ffffff; --cream: #fbf6ee; --text: #141218; --muted: #6b6878; --line-dark: rgba(20, 18, 24, 0.12); --purple-text: #423e61; --orange-text: #b84700; --shadow: 0 10px 30px -12px rgba(20, 18, 24, 0.35);
   --d-surface: initial; --d-surface2: initial; --d-tint: initial; --d-warm: initial; --d-green: initial; --d-red: initial; --d-blue: initial; --d-green-ink: initial; --d-red-ink: initial; --d-warm-ink: initial; --d-blue-ink: initial; --d-text-soft: initial; --d-glass: initial; color: var(--text); }
 
 /* Phones: a compact app-like scale (like Elevation's site) instead of a shrunken desktop page.
@@ -138,6 +141,7 @@ img, picture, video, iframe, svg { display: block; max-width: 100%; }
 img { height: auto; }
 h1, h2, h3, h4 { font-family: var(--font-serif); font-weight: 400; line-height: 1.15; margin: 0; text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
+small { font-size: max(12px, 0.8333em); }
 a { color: inherit; }
 button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
@@ -156,7 +160,7 @@ button { font: inherit; cursor: pointer; }
 .skip-link:focus { top: 1rem; }
 
 /* ---------- Typography helpers ---------- */
-.eyebrow { font-family: var(--font-sans); font-size: var(--step--1); font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--orange); }
+.eyebrow { font-family: var(--font-sans); font-size: var(--step--1); font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--orange-text); }
 .on-dark .eyebrow { color: var(--gold); }
 .section-title { font-size: var(--step-4); }
 .section-intro { font-size: var(--step-1); color: var(--muted); max-width: 46ch; }

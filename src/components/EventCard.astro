@@ -8,17 +8,17 @@ const multiMonth = monthShort(start) !== monthShort(end);
 const dayLabel = start === end ? `${dayOf(start)}` : multiMonth ? `${dayOf(start)}+` : `${dayOf(start)}–${dayOf(end)}`;
 const url = eventUrl(e);
 const external = url.startsWith('http');
-const pill = 'tw:inline-flex tw:min-h-[40px] tw:items-center tw:rounded-full tw:px-4 tw:py-[0.4rem] tw:text-[0.85rem] tw:font-semibold tw:no-underline tw:hover:brightness-105';
+const pill = 'tw:inline-flex tw:min-h-[40px] tw:items-center tw:rounded-full tw:px-4 tw:py-[0.4rem] tw:text-[max(12px,0.85rem)] tw:font-semibold tw:no-underline tw:hover:brightness-105';
 ---
 
 <article class="tw:grid tw:grid-cols-[6.25rem_minmax(0,1fr)] tw:gap-space-m tw:rounded-site tw:border tw:border-line tw:bg-surface tw:p-space-m tw:transition-[box-shadow,translate] tw:duration-250 tw:ease-site tw:hover:-translate-y-[2px] tw:hover:shadow-site tw:[&.is-past]:bg-cream tw:max-[380px]:grid-cols-1" data-event data-end={end} hidden={hidden}>
   <div class="tw:grid tw:min-h-[6.25rem] tw:content-center tw:justify-items-center tw:self-start tw:rounded-[calc(var(--radius)-4px)] tw:bg-linear-160 tw:from-purple tw:to-purple-ink tw:p-space-s tw:text-center tw:text-white tw:[.is-past_&]:bg-none tw:[.is-past_&]:bg-[#8e8a9c] tw:max-[380px]:min-h-0 tw:max-[380px]:grid-flow-col tw:max-[380px]:justify-start tw:max-[380px]:gap-[0.6rem]" aria-hidden="true">
-    <span class="tw:text-[0.75rem] tw:font-bold tw:tracking-[0.2em] tw:text-gold tw:uppercase">{monthShort(start)}</span>
+    <span class="tw:text-[max(12px,0.75rem)] tw:font-bold tw:tracking-[0.2em] tw:text-gold tw:uppercase">{monthShort(start)}</span>
     <span class:list={['tw:font-serif tw:leading-[1.1] tw:whitespace-nowrap', dayLabel.length > 3 ? 'tw:text-[clamp(1.05rem,0.95rem+0.4vw,1.3rem)] tw:tracking-[-0.01em]' : 'tw:text-step-2']}>{dayLabel}</span>
-    <span class="tw:mt-[0.3rem] tw:hidden tw:text-[0.65rem] tw:font-bold tw:tracking-[0.16em] tw:uppercase tw:opacity-80 tw:[.is-past_&]:block tw:max-[380px]:m-0">Past</span>
+    <span class="tw:mt-[0.3rem] tw:hidden tw:text-[max(12px,0.65rem)] tw:font-bold tw:tracking-[0.16em] tw:uppercase tw:opacity-80 tw:[.is-past_&]:block tw:max-[380px]:m-0">Past</span>
   </div>
   <div class="tw:grid tw:min-w-0 tw:content-start tw:gap-[0.3rem]">
-    <p class="tw:text-[0.72rem] tw:font-bold tw:tracking-[0.18em] tw:text-orange tw:uppercase">{e.tag}</p>
+    <p class="tw:text-[max(12px,0.72rem)] tw:font-bold tw:tracking-[0.18em] tw:text-orange-text tw:uppercase">{e.tag}</p>
     <h3 class="tw:text-step-2">{e.title}</h3>
     <p class="tw:font-semibold tw:text-purple-text"><time datetime={start}>{formatEventDates(e)}</time></p>
     {e.summary && <p class="tw:text-[0.95rem] tw:text-muted">{e.summary}</p>}

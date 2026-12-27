@@ -7,7 +7,7 @@ const { title, intro, image, imageUrl = '', focus = '50% 35%', dim = false, crum
 // Tailwind classes (tw:) — see src/styles/tw.css.
 const bg = 'tw:absolute tw:inset-0 tw:-z-2 tw:size-full tw:object-cover';
 const dimCls = 'tw:scale-[1.06] tw:blur-[5px] tw:grayscale-40';
-const crumbLink = 'tw:text-inherit tw:no-underline tw:hover:text-orange';
+const crumbLink = 'tw:text-inherit tw:no-underline tw:hover:text-orange-text';
 ---
 
 <section class:list={['page-header tw:relative tw:isolate tw:grid tw:min-h-[clamp(200px,14vw+140px,340px)] tw:place-items-center tw:overflow-hidden tw:bg-[#3b3a3f] tw:py-space-2xl tw:text-center tw:text-white', (image || imageUrl) && "tw:after:absolute tw:after:inset-0 tw:after:-z-1 tw:after:content-['']", (image || imageUrl) && (dim ? 'tw:after:bg-[rgba(20,18,24,0.82)]' : 'tw:after:bg-[linear-gradient(180deg,rgba(28,26,44,0.6),rgba(20,18,24,0.85))]')]}>
@@ -20,7 +20,7 @@ const crumbLink = 'tw:text-inherit tw:no-underline tw:hover:text-orange';
 {
   crumbs.length > 0 && (
     <nav class="container" aria-label="Breadcrumb">
-      <ol class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-[0.4rem] tw:border-b tw:border-line tw:px-0 tw:py-space-s tw:text-[0.75rem] tw:font-semibold tw:tracking-[0.12em] tw:text-muted tw:uppercase">
+      <ol class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-[0.4rem] tw:border-b tw:border-line tw:px-0 tw:py-space-s tw:text-[max(12px,0.75rem)] tw:font-semibold tw:tracking-[0.12em] tw:text-muted tw:uppercase">
         <li><a class={crumbLink} href="/">Home</a></li>
         {crumbs.map((c) => <li class="tw:before:mr-[0.4rem] tw:before:opacity-50 tw:before:content-['/']">{c.href ? <a class={crumbLink} href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}</li>)}
       </ol>

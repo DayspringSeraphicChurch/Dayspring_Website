@@ -59,13 +59,13 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
 
         <dl class="tw:m-0 tw:grid tw:border-t tw:border-line">
           <div class="tw:grid tw:grid-cols-[7rem_1fr] tw:gap-space-m tw:border-b tw:border-line tw:py-space-s tw:max-md:grid-cols-1 tw:max-md:gap-[0.2rem]">
-            <dt class="tw:pt-[0.2rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Date</dt>
+            <dt class="tw:pt-[0.2rem] tw:text-[max(12px,0.75rem)] tw:font-bold tw:tracking-[0.16em] tw:text-orange-text tw:uppercase">Date</dt>
             <dd class="tw:m-0">{formatEventDates(e)}, {year}{e.dates.some((d) => d.label) && <ul class="tw:m-0 tw:grid tw:list-none tw:gap-[0.3rem] tw:p-0">{e.dates.map((d) => d.label && <li>{d.label}</li>)}</ul>}</dd>
           </div>
           {
             e.times && (
               <div class="tw:grid tw:grid-cols-[7rem_1fr] tw:gap-space-m tw:border-b tw:border-line tw:py-space-s tw:max-md:grid-cols-1 tw:max-md:gap-[0.2rem]">
-                <dt class="tw:pt-[0.2rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Time</dt>
+                <dt class="tw:pt-[0.2rem] tw:text-[max(12px,0.75rem)] tw:font-bold tw:tracking-[0.16em] tw:text-orange-text tw:uppercase">Time</dt>
                 <dd class="tw:m-0">
                   <ul class="tw:m-0 tw:grid tw:list-none tw:gap-[0.3rem] tw:p-0">
                     {e.times.map((t) => (
@@ -82,7 +82,7 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
           {
             e.venue && (
               <div class="tw:grid tw:grid-cols-[7rem_1fr] tw:gap-space-m tw:border-b tw:border-line tw:py-space-s tw:max-md:grid-cols-1 tw:max-md:gap-[0.2rem]">
-                <dt class="tw:pt-[0.2rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Venue</dt>
+                <dt class="tw:pt-[0.2rem] tw:text-[max(12px,0.75rem)] tw:font-bold tw:tracking-[0.16em] tw:text-orange-text tw:uppercase">Venue</dt>
                 <dd class="tw:m-0">
                   {e.venue} · <a class="tw:font-semibold tw:text-purple-text" href={venueDirections(e.venue)} target="_blank" rel="noopener">Directions</a>
                 </dd>
@@ -92,7 +92,7 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
           {
             e.speakers && (
               <div class="tw:grid tw:grid-cols-[7rem_1fr] tw:gap-space-m tw:border-b tw:border-line tw:py-space-s tw:max-md:grid-cols-1 tw:max-md:gap-[0.2rem]">
-                <dt class="tw:pt-[0.2rem] tw:text-[0.75rem] tw:font-bold tw:tracking-[0.16em] tw:text-orange tw:uppercase">Ministering</dt>
+                <dt class="tw:pt-[0.2rem] tw:text-[max(12px,0.75rem)] tw:font-bold tw:tracking-[0.16em] tw:text-orange-text tw:uppercase">Ministering</dt>
                 <dd class="tw:m-0">
                   <ul class="tw:m-0 tw:grid tw:list-none tw:gap-[0.3rem] tw:p-0">
                     {e.speakers.map((s) => (
@@ -130,12 +130,12 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
     {
       (e.about || e.pillars) && (
         <section class="container tw:mt-space-2xl tw:grid tw:grid-cols-[1.2fr_1fr] tw:items-start tw:gap-space-xl tw:max-[860px]:grid-cols-1">
-          {e.about && <div class="tw:grid tw:gap-space-s tw:text-step-1 tw:leading-[1.6] tw:[&>p:first-child]:first-letter:float-left tw:[&>p:first-child]:first-letter:mt-[0.08em] tw:[&>p:first-child]:first-letter:mr-[0.1em] tw:[&>p:first-child]:first-letter:font-serif tw:[&>p:first-child]:first-letter:text-[3.2em] tw:[&>p:first-child]:first-letter:leading-[0.9] tw:[&>p:first-child]:first-letter:text-orange">{e.about.map((p) => <p>{p}</p>)}</div>}
+          {e.about && <div class="tw:grid tw:gap-space-s tw:text-step-1 tw:leading-[1.6] tw:[&>p:first-child]:first-letter:float-left tw:[&>p:first-child]:first-letter:mt-[0.08em] tw:[&>p:first-child]:first-letter:mr-[0.1em] tw:[&>p:first-child]:first-letter:font-serif tw:[&>p:first-child]:first-letter:text-[3.2em] tw:[&>p:first-child]:first-letter:leading-[0.9] tw:[&>p:first-child]:first-letter:text-orange-text">{e.about.map((p) => <p>{p}</p>)}</div>}
           {e.pillars && (
             <ol class="tw:m-0 tw:grid tw:list-none tw:gap-space-s tw:p-0">
               {e.pillars.map((pl, i) => (
                 <li class="tw:grid tw:grid-cols-[auto_1fr] tw:gap-x-4 tw:rounded-site tw:bg-cream tw:p-space-m">
-                  <span class="tw:row-span-2 tw:font-serif tw:text-step-3 tw:leading-none tw:text-orange">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="tw:row-span-2 tw:font-serif tw:text-step-3 tw:leading-none tw:text-orange-text">{String(i + 1).padStart(2, '0')}</span>
                   <h3 class="tw:text-step-1">{pl.title}</h3>
                   <p class="tw:text-muted">{pl.text}</p>
                 </li>
@@ -154,7 +154,7 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
             {e.schedule.map((d, i) => (
               <button class="tw:grid tw:shrink-0 tw:grow tw:basis-[8.5rem] tw:cursor-pointer tw:gap-[0.1rem] tw:rounded-[14px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-4 tw:py-3 tw:text-left tw:text-text tw:aria-selected:border-purple tw:aria-selected:bg-purple tw:aria-selected:text-white" type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-day={i}>
                 <strong>{d.day.split(' — ')[0]}</strong>
-                <span class="tw:text-[0.85rem] tw:text-muted tw:[[aria-selected=true]>&]:text-white/75">{d.date}</span>
+                <span class="tw:text-[max(12px,0.85rem)] tw:text-muted tw:[[aria-selected=true]>&]:text-white/75">{d.date}</span>
               </button>
             ))}
           </div>
@@ -190,7 +190,7 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
                   {photoUrl(s.photo) ? <img src={photoUrl(s.photo)} alt={s.name} loading="lazy" decoding="async" /> : img && <Image src={img} alt={s.name} widths={[240, 400]} sizes="(max-width: 600px) 45vw, 220px" quality={75} />}
                   <div class="tw:grid tw:gap-[0.15rem]">
                     <strong>{s.name}</strong>
-                    {s.role && <span class="tw:text-[0.85rem] tw:font-bold tw:tracking-[0.08em] tw:text-orange tw:uppercase">{s.role}</span>}
+                    {s.role && <span class="tw:text-[max(12px,0.85rem)] tw:font-bold tw:tracking-[0.08em] tw:text-orange-text tw:uppercase">{s.role}</span>}
                     {s.bio && <p class="tw:mt-1 tw:text-[0.95rem] tw:text-muted tw:max-sm:hidden">{s.bio}</p>}
                   </div>
                 </li>
@@ -217,7 +217,7 @@ const flyerBox = 'tw:block tw:overflow-hidden tw:rounded-site-lg tw:shadow-[0_30
     <section class="more container tw:mt-space-3xl">
       <div class="tw:mb-space-l tw:flex tw:items-center tw:justify-between">
         <h2 class="section-title tw:text-step-3">More special events</h2>
-        <a class="tw:font-bold tw:no-underline tw:hover:text-orange" href="/events/">See all</a>
+        <a class="tw:font-bold tw:no-underline tw:hover:text-orange-text" href="/events/">See all</a>
       </div>
       <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] tw:gap-space-l tw:max-[600px]:grid-cols-2 tw:max-[600px]:gap-space-m">{others.map((o) => <EventPoster event={o} />)}</div>
     </section>

@@ -45,7 +45,7 @@ const pill = 'tw:inline-flex tw:min-h-11 tw:cursor-pointer tw:items-center tw:ga
             const label = (
               <>
                 {f.label}
-                {f.required ? <span class="tw:text-orange" aria-hidden="true"> *</span> : <span class="tw:font-normal tw:text-muted"> (optional)</span>}
+                {f.required ? <span class="tw:text-orange-text" aria-hidden="true"> *</span> : <span class="tw:font-normal tw:text-muted"> (optional)</span>}
               </>
             );
             const help = f.help && <p id={`${id}-help`} class="tw:text-step--1 tw:text-muted">{f.help}</p>;

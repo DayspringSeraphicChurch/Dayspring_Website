@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
     <div class="container tw:max-w-[30rem]">
       <p class="eyebrow">Dayspring account</p>
       <h1 class="tw:text-step-4">My account</h1>
-      <p class="tw:mt-1 tw:text-step--1"><a class="tw:font-bold tw:text-purple-text" href="#two-step">🛡️ Two-step sign-in ↓</a></p>
+      <p class="tw:mt-space-xs tw:text-step--1" data-mfa-link hidden><a class="tw:font-bold tw:text-purple-text" href="#two-step">🛡️ Two-step sign-in ↓</a></p>
       <p class="tw:mt-[0.4rem] tw:mb-space-l tw:text-muted" data-who>Checking your sign-in…</p>
       <p class="tw:mb-space-m tw:rounded-[12px] tw:bg-(--d-warm,#fff4e5) tw:px-4 tw:py-[0.9rem] tw:font-semibold tw:text-(--d-warm-ink,#7a3d00)" data-must hidden>👋 Welcome! Please choose your own password now — the one you were given was only to get you in.</p>
 
@@ -37,7 +37,10 @@ import Base from '../../layouts/Base.astro';
         <p class="tw:font-semibold tw:text-purple-text tw:empty:hidden" data-mfa-msg role="status"></p>
       </section>
       <p class="tw:mt-space-m tw:font-bold" data-acct-back hidden></p>
-      <p data-signin hidden>Please sign in on the admin page or the <a href="/learn/portal/">student portal</a> first, then come back here. Forgot your password? Use “Forgot password?” on the sign-in form.</p>
+      <div class="tw:mt-space-m tw:grid tw:justify-items-start tw:gap-space-m" data-signin hidden>
+        <p class="tw:text-muted">Sign in to change your password. Forgotten it? Choose “Forgot your password?” on the next page.</p>
+        <a class="btn btn-primary" href="/learn/portal/?next=/account/">Sign in</a>
+      </div>
     </div>
   </section>
 </Base>
@@ -59,6 +62,8 @@ import Base from '../../layouts/Base.astro';
     const { data } = (await sb?.auth.getSession()) ?? { data: { session: null } };
     const u = data.session?.user;
     if (!u) { $('[data-who]').hidden = true; $('[data-signin]').hidden = false; return; }
+    // Signed in on the student portal: accounts with two-step sign-in still need their code here.
+    if (!(await ensureTwoStep())) { $('[data-who]').textContent = 'Your 6-digit code is needed to open your account. Reload this page to try again.'; return; }
     $('[data-who]').textContent = `Signed in as ${u.email}`;
     $('[data-must]').hidden = !u.user_metadata?.must_change_password && !reset;
     if (reset) $('[data-must]').textContent = '🔑 Choose your new password below.';
@@ -71,7 +76,7 @@ import Base from '../../layouts/Base.astro';
   })();
   // Two-step sign-in (authenticator app). Staff only; full-access accounts are reminded until it's on.
   async function setupTwoStep() {
-    const box = $('[data-mfa]'); box.hidden = false;
+    const box = $('[data-mfa]'); box.hidden = false; $('[data-mfa-link]').hidden = false;
     const msg = (t: string) => ($('[data-mfa-msg]').textContent = t);
     const refresh = async () => {
       const { data } = await sb!.auth.mfa.listFactors();

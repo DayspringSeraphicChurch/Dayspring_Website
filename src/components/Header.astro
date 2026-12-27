@@ -79,22 +79,22 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
             const active = isActive(item);
             return item.children ? (
               <li class="tw:group/item tw:relative tw:flex tw:h-(--header-h) tw:items-center" data-sub>
-                <a class="tw:relative tw:py-2 tw:text-[0.8rem] tw:font-semibold tw:tracking-[0.12em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
-                <button class="tw:ml-[2px] tw:grid tw:h-[28px] tw:w-[22px] tw:place-items-center tw:rounded-[4px] tw:border-0 tw:bg-transparent tw:p-0 tw:text-white/70 tw:group-hover/item:text-gold tw:aria-expanded:text-gold tw:[&_svg]:transition-transform tw:[&_svg]:duration-200 tw:[&_svg]:ease-site tw:group-hover/item:[&_svg]:rotate-180 tw:aria-expanded:[&_svg]:rotate-180" type="button" aria-expanded="false" aria-controls={`sub-${i}`} data-sub-toggle>
+                <a class="tw:relative tw:py-2 tw:text-[max(12px,0.8rem)] tw:font-semibold tw:tracking-[0.12em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
+                <button class="tw:-mr-[5px] tw:-ml-[3px] tw:grid tw:h-[44px] tw:w-[32px] tw:place-items-center tw:rounded-[4px] tw:border-0 tw:bg-transparent tw:p-0 tw:text-white/70 tw:group-hover/item:text-gold tw:aria-expanded:text-gold tw:[&_svg]:transition-transform tw:[&_svg]:duration-200 tw:[&_svg]:ease-site tw:group-hover/item:[&_svg]:rotate-180 tw:aria-expanded:[&_svg]:rotate-180" type="button" aria-expanded="false" aria-controls={`sub-${i}`} data-sub-toggle>
                   <span class="visually-hidden">Show {item.label} options</span>
                   <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </button>
                 <ul class="tw:invisible tw:absolute tw:top-[calc(100%-10px)] tw:-left-4 tw:z-10 tw:m-0 tw:min-w-60 tw:translate-y-[6px] tw:list-none tw:rounded-[10px] tw:bg-surface tw:px-0 tw:py-[0.6rem] tw:opacity-0 tw:shadow-[0_18px_40px_-12px_rgba(20,18,24,0.45)] tw:[transition:opacity_0.18s_var(--ease),translate_0.18s_var(--ease),visibility_0s_linear_0.18s] tw:before:absolute tw:before:inset-x-0 tw:before:-top-3 tw:before:h-3 tw:before:content-[''] tw:group-hover/item:visible tw:group-hover/item:translate-y-0 tw:group-hover/item:opacity-100 tw:group-hover/item:delay-0 tw:group-focus-within/item:visible tw:group-focus-within/item:translate-y-0 tw:group-focus-within/item:opacity-100 tw:group-focus-within/item:delay-0 tw:group-[.open]/item:visible tw:group-[.open]/item:translate-y-0 tw:group-[.open]/item:opacity-100 tw:group-[.open]/item:delay-0 tw:group-last/item:-right-4 tw:group-last/item:left-auto" id={`sub-${i}`}>
                   {item.children.map((c) => (
                     <li>
-                      <a class="tw:block tw:border-l-3 tw:border-transparent tw:px-[1.2rem] tw:py-[0.55rem] tw:text-[0.78rem] tw:font-semibold tw:tracking-[0.1em] tw:whitespace-nowrap tw:text-purple-text tw:uppercase tw:no-underline tw:outline-none tw:hover:border-orange tw:hover:bg-cream tw:hover:text-orange tw:focus-visible:border-orange tw:focus-visible:bg-cream tw:focus-visible:text-orange" href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener' } : {})}>{c.label}</a>
+                      <a class="tw:block tw:border-l-3 tw:border-transparent tw:px-[1.2rem] tw:py-[0.55rem] tw:text-[max(12px,0.78rem)] tw:font-semibold tw:tracking-[0.1em] tw:whitespace-nowrap tw:text-purple-text tw:uppercase tw:no-underline tw:outline-none tw:hover:border-orange tw:hover:bg-cream tw:hover:text-orange-text tw:focus-visible:border-orange tw:focus-visible:bg-cream tw:focus-visible:text-orange-text" href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener' } : {})}>{c.label}</a>
                     </li>
                   ))}
                 </ul>
               </li>
             ) : (
               <li class="tw:group/item tw:relative tw:flex tw:h-(--header-h) tw:items-center">
-                <a class="tw:relative tw:py-2 tw:text-[0.8rem] tw:font-semibold tw:tracking-[0.12em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
+                <a class="tw:relative tw:py-2 tw:text-[max(12px,0.8rem)] tw:font-semibold tw:tracking-[0.12em] tw:whitespace-nowrap tw:text-white/88 tw:uppercase tw:no-underline tw:group-hover/item:text-white tw:aria-[current=page]:text-white tw:after:absolute tw:after:inset-x-0 tw:after:bottom-0 tw:after:h-[2px] tw:after:origin-left tw:after:scale-x-0 tw:after:bg-orange tw:after:transition-transform tw:after:duration-250 tw:after:ease-site tw:after:content-[''] tw:group-hover/item:after:scale-x-100 tw:aria-[current=page]:after:scale-x-100" href={item.href} aria-current={active ? 'page' : undefined}>{item.label}</a>
               </li>
             );
           })
@@ -103,7 +103,7 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
     </nav>
 
     <div class="tw:ml-auto tw:flex tw:items-center tw:gap-space-xs tw:lg:[.primary-nav+&]:ml-0">
-      <a class="tw:inline-flex tw:items-center tw:gap-[0.45rem] tw:rounded-full tw:bg-[#e11d2e] tw:px-[0.8rem] tw:py-[0.4rem] tw:text-[0.78rem] tw:font-bold tw:tracking-[0.14em] tw:text-white tw:uppercase tw:no-underline" href="/live/" data-live hidden>
+      <a class="tw:inline-flex tw:items-center tw:gap-[0.45rem] tw:rounded-full tw:bg-[#e11d2e] tw:px-[0.8rem] tw:py-[0.4rem] tw:text-[max(12px,0.78rem)] tw:font-bold tw:tracking-[0.14em] tw:text-white tw:uppercase tw:no-underline" href="/live/" data-live hidden>
         <span class="tw:size-[8px] tw:animate-[pulse-dot_1.4s_infinite] tw:rounded-full tw:bg-surface" aria-hidden="true"></span> Live
       </a>
       <button class="tw:grid tw:size-[44px] tw:flex-none tw:place-items-center tw:rounded-full tw:border-0 tw:bg-white/8 tw:text-white tw:no-underline tw:transition-colors tw:duration-200 tw:ease-site tw:hover:bg-white/18 tw:max-sm:size-[40px] tw:max-[420px]:hidden" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Light / dark">
@@ -139,7 +139,7 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
                 <li>
                   <a class:list={['tw:flex tw:items-center tw:gap-4 tw:text-white tw:no-underline tw:hover:bg-white/6 tw:focus-visible:bg-white/6 tw:aria-[current=page]:bg-[rgba(255,102,0,0.14)] tw:aria-[current=page]:shadow-[inset_-3px_0_0_var(--orange)]', g.compact ? 'tw:rounded-[10px] tw:px-3 tw:py-[0.55rem] tw:text-[0.95rem] tw:text-white/85' : 'tw:px-5 tw:py-[0.65rem]']} href={it.href} aria-current={currentPath.replace(/\/$/, '') === it.href.replace(/\/$/, '') ? 'page' : undefined} {...(it.external ? { target: '_blank', rel: 'noopener' } : {})}>
                     {it.icon && <svg class="tw:size-[26px] tw:flex-none tw:text-gold" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={ICON[it.icon]} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>}
-                    <span class="tw:grid tw:min-w-0 tw:gap-[0.1rem]"><span class:list={[!g.compact && 'tw:text-[1.05rem] tw:font-semibold']}>{it.label}</span>{it.note && <span class="tw:text-[0.85rem] tw:text-white/62">{it.note}</span>}</span>
+                    <span class="tw:grid tw:min-w-0 tw:gap-[0.1rem]"><span class:list={[!g.compact && 'tw:text-[1.05rem] tw:font-semibold']}>{it.label}</span>{it.note && <span class="tw:text-[max(12px,0.85rem)] tw:text-white/62">{it.note}</span>}</span>
                   </a>
                 </li>
               ))}
@@ -153,7 +153,7 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
             <svg class="tw:hidden tw:[html[data-theme=dark]_&]:block" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
             <span data-theme-label>Dark mode</span>
           </button>
-          <ul class="tw:mx-0 tw:mt-1 tw:mb-0 tw:flex tw:list-none tw:flex-wrap tw:justify-center tw:gap-x-4 tw:gap-y-1 tw:p-0 tw:[&_a]:text-[0.85rem] tw:[&_a]:text-white/70 tw:[&_a]:no-underline">
+          <ul class="tw:mx-0 tw:mt-1 tw:mb-0 tw:flex tw:list-none tw:flex-wrap tw:justify-center tw:gap-x-4 tw:gap-y-1 tw:p-0 tw:[&_a]:text-[max(12px,0.85rem)] tw:[&_a]:text-white/70 tw:[&_a]:no-underline">
             <li><a href={site.socials.youtube} target="_blank" rel="noopener">YouTube</a></li>
             <li><a href={site.socials.facebook} target="_blank" rel="noopener">Facebook</a></li>
             <li><a href={site.socials.instagram} target="_blank" rel="noopener">Instagram</a></li>
@@ -172,7 +172,7 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
         <p>
           <strong class="tw:mr-[0.35rem] tw:font-bold">{announcement.label}</strong> <span class="tw:max-[600px]:hidden">{announcement.text}</span>
         </p>
-        <a class="tw:flex-none tw:rounded-full tw:bg-ink tw:px-[0.9rem] tw:py-[0.35rem] tw:text-[0.8rem] tw:font-semibold tw:text-white tw:no-underline" href={announcement.href}>
+        <a class="tw:flex-none tw:rounded-full tw:bg-ink tw:px-[0.9rem] tw:py-[0.35rem] tw:text-[max(12px,0.8rem)] tw:font-semibold tw:text-white tw:no-underline" href={announcement.href}>
           {announcement.cta}
         </a>
       </div>

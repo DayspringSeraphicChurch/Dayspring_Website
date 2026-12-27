@@ -1,0 +1,89 @@
+---
+// Contact us: a short message form (delivered by Formspree to the church inbox, as on the old page),
+// with phone numbers, email, socials and the map alongside.
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import ChurchMap from '../components/ChurchMap.astro';
+import welcome from '../assets/photos/welcome.jpg';
+import { site } from '../data/site';
+const label = 'tw:grid tw:gap-[0.35rem] tw:text-step--1 tw:font-semibold';
+const box = 'tw:min-h-[48px] tw:w-full tw:rounded-[10px] tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-[0.9rem] tw:py-[0.7rem] tw:font-[inherit] tw:text-[16px] tw:leading-[inherit] tw:font-semibold tw:text-text tw:focus:border-purple tw:focus:shadow-[0_0_0_3px_rgba(66,62,97,0.15)] tw:focus:outline-none';
+const row = 'tw:flex tw:min-h-[44px] tw:items-center tw:font-bold tw:text-purple-text';
+const card = 'tw:grid tw:gap-space-xs tw:rounded-site-lg tw:border tw:border-line tw:bg-surface tw:p-space-l';
+const wa = site.contact.whatsapp.replace(/\D/g, '');
+const socials = [
+  { name: 'YouTube', href: site.socials.youtube },
+  { name: 'Facebook', href: site.socials.facebook },
+  { name: 'Instagram', href: site.socials.instagram },
+  { name: 'Telegram', href: site.socials.telegram },
+];
+---
+
+<Base title="Contact us" description="Contact Dayspring Seraphic Church, Akure: send a message, call, WhatsApp or email us, or get directions.">
+  <PageHeader title="Contact us" intro="Ask a question or just say hello. We’d love to hear from you." image={welcome} focus="50% 25%" crumbs={[{ label: 'Contact us' }]} />
+
+  <section class="section">
+    <div class="container tw:grid tw:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] tw:items-start tw:gap-space-xl tw:max-[901px]:grid-cols-1">
+      <div class="tw:grid tw:gap-space-m tw:rounded-site-lg tw:bg-surface tw:p-space-l tw:shadow-site">
+        <h2 class="tw:text-step-3">Send us a message</h2>
+        <form class="tw:grid tw:gap-space-m" action="https://formspree.io/f/xzzebojw" method="POST" data-contact>
+          <label class={label}>Your name<input class={box} name="name" required maxlength="80" autocomplete="name" /></label>
+          <label class={label}>Your email<input class={box} name="email" type="email" required maxlength="120" autocomplete="email" /></label>
+          <label class={label}>Your message<textarea class={`${box} tw:min-h-[150px] tw:resize-y`} name="message" rows="6" required maxlength="3000"></textarea></label>
+          <input class="tw:absolute tw:-left-[9999px] tw:h-px tw:w-px tw:opacity-0" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button class="btn btn-primary tw:justify-self-start" type="submit">Send message</button>
+          <p class="tw:font-semibold tw:text-(--d-red-ink,#b42318) tw:empty:hidden" data-contact-err role="alert"></p>
+        </form>
+        <p class="tw:rounded-site tw:bg-tint tw:p-space-m tw:font-semibold" data-contact-done role="status" tabindex="-1" hidden>Thank you. Your message has been sent, and we’ll reply by email.</p>
+      </div>
+
+      <aside class="tw:grid tw:gap-space-m">
+        <div class={card}>
+          <h2 class="tw:text-step-2">Call or write</h2>
+          {site.contact.phones.map((p) => <a class={row} href={`tel:${p.tel}`}>{p.display}</a>)}
+          <a class={row} href={`https://wa.me/${wa}`} target="_blank" rel="noopener">Message us on WhatsApp</a>
+          <a class={`${row} tw:[overflow-wrap:anywhere]`} href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
+        </div>
+        <div class={card}>
+          <h2 class="tw:text-step-2">Follow us</h2>
+          <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-2 tw:p-0">
+            {socials.map((s) => <li><a class={row} href={s.href} target="_blank" rel="noopener">{s.name}</a></li>)}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <ChurchMap />
+</Base>
+
+<script>
+  import { onPage } from '../scripts/page';
+
+  onPage('[data-contact]', () => {
+    const f = document.querySelector<HTMLFormElement>('[data-contact]')!;
+    const btn = f.querySelector<HTMLButtonElement>('button')!;
+    const err = document.querySelector<HTMLElement>('[data-contact-err]')!;
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        const r = await fetch(f.action, { method: 'POST', body: new FormData(f), headers: { Accept: 'application/json' } });
+        if (r.ok) {
+          f.hidden = true;
+          const done = document.querySelector<HTMLElement>('[data-contact-done]')!;
+          done.hidden = false; done.focus();
+        } else if (r.status === 403) {
+          f.submit(); // Formspree wants its "I'm not a robot" page: send it the ordinary way
+        } else {
+          err.textContent = 'Your message wasn’t sent. Please check your email address and try again, or call us.';
+        }
+      } catch {
+        err.textContent = 'No connection. Please check your internet and try again, or call us.';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Send message';
+      }
+    });
+  });
+</script>

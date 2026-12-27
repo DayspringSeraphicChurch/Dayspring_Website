@@ -65,10 +65,10 @@ const { title } = Astro.props;
   .portal .err { color: var(--d-red-ink, #b42318); font-weight: 600; }
   .portal .err:empty { display: none; }
   .portal .btn-ghost.dark, .portal .btn-outline { color: var(--text); border-color: var(--line-dark); background: var(--d-surface, #fff); }
-  .portal .eyebrow { color: var(--orange); }
+  .portal .eyebrow { color: var(--orange-text); }
   .portal .bar { height: 10px; border-radius: 999px; background: var(--d-warm, #eee6da); overflow: hidden; }
   .portal .bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--orange), var(--gold)); transition: width 0.6s var(--ease); }
-  .portal .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+  .portal .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: max(12px, 0.75rem); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
   .portal .pill.wait { background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); }
   .portal .pill.ok { background: var(--d-green, #e7f6ec); color: var(--d-green-ink, #13693a); }
   .portal .pill.done { background: var(--d-tint, #ede9fe); color: var(--purple-text); }

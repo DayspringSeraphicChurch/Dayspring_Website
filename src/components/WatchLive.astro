@@ -3,12 +3,12 @@ import { Image } from 'astro:assets';
 import poster from '../assets/photos/worship-live.jpg';
 import { site } from '../data/site';
 import NotifyButton from './NotifyButton.astro';
-import { sermons } from '../data/sermons';
+import { sermons, formatSermonDate } from '../data/sermons';
 import { pageContent } from '../lib/content';
 const c = pageContent('home');
 // The card shows the most recent message (its own YouTube thumbnail and title); the choir photo is only a fallback.
 const latest = sermons[0];
-const when = latest ? new Date(latest.published).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }) : '';
+const when = latest ? formatSermonDate(latest.published) : '';
 // No YouTube API key needed:
 //  - live:  /embed/live_stream?channel=ID  (YouTube shows whatever is live on the channel)
 //  - other: /embed/videoseries?list=UU…    (channel uploads playlist = channel ID with UC → UU)
@@ -41,7 +41,7 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
           <svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
         </span>
         <span class="tw:absolute tw:inset-x-0 tw:bottom-0 tw:grid tw:gap-[0.15rem] tw:bg-linear-to-b tw:from-transparent tw:to-black/85 tw:px-[1.1rem] tw:pt-10 tw:pb-[0.9rem] tw:text-left tw:max-sm:px-[0.9rem] tw:max-sm:pt-8 tw:max-sm:pb-[0.7rem]">
-          <span class="tw:text-[0.72rem] tw:font-extrabold tw:tracking-[0.16em] tw:text-gold tw:uppercase" data-player-note>{latest ? 'Latest message' : 'Tap to load the latest message'}</span>
+          <span class="tw:text-[max(12px,0.72rem)] tw:font-extrabold tw:tracking-[0.16em] tw:text-gold tw:uppercase" data-player-note>{latest ? 'Latest message' : 'Tap to load the latest message'}</span>
           {latest && <strong class="tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal tw:max-sm:text-step-1">{latest.title}</strong>}
           {latest && <span class="tw:text-step--1 tw:text-white/80">{[latest.label, latest.speaker, when].filter(Boolean).join(' · ')}</span>}
         </span>
@@ -68,6 +68,8 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
   const btn = document.querySelector<HTMLButtonElement>('[data-player-btn]');
   // Live only when YouTube says the stream is on — not because it's service time.
   let live: { videoId?: string } | null = null;
+  let audioLive = false;
+  const play = document.querySelector<HTMLAnchorElement>('[data-watch-play]');
 
   const eyebrow = document.querySelector('[data-watch-eyebrow]');
   const title = document.querySelector('[data-watch-title]');
@@ -77,7 +79,18 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
   const next = nextService();
   if (status) status.textContent = `Next live service: ${next.dayName}, ${formatTime(next.start)} (WAT).`;
   onAir().then((s) => {
-    if (!s.video || player?.querySelector('iframe')) return;
+    if (player?.querySelector('iframe')) return;
+    if (!s.video) {
+      if (!s.audio) return;
+      // Sound only: send people to the audio player on the Live page.
+      audioLive = true;
+      if (eyebrow) eyebrow.textContent = '● Live now';
+      if (title) title.textContent = 'We’re live now';
+      if (status) status.textContent = 'Listen to the live audio from anywhere. It’s light on data.';
+      document.querySelector<HTMLElement>('[data-watch-intro]')?.setAttribute('hidden', '');
+      if (play) { play.textContent = 'Listen live'; play.href = '/live/#audio'; }
+      return;
+    }
     live = { videoId: s.videoId };
     if (eyebrow) eyebrow.textContent = '● Live now';
     if (title) title.textContent = s.title ? s.title : 'We’re live';
@@ -106,7 +119,8 @@ const uploads = site.youtubeChannelId.replace(/^UC/, 'UU');
   btn?.addEventListener('click', load);
   // Smooth navigation away while the LIVE service is playing here: carry it on in the corner player.
   ctx.add(() => { const f = player?.querySelector('iframe'); if (f && live) (window as unknown as { dsDock?: { video: (s: string) => void } }).dsDock?.video(f.src); });
-  document.querySelector('[data-watch-play]')?.addEventListener('click', (e) => {
+  play?.addEventListener('click', (e) => {
+    if (audioLive) return; // an ordinary link to the Live page
     e.preventDefault();
     player?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     load();
