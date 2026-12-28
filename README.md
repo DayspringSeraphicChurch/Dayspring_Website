@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-28 — Audio library downloads run in the browser itself
+- The Download button used to collect the whole file inside the page before saving it, so leaving the page stopped it. It now starts an ordinary browser download at once: it shows in the browser's downloads, can be paused, and carries on when you leave the page.
+- How: `/api/audio/<id>?download=<name>` asks archive.org which of its servers holds the file and sends the browser to `/api/audio-file/…`, a rewrite in `vercel.json` (not a function, so no time limit) that passes the file through our own address. A direct archive.org link would play instead of saving. Only the church's own items (`dayspringsc-audio-…`) can be fetched this way.
+- These downloads count towards Vercel's monthly data transfer (100 GB on the free plan). Listening still streams straight from archive.org and doesn't. If archive.org doesn't name a server, the download uses `archive.org/cors/…`, which is slow but always saves.
+
 ### 2026-12-27 — The app opens straight into the animation
 - Phones show their own still picture until our page arrives (Android builds it from the manifest's icon, name and colour); a website can't animate that part. `AppSplash.astro` now starts from the same finished logo (`public/app-opening-1.svg`), which folds its leaves and opens them again, so the still picture comes alive instead of being replaced.
 - The opening plays every time the app is opened from the home screen (`?source=app`). Before, a phone that restored the last session skipped it.

@@ -103,6 +103,12 @@
       "permanent": false
     }
   ],
+  "rewrites": [
+    {
+      "source": "/api/audio-file/:node([a-z0-9]+)/:region(us|ca)/:disk(\\d+)/:item(dayspringsc-audio-[\\w-]+)/:file/:name",
+      "destination": "https://:node.:region.archive.org/:disk/items/:item/:file"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -160,6 +166,15 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/api/audio-file/(.*)",
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "attachment"
         }
       ]
     },
