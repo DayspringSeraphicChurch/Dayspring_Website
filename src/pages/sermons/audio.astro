@@ -118,6 +118,7 @@ const ICON = {
 </Base>
 
 <script>
+  import { speakerOf, spKey } from '../../scripts/speakers';
   import { supabase } from '../../scripts/chat';
   import { myAccess, can } from '../../scripts/access';
   import { shareLink } from '../../scripts/share';
@@ -197,35 +198,6 @@ const ICON = {
       .trim();
     return titleCase(s || name);
   }
-  const spKey = (p: string) =>
-    p.toLowerCase().replace(/\b(pst|pastor|prophet|proph|min|minister|mrs|mr|rev|reverend|apostle|apst|dr|evang|evangelist|bro|sis)\b\.?/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
-
-  // One clean speaker name per person. Session details are dropped ("PASTOR SAM MAKANJU-PLENARY
-  // SESSION 1" → Pastor Sam Makanju), known people get one spelling, and anything that isn't a
-  // person (a programme, the church account, empty) goes under "Others".
-  const ALIASES: Record<string, string> = {
-    'sam makanju': 'Pastor Sam Makanju',
-    'tife makanju': 'Pastor Mrs Tife Makanju',
-    'aduragbemi': 'Sis Aduragbemi',
-    'kaka aduragbemi': 'Sis Aduragbemi',
-    'aduragbemi kaka': 'Sis Aduragbemi',
-    'ajose': 'Pastor Ajose Odukoya',
-    'ajose odukoya': 'Pastor Ajose Odukoya',
-  };
-  const NOT_A_PERSON = /^(day\s*\d|plenary|holy ghost|question|q\s*&\s*a|worship|praise|intercession|intersession|dayspring|seraphic|church|choir|service|programme|program|session|unknown|various|camp)/i;
-  const TITLE_WORDS: Record<string, string> = { pst: 'Pastor', pastor: 'Pastor', prophet: 'Prophet', proph: 'Prophet', min: 'Min.', minister: 'Minister', mrs: 'Mrs', mr: 'Mr', rev: 'Rev.', reverend: 'Rev.', apostle: 'Apostle', apst: 'Apostle', dr: 'Dr', evang: 'Evang.', evangelist: 'Evangelist', bro: 'Bro', sis: 'Sis', matron: 'Matron', deacon: 'Deacon', deaconess: 'Deaconess' };
-  function speakerOf(performer: string | null) {
-    let p = (performer ?? '').replace(/_/g, ' ').trim();
-    p = p.replace(/\s*(?:-{1,2}|–|—|:|,)\s*(?:plenary|session|day|part|pt|vol|service)\b.*$/i, '').replace(/\s*\(.*\)\s*$/, '').trim();
-    if (!p || NOT_A_PERSON.test(p)) return 'Others';
-    const key = spKey(p);
-    if (!key) return 'Others';
-    if (ALIASES[key]) return ALIASES[key];
-    // "Pst Mrs Makanju" is Pastor Mrs Tife Makanju (plain "Pastor Makanju" stays as it is).
-    if (/\bmrs\b/i.test(p) && key === 'makanju') return 'Pastor Mrs Tife Makanju';
-    return p.toLowerCase().split(/\s+/).map((w) => { const bare = w.replace(/\.$/, ''); return TITLE_WORDS[bare] ?? w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
-  }
-
   function enrich(r: Row): Track {
     const name = cleanName(r.title);
     const kind = r.source === 'replay' ? 'Live' : /prayer|intercession|vigil|praying/i.test(name) ? 'Prayer' : 'Message';
