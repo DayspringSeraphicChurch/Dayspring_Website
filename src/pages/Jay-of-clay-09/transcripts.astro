@@ -19,6 +19,17 @@ import Base from '../../layouts/Base.astro';
         <button type="button" class="chip" data-s="skipped">Not published</button>
         <button type="button" class="chip" data-s="failed">Failed</button>
       </div>
+      <div class="flt" role="group" aria-label="Filter the guides" data-filters hidden>
+        <label class="wide">Search<input type="search" data-flt="q" placeholder="Title, preacher, topic or scripture" autocomplete="off" /></label>
+        <label>Preacher<select data-flt="speaker"></select></label>
+        <label>Type<select data-flt="kind"></select></label>
+        <label data-reason hidden>Reason<select data-flt="reason"></select></label>
+        <label>Order<select data-flt="sort"><option value="changed">Last changed</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A to Z</option></select></label>
+        <label>Date<select data-flt="year"></select></label>
+        <label data-range hidden>From<input type="date" data-flt="from" /></label>
+        <label data-range hidden>To<input type="date" data-flt="to" /></label>
+      </div>
+      <p class="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:text-muted" data-found-row hidden><span role="status" data-found></span><button type="button" class="btn btn-ghost dark btn-sm" data-clear hidden>Clear filters</button></p>
       <ul class="tw:grid tw:gap-2" data-list></ul>
       <dialog class="tx" data-dlg>
         <form method="dialog" class="tw:grid tw:gap-space-s tw:p-space-l">
@@ -51,33 +62,129 @@ import Base from '../../layouts/Base.astro';
 <script>
   import { supabase } from '../../scripts/chat';
   import { canUse } from '../../scripts/access';
+  import { speakerFrom, spKey } from '../../scripts/speakers';
   type Guide = { summary?: string[]; highlights?: { point: string; detail?: string }[]; scriptures?: string[]; starter?: string; highlightQuestions?: string[]; additionalQuestions?: string[]; prayerPrompt?: string; prayer?: string };
   type Tx = { audio_id: number; status: string; summary: string | null; transcript: string | null; guide: Guide | null; key_points: string[]; scriptures: string[]; topics: string[]; error: string | null; updated_at: string; audio_messages: { title: string; performer: string | null; posted_at: string } | null };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const sb = supabase();
-  let all: Tx[] = [], tab = 'ready', cur: Tx | null = null;
+  // What each guide is filtered by, worked out once when the list loads.
+  type Row = Tx & { title: string; speaker: string; spk: string; kind: string; reason: string; day: string; year: string; q: string };
+  let all: Row[] = [], tab = 'ready', cur: Tx | null = null;
   const f = (k: string) => $<HTMLTextAreaElement>(`[data-f="${k}"]`);
   const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
   async function load() {
     const { data, error } = await sb!.from('audio_transcripts').select('audio_id,status,summary,transcript,guide,key_points,scriptures,topics,error,updated_at,audio_messages(title,performer,posted_at)').order('updated_at', { ascending: false });
     if (error) { $('[data-msg]').textContent = 'Transcripts aren’t set up yet (run setup/supabase-transcripts.sql).'; return; }
-    all = (data ?? []) as unknown as Tx[];
+    all = ((data ?? []) as unknown as Tx[]).map(enrich);
+    // One spelling per preacher: the one used most.
+    const names = new Map<string, Map<string, number>>();
+    all.forEach((t) => { const m = names.get(t.spk) ?? new Map<string, number>(); m.set(t.speaker, (m.get(t.speaker) ?? 0) + 1); names.set(t.spk, m); });
+    all.forEach((t) => { t.speaker = [...names.get(t.spk)!].sort((a, b) => b[1] - a[1])[0][0]; });
     const n = (s: string) => all.filter((t) => t.status === s).length;
     $('[data-msg]').textContent = `${n('ready')} to check · ${n('approved')} published · ${n('skipped')} not published · ${n('failed')} failed`;
+    $('[data-filters]').hidden = $('[data-found-row]').hidden = false;
     draw();
   }
+
+  // ---- filters -----------------------------------------------------------------
+  const NO_FILTERS = { q: '', speaker: '', kind: '', reason: '', year: '', from: '', to: '' };
+  const flt = { ...NO_FILTERS, sort: 'changed' };
+  type Key = keyof typeof NO_FILTERS;
+  const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'");
+  const hasReason = (t: Tx) => t.status === 'failed' || (t.status === 'skipped' && !!t.error);
+  // The saved error in plain words. scripts/transcribe_audio.py writes it.
+  function reasonOf(t: Tx) {
+    const e = t.error ?? '';
+    if (!hasReason(t)) return '';
+    if (/longer than limit/i.test(e)) return 'Recording too long';
+    if (/^song/i.test(e)) return 'Song, not a sermon';
+    if (/team decision/i.test(e)) return 'Team decision';
+    if (/timed out|timeout/i.test(e)) return 'AI took too long';
+    if (/archive\.org|connection broken|incompleteread/i.test(e)) return 'Recording could not be downloaded';
+    if (/\b429\b/.test(e)) return 'AI limit reached';
+    if (/^5\d\d\b/.test(e)) return 'AI service unavailable';
+    if (/^404\b/.test(e)) return 'AI model not found (404)';
+    if (/expecting|json|indices/i.test(e)) return 'AI answer could not be read';
+    return 'Other';
+  }
+  function enrich(t: Tx): Row {
+    const m = t.audio_messages, title = m?.title ?? `#${t.audio_id}`;
+    const speaker = speakerFrom(m?.performer ?? null, title);
+    const day = m ? new Date(m.posted_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }) : '';
+    return {
+      ...t, title, speaker, spk: speaker === 'Others' ? 'others' : spKey(speaker), day, year: day.slice(0, 4), reason: reasonOf(t),
+      kind: /prayer|praying|inter[cs]ession|vigil/i.test(`${title} ${m?.performer ?? ''}`) ? 'Prayer meetings' : 'Messages',
+      q: plain([title.replace(/_/g, ' '), speaker, m?.performer, t.summary, ...(t.topics ?? []), ...(t.scriptures ?? [])].filter(Boolean).join(' ')),
+    };
+  }
+  /** Passes every filter; `skip` leaves one out, so its own choices can be counted. */
+  function passes(t: Row, skip?: Key) {
+    return (skip === 'q' || plain(flt.q).split(/\s+/).every((w) => t.q.includes(w)))
+      && (skip === 'speaker' || !flt.speaker || t.spk === flt.speaker)
+      && (skip === 'kind' || !flt.kind || t.kind === flt.kind)
+      && (skip === 'reason' || !flt.reason || t.reason === flt.reason)
+      && (skip === 'year' || !flt.year || (flt.year === 'range' ? (!flt.from || t.day >= flt.from) && (!flt.to || (!!t.day && t.day <= flt.to)) : t.year === flt.year));
+  }
+  /** Refill a dropdown with the choices found in this tab and how many each would show. */
+  function choices(key: 'speaker' | 'kind' | 'reason' | 'year', any: string, label: (t: Row) => string, order: (a: [string, string], b: [string, string]) => number) {
+    const val = (t: Row) => (key === 'speaker' ? t.spk : t[key]);
+    const names = new Map<string, string>(), count = new Map<string, number>();
+    all.forEach((t) => { if (val(t) && (t.status === tab || val(t) === flt[key])) names.set(val(t), label(t)); });
+    all.forEach((t) => { if (t.status === tab && passes(t, key)) count.set(val(t), (count.get(val(t)) ?? 0) + 1); });
+    const opts = [...names].filter(([k]) => count.has(k) || k === flt[key]).sort(order).map(([k, l]) => new Option(`${l} (${count.get(k) ?? 0})`, k));
+    if (key === 'year') opts.push(new Option('Choose dates…', 'range'));
+    const sel = $<HTMLSelectElement>(`[data-flt="${key}"]`);
+    sel.replaceChildren(new Option(any, ''), ...opts);
+    sel.value = flt[key];
+  }
+  function drawFilters() {
+    // A reason belongs to one tab, so it doesn't follow you to another.
+    if (flt.reason && !all.some((t) => t.status === tab && t.reason === flt.reason)) flt.reason = '';
+    $('[data-reason]').hidden = !all.some((t) => t.status === tab && t.reason);
+    document.querySelectorAll<HTMLElement>('[data-range]').forEach((x) => { x.hidden = flt.year !== 'range'; });
+    const bare = (s: string) => s.replace(/^((pastor|prophet|min\.|minister|mrs|mr|rev\.|apostle|dr|evang\.|evangelist|bro|sis|matron|deacon|deaconess)\s+)+/i, '');
+    choices('speaker', 'All preachers', (t) => (t.spk === 'others' ? 'No name given' : t.speaker), (a, b) => Number(a[0] === 'others') - Number(b[0] === 'others') || bare(a[1]).localeCompare(bare(b[1])));
+    choices('kind', 'All types', (t) => t.kind, (a, b) => a[1].localeCompare(b[1]));
+    choices('reason', 'All reasons', (t) => t.reason, (a, b) => a[1].localeCompare(b[1]));
+    choices('year', 'Any date', (t) => t.year, (a, b) => b[0].localeCompare(a[0]));
+  }
+  const SORT: Record<string, (a: Row, b: Row) => number> = {
+    changed: () => 0, // the order they load in
+    new: (a, b) => b.day.localeCompare(a.day) || b.audio_id - a.audio_id,
+    old: (a, b) => a.day.localeCompare(b.day) || a.audio_id - b.audio_id,
+    az: (a, b) => a.title.localeCompare(b.title, 'en', { numeric: true }),
+  };
+  document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-flt]').forEach((el) => el.addEventListener('input', () => {
+    flt[el.dataset.flt as keyof typeof flt] = el.value.trim();
+    draw();
+  }));
+  $('[data-clear]').addEventListener('click', () => {
+    Object.assign(flt, NO_FILTERS);
+    document.querySelectorAll<HTMLInputElement>('input[data-flt]').forEach((i) => { i.value = ''; });
+    draw();
+    $('[data-flt="q"]').focus();
+  });
+
   function draw() {
+    drawFilters();
     const ul = $('[data-list]');
     ul.innerHTML = '';
-    const rows = all.filter((t) => t.status === tab);
-    if (!rows.length) ul.innerHTML = '<li class="tw:text-muted">Nothing here.</li>';
+    const inTab = all.filter((t) => t.status === tab);
+    const rows = inTab.filter((t) => passes(t)).sort(SORT[flt.sort]);
+    const on = (Object.keys(NO_FILTERS) as Key[]).some((k) => flt[k]);
+    $('[data-found]').textContent = on ? `Showing ${rows.length} of ${inTab.length}` : `${inTab.length} in this list`;
+    $('[data-clear]').hidden = !on;
+    if (!rows.length) ul.innerHTML = `<li class="tw:text-muted">${inTab.length ? 'Nothing matches these filters.' : 'Nothing here.'}</li>`;
     for (const t of rows) {
       const li = document.createElement('li');
       li.className = 'tw:grid tw:grid-cols-[minmax(0,1fr)_auto] tw:items-center tw:gap-3 tw:rounded-site-lg tw:bg-surface tw:p-space-s';
       li.innerHTML = '<div class="tw:grid tw:min-w-0"><strong></strong><small class="tw:text-muted tw:truncate"></small></div><div class="tw:flex tw:flex-wrap tw:justify-end tw:gap-2"></div>';
-      li.querySelector('strong')!.textContent = t.audio_messages?.title ?? `#${t.audio_id}`;
-      li.querySelector('small')!.textContent = [t.audio_messages?.performer, t.audio_messages && new Date(t.audio_messages.posted_at).toLocaleDateString('en-GB'), t.status === 'failed' || (t.status === 'skipped' && !t.guide) ? t.error : t.summary?.slice(0, 120)].filter(Boolean).join(' · ');
+      li.querySelector('strong')!.textContent = t.title;
+      const info = [t.audio_messages?.performer, t.audio_messages && new Date(t.audio_messages.posted_at).toLocaleDateString('en-GB')];
+      // Failed or skipped: the reason first, so a phone shows it before the line is cut.
+      const why = t.status === 'failed' || (t.status === 'skipped' && !t.guide);
+      li.querySelector('small')!.textContent = (why ? [t.reason, ...info, t.status === 'failed' && t.error] : [...info, t.summary?.slice(0, 120)]).filter(Boolean).join(' · ');
       const box = li.querySelector('div:last-child')!;
       if (t.status === 'skipped') {
         const b = document.createElement('button'); b.className = 'btn btn-ghost dark btn-sm';
@@ -156,5 +263,11 @@ import Base from '../../layouts/Base.astro';
   .tx::backdrop { background: rgba(20, 18, 24, 0.55); }
   .tx textarea { width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark, #ccc); border-radius: 12px; font: inherit; font-size: 15px; background: transparent; color: inherit; }
   .chip { border: 1.5px solid var(--line); border-radius: 999px; padding: 0.35rem 0.9rem; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
+  .flt { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; align-items: end; }
+  .flt label { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.9rem; font-weight: 700; }
+  .flt .wide { grid-column: 1 / -1; }
+  .flt input, .flt select { width: 100%; min-width: 0; min-height: 44px; padding: 0.5rem 0.75rem; border: 1.5px solid var(--line-dark, #ccc); border-radius: 12px; font: inherit; font-weight: 400; font-size: 16px; background: var(--d-surface, #fff); color: var(--text); }
+  .flt input:focus-visible, .flt select:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+  @media (max-width: 599px) { .flt { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .chip.on { background: var(--text); color: var(--paper, #fff); border-color: var(--text); }
 </style>

@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-28 — Filters on Admin → Discussion guides
+- `/Jay-of-clay-09/transcripts/`: search, preacher, type (messages or prayer meetings), date (a year, or from/to), order, and on Failed and Not published the reason. They work inside the tab you are on, stay on while you check and publish, and each choice shows how many guides it would list.
+- Failed guides start with the reason in plain words; the technical error comes last. The wording comes from `reasonOf()` in the page, which reads the error saved by `scripts/transcribe_audio.py`: add a line there when that script saves a new kind of error.
+- Preacher names are cleaned by `src/scripts/speakers.ts`, now shared with `/sermons/audio/`. When an upload has no preacher filled in, the admin filter reads the name from the title.
+
 ### 2026-12-28 — Audio library downloads run in the browser itself
 - The Download button used to collect the whole file inside the page before saving it, so leaving the page stopped it. It now starts an ordinary browser download at once: it shows in the browser's downloads, can be paused, and carries on when you leave the page.
 - How: `/api/audio/<id>?download=<name>` asks archive.org which of its servers holds the file and sends the browser to `/api/audio-file/…`, a rewrite in `vercel.json` (not a function, so no time limit) that passes the file through our own address. A direct archive.org link would play instead of saving. Only the church's own items (`dayspringsc-audio-…`) can be fetched this way.
