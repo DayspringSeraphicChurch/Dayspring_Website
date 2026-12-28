@@ -353,7 +353,7 @@ const ICON = {
     li.querySelector('.r-play')!.addEventListener('click', () => (ok ? start(t, view) : t.link && window.open(t.link, '_blank', 'noopener')));
     li.querySelector('.r-title')!.addEventListener('click', () => ok && start(t, view));
     li.querySelector('[data-a="next"]')!.addEventListener('click', () => playNext(t));
-    li.querySelector('[data-a="dl"]')!.addEventListener('click', (e) => download(t, e.currentTarget as HTMLButtonElement));
+    li.querySelector('[data-a="dl"]')!.addEventListener('click', () => download(t));
     return li;
   }
 
@@ -539,66 +539,21 @@ const ICON = {
     document.body.classList.remove('has-player');
     qShow(false);
   });
-  $('[data-pdl]').addEventListener('click', (e) => current && download(current, e.currentTarget as HTMLButtonElement));
+  $('[data-pdl]').addEventListener('click', () => current && download(current));
   $('[data-pshare]').addEventListener('click', (e) => { e.stopPropagation(); current && share(current, e.currentTarget as HTMLElement); });
 
   // ---- download & share ------------------------------------------------------
-  async function download(t: Track, btn: HTMLButtonElement) {
+  // The browser does the downloading (its own progress, pause and resume), so it carries on when you leave the page.
+  function download(t: Track) {
     if (!playable(t)) { if (t.link) window.open(t.link, '_blank', 'noopener'); else toast('This one isn’t ready to download yet.'); return; }
-    if (btn.dataset.busy) return;
-    btn.dataset.busy = '1';
     bump(t, 'download');
-    const label = btn.getAttribute('aria-label');
     const ext = (t.audio_url?.match(/\.(mp3|m4a|ogg|aac|wav|flac|amr)(?:$|\?)/i)?.[1] ?? 'mp3').toLowerCase();
-    const file = `${t.name.replace(/[\\/:*?"<>|]+/g, '').slice(0, 90)}.${ext}`;
-    const show = (p: number) => { btn.classList.add('busy'); btn.style.setProperty('--p', `${p}%`); btn.setAttribute('aria-label', `Downloading ${p}%`); btn.title = `Downloading ${p}%`; };
-    toast(`Downloading “${t.name}”…`);
-    try {
-      const parts: BlobPart[] = [];
-      if (t.audio_url) {
-        const res = await fetch(t.audio_url);
-        if (!res.ok || !res.body) throw new Error(String(res.status));
-        const total = Number(res.headers.get('content-length')) || t.size || 0;
-        const reader = res.body.getReader();
-        let got = 0;
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          parts.push(value);
-          got += value.length;
-          if (total) show(Math.min(99, Math.round((got / total) * 100)));
-        }
-      } else {
-        // Small files come through our own server in pieces.
-        let start = 0, total = t.size ?? 0;
-        do {
-          const res = await fetch(`/api/audio/${t.id}`, { headers: { Range: `bytes=${start}-` } });
-          if (!res.ok) throw new Error(String(res.status));
-          const m = res.headers.get('content-range')?.match(/\/(\d+)$/);
-          if (m) total = Number(m[1]);
-          const buf = await res.arrayBuffer();
-          parts.push(buf);
-          start += buf.byteLength;
-          if (total) show(Math.min(99, Math.round((start / total) * 100)));
-          if (!buf.byteLength) break;
-        } while (total && start < total);
-      }
-      const url = URL.createObjectURL(new Blob(parts, { type: 'audio/mpeg' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: file });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      toast('Download complete.');
-    } catch {
-      if (t.audio_url) window.open(t.audio_url, '_blank', 'noopener');
-      else toast('Download failed. Please try again.');
-    } finally {
-      delete btn.dataset.busy;
-      btn.classList.remove('busy');
-      btn.setAttribute('aria-label', label ?? 'Download');
-      btn.title = 'Download';
-    }
+    const file = `${t.name.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 90)}.${ext}`;
+    const a = Object.assign(document.createElement('a'), { href: `/api/audio/${t.id}?download=${encodeURIComponent(file)}`, download: file });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    toast('Download started. You can leave this page; your browser will finish it.');
   }
   async function share(t: Track, from?: HTMLElement) {
     const url = `${location.origin}/sermons/audio/?a=${t.id}`;
@@ -760,8 +715,6 @@ const ICON = {
   :global(.lib .ib), :global(.player .ib) { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: inherit; cursor: pointer; opacity: 0.8; }
   :global(.lib .ib:hover), :global(.player .ib:hover) { opacity: 1; background: rgba(255, 255, 255, 0.08); }
   :global(.lib .ib svg), :global(.player .ib svg) { width: 21px; height: 21px; fill: currentColor; }
-  :global(.ib.busy) { opacity: 1; background: conic-gradient(var(--orange) var(--p, 0%), rgba(255, 255, 255, 0.1) 0) !important; }
-  :global(.ib.busy svg) { background: var(--purple-ink); border-radius: 50%; padding: 3px; width: 28px !important; height: 28px !important; }
   :global(.lib .card-s) { display: grid; gap: 0.35rem; text-align: left; padding: var(--space-l); min-height: 10rem; align-content: end; border-radius: var(--radius-lg); border: 1px solid var(--ln); background: linear-gradient(160deg, rgba(255, 102, 0, 0.22), rgba(66, 62, 97, 0.35) 55%, rgba(255, 255, 255, 0.02)); color: var(--tx); font: inherit; cursor: pointer; transition: transform 0.2s var(--ease), border-color 0.2s; }
   :global(.lib .card-s:hover) { transform: translateY(-3px); border-color: var(--orange); }
   :global(.lib .cs-n) { font-size: max(12px, 0.72rem); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
