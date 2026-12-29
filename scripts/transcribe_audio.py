@@ -152,8 +152,8 @@ def save(row, **fields):
 
 
 def todo():
-    """Messages to work on, in order: new and asked for by the team, then drafts with no rating yet, drafts to
-    correct, then the queue."""
+    """Messages to work on, in order: new and asked for by the team, then drafts to correct from their notes,
+    drafts with no rating yet, then the queue."""
     have = {r['audio_id']: r for r in sb('GET', 'audio_transcripts?select=audio_id,status,error,rating,held,concerns,corrections,tries,retry_at,updated_at,model')}
     rows = sb('GET', 'audio_messages?select=id,title,duration,posted_at,size,mime,file_id,audio_url&hidden=is.false'
               '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=1000')
@@ -176,7 +176,7 @@ def todo():
             unrated.append(r)
         elif to_correct(t) and t['tries'] < MAX_TRIES:
             fix.append(r)
-    return first + unrated + fix + sorted(queue, key=lambda r: r['tx']['tries'])
+    return first + fix + unrated + sorted(queue, key=lambda r: r['tx']['tries'])
 
 
 class NotYet(Exception):

@@ -106,6 +106,16 @@ class Asking(unittest.TestCase):
         self.assertEqual(t.USED, set())
 
 
+class Order(unittest.TestCase):
+    def test_new_then_corrections_then_unrated_then_queue(self):
+        base = {'error': None, 'rating': None, 'tries': 0, 'retry_at': None, 'held': False, 'concerns': [], 'corrections': 0}
+        have = [{**base, 'audio_id': 1, 'status': 'pending', 'error': 'back in the queue'}, {**base, 'audio_id': 2, 'status': 'ready'},
+                {**base, 'audio_id': 3, 'status': 'ready', 'rating': 85, 'concerns': [{'about': 'Missing section', 'issue': 'x'}]}]
+        rows = [{'id': i, 'title': 'Covenant', 'posted_at': '2026-01-05'} for i in (1, 2, 3, 4)]
+        with mock.patch.object(t, 'sb', side_effect=[have, rows]):
+            self.assertEqual([r['id'] for r in t.todo()], [4, 3, 2, 1])
+
+
 class Flow(unittest.TestCase):
     """main() against a tiny in-memory table."""
     def run_job(self, tx, answers, title='Grace_Pt 1'):
