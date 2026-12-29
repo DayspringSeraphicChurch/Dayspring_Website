@@ -3,6 +3,7 @@
 // Made by Gemini from the audio (scripts/transcribe_audio.py), checked and published in Admin → Discussion guides.
 // Server-rendered so search engines can read it.
 import Base from '../../../layouts/Base.astro';
+import ShareWhatsApp from '../../../components/sermons/ShareWhatsApp.astro';
 import DiscussionBody from '../../../components/sermons/DiscussionBody.astro';
 import { db } from '../../../lib/server';
 import type { Discussion } from '../../../data/discussions';
@@ -38,6 +39,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
       </p>
       <div class="btn-row center tw:mt-space-s">
         <a class="btn btn-primary" href={`/sermons/audio/?a=${msg.id}`}>▶ Listen to the full message</a>
+        <ShareWhatsApp title={name} who={who} path={`/sermons/message/${msg.id}/`} />
         <a class="btn btn-outline tw:border-line tw:bg-surface tw:text-text tw:hover:border-text" href="/sermon-discussions/">More discussions</a>
       </div>
     </header>

@@ -28,7 +28,7 @@
   //    the next page picks it up (resuming sermons where they were; one tap if the phone blocks sound).
   import { liveVideo } from '../scripts/livevideo';
   type Kind = 'live-audio' | 'live-video' | 'sermon';
-  type Dock = { kind: Kind; src: string; title: string; sub?: string; id?: number; t?: number; at: number };
+  type Dock = { kind: Kind; src: string; title: string; sub?: string; id?: number; guide?: string; t?: number; at: number };
   const KEY = 'ds-dock';
   const ownsPage = () => /^\/live\/?$/.test(location.pathname) || /^\/sermons\/audio\/?$/.test(location.pathname);
   const read = (): Dock | null => { try { const d = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return d && Date.now() - d.at < 3 * 3600e3 ? d : null; } catch { return null; } };
@@ -56,8 +56,23 @@
     audio.pause(); audio.removeAttribute('src'); audio.load();
     if (cur?.kind === 'live-video') liveVideo.close();
     bar.hidden = true; vid.hidden = true; box.hidden = true; cur = null; save(null); bodyPad();
+    bar.classList.remove('ended', 'blocked'); go.textContent = 'Open';
   }
   box.querySelectorAll('[data-dx]').forEach((b) => b.addEventListener('click', hide));
+
+  // A sermon ended: offer its discussion when it has one, otherwise close.
+  function finished() {
+    const d = cur;
+    hide();
+    if (!d?.guide) return;
+    titleEl.textContent = d.title;
+    sub.textContent = 'Finished';
+    go.textContent = 'Discuss this message';
+    go.href = d.guide;
+    bar.classList.add('ended');
+    bar.hidden = false; box.hidden = false; bodyPad();
+  }
+  go.addEventListener('click', () => { if (bar.classList.contains('ended')) hide(); });
 
   // Listeners on whichever <audio> the dock is driving (its own, or one handed over by a page).
   function bind(el: HTMLAudioElement) {
@@ -82,7 +97,7 @@
       }, 5000);
       offs.push(() => { clearInterval(h); clearTimeout(wait); });
     } else if (cur?.kind === 'sermon') {
-      on(el, 'ended', hide);
+      on(el, 'ended', finished);
     }
     unbind = () => offs.splice(0).forEach((f) => f());
   }
@@ -96,6 +111,7 @@
       el.setAttribute('data-daudio', '');
       audio.replaceWith(el); audio = el;
     }
+    bar.classList.remove('ended'); go.textContent = 'Open';
     titleEl.textContent = d.title;
     sub.textContent = subText();
     go.href = d.kind === 'sermon' ? `/sermons/audio/?a=${d.id}` : '/live/';
@@ -194,7 +210,8 @@
     save({ ...cur, src: cur.kind === 'live-audio' ? cur.src : audio.currentSrc || cur.src, t: audio.currentTime, at: Date.now() });
   });
   // Smooth navigation swaps <body>: keep the page padding while the dock is showing.
-  document.addEventListener('astro:after-swap', bodyPad);
+  // The "Discuss this message" offer goes away with the page it appeared on.
+  document.addEventListener('astro:after-swap', () => { if (bar.classList.contains('ended')) hide(); else bodyPad(); });
 </script>
 
 <style>
@@ -203,6 +220,9 @@
   .dock-bar { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); width: min(34rem, calc(100vw - 1.2rem)); display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.7rem; padding: 0.55rem 0.6rem 0.55rem 0.55rem; border-radius: 999px; background: #141218; color: #fff; box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.6); }
   .dock-bar.blocked { outline: 2px solid var(--orange, #ff6a00); }
   .dock-pp { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: var(--orange, #ff6a00); color: #141218; cursor: pointer; }
+  .dock-bar.ended { grid-template-columns: 1fr auto auto; padding-left: 1.2rem; }
+  .ended .dock-pp { display: none; }
+  .ended .dock-go { background: var(--gold, #ffc93c); border-color: transparent; color: #141218; }
   .dock-pp svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
   .dock-txt { display: grid; min-width: 0; line-height: 1.25; }
   .dock-txt strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.92rem; }

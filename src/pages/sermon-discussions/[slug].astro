@@ -6,6 +6,7 @@ import Base from '../../layouts/Base.astro';
 import VideoFacade from '../../components/sermons/VideoFacade.astro';
 import { sermons, formatSermonDate, type Sermon } from '../../data/sermons';
 import { discussions, type Discussion } from '../../data/discussions';
+import ShareWhatsApp from '../../components/sermons/ShareWhatsApp.astro';
 import DiscussionBody from '../../components/sermons/DiscussionBody.astro';
 
 const sermon = sermons.find((s) => s.slug === Astro.params.slug && discussions[s.id]) as Sermon | undefined;
@@ -36,6 +37,7 @@ const readMins = Math.max(2, Math.round(words / 200));
       </p>
       <div class="btn-row center tw:mt-space-s">
         <a class="btn btn-primary" href={`/sermons/${sermon.slug}/`}>Watch full sermon</a>
+        <ShareWhatsApp title={sermon.title} who={sermon.speaker ?? sermon.label} path={`/sermon-discussions/${sermon.slug}/`} />
         <a class="btn btn-outline tw:border-line tw:bg-surface tw:text-text tw:hover:border-text" href="/sermons/">View more sermons</a>
       </div>
       {d.draft && <p class="tw:mt-space-s tw:rounded-[10px] tw:bg-(--d-warm,#fff4e5) tw:px-4 tw:py-[0.7rem] tw:text-step--1 tw:text-(--d-warm-ink,#7a3d00)">Sample guide — this page shows the layout. The pastor’s own summary and questions for this sermon will replace it.</p>}

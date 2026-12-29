@@ -1,6 +1,6 @@
 // Reads a page's editable text (Admin → Page content), falling back to the built-in defaults
 // in src/data/content.ts. Server only; the saved rows are loaded by the middleware (max once a minute).
-import { cmsPage, type Field, type PageValue } from '../data/content';
+import { cmsPage, sectionOrder, type Field, type PageValue } from '../data/content';
 import { savedPage } from './settings';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -44,10 +44,9 @@ export function pageContent(id: string) {
     shown(section: string): boolean {
       return !(saved.hidden ?? []).includes(section);
     },
-    /** Section ids in the saved order (new sections keep their built-in place at the end). */
+    /** Section ids in the saved order (new sections go after the one they follow by default). */
     order(): string[] {
-      const o = (saved.order ?? []).filter((x) => ids.includes(x));
-      return [...o, ...ids.filter((x) => !o.includes(x))];
+      return sectionOrder(ids, saved.order);
     },
   };
 }

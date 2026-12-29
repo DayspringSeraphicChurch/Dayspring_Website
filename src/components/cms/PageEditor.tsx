@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { supabase } from '@/scripts/chat';
 import type { CmsPage, Field, ItemField, PageValue, Section } from '@/data/content';
+import { sectionOrder } from '@/data/content';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -215,8 +216,7 @@ export default function PageEditor({ pages }: { pages: CmsPage[] }) {
   const baseline = React.useMemo(() => {
     const v = saved[pageId]?.value;
     const ids = page.sections.map((s) => s.id);
-    const o = (v?.order ?? []).filter((x) => ids.includes(x));
-    return { values: current(page, v), hidden: v?.hidden ?? [], order: [...o, ...ids.filter((x) => !o.includes(x))] };
+    return { values: current(page, v), hidden: v?.hidden ?? [], order: sectionOrder(ids, v?.order) };
   }, [saved, pageId, page]);
   const cur = edit.page === pageId ? edit : { page: pageId, ...baseline };
   const { values, hidden, order } = cur;

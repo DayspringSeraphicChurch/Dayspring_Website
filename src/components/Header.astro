@@ -45,6 +45,7 @@ interface Props {
   currentPath?: string;
 }
 const { showBack = false, currentPath = '/' } = Astro.props;
+const onDiscussions = currentPath.startsWith('/sermon-discussions') || currentPath.startsWith('/sermons/message/');
 const norm = (p: string) => p.split('#')[0].replace(/\/$/, '') || '/';
 const isActive = (item: NavItem) =>
   [item, ...(item.children ?? [])].some((n) => !n.href.includes('#') && !n.external && norm(n.href) === norm(currentPath) && norm(n.href) !== '/');
@@ -64,9 +65,9 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
       )
     }
 
-    <a class="tw:flex tw:min-w-0 tw:items-center tw:gap-[0.6rem] tw:text-white tw:no-underline" href="/" aria-label="Dayspring Seraphic Church — home">
+    <a class="tw:flex tw:min-w-0 tw:items-center tw:gap-[0.6rem] tw:text-white tw:no-underline tw:max-[480px]:[.bar:has(.back):has([data-live]:not([hidden]))_&]:hidden" href="/" aria-label="Dayspring Seraphic Church — home">
       <Image src={logoMark} alt="" width={40} height={37} class="tw:h-auto tw:w-[40px] tw:flex-none tw:max-sm:w-[34px]" loading="eager" />
-      <span class="tw:flex tw:min-w-0 tw:flex-col tw:overflow-hidden tw:leading-none tw:max-[480px]:[.bar:has(.back)_&]:hidden">
+      <span class="tw:flex tw:min-w-0 tw:flex-col tw:overflow-hidden tw:leading-none tw:max-[480px]:[.bar:has(.back)_&]:hidden tw:max-[389px]:hidden tw:max-[640px]:[.bar:has([data-live]:not([hidden]))_&]:hidden">
         <span class="tw:overflow-hidden tw:font-serif tw:text-[1.15rem] tw:tracking-[0.06em] tw:text-ellipsis tw:whitespace-nowrap tw:uppercase tw:max-sm:text-[1rem]">Dayspring</span>
         <span class="tw:mt-[0.3rem] tw:text-[0.62rem] tw:tracking-[0.24em] tw:whitespace-nowrap tw:uppercase tw:opacity-75 tw:max-[420px]:hidden">Seraphic Church</span>
       </span>
@@ -105,6 +106,10 @@ const showAnnouncement = announcement.show && announcement.href.replace(/\/$/, '
     <div class="tw:ml-auto tw:flex tw:items-center tw:gap-space-xs tw:lg:[.primary-nav+&]:ml-0">
       <a class="tw:inline-flex tw:items-center tw:gap-[0.45rem] tw:rounded-full tw:bg-[#e11d2e] tw:px-[0.8rem] tw:py-[0.4rem] tw:text-[max(12px,0.78rem)] tw:font-bold tw:tracking-[0.14em] tw:text-white tw:uppercase tw:no-underline" href="/live/" data-live hidden>
         <span class="tw:size-[8px] tw:animate-[pulse-dot_1.4s_infinite] tw:rounded-full tw:bg-surface" aria-hidden="true"></span> Live
+      </a>
+      <!-- Phones & tablets: straight to Sermon Discussions without opening the menu (computers have it under Sermons). -->
+      <a class="tw:grid tw:min-h-[40px] tw:flex-none tw:content-center tw:rounded-[10px] tw:border tw:border-gold/55 tw:px-[0.55rem] tw:text-center tw:text-[12px] tw:leading-[1.15] tw:font-bold tw:text-gold tw:no-underline tw:hover:bg-white/8 tw:aria-[current=page]:bg-gold/18 tw:lg:hidden" href="/sermon-discussions/" aria-current={onDiscussions ? 'page' : undefined}>
+        <span>Sermon</span> <span>Discussion</span>
       </a>
       <button class="tw:grid tw:size-[44px] tw:flex-none tw:place-items-center tw:rounded-full tw:border-0 tw:bg-white/8 tw:text-white tw:no-underline tw:transition-colors tw:duration-200 tw:ease-site tw:hover:bg-white/18 tw:max-sm:size-[40px] tw:max-[420px]:hidden" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Light / dark">
         <svg class="tw:[html[data-theme=dark]_&]:hidden" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
