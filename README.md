@@ -53,9 +53,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 - Each guide now takes two Gemini requests (write, check).
 - SQL: `setup/supabase-guide-ratings.sql` (columns; visitors can no longer read notes and errors through the API), then once `setup/guides-new-rule-2026-12-29.sql` (sorts the existing list, empties Failed). Tests: `python -m unittest scripts/test_transcribe_audio.py`.
 
+### 2026-12-29 — Plain launch screen on zoomed-out phones
+- Chrome on Android with a smaller page zoom kept the normal manifest, so the app still opened with the logo. `Base.astro` now works out the real screen density, and there are five Android manifests (200, 250, 312, 390 and 495) with room for zoom.
+
 ### 2026-12-29 — The app opens without the still picture
 - The phone's own launch screen (which a website can't animate) is now plain dark `#141218`, so the first picture is the animation, which starts from the rising sun again (`public/app-opening-2.svg`).
-- **Android (Chrome):** `/manifest-android-232|330|440.webmanifest` (`src/pages/manifest-android-[size].webmanifest.ts`) offer the logo at the size Chrome uses for the home screen icon and a plain picture for the launch screen. `Base.astro` picks one by screen density, only in Chrome on Android; every other browser keeps `manifest.webmanifest`. Edit the app's name, colours and shortcuts in `public/manifest.webmanifest`; the Android copies are made from it.
+- **Android (Chrome):** `/manifest-android-<size>.webmanifest` (`src/pages/manifest-android-[size].webmanifest.ts`) offer the logo at the size Chrome uses for the home screen icon and a plain picture for the launch screen. `Base.astro` picks one by screen density, only in Chrome on Android; every other browser keeps `manifest.webmanifest`. Edit the app's name, colours and shortcuts in `public/manifest.webmanifest`; the Android copies are made from it.
 - **iPhone/iPad:** `Base.astro` adds a plain dark `apple-touch-startup-image` of the phone's exact screen size.
 - Apps already on a phone need removing and adding again to pick this up at once (Android may also update by itself later).
 
