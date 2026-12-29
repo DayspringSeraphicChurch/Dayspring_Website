@@ -192,7 +192,7 @@
       ]
     },
     {
-      "source": "/(manifest|manifest-android).webmanifest",
+      "source": "/:file(manifest|manifest-android-\\d+).webmanifest",
       "headers": [
         {
           "key": "Content-Type",

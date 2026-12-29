@@ -3,7 +3,7 @@
 // the church name and "Heralds of the New Dawn" animate in, then it fades away. Once per app launch. On special days
 // (src/lib/celebrations.ts, switchable in Site settings → App celebrations) a festive greeting shows too.
 // Before this page arrives the phone shows its own launch screen, which a website can't animate. We make it
-// plain dark (src/pages/manifest-android.webmanifest.ts, and the iPhone script in Base.astro), so the first
+// plain dark (src/pages/manifest-android-[size].webmanifest.ts, and the iPhone script in Base.astro), so the first
 // picture anyone sees is this animation. sw.js saves /app-opening-2.svg (a copy of
 // src/assets/dayspring-loader.svg) for the next opening; rename the file when it changes.
 import logoStill from '../assets/dayspring-loader-still.svg?url'; // for visitors who ask for reduced motion

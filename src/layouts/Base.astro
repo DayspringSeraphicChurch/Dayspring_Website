@@ -82,16 +82,20 @@ const jsonLd = {
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     {/* The installed app's launch screen is a plain dark screen, so it goes straight to the animation (AppSplash).
-        Android Chrome gets its own manifest; other browsers would use its plain picture as the app icon.
+        Android Chrome gets its own manifest (src/pages/manifest-android-[size].webmanifest.ts); other browsers
+        would use its plain picture as the app icon.
         iPhones read a picture of their exact screen size when the app is added to the home screen. */}
     <script is:inline>
       (function () {
         var ua = navigator.userAgent, plain;
         var chrome = /Android/.test(ua) && /Chrome\/\d/.test(ua) && !/EdgA|OPR|SamsungBrowser|Firefox|YaBrowser|UCBrowser|; wv\)/.test(ua) && !(navigator.brave);
         var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        // Which manifest fits this screen density. Zoomed-out pages report a wrong density: keep the normal one.
+        var d = devicePixelRatio || 1, size = d < 1.9 || d >= 5 || innerWidth > screen.width * 1.02 ? 0 : d < 2.7 ? 232 : d < 3.75 ? 330 : 440;
+        if (chrome && !size) return;
         if (!chrome && !apple) return;
         function apply() {
-          if (chrome) { var m = document.querySelector('link[rel=manifest]'); if (m) m.href = '/manifest-android.webmanifest'; return; }
+          if (chrome) { var m = document.querySelector('link[rel=manifest]'); if (m) m.href = '/manifest-android-' + size + '.webmanifest'; return; }
           if (document.querySelector('link[rel=apple-touch-startup-image]')) return;
           try {
             if (!plain) {
