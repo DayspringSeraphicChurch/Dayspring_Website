@@ -90,8 +90,10 @@ const jsonLd = {
         var ua = navigator.userAgent, plain;
         var chrome = /Android/.test(ua) && /Chrome\/\d/.test(ua) && !/EdgA|OPR|SamsungBrowser|Firefox|YaBrowser|UCBrowser|; wv\)/.test(ua) && !(navigator.brave);
         var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-        // Which manifest fits this screen density. Zoomed-out pages report a wrong density: keep the normal one.
-        var d = devicePixelRatio || 1, size = d < 1.9 || d >= 5 || innerWidth > screen.width * 1.02 ? 0 : d < 2.7 ? 232 : d < 3.75 ? 330 : 440;
+        // Which manifest fits this screen density. A page zoomed out in Chrome's settings reports a lower density
+        // than the screen has, and is wider than the screen: correct for that.
+        var d = (devicePixelRatio || 1) * Math.max(1, innerWidth / (screen.width || innerWidth));
+        var size = d < 1.6 || d >= 5 ? 0 : d < 2 ? 200 : d < 2.5 ? 250 : d < 3.1 ? 312 : d < 3.9 ? 390 : 495;
         if (chrome && !size) return;
         if (!chrome && !apple) return;
         function apply() {

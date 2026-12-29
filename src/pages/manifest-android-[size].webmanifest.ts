@@ -3,14 +3,15 @@
 // 83 dp for the home screen icon, 128 dp for the launch screen (tablets more). So the logo is offered at one size
 // between those two and the plain picture at 512 px. That size depends on the phone's screen density, so
 // there is one manifest per range of densities; the script in Base.astro picks it:
-//   232 px: density 1.9 to 2.7 | 330 px: 2.7 to 3.75 | 440 px: 3.75 to 5
-// A wrong pick would give an empty app icon, so keep 83 x highest density <= size < 128 x lowest density.
+//   200 px: density 1.6 to 2 | 250: 2 to 2.5 | 312: 2.5 to 3.1 | 390: 3.1 to 3.9 | 495: 3.9 to 5
+// Each size is under 128 x the lowest density, and about 100 x the highest. That leaves room for a page zoom that
+// makes the density look up to 19% lower than it is; past that, the app icon itself would come out empty.
 // Every other browser keeps the normal manifest.
 import type { APIRoute } from 'astro';
 import { readFileSync } from 'node:fs';
 
 export const prerender = true;
-export const getStaticPaths = () => ['232', '330', '440'].map((size) => ({ params: { size } }));
+export const getStaticPaths = () => ['200', '250', '312', '390', '495'].map((size) => ({ params: { size } }));
 
 export const GET: APIRoute = ({ params }) => {
   const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
