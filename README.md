@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-29 — Discussion guides: the team decides on recordings that may not be messages
+- New section **Is it a message?** in Admin → Discussion guides, with Listen, **Yes, make a guide** and **No, leave it out**. The admin home card shows how many are waiting. No guide is made until someone says yes.
+- What goes there (`why_not()` in `scripts/transcribe_audio.py`): over 3 hours 20 minutes, under 10 minutes, unit presentations, titles that are only a date or a preacher's name, and song-like titles of 20 minutes or more. Prayer meetings and shorter songs are still left out without asking.
+- The length limit is now 3 hours 20 minutes (it was 4 hours for part of the day). Over 4 hours the AI can't take a recording even with a yes; it has to be split first.
+- SQL, run once after the merge: `setup/guides-unsure-2026-12-29.sql`.
+
 ### 2026-12-29 — Discussion guides: newest messages first, and longer recordings
 - **Order** (`todo()`): new uploads and messages the team asked for, then everything else with the newest message first, whether it needs writing, rating or correcting. A new message that had an error no longer drops behind the old ones.
 - **Length**: recordings up to 4 hours get a guide; the limit was 2½ hours, so "Gratitude" (2 h 35 min) was passed over on 29 Dec. Gemini's free tier takes only so much audio a minute, so anything over 2 hours is played to it faster (`speed()`, ffmpeg), and the notes on those give no times.

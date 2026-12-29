@@ -27,14 +27,24 @@ class Rule(unittest.TestCase):
                'Resounding Victory 2 Pst. Sam Makanju 2nd Mar. 2025', 'Easter Sunday Pst Sam Makanju 20 Apr 2025', 'vigil 24/04/26',
                'Shilo Sunday 5 Pst Sam Makanju 2nd Feb. 2025', 'Word Feast Day 2_Session 2_The Gospel of His Grace _ Pst Sam Makanju…',
                'Church, Politics and Governance', 'Church, Politics and Governance_Part 2']
-        yes += ['BIBLE STUDY 19/06/2025', 'Discovery Bible Study 7th Aug 25', 'Gratitude', "Words Don't Die", 'Covenant', 'Pst Sam Makanju',
+        yes += ['BIBLE STUDY 19/06/2025', 'Discovery Bible Study 7th Aug 25', 'Gratitude', "Words Don't Die", 'Covenant',
                 'Charge - Pst Sam Makanju  - 30th Mar. 2025', 'Why Do We Come To Church.mp3', 'Prophetic Declaration']
         no = ['PRAYER HOUR 10TH MARCH, 2026', 'PRAYER HOUR - DEC 1ST', 'PRAYER HOUR_14TH OCT 2025', 'PRAYER MEETING 16 JUNE, 2026', 'PRAYER MEETING',
               'Tuesday Prayer Meeting 12th Aug 2025 - Pst Sam Makanju', 'Traveling prayer 2nd July', 'NMNM (New Morning New Mercy) \u2014 Thu, 2 Jul 2026',
-              'TUESDAY 22/06/2026', '2025-07-01', 'Media_Technical Unit Presentation', '', None]
+              ]
         for x in yes + no:
-            self.assertEqual(t.in_rule({'title': x, 'posted_at': '2026-01-05'}), x in yes, x)
-        self.assertFalse(t.in_rule({'title': 'Grace_Pt 1', 'posted_at': '2024-12-29'}))
+            self.assertEqual(t.why_not({'title': x, 'posted_at': '2026-01-05', 'duration': 3600}), None if x in yes else t.OUTSIDE, x)
+        self.assertEqual(t.why_not({'title': 'Grace_Pt 1', 'posted_at': '2024-12-29'}), t.OUTSIDE)
+
+    def test_the_team_decides_when_unsure(self):
+        why = lambda title, minutes: t.why_not({'title': title, 'posted_at': '2026-01-05', 'duration': minutes * 60})
+        for title, minutes in (('Gratitude', 201), ('7 HOURS | 7 DAYS | DAY 1', 359), ("GAP '26 - DAY 3 - BALOGUN.mp3", 9), ('TUESDAY 22/06/2026', 87), ('2025-07-01', 82),
+                               ('Pst Sam Makanju', 78), ('Media_Technical Unit Presentation', 3), ('Day 2 ISC Second Ministration', 63), ('', 60), (None, 60)):
+            self.assertTrue((why(title, minutes) or '').startswith(t.UNSURE), (title, why(title, minutes)))
+        for title, minutes in (('Gratitude', 200), ('Covenant', 10), ('Covenant', 0), ('Vigil 24/04/26', 180)):
+            self.assertIsNone(why(title, minutes), title)
+        self.assertEqual(why('Closing Hymn and CAC', 10), 'song, not a sermon')
+        self.assertEqual(why('PRAYER HOUR - DEC 1ST', 250), t.OUTSIDE)
 
 
 class Rating(unittest.TestCase):
@@ -201,6 +211,13 @@ class Flow(unittest.TestCase):
     def test_outside_the_rule(self):
         r = self.run_job(None, [], title='PRAYER HOUR - DEC 1ST')
         self.assertEqual((r['status'], r['error'], self.asked), ('skipped', t.OUTSIDE, 0))
+
+    def test_unsure_waits_until_the_team_says_yes(self):
+        r = self.run_job(None, [], title='2025-07-01')
+        self.assertEqual((r['status'], r['error'], self.asked), ('skipped', t.UNSURE + 'the title does not say what it is', 0))
+        self.run_job(r, [], title='2025-07-01'); self.assertEqual(self.asked, 0)
+        r = self.run_job({'status': 'pending'}, [({**GUIDE}, 'm'), (GOOD, 'n')], title='2025-07-01')
+        self.assertEqual(r['status'], 'approved')
 
     def test_team_decision_is_left_alone(self):
         self.run_job({'status': 'skipped', 'error': 'Not published (team decision)'}, []); self.assertEqual(self.asked, 0)
