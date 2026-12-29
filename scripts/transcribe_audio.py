@@ -2,7 +2,7 @@
 Gemini listens to the audio and writes the guide directly (no full transcript is kept). A second request then
 listens again and checks the guide against the recording: that gives the rating.
 
-Which messages: see in_rule() (from January 2025: special services and series). The media team can still ask for
+Which messages: see in_rule() (from January 2025: every message except prayer meetings). The media team can still ask for
 any message in Admin -> Discussion guides or the audio library (a 'pending' row): those skip the rule.
 
 Rating (0-100) = the lower of certainty (is each point really in the recording, and, below HEARD_ENOUGH, how clearly it could be heard) and
@@ -41,44 +41,25 @@ H = {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'applicati
 
 # ---- which messages get a guide --------------------------------------------------------------------------------
 RULE_FROM = '2025-01-01'
-OUTSIDE = 'outside the guide rule so far'  # looked at again each run: a message can become part of a series later
+OUTSIDE = 'outside the guide rule so far'  # looked at again each run: the title may be corrected later
 SPECIAL = re.compile(r"\b(camp|nehemiah|gap\s*'?\s*\d{2,4}|isc|swc|flc|word\s*feast|miracle service|holy ghost service|impartation"
                      r"|vigil|convergence|retreat|easter|christmas|carol|shiloh?|fasting|spec\w*al (prayer|service|programme|program)"
                      r"|7 hours|convention|conference|revival|thanksgiving|cross\s?over|anniversary)\b", re.I)
-WEEKLY = re.compile(r'\b(prayer (meeting|hour)|travell?ing prayer|bible study|nmnm|new morning new mercy|(sun|mon|tues|wednes|thurs|fri|satur)day service)\b', re.I)
+# Prayer gatherings and unit reports get no guide unless the title also names a special service.
+NOT_A_MESSAGE = re.compile(r'\b(prayer (meeting|hour)|travell?ing prayer|nmnm|new morning new mercy|tuesday service|unit presentation)\b', re.I)
 MONTH = r'(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*'
 DATE = re.compile(rf'\b\d{{1,2}}(st|nd|rd|th)?\s*(of\s+)?{MONTH}\b[\s.,]*(\d{{2,4}})?|\b\d{{1,4}}[/-]\d{{1,2}}[/-]\d{{2,4}}\b', re.I)
-PREACHER = re.compile(r'\b(pst|pastor|prophet|pro|min|minister|bro|sis|dr|rev|evang|evangelist|apostle)\b.*', re.I)
-PART = re.compile(r'\b(pt|part)[\s.]*\d+', re.I)
+WEEKDAY = re.compile(r'\b(sun|mon|tues|wednes|thurs|fri|satur)day\b', re.I)
 
 
-def name_of(title):
-    """The message's own name: no file ending, date or preacher."""
-    t = re.sub(r'\.(mp3|m4a|wav|ogg|aac)$', '', title or '', flags=re.I).replace('_', ' - ')
-    return PREACHER.sub('', DATE.sub(' ', t)).strip()
-
-
-def series_of(title):
-    """'THE BIG PICTURE - PART 5' and 'The Big Picture: Wisdom' -> 'the big picture'."""
-    first = next((p for p in re.split(r'[-:;|\u2013\u2014]', name_of(title)) if p.strip()), '')
-    first = re.sub(r'\s+(l+|I+)\s*$', '', first)  # "l" and "II" typed as separators
-    first = re.sub(r'\b(pt|part)?[\s.]*\d+\s*$', '', first.strip(), flags=re.I)
-    return re.sub(r'[^a-z0-9]+', ' ', first.lower()).strip()
-
-
-def in_rule(row, all_rows):
+def in_rule(row):
     if row['posted_at'] < RULE_FROM:
         return False
-    title = row.get('title') or ''
-    if SPECIAL.search(title.replace('_', ' ')):
+    title = (row.get('title') or '').replace('_', ' ')
+    if SPECIAL.search(title):
         return True
-    if WEEKLY.search(title.replace('_', ' ')):
-        return False
-    if PART.search(name_of(title)):
-        return True
-    s = series_of(title)
-    return len(s) >= 8 and ' ' in s and any(
-        o['id'] != row['id'] and o['posted_at'] >= RULE_FROM and series_of(o.get('title')) == s for o in all_rows)
+    # A title that is only a date has been a Tuesday prayer meeting so far.
+    return not NOT_A_MESSAGE.search(title) and bool(re.search('[a-z]', WEEKDAY.sub('', DATE.sub(' ', title)), re.I))
 
 
 PROMPT = """Listen to this sermon from Dayspring Seraphic Church (Cherubim & Seraphim), Akure, Nigeria. Speech is mostly
@@ -183,7 +164,7 @@ def todo():
             continue
         if not t or (t['status'] == 'skipped' and t['error'] == OUTSIDE):
             why = ('song, not a sermon' if MUSIC.search(r.get('title') or '') else
-                   OUTSIDE if not in_rule(r, rows) else
+                   OUTSIDE if not in_rule(r) else
                    'longer than limit' if (r.get('duration') or 0) > MAX_MIN * 60 else None)
             if not why:
                 first.append(r)

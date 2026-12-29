@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-29 — Discussion guides: single messages too
+- The job now takes every message from January 2025, single messages and Bible studies included. Left out: prayer meetings, prayer hours, travelling prayers, NMNM, unit presentations and recordings titled only with a date, unless the title also names a special service (`in_rule()`). It no longer needs to work out which messages form a series.
+- SQL, run once: `setup/guides-single-messages-2026-12-29.sql` brings back the 36 single messages that had been set aside.
+
 ### 2026-12-29 — Discussion guides: fuller guides, and the AI corrects its own
 - Longer messages get more points: 3-5 up to 45 minutes, 5-7 up to 90, 6-9 beyond (`writing_prompt()`). It used to be 3-5 for every message, so whole sections of a two-hour message were left out. Scriptures: only the verses read; just the chapter if only that was named.
 - A guide rated 92 or less is corrected once from the checker's notes, listening again, then rated again (`correct()`). It waits for the team only if it is still not above 92. Guides the team saved are never touched. The list says "the AI will correct it" or "corrected by the AI".

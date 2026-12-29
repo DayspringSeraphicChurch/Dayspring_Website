@@ -10,7 +10,7 @@ import Base from '../../layouts/Base.astro';
       <header>
         <p class="eyebrow"><a class="adm-home" href="/Jay-of-clay-09/">← Admin home</a> · Media team</p>
         <h1 class="tw:text-step-4">Discussion guides</h1>
-        <p class="tw:text-muted">For special services and series from January 2025, the AI listens and drafts a home-cell guide, then listens again and rates it. <b>Above 92%</b> it is published by itself under Sermons → Discussions. At 92% or less the AI corrects it once and rates it again; if it is still not above 92% it waits for you with notes on what to look at: read it, fix anything the preacher didn’t say, then <b>Publish</b>, or choose <b>Don’t publish</b>. The AI works within a free daily allowance; what is left carries on the next day by itself.</p>
+        <p class="tw:text-muted">For every message from January 2025 except prayer meetings, the AI listens and drafts a home-cell guide, then listens again and rates it. <b>Above 92%</b> it is published by itself under Sermons → Discussions. At 92% or less the AI corrects it once and rates it again; if it is still not above 92% it waits for you with notes on what to look at: read it, fix anything the preacher didn’t say, then <b>Publish</b>, or choose <b>Don’t publish</b>. The AI works within a free daily allowance; what is left carries on the next day by itself.</p>
       </header>
       <p class="tw:text-muted" data-msg>Loading…</p>
       <div class="tw:flex tw:flex-wrap tw:gap-2" role="tablist" data-tabs>
@@ -99,7 +99,7 @@ import Base from '../../layouts/Base.astro';
   function reasonOf(t: Tx) {
     const e = t.error ?? '';
     if (!hasReason(t)) return '';
-    if (/^outside the guide rule/i.test(e)) return 'Not a special service or series';
+    if (/^outside the guide rule/i.test(e)) return 'Prayer meeting, presentation or before 2025';
     if (/^uploaded twice/i.test(e)) return 'Uploaded twice';
     if (/longer than limit/i.test(e)) return 'Recording too long';
     if (/^song/i.test(e)) return 'Song, not a sermon';
