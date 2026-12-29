@@ -16,7 +16,7 @@ after MAX_TRIES tries does a message show as failed.
 
 Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, optional GEMINI_MODEL, PER_RUN.
 """
-import json, os, re, tempfile, time
+import json, os, re, subprocess, tempfile, time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import requests
@@ -32,7 +32,8 @@ MODELS = list(dict.fromkeys([os.environ.get('GEMINI_MODEL') or 'gemini-3.8-flash
 # Songs (choir renditions, hymns) are not sermons: nothing to transcribe.
 MUSIC = re.compile(r'\b(hymn|choir|chior|rendition|ministration|minstration|song|special number|praise session|worship session)s?\b', re.I)
 PER_RUN = int(os.environ.get('PER_RUN', '12'))
-MAX_MIN = int(os.environ.get('MAX_MINUTES', '150'))  # skip anything longer (not a sermon upload)
+MAX_MIN = int(os.environ.get('MAX_MINUTES', '240'))  # skip anything longer (not a sermon upload)
+PLAY_WITHIN = 120  # minutes; the free tier limits audio per minute: a 132-minute message was refused by one model on 29 Dec 2026
 MAX_TRIES = 5
 PUBLISH_ABOVE = 92
 HEARD_ENOUGH = 80  # percent of the preaching the checker could hear; only below this does the sound lower the rating
@@ -152,12 +153,11 @@ def save(row, **fields):
 
 
 def todo():
-    """Messages to work on, in order: new and asked for by the team, then drafts to correct from their notes,
-    drafts with no rating yet, then the queue."""
+    """Messages to work on: new uploads and those asked for by the team, then everything else, the newest message first."""
     have = {r['audio_id']: r for r in sb('GET', 'audio_transcripts?select=audio_id,status,error,rating,held,concerns,corrections,tries,retry_at,updated_at,model')}
     rows = sb('GET', 'audio_messages?select=id,title,duration,posted_at,size,mime,file_id,audio_url&hidden=is.false'
               '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=1000')
-    first, unrated, fix, queue = [], [], [], []
+    first, rest = [], []
     for r in rows:
         t = r['tx'] = have.get(r['id'])
         if t and t['retry_at'] and datetime.fromisoformat(t['retry_at']) > now():
@@ -171,12 +171,10 @@ def todo():
             elif not t or why != OUTSIDE:
                 save(r, status='skipped', error=why)
         elif t['status'] == 'pending':
-            (queue if t['error'] or t['tries'] else first).append(r)
-        elif t['status'] == 'ready' and t['rating'] is None and t['tries'] < MAX_TRIES:
-            unrated.append(r)
-        elif to_correct(t) and t['tries'] < MAX_TRIES:
-            fix.append(r)
-    return first + fix + unrated + sorted(queue, key=lambda r: r['tx']['tries'])
+            (rest if t['error'] or t['tries'] else first).append(r)
+        elif (t['status'] == 'ready' and t['rating'] is None or to_correct(t)) and t['tries'] < MAX_TRIES:
+            rest.append(r)
+    return first + rest  # both newest first, as the messages were read
 
 
 class NotYet(Exception):
@@ -348,12 +346,25 @@ def to_correct(tx):
             and not tx['corrections'] and any(c.get('about') != 'Recording' for c in tx['concerns'] or []))
 
 
+def speed(row):
+    """Long recordings are played to the AI a little faster, to fit PLAY_WITHIN."""
+    return max(1, round((row.get('duration') or 0) / 60 / PLAY_WITHIN + 0.005, 2))
+
+
+def faster(path, by):
+    out = path[:-4] + '-fast.mp3'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', path, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '48k', '-filter:a', f'atempo={by}', out],
+                   check=True, timeout=900)
+    return out
+
+
 def check(row, info):
     guide = sb('GET', f"audio_transcripts?select=guide&audio_id=eq.{row['id']}")[0]['guide'] or {}
     ask_about = {'to_check': {k: v for k, (_, v) in check_items(guide).items()},
                  'also_read': {k: guide.get(k) for k in ('starter', 'highlightQuestions', 'additionalQuestions', 'prayerPrompt', 'prayer')}}
     # Another model than the one that wrote it goes first: a second pair of ears.
-    out, _ = ask(info, CHECK + json.dumps(ask_about, ensure_ascii=False), sorted(MODELS, key=lambda m: m == row['tx'].get('model')))
+    no_times = 'This recording is played faster than it was preached, so never mention times in minutes.\n\n' if speed(row) > 1 else ''
+    out, _ = ask(info, no_times + CHECK + json.dumps(ask_about, ensure_ascii=False), sorted(MODELS, key=lambda m: m == row['tx'].get('model')))
     got = rate(guide, out)
     # "held" is read again as part of saving: save() refuses if the team touched the row meanwhile.
     held = sb('GET', f"audio_transcripts?select=held&audio_id=eq.{row['id']}")[0]['held']
@@ -405,6 +416,9 @@ def work(row):
             with open(path, 'wb') as f:
                 for chunk in r.iter_content(1 << 20):
                     f.write(chunk)
+        if speed(row) > 1:
+            print(f'  long recording: played {speed(row)} times as fast', flush=True)
+            path, mime = faster(path, speed(row)), 'audio/mpeg'
         info = gemini_upload(path, mime if mime.startswith('audio/') else 'audio/mpeg')
     try:
         tx = row.get('tx') or {}
