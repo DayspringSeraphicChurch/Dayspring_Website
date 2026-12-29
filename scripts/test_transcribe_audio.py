@@ -1,0 +1,157 @@
+"""python -m unittest scripts/test_transcribe_audio.py   (no network, no keys)"""
+import os, sys, unittest
+from unittest import mock
+
+os.environ.update(SUPABASE_URL='https://x.test', SUPABASE_SERVICE_ROLE_KEY='k', GEMINI_API_KEY='SECRET')
+sys.path.insert(0, os.path.dirname(__file__))
+import transcribe_audio as t  # noqa: E402
+
+GUIDE = {'summary': ['a'], 'highlights': [{'point': 'b', 'detail': 'c'}, {'point': 'd'}], 'scriptures': ['John 3:16']}
+GOOD = {'items': [{'id': k, 'verdict': 'yes', 'heard': 'at 5:00'} for k in ('S1', 'H1', 'H2', 'R1')], 'audible': 97, 'cleanliness': 95, 'concerns': []}
+
+
+def reply(status, answer=None, quota=''):
+    r = mock.Mock(status_code=status)
+    r.json.return_value = {'error': {'details': [{'violations': [{'quotaId': quota}]}]}} if status == 429 else \
+        {'candidates': [{'content': {'parts': [{'text': t.json.dumps(answer)}]}}]}
+    r.raise_for_status.side_effect = None if status < 400 else t.requests.HTTPError(f'{status} for url ?key=SECRET')
+    return r
+
+
+class Rule(unittest.TestCase):
+    def test_titles(self):
+        yes = ['THE BIG PICTURE - Wisdom', 'THE BIG PICTURE _ Part 11', 'Grace_Pt 1', "The 3p's Of The Man In Christ PT.7 - Pastor Sam Makanju",
+               'Following Jesus l Pst Sam Makanju l 14th Dec 2025', 'Following Jesus Pt 2', "GAP '26 - DAY 2 - PST. SOLA_ STRENGTH TO STRENGTH_01",
+               'CAMP NEHEMIAH 2026_PLENARY SESSION 1', 'SWC DAY 2 Groaning Giving Going Pst Sam Makanju 31st Jan 2025', 'MIRACLE SERVICE | MARCH 2026',
+               'Specical Prayer Meeting', 'Day 3 Sept 2026 Fasting', 'Resounding Victory 1 Pst. Sam Makanju 2nd Mar. 2025',
+               'Resounding Victory 2 Pst. Sam Makanju 2nd Mar. 2025', 'Easter Sunday Pst Sam Makanju 20 Apr 2025', 'vigil 24/04/26',
+               'Shilo Sunday 5 Pst Sam Makanju 2nd Feb. 2025', 'Word Feast Day 2_Session 2_The Gospel of His Grace _ Pst Sam Makanju…',
+               'Church, Politics and Governance', 'Church, Politics and Governance_Part 2']
+        no = ['PRAYER HOUR 10TH MARCH, 2026', 'PRAYER HOUR - DEC 1ST', 'PRAYER MEETING 16 JUNE, 2026', 'PRAYER MEETING 02 JUNE, 2026', 'BIBLE STUDY 19/06/2025',
+              'Gratitude', "Words Don't Die", 'Covenant', 'When God Seems Silent', 'Charge - Pst Sam Makanju  - 30th Mar. 2025',
+              'Traveling prayer 2nd July', 'Traveling prayer 3rd July', 'The Normal Christian Life - Pst Sam MAkanju - 25th May 2025']
+        rows = [{'id': i, 'title': x, 'posted_at': '2026-01-05'} for i, x in enumerate(yes + no)]
+        for r in rows:
+            self.assertEqual(t.in_rule(r, rows), r['title'] in yes, r['title'])
+        self.assertFalse(t.in_rule({'id': 99, 'title': 'Grace_Pt 1', 'posted_at': '2024-12-29'}, rows))
+
+
+class Rating(unittest.TestCase):
+    def rate(self, **change):
+        return t.rate(GUIDE, {**GOOD, **change})
+
+    def test_good(self):
+        self.assertEqual(self.rate(), {'rating': 95, 'certainty': 97, 'cleanliness': 95, 'concerns': []})
+
+    def test_92_waits_93_goes(self):
+        self.assertFalse(self.rate(cleanliness=92.9)['rating'] > t.PUBLISH_ABOVE)
+        self.assertTrue(self.rate(cleanliness=93)['rating'] > t.PUBLISH_ABOVE)
+
+    def test_never_publishes_on_gaps(self):
+        for bad in ({'items': GOOD['items'][:3]}, {'items': []}, {'audible': None}, {'cleanliness': 'good'},
+                    {'items': [{**x, 'heard': ''} for x in GOOD['items']]},
+                    {'concerns': [{'about': 'Prayer', 'issue': 'names a sick person', 'major': True}]}):
+            got = self.rate(**bad)
+            self.assertLessEqual(got['rating'], 92, bad)
+            self.assertTrue(got['concerns'], bad)
+        self.assertLessEqual(t.rate({'summary': [], 'highlights': []}, GOOD)['rating'], 92)
+
+    def test_one_wrong_point_in_many(self):
+        g = {**GUIDE, 'scriptures': [f'Psalm {i}' for i in range(40)]}
+        items = [{'id': k, 'verdict': 'yes', 'heard': 'x'} for k in t.check_items(g)]
+        items[1] = {'id': items[1]['id'], 'verdict': 'no', 'issue': 'Never said.'}
+        self.assertEqual(t.rate(g, {**GOOD, 'items': items})['certainty'], 85)
+
+
+@mock.patch.object(t.time, 'sleep')
+class Asking(unittest.TestCase):
+    INFO = {'mimeType': 'audio/mpeg', 'uri': 'u'}
+
+    def setUp(self):
+        t.USED.clear(); t.GONE.clear()
+
+    def ask(self, *replies):
+        with mock.patch.object(t.requests, 'post', side_effect=replies) as p:
+            try:
+                return t.ask(self.INFO, 'p', ['a', 'b'])
+            finally:
+                self.calls = p.call_count
+
+    def test_next_model_when_used_up(self, _):
+        self.assertEqual(self.ask(reply(429, quota='PerDay'), reply(200, {'x': 1})), ({'x': 1}, 'b'))
+        self.assertEqual(t.USED, {'a'})
+
+    def test_used_up_is_not_hidden_by_a_missing_model(self, _):
+        with self.assertRaises(t.UsedUp):
+            self.ask(reply(429, quota='PerDay'), reply(404))
+
+    def test_busy(self, _):
+        with self.assertRaises(t.Busy):
+            self.ask(*[reply(503)] * 3, reply(429, quota='PerDay'))
+
+    def test_per_minute_limit_waits(self, _):
+        self.assertEqual(self.ask(reply(429, quota='PerMinute'), reply(200, [{'x': 1}]))[1], 'a')
+        self.assertEqual(t.USED, set())
+
+
+class Flow(unittest.TestCase):
+    """main() against a tiny in-memory table."""
+    def run_job(self, tx, answers, title='Grace_Pt 1'):
+        self.tx = {'audio_id': 1, 'error': None, 'rating': None, 'tries': 0, 'retry_at': None, 'updated_at': 'v1', 'model': None, 'held': False, 'guide': GUIDE, **tx} if tx else None
+
+        def sb(method, path, **kw):
+            if method == 'GET' and path.startswith('audio_messages'):
+                return [{'id': 1, 'title': title, 'duration': 600, 'posted_at': '2026-01-05', 'audio_url': 'u', 'mime': 'audio/mpeg'}]
+            if method == 'GET':
+                return [dict(self.tx)] if self.tx else []
+            if method == 'PATCH' and kw['params']['updated_at'] != f"eq.{self.tx['updated_at']}":
+                return []
+            self.tx = {**(self.tx or {'tries': 0, 'held': False, 'rating': None, 'retry_at': None}), **kw['json']}
+            return [dict(self.tx)]
+        got = mock.MagicMock(); got.__enter__.return_value.iter_content.return_value = [b'x']
+        t.USED.clear(); t.GONE.clear()
+        with mock.patch.object(t, 'sb', sb), mock.patch.object(t.requests, 'get', return_value=got), mock.patch.object(t.requests, 'delete'), \
+                mock.patch.object(t, 'gemini_upload', return_value={'mimeType': 'audio/mpeg', 'uri': 'u', 'name': 'files/1'}), \
+                mock.patch.object(t, 'ask', side_effect=answers) as a:
+            t.main()
+        self.asked = a.call_count
+        return self.tx
+
+    def test_new_message_is_written_rated_and_published(self):
+        r = self.run_job(None, [({**GUIDE, 'topics': []}, 'm'), (GOOD, 'n')])
+        self.assertEqual((r['status'], r['rating'], r['approved_by']), ('approved', 95, None))
+
+    def test_low_rating_waits_with_notes(self):
+        r = self.run_job({'status': 'ready'}, [({**GOOD, 'cleanliness': 80}, 'n')])
+        self.assertEqual((r['status'], r['rating'], len(r['concerns'])), ('ready', 80, 1))
+
+    def test_held_is_rated_but_not_published(self):
+        r = self.run_job({'status': 'ready', 'held': True}, [(GOOD, 'n')])
+        self.assertEqual((r['status'], r['rating']), ('ready', 95))
+
+    def test_used_up_leaves_it_in_the_queue(self):
+        r = self.run_job({'status': 'pending', 'error': 'back in the queue'}, [t.UsedUp()])
+        self.assertEqual((r['status'], r['tries'], r['updated_at']), ('pending', 0, 'v1'))
+
+    def test_draft_kept_when_allowance_ends_before_the_rating(self):
+        r = self.run_job({'status': 'pending'}, [({**GUIDE}, 'm'), t.UsedUp()])
+        self.assertEqual((r['status'], r['rating']), ('ready', None))
+
+    def test_error_tries_again_tomorrow_then_fails_without_the_key(self):
+        e = t.requests.ReadTimeout('timed out key=SECRET')
+        r = self.run_job({'status': 'pending'}, [e])
+        self.assertEqual((r['status'], r['tries'], r['error']), ('pending', 1, 'timed out key=***'))
+        self.assertGreater(t.datetime.fromisoformat(r['retry_at']), t.now())
+        self.run_job(r, []); self.assertEqual(self.asked, 0)
+        self.assertEqual(self.run_job({'status': 'pending', 'tries': 4, 'error': 'x'}, [e])['status'], 'failed')
+
+    def test_outside_the_rule(self):
+        r = self.run_job(None, [], title='PRAYER HOUR - DEC 1ST')
+        self.assertEqual((r['status'], r['error'], self.asked), ('skipped', t.OUTSIDE, 0))
+
+    def test_team_decision_is_left_alone(self):
+        self.run_job({'status': 'skipped', 'error': 'Not published (team decision)'}, []); self.assertEqual(self.asked, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
