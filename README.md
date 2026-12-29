@@ -593,6 +593,7 @@ Newest first. One line per major change.
 
 ### 2026-12-29 (filters on Sermon Discussions)
 - **Sermon Discussions page** (`/sermon-discussions/`): search (title, preacher, topic, scripture, summary), preacher, series, year and order, each choice with its count. The filters stay in the address, so Back returns to the same list and a filtered list can be shared. New guides join the choices by themselves; a series is listed once two of its messages have discussions. Audio and video discussions are now in one list by date, and preachers' names have one spelling. Series names come from `scripts/series.ts`, shared with the audio library.
+- **Sample guide removed:** "How to Be Led by God" (video `wx8LQXTrqbM`) was a sample, not the preacher's message, and no real guide or recording of it exists in the audio library. The video itself stays under Sermons.
 
 ### 2026-12-29 (share menu in dark theme)
 - **Share menu** (`scripts/share.ts`, used on Live, sermons, audio library, events, testimonies, Pastor's Desk and Vision 2030): the words were near-black on a dark menu in dark theme; they now follow the theme, and the menu has a thin outline. The Live page's share icon is larger and clearer.
