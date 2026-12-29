@@ -580,6 +580,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 
 Newest first. One line per major change.
 
+### 2026-12-29 (share menu in dark theme)
+- **Share menu** (`scripts/share.ts`, used on Live, sermons, audio library, events, testimonies, Pastor's Desk and Vision 2030): the words were near-black on a dark menu in dark theme; they now follow the theme, and the menu has a thin outline. The Live page's share icon is larger and clearer.
+
 ### 2026-12-29 (steering people to sermon discussions)
 - **Discussion shortcut** in the homepage's icon row on phones and tablets (`QuickLinks.astro`), after Sermons. It was in the top bar for a few hours; Samuel wanted it in this row instead.
 - **Audio library:** every message with a published guide shows a "Sermon discussion" button, also in the player. When such a message ends, the player (and the bottom player on other pages) offers "Discuss this message". All appear by themselves once a guide is published.
