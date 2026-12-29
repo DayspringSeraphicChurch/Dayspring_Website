@@ -7,7 +7,7 @@ const PAGES = `ds-pages-${VERSION}`;
 const ASSETS = `ds-assets-${VERSION}`;
 const DATA = `ds-data-${VERSION}`;
 const PRECACHE = ['/offline/', '/', '/learn/devotional/', '/live/', '/icon-192.png', '/icon-512.png', '/favicon.png', '/manifest.webmanifest'];
-const PRECACHE_ASSETS = ['/app-opening-1.svg']; // the app's opening animation (AppSplash.astro)
+const PRECACHE_ASSETS = ['/app-opening-2.svg']; // the app's opening animation (AppSplash.astro)
 const MAX_PAGES = 40;
 
 self.addEventListener('install', (e) => {

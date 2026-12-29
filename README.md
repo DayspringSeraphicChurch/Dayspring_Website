@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-29 — The app opens without the still picture
+- The phone's own launch screen (which a website can't animate) is now plain dark `#141218`, so the first picture is the animation, which starts from the rising sun again (`public/app-opening-2.svg`).
+- **Android (Chrome):** `/manifest-android.webmanifest` (`src/pages/manifest-android.webmanifest.ts`) offers the logo at the size Chrome uses for the home screen icon and a plain picture at the size it uses for the launch screen. `Base.astro` links it only in Chrome on Android; every other browser keeps `manifest.webmanifest`. Edit the app's name, colours and shortcuts in `public/manifest.webmanifest`; the Android copy is made from it.
+- **iPhone/iPad:** `Base.astro` adds a plain dark `apple-touch-startup-image` of the phone's exact screen size.
+- Apps already on a phone need removing and adding again to pick this up at once (Android may also update by itself later).
+
 ### 2026-12-28 — Filters on Admin → Discussion guides
 - `/Jay-of-clay-09/transcripts/`: search, preacher, type (messages or prayer meetings), date (a year, or from/to), order, and on Failed and Not published the reason. They work inside the tab you are on, stay on while you check and publish, and each choice shows how many guides it would list.
 - Failed guides start with the reason in plain words; the technical error comes last. The wording comes from `reasonOf()` in the page, which reads the error saved by `scripts/transcribe_audio.py`: add a line there when that script saves a new kind of error.

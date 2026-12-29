@@ -81,6 +81,34 @@ const jsonLd = {
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    {/* The installed app's launch screen is a plain dark screen, so it goes straight to the animation (AppSplash).
+        Android Chrome gets its own manifest; other browsers would use its plain picture as the app icon.
+        iPhones read a picture of their exact screen size when the app is added to the home screen. */}
+    <script is:inline>
+      (function () {
+        var ua = navigator.userAgent, plain;
+        var chrome = /Android/.test(ua) && /Chrome\/\d/.test(ua) && !/EdgA|OPR|SamsungBrowser|Firefox|YaBrowser|UCBrowser|; wv\)/.test(ua) && !(navigator.brave);
+        var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        if (!chrome && !apple) return;
+        function apply() {
+          if (chrome) { var m = document.querySelector('link[rel=manifest]'); if (m) m.href = '/manifest-android.webmanifest'; return; }
+          if (document.querySelector('link[rel=apple-touch-startup-image]')) return;
+          try {
+            if (!plain) {
+              var c = document.createElement('canvas'), r = devicePixelRatio || 1, x;
+              c.width = Math.round(Math.min(screen.width, screen.height) * r); c.height = Math.round(Math.max(screen.width, screen.height) * r);
+              x = c.getContext('2d'); x.fillStyle = '#141218'; x.fillRect(0, 0, c.width, c.height);
+              plain = c.toDataURL('image/png');
+            }
+            var l = document.createElement('link');
+            l.rel = 'apple-touch-startup-image'; l.media = '(orientation: portrait)'; l.href = plain;
+            document.head.appendChild(l);
+          } catch (e) {}
+        }
+        apply();
+        document.addEventListener('astro:after-swap', apply); // a smooth page change replaces <head>
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
