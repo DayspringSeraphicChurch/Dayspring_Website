@@ -107,13 +107,20 @@ class Asking(unittest.TestCase):
 
 
 class Order(unittest.TestCase):
-    def test_new_then_corrections_then_unrated_then_queue(self):
+    def test_new_and_asked_first_then_newest_first(self):
         base = {'error': None, 'rating': None, 'tries': 0, 'retry_at': None, 'held': False, 'concerns': [], 'corrections': 0}
-        have = [{**base, 'audio_id': 1, 'status': 'pending', 'error': 'back in the queue'}, {**base, 'audio_id': 2, 'status': 'ready'},
-                {**base, 'audio_id': 3, 'status': 'ready', 'rating': 85, 'concerns': [{'about': 'Missing section', 'issue': 'x'}]}]
-        rows = [{'id': i, 'title': 'Covenant', 'posted_at': '2026-01-05'} for i in (1, 2, 3, 4)]
+        have = [{**base, 'audio_id': 5, 'status': 'pending', 'error': 'timed out', 'tries': 2}, {**base, 'audio_id': 4, 'status': 'ready'},
+                {**base, 'audio_id': 3, 'status': 'pending', 'error': 'back in the queue'}, {**base, 'audio_id': 1, 'status': 'pending'},
+                {**base, 'audio_id': 2, 'status': 'ready', 'rating': 85, 'concerns': [{'about': 'Missing section', 'issue': 'x'}]}]
+        rows = [{'id': i, 'title': 'Covenant', 'posted_at': f'2026-01-0{i}'} for i in (6, 5, 4, 3, 2, 1)]
         with mock.patch.object(t, 'sb', side_effect=[have, rows]):
-            self.assertEqual([r['id'] for r in t.todo()], [4, 3, 2, 1])
+            self.assertEqual([r['id'] for r in t.todo()], [6, 1, 5, 4, 3, 2])
+
+    def test_long_recordings_are_played_faster(self):
+        self.assertEqual([t.speed({'duration': m * 60}) for m in (60, 119)], [1, 1])
+        for m in (125, 155, 240):
+            self.assertLessEqual(m / t.speed({'duration': m * 60}), t.PLAY_WITHIN)
+        self.assertLessEqual(t.speed({'duration': 155 * 60}), 1.31)
 
 
 class Flow(unittest.TestCase):

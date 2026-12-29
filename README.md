@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-29 — Discussion guides: newest messages first, and longer recordings
+- **Order** (`todo()`): new uploads and messages the team asked for, then everything else with the newest message first, whether it needs writing, rating or correcting. A new message that had an error no longer drops behind the old ones.
+- **Length**: recordings up to 4 hours get a guide; the limit was 2½ hours, so "Gratitude" (2 h 35 min) was passed over on 29 Dec. Gemini's free tier takes only so much audio a minute, so anything over 2 hours is played to it faster (`speed()`, ffmpeg), and the notes on those give no times.
+- Recordings already set aside as too long stay under Not published until someone asks for them.
+
 ### 2026-12-29 — One discussion guides card in the admin
 - "Sermon discussions" and "Discussion guides" are one card, **Discussion guides**, which shows how many guides are published. The old Sermon discussions tool, for sermons on YouTube or with a transcript, opens from a link at the top of that page; its address is unchanged.
 
