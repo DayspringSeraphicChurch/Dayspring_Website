@@ -109,3 +109,32 @@
 @layer base {
   [hidden]:where(:not([hidden='until-found'])) { display: none !important; }
 }
+
+/* ---------- Mouse pointer ----------
+   Many computers use a white arrow, which gets lost on our white pages. With a mouse, the site shows
+   its own: dark with a white edge in the light theme, white with a dark edge in the dark theme. The edge
+   keeps it visible on sections of the opposite colour. Typing fields keep the computer's own cursor,
+   and so does everything in high-contrast mode.
+   In the base layer so !important also beats the cursor-pointer utilities. */
+@layer base {
+  :root, .theme-light {
+    --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='30' viewBox='0 0 26 30'%3E%3Cpath d='M3 3v21l5.4-5 3.7 8.2 4.3-1.9-3.7-8.1H20z' fill='%23141218' stroke='%23ffffff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3;
+    --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24'%3E%3Cpath d='M8 2a2 2 0 0 0-2 2v10l-.76-.76a2 2 0 0 0-2.83 2.82l3.6 3.6C7.5 21.14 9.2 22 12 22h2a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0v-1a2 2 0 0 0-4 0V9a2 2 0 0 0-4 0V4a2 2 0 0 0-2-2z' fill='%23141218' stroke='%23ffffff' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M10 9.5V12M14 10v2M18 11v1.5' stroke='%23ffffff' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") 10 3;
+  }
+  :root[data-theme='dark'] {
+    --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='30' viewBox='0 0 26 30'%3E%3Cpath d='M3 3v21l5.4-5 3.7 8.2 4.3-1.9-3.7-8.1H20z' fill='%23ffffff' stroke='%23141218' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3;
+    --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24'%3E%3Cpath d='M8 2a2 2 0 0 0-2 2v10l-.76-.76a2 2 0 0 0-2.83 2.82l3.6 3.6C7.5 21.14 9.2 22 12 22h2a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0v-1a2 2 0 0 0-4 0V9a2 2 0 0 0-4 0V4a2 2 0 0 0-2-2z' fill='%23ffffff' stroke='%23141218' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M10 9.5V12M14 10v2M18 11v1.5' stroke='%23141218' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") 10 3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='30' viewBox='0 0 26 30'%3E%3Cpath d='M3 3v21l5.4-5 3.7 8.2 4.3-1.9-3.7-8.1H20z' fill='%23ffffff' stroke='%23141218' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3;
+      --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24'%3E%3Cpath d='M8 2a2 2 0 0 0-2 2v10l-.76-.76a2 2 0 0 0-2.83 2.82l3.6 3.6C7.5 21.14 9.2 22 12 22h2a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0v-1a2 2 0 0 0-4 0V9a2 2 0 0 0-4 0V4a2 2 0 0 0-2-2z' fill='%23ffffff' stroke='%23141218' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M10 9.5V12M14 10v2M18 11v1.5' stroke='%23141218' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") 10 3;
+    }
+  }
+  @media (any-hover: hover) and (any-pointer: fine) and (forced-colors: none) {
+    :root, .theme-light { cursor: var(--cursor-arrow), auto; }
+    label, select, :is(button, input):disabled { cursor: var(--cursor-arrow), default; }
+    [class*='cursor-default'] { cursor: var(--cursor-arrow), default !important; }
+    :is(a[href], button, summary, [role='button'], [role='tab'], [type='submit'], [type='button'], [type='checkbox'], [type='radio'], [type='file'], label:has([type='checkbox'], [type='radio'], [type='file']), .tw\:cursor-pointer, .r-title):not(:disabled, .cursor-grab) { cursor: var(--cursor-hand), pointer !important; }
+  }
+}
