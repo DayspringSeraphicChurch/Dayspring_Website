@@ -27,6 +27,7 @@
   //  • Ordinary page loads: they save what was playing in sessionStorage on 'pagehide', and the dock on
   //    the next page picks it up (resuming sermons where they were; one tap if the phone blocks sound).
   import { liveVideo } from '../scripts/livevideo';
+  import { sleep } from '../scripts/sleeptimer';
   type Kind = 'live-audio' | 'live-video' | 'sermon';
   type Dock = { kind: Kind; src: string; title: string; sub?: string; id?: number; guide?: string; t?: number; at: number };
   const KEY = 'ds-dock';
@@ -48,17 +49,21 @@
   let unbind: (() => void) | null = null;
 
   const bodyPad = () => document.body.classList.toggle('has-dock', !box.hidden);
-  const subText = () => (cur?.kind === 'live-audio' ? '● Live now' : cur?.sub || '');
+  const subText = () => (cur?.kind === 'live-audio' ? '● Live now' : [sleep.mode() === 'end' ? '🌙 Stops at the end' : sleep.label() && `🌙 ${sleep.label()}`, cur?.sub].filter(Boolean).join(' · '));
+  // Remember where the listener is in a sermon (the audio library opens it there).
+  const keepPlace = () => { if (cur?.kind === 'sermon' && cur.id && audio.currentTime > 0) try { localStorage.setItem('ds-audio-' + cur.id, String(Math.floor(audio.currentTime))); } catch {} };
   const paint = () => { const on = !audio.paused; icon.setAttribute('d', on ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z'); pp.setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { bar.classList.remove('blocked'); sub.textContent = subText(); } };
 
-  function hide() {
+  function hide(keepSleep = false) {
     unbind?.(); unbind = null;
+    keepPlace();
+    if (!keepSleep) sleep.off();
     audio.pause(); audio.removeAttribute('src'); audio.load();
     if (cur?.kind === 'live-video') liveVideo.close();
     bar.hidden = true; vid.hidden = true; box.hidden = true; cur = null; save(null); bodyPad();
     bar.classList.remove('ended', 'blocked'); go.textContent = 'Open';
   }
-  box.querySelectorAll('[data-dx]').forEach((b) => b.addEventListener('click', hide));
+  box.querySelectorAll('[data-dx]').forEach((b) => b.addEventListener('click', () => hide()));
 
   // A sermon ended: offer its discussion when it has one, otherwise close.
   function finished() {
@@ -97,7 +102,10 @@
       }, 5000);
       offs.push(() => { clearInterval(h); clearTimeout(wait); });
     } else if (cur?.kind === 'sermon') {
+      on(el, 'pause', keepPlace);
       on(el, 'ended', finished);
+      sleep.attach(el, () => { userPaused = true; keepPlace(); sub.textContent = '🌙 Stopped by the sleep timer'; });
+      offs.push(sleep.onChange(() => { if (!audio.paused) sub.textContent = subText(); }));
     }
     unbind = () => offs.splice(0).forEach((f) => f());
   }
@@ -105,6 +113,7 @@
   function showBar(d: Dock, el?: HTMLAudioElement) {
     vid.hidden = true; liveVideo.close();
     cur = d; userPaused = false;
+    if (d.kind !== 'sermon') sleep.off();
     if (el && el !== audio) {
       // Take over the page's own player element (moving it in the same moment keeps it playing).
       el.removeAttribute('data-pl-audio'); el.removeAttribute('data-audio');
@@ -129,6 +138,7 @@
 
   function showVideo(d: Dock) {
     unbind?.(); unbind = null;
+    sleep.off(); // the timer is for sermons
     audio.pause(); bar.hidden = true;
     cur = d; vid.hidden = false; box.hidden = false; bodyPad();
     // Already playing on the page we just left: carry on. Otherwise start it (muted; "Sound on" unmutes).
@@ -167,8 +177,8 @@
       vid.hidden = true; box.hidden = true; cur = null; save(null); bodyPad();
       return true;
     },
-    /** The page's own player started: the dock steps aside. */
-    stop: hide,
+    /** The page's own player started: the dock steps aside (keepSleep: that player takes over the sleep timer). */
+    stop: (keepSleep = false) => hide(keepSleep),
     /** Back on the page that owns the sound: give that page the playing <audio> and close quietly. */
     release(kind: Dock['kind']): HTMLAudioElement | null {
       if (box.hidden || cur?.kind !== kind || audio.paused) return null;
@@ -200,13 +210,15 @@
       });
     }
   } else if (d && ownsPage()) save(null);
+  if (d?.kind !== 'sermon' || /^\/live\//.test(location.pathname + '/')) sleep.off();
 
   // Hand on to the next ordinary page load (sermon position included).
   addEventListener('pagehide', () => {
     if (box.hidden || !cur) return;
+    sleep.handOver(cur.kind === 'sermon' && !(audio.paused && userPaused));
     if (cur.kind === 'live-video') return save({ ...cur, at: Date.now() });
     if (audio.paused && userPaused) return save(null); // stopped on purpose; a blocked start carries on
-    if (cur.kind === 'sermon' && cur.id) try { localStorage.setItem('ds-audio-' + cur.id, String(Math.floor(audio.currentTime))); } catch {}
+    keepPlace();
     save({ ...cur, src: cur.kind === 'live-audio' ? cur.src : audio.currentSrc || cur.src, t: audio.currentTime, at: Date.now() });
   });
   // Smooth navigation swaps <body>: keep the page padding while the dock is showing.

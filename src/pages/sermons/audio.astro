@@ -13,6 +13,7 @@ const ICON = {
   queue: 'M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-2v-3h2v3h3v2h-3v3h-2v-3h-3v-2z',
   dl: 'M11 4h2v8.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM5 18h14v2H5z',
   share: 'M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z',
+  moon: 'M20.4 14.6A8.5 8.5 0 0 1 9.4 3.6a8.5 8.5 0 1 0 11 11z',
 };
 ---
 
@@ -93,12 +94,22 @@ const ICON = {
         </div>
       </div>
       <div class="tw:grid tw:justify-items-center tw:gap-1 tw:max-[901px]:[grid-area:mid]">
-        <div class="tw:flex tw:items-center tw:gap-[0.35rem]">
+        <div class="tw:flex tw:w-full tw:items-center tw:justify-center tw:gap-[0.35rem] tw:[&>button]:shrink-0">
+          <span class="tw:min-w-0 tw:flex-[0_1_44px]" aria-hidden="true"></span>
           <button type="button" class="ib tw:[&_text]:fill-current" data-skip="-15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
           <button type="button" class="ib" data-prev aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" /></svg></button>
           <button type="button" class="tw:grid tw:size-[50px] tw:cursor-pointer tw:place-items-center tw:rounded-full tw:border-0 tw:bg-orange tw:text-ink tw:[&_svg]:size-[26px] tw:[&_svg]:fill-current" data-pp aria-label="Play"><svg viewBox="0 0 24 24"><path data-icon d={ICON.play} /></svg></button>
           <button type="button" class="ib" data-next aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" /></svg></button>
           <button type="button" class="ib tw:[&_text]:fill-current" data-skip="15" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z" /><text x="12" y="16.2" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg></button>
+          <div class="tw:relative tw:shrink-0" data-sleep>
+            <button type="button" class="ib sleep-b" data-sbtn aria-expanded="false" aria-controls="sleep-menu" aria-label="Sleep timer" title="Sleep timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON.moon} /></svg><span data-sleft aria-hidden="true"></span></button>
+            <div id="sleep-menu" class="sleep-m" data-smenu role="group" aria-label="Sleep timer" hidden>
+              <p class="sleep-h">Sleep timer<small data-snote>Choose when the audio stops</small></p>
+              {[15, 30, 45, 60].map((m) => <button type="button" data-sleep-set={m} aria-pressed="false">{m} minutes</button>)}
+              <button type="button" data-sleep-set="end" aria-pressed="false">End of this message</button>
+              <button type="button" data-sleep-set="off" aria-pressed="true">Off</button>
+            </div>
+          </div>
         </div>
         <div class="tw:grid tw:w-full tw:grid-cols-[3.4rem_1fr_3.4rem] tw:items-center tw:gap-[0.6rem] tw:text-[max(12px,0.75rem)] tw:text-white/60 tw:tabular-nums">
           <span class="tw:text-right" data-cur>0:00</span>
@@ -129,6 +140,7 @@ const ICON = {
   import { myAccess, can } from '../../scripts/access';
   import { shareLink } from '../../scripts/share';
   import { onPage } from '../../scripts/page';
+  import { sleep } from '../../scripts/sleeptimer';
 
   onPage('[data-player]', (ctx) => {
 
@@ -147,12 +159,13 @@ const ICON = {
   const BIG = 20 * 1024 * 1024;
   const STEP = 60;
 
-  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; stop: () => void; current: () => unknown; release: (k: string) => HTMLAudioElement | null };
+  type DockApi = { save: (d: unknown) => void; adopt: (el: HTMLAudioElement, d: object) => void; stop: (keepSleep?: boolean) => void; current: () => unknown; release: (k: string) => HTMLAudioElement | null };
   const dock = () => (window as unknown as { dsDock?: DockApi }).dsDock;
   // Back from another page while the bottom player carries a sermon: take the same player back.
   const handedId = Number((dock()?.current() as { id?: number } | null)?.id) || 0;
   let handed = handedId ? dock()?.release('sermon') ?? null : null;
   if (handed) { handed.setAttribute('data-audio', ''); $('[data-audio]').replaceWith(handed); }
+  else if (handedId) dock()?.stop(true); // paused down there: this page's player shows it instead, at the same place
   const audio = $<HTMLAudioElement>('[data-audio]');
   const seek = $<HTMLInputElement>('[data-seek]');
   let all: Track[] = [];
@@ -413,11 +426,13 @@ const ICON = {
   // Leaving with smooth navigation: the bottom player takes over this very <audio>, so it never stops.
   // (Registered first, so it runs after this page's own listeners have been removed.)
   ctx.add(() => {
+    if (!current || audio.paused) sleep.off();
     if (current && !audio.paused) dock()?.adopt(audio, { kind: 'sermon', id: current.id, title: current.name, sub: current.speaker, guide: current.guide ? guideHref(current) : undefined });
     if ('mediaSession' in navigator) (['seekbackward', 'seekforward', 'previoustrack', 'nexttrack'] as MediaSessionAction[]).forEach((a) => { try { navigator.mediaSession.setActionHandler(a, null); } catch {} });
   });
   // Leaving with an ordinary page load: hand over through sessionStorage.
   ctx.on(window, 'pagehide', () => {
+    if (current) sleep.handOver(!audio.paused);
     if (current && !audio.paused) dock()?.save({ kind: 'sermon', id: current.id, src: audio.currentSrc || audio.src, title: current.name, sub: current.speaker, guide: current.guide ? guideHref(current) : undefined, t: audio.currentTime, at: Date.now() });
     else dock()?.save(null);
   });
@@ -503,9 +518,9 @@ const ICON = {
     $('[data-icon]').setAttribute('d', audio.paused ? ICON.play : 'M7 5h4v14H7zM13 5h4v14h-4z');
     $('[data-pp]').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
   };
-  ctx.on(audio, 'play', () => { icon(); if (dock()?.current()) dock()!.stop(); }); // the bottom player steps aside
+  ctx.on(audio, 'play', () => { icon(); if (dock()?.current()) dock()!.stop(true); }); // the bottom player steps aside
   ctx.on(audio, 'pause', icon);
-  ctx.on(audio, 'ended', () => { offerDiscussion(); step(1); });
+  ctx.on(audio, 'ended', () => { offerDiscussion(); if (!sleep.ended()) step(1); });
   ctx.on(audio, 'error', () => current && toast('This message could not be played right now. Please try again shortly.'));
   ctx.on(audio, 'loadedmetadata', () => { $('[data-dur]').textContent = clock(audio.duration); seek.max = String(Math.floor(audio.duration) || 100); });
   ctx.on(audio, 'timeupdate', () => {
@@ -528,7 +543,7 @@ const ICON = {
     (e.currentTarget as HTMLElement).textContent = `${audio.playbackRate}×`;
   });
   const qPanel = $('[data-queue]');
-  const qShow = (v: boolean) => { qPanel.hidden = !v; $('[data-qbtn]').setAttribute('aria-expanded', String(v)); };
+  const qShow = (v: boolean) => { if (v) sShow(false); qPanel.hidden = !v; $('[data-qbtn]').setAttribute('aria-expanded', String(v)); };
   $('[data-qbtn]').addEventListener('click', () => qShow(qPanel.hidden));
   $('[data-qclose]').addEventListener('click', () => qShow(false));
   $('[data-close]').addEventListener('click', () => {
@@ -537,7 +552,37 @@ const ICON = {
     $('[data-ended]').hidden = true;
     document.body.classList.remove('has-player');
     qShow(false);
+    sShow(false);
+    sleep.off();
   });
+
+  // ---- sleep timer (scripts/sleeptimer.ts; it carries on in the bottom player on other pages) ----
+  const sMenu = $('[data-smenu]');
+  const sBtn = $('[data-sbtn]');
+  const sShow = (v: boolean) => { if (v) { qShow(false); $('[data-toast]').hidden = true; } sMenu.hidden = !v; sBtn.setAttribute('aria-expanded', String(v)); };
+  function paintSleep() {
+    const mode = sleep.mode(), left = sleep.label();
+    $('[data-sleft]').textContent = left;
+    sBtn.classList.toggle('on', mode !== 'off');
+    const note = mode === 'time' ? `Stops in ${left}` : mode === 'end' ? 'Stops when this message ends' : 'Choose when the audio stops';
+    $('[data-snote]').textContent = note;
+    sBtn.setAttribute('aria-label', mode === 'off' ? 'Sleep timer' : `Sleep timer: ${note.toLowerCase()}`);
+    const on = mode === 'time' ? String(sleep.minutes()) : mode;
+    $$('[data-sleep-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sleepSet === on)));
+  }
+  sleep.attach(audio, () => toast('🌙 Sleep timer: the audio has stopped. Press play to carry on.'));
+  ctx.add(sleep.onChange(paintSleep));
+  paintSleep();
+  sBtn.addEventListener('click', () => sShow(sMenu.hidden));
+  $$('[data-sleep-set]').forEach((b) => b.addEventListener('click', () => {
+    const v = b.dataset.sleepSet!;
+    if (v === 'off' || v === 'end') sleep.set(v); else sleep.set('time', Number(v));
+    sShow(false);
+    sBtn.focus();
+    toast(v === 'off' ? 'Sleep timer is off.' : v === 'end' ? '🌙 The audio will stop when this message ends.' : `🌙 The audio will stop in ${v} minutes.`);
+  }));
+  ctx.on(document, 'click', (e) => { if (!sMenu.hidden && !(e.target as Element).closest('[data-sleep]')) sShow(false); });
+  ctx.on(document, 'keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape' && !sMenu.hidden) { sShow(false); sBtn.focus(); } });
   $('[data-pdl]').addEventListener('click', () => current && download(current));
   $('[data-pshare]').addEventListener('click', (e) => { e.stopPropagation(); current && share(current, e.currentTarget as HTMLElement); });
 
@@ -673,7 +718,7 @@ const ICON = {
 
     const qs = new URLSearchParams(location.search);
     // Opened from the menu (no ?a=) while the bottom player carried a sermon: show that one's controls.
-    const id = Number(qs.get('a')) || (handed ? handedId : 0);
+    const id = Number(qs.get('a')) || handedId;
     const t = id && all.find((x) => x.id === id);
     // A live replay (or ?tab=live) opens on the Live replays tab, where it is listed.
     if ((t && t.kind === 'Live') || /^live/i.test(qs.get('tab') ?? '')) document.querySelector<HTMLButtonElement>('[data-tab="Live"]')?.click();
@@ -740,6 +785,19 @@ const ICON = {
   :global(.player .qt b), :global(.player .qt small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :global(.player .qt b) { font-size: 0.88rem; }
   :global(.player .qt small) { font-size: max(12px, 0.75rem); color: rgba(255, 255, 255, 0.55); }
+  .player .sleep-b { width: 44px; height: 44px; align-content: center; }
+  .player .sleep-b.on { color: var(--orange); opacity: 1; }
+  .player .sleep-b.on svg { width: 17px; height: 17px; }
+  .sleep-b span { font-size: 12px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .sleep-b span:empty { display: none; }
+  .sleep-m { position: absolute; right: 0; bottom: calc(100% + 14px); z-index: 1; display: grid; width: 15rem; padding: 0.35rem; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-lg); background: #171424; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); }
+  @media (max-width: 900px) { .sleep-m { bottom: calc(100% + 64px); max-height: calc(100dvh - 15rem); overflow-y: auto; } }
+  .sleep-m[hidden] { display: none; }
+  .sleep-h { display: grid; padding: 0.5rem 0.7rem; font-size: 0.9rem; font-weight: 700; }
+  .sleep-h small { font-size: max(12px, 0.8rem); font-weight: 500; color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
+  .sleep-m button { min-height: 44px; padding: 0 0.7rem; border: 0; border-radius: 10px; background: none; color: #fff; font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
+  .sleep-m button:hover { background: rgba(255, 255, 255, 0.06); }
+  .sleep-m button[aria-pressed='true'] { background: rgba(255, 102, 0, 0.16); color: var(--orange); font-weight: 700; }
   @media (max-width: 900px) {
     :global(body.has-player) { padding-bottom: 170px; }
   }
