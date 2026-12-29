@@ -5,9 +5,10 @@ listens again and checks the guide against the recording: that gives the rating.
 Which messages: see in_rule() (from January 2025: special services and series). The media team can still ask for
 any message in Admin -> Discussion guides or the audio library (a 'pending' row): those skip the rule.
 
-Rating (0-100) = the lower of certainty (is each point really in the recording, and could it be heard clearly) and
+Rating (0-100) = the lower of certainty (is each point really in the recording, and, below HEARD_ENOUGH, how clearly it could be heard) and
 cleanliness (spelling, grammar, ready to read). Above PUBLISH_ABOVE it is published at once; otherwise it waits in
-Admin -> Discussion guides with notes on what to look at. A guide the team chose to hold is rated, never published.
+Admin -> Discussion guides with notes on what to look at. Before that the AI gets one go at correcting the guide from
+those notes, and it is rated again. A guide the team chose to hold is rated, never published.
 
 Nothing needs a manual retry: when Gemini's free daily allowance is used up the run stops and the next runs carry
 on after it resets (midnight Pacific, 9 AM in Lagos in winter). Other errors are tried again the next day, and only
@@ -34,6 +35,7 @@ PER_RUN = int(os.environ.get('PER_RUN', '12'))
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '150'))  # skip anything longer (not a sermon upload)
 MAX_TRIES = 5
 PUBLISH_ABOVE = 92
+HEARD_ENOUGH = 80  # percent of the preaching the checker could hear; only below this does the sound lower the rating
 START_WITHIN = 40 * 60  # seconds: no new message is started later than this into a run
 H = {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'application/json'}
 
@@ -85,11 +87,13 @@ own ideas (never invent points he did not make). Plain, warm English. Return ONL
 {"summary": ["..."], "highlights": [{"point": "...", "detail": "..."}], "scriptures": ["..."],
  "starter": "...", "highlightQuestions": ["..."], "additionalQuestions": ["..."],
  "prayerPrompt": "...", "prayer": "...", "topics": ["..."]}
-- summary: 1-2 short paragraphs (each a string) saying what the message is about and its main call.
-- highlights: the 3-5 main points in the order preached; point = one sentence, detail = 1-2 sentences explaining it.
-- scriptures: every Bible passage read or referred to, as "John 3:16" or "Matthew 1:17-25".
+- summary: <PARAGRAPHS> short paragraphs (each a string) saying what the message is about and its main call.
+- highlights: the <POINTS> main points in the order preached; point = one sentence, detail = 1-2 sentences explaining it.
+  Cover the whole message to the end: every section the preacher spent real time on gets a point.
+- scriptures: every Bible passage read or referred to, as "John 3:16" or "Matthew 1:17-25". Give only the verses really read
+  or quoted; if only the chapter was named, give the chapter ("Deuteronomy 28"). Never add one that merely fits.
 - starter: one easy conversation starter question linked to the theme.
-- highlightQuestions: 4-5 questions, one following each highlight, that help people apply it.
+- highlightQuestions: <POINTS> questions, one following each highlight, that help people apply it.
 - additionalQuestions: 2-3 deeper questions.
 - prayerPrompt: one or two sentences inviting the group to share prayer requests linked to the message.
 - prayer: a short closing prayer (3-5 sentences) the group can say together.
@@ -103,7 +107,8 @@ strictly against what is really said in the recording. Do not assume the guide i
 {"items": [{"id": "H1", "verdict": "yes|partly|no", "heard": "...", "issue": "..."}],
  "audible": 0, "cleanliness": 0, "concerns": [{"about": "...", "issue": "...", "major": true}]}
 - items: one entry for EVERY id in "to_check". yes = the preacher clearly says this; partly = some of it is said, or it is
-  stretched; no = not said, wrong, or you cannot find it. For a scripture: was that passage read or referred to?
+  stretched; no = not said, wrong, or you cannot find it. For a scripture: was that passage read or referred to? A whole
+  chapter ("Deuteronomy 28") is yes if the chapter was named.
   heard = about when, and in a few words what is said. issue = what is wrong, in one plain sentence (empty for yes).
 - audible: 0-100, how much of the preaching you could hear and understand well enough to judge.
 - cleanliness: 0-100, how ready the whole guide is to read: spelling, grammar, complete sentences, clear questions, no repetition.
@@ -113,6 +118,25 @@ strictly against what is really said in the recording. Do not assume the guide i
 
 The guide:
 """
+
+
+CORRECT = """
+
+A guide was already written from this recording, and someone who listened again left notes on it. Both are below. Listen to the
+recording yourself and return the whole guide, corrected, in the same JSON:
+- Act on every note you find to be right: take out or reword what was not said, add the sections that are missing, correct or
+  remove scriptures. If a note is wrong, leave that part as it is.
+- Leave out private details about people who are not public figures.
+- Keep everything that was already right, and keep one question for each highlight.
+
+"""
+
+
+def writing_prompt(row):
+    """A two-hour message needs more points than a short one."""
+    minutes = (row.get('duration') or 0) / 60
+    points, paragraphs = ('3-5', '1-2') if minutes <= 45 else ('5-7', '2') if minutes <= 90 else ('6-9', '2-3')
+    return PROMPT.replace('<POINTS>', points).replace('<PARAGRAPHS>', paragraphs)
 
 
 def sb(method, path, **kw):
@@ -147,11 +171,12 @@ def save(row, **fields):
 
 
 def todo():
-    """Messages to work on, in order: new and asked for by the team, then drafts with no rating yet, then the queue."""
-    have = {r['audio_id']: r for r in sb('GET', 'audio_transcripts?select=audio_id,status,error,rating,tries,retry_at,updated_at,model')}
+    """Messages to work on, in order: new and asked for by the team, then drafts with no rating yet, drafts to
+    correct, then the queue."""
+    have = {r['audio_id']: r for r in sb('GET', 'audio_transcripts?select=audio_id,status,error,rating,held,concerns,corrections,tries,retry_at,updated_at,model')}
     rows = sb('GET', 'audio_messages?select=id,title,duration,posted_at,size,mime,file_id,audio_url&hidden=is.false'
               '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=1000')
-    first, unrated, queue = [], [], []
+    first, unrated, fix, queue = [], [], [], []
     for r in rows:
         t = r['tx'] = have.get(r['id'])
         if t and t['retry_at'] and datetime.fromisoformat(t['retry_at']) > now():
@@ -168,7 +193,9 @@ def todo():
             (queue if t['error'] or t['tries'] else first).append(r)
         elif t['status'] == 'ready' and t['rating'] is None and t['tries'] < MAX_TRIES:
             unrated.append(r)
-    return first + unrated + sorted(queue, key=lambda r: r['tx']['tries'])
+        elif to_correct(t) and t['tries'] < MAX_TRIES:
+            fix.append(r)
+    return first + unrated + fix + sorted(queue, key=lambda r: r['tx']['tries'])
 
 
 class NotYet(Exception):
@@ -322,14 +349,22 @@ def rate(guide, out):
             stop = stop or c.get('major') is not False
             notes.append({'about': str(c.get('about') or 'Guide').strip(), 'issue': str(c['issue']).strip()})
     audible, cleanliness = percent(out.get('audible')), percent(out.get('cleanliness'))
-    if audible <= PUBLISH_ABOVE:
+    if audible < HEARD_ENOUGH:
         notes.append({'about': 'Recording', 'issue': f'Only about {audible}% of the preaching could be heard clearly.'})
     if cleanliness <= PUBLISH_ABOVE:
         notes.append({'about': 'Wording', 'issue': 'The spelling, grammar or wording needs a read-through.'})
-    certainty = min(int(100 * points / max(1, len(items))), audible)
+    certainty = int(100 * points / max(1, len(items)))
+    if audible < HEARD_ENOUGH:
+        certainty = min(certainty, audible)
     if stop:  # one point that was never preached is enough to need a person, however many others are right
         certainty = min(certainty, 85)
     return {'rating': min(certainty, cleanliness), 'certainty': certainty, 'cleanliness': cleanliness, 'concerns': notes[:20]}
+
+
+def to_correct(tx):
+    """Rated too low to publish, with notes the AI can act on, and not corrected before. Never one the team has in hand."""
+    return (tx['status'] == 'ready' and tx['rating'] is not None and tx['rating'] <= PUBLISH_ABOVE and not tx['held']
+            and not tx['corrections'] and any(c.get('about') != 'Recording' for c in tx['concerns'] or []))
 
 
 def check(row, info):
@@ -349,14 +384,33 @@ def check(row, info):
 
 def write(row, info):
     """True if a guide was written and saved."""
-    turn = ((row.get('tx') or {}).get('tries') or 0) % len(MODELS)  # after an error, start with another model
-    out, model = ask(info, PROMPT, MODELS[turn:] + MODELS[:turn])
+    out, model = ask(info, writing_prompt(row), turns(row))
     if out.get('music') or not out.get('summary'):
         save(row, status='skipped', error='song, not a sermon (no message heard)', tries=0, retry_at=None)
         print('  music only: skipped', flush=True)
         return False
+    return keep(row, out, model, corrections=0)
+
+
+def correct(row, info):
+    """One go at putting the checker's notes right. True if saved; it still has to be rated again."""
+    tx = sb('GET', f"audio_transcripts?select=guide,concerns,topics&audio_id=eq.{row['id']}")[0]
+    out, model = ask(info, writing_prompt(row) + CORRECT + json.dumps({'guide': {**tx['guide'], 'topics': tx['topics']}, 'notes': tx['concerns']}, ensure_ascii=False), turns(row))
+    if not clean_guide(out)['summary'] or not clean_guide(out)['highlights']:
+        raise ValueError('the corrected guide came back incomplete')
+    print('  corrected from the notes', flush=True)
+    return keep(row, out, model, corrections=1)
+
+
+def turns(row):
+    """After an error, start with another model."""
+    turn = ((row.get('tx') or {}).get('tries') or 0) % len(MODELS)
+    return MODELS[turn:] + MODELS[:turn]
+
+
+def keep(row, out, model, **more):
     guide = clean_guide(out)
-    return save(row, status='ready', model=model, error=None, guide=guide, transcript=None, summary=' '.join(guide['summary']),
+    return save(row, **more, status='ready', model=model, error=None, guide=guide, transcript=None, summary=' '.join(guide['summary']),
                 key_points=[h['point'] for h in guide['highlights']], scriptures=guide['scriptures'], topics=texts(out.get('topics')),
                 rating=None, certainty=None, cleanliness=None, concerns=[], checked_at=None, tries=0, retry_at=None)
 
@@ -372,7 +426,12 @@ def work(row):
                     f.write(chunk)
         info = gemini_upload(path, mime if mime.startswith('audio/') else 'audio/mpeg')
     try:
-        if (row.get('tx') or {}).get('status') == 'ready' or write(row, info):
+        tx = row.get('tx') or {}
+        if tx.get('status') != 'ready' and not write(row, info):
+            return
+        if row['tx']['rating'] is None:
+            check(row, info)
+        if to_correct(row['tx']) and correct(row, info):
             check(row, info)
     finally:
         requests.delete(f"https://generativelanguage.googleapis.com/v1beta/{info['name']}?key={GEMINI}", timeout=30)

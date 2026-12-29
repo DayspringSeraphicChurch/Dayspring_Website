@@ -41,11 +41,18 @@ class Rating(unittest.TestCase):
         return t.rate(GUIDE, {**GOOD, **change})
 
     def test_good(self):
-        self.assertEqual(self.rate(), {'rating': 95, 'certainty': 97, 'cleanliness': 95, 'concerns': []})
+        self.assertEqual(self.rate(), {'rating': 95, 'certainty': 100, 'cleanliness': 95, 'concerns': []})
 
     def test_92_waits_93_goes(self):
         self.assertFalse(self.rate(cleanliness=92.9)['rating'] > t.PUBLISH_ABOVE)
         self.assertTrue(self.rate(cleanliness=93)['rating'] > t.PUBLISH_ABOVE)
+
+    def test_sound_counts_only_below_80(self):
+        fine = self.rate(audible=80)
+        self.assertEqual((fine['certainty'], fine['concerns']), (100, []))
+        poor = self.rate(audible=79)
+        self.assertEqual((poor['certainty'], poor['concerns'][0]['about']), (79, 'Recording'))
+        self.assertEqual(self.rate(audible=88, items=GOOD['items'][:3])['certainty'], 75)  # a point not found still counts
 
     def test_never_publishes_on_gaps(self):
         for bad in ({'items': GOOD['items'][:3]}, {'items': []}, {'audible': None}, {'cleanliness': 'good'},
@@ -101,7 +108,7 @@ class Asking(unittest.TestCase):
 class Flow(unittest.TestCase):
     """main() against a tiny in-memory table."""
     def run_job(self, tx, answers, title='Grace_Pt 1'):
-        self.tx = {'audio_id': 1, 'error': None, 'rating': None, 'tries': 0, 'retry_at': None, 'updated_at': 'v1', 'model': None, 'held': False, 'guide': GUIDE, **tx} if tx else None
+        self.tx = {'audio_id': 1, 'error': None, 'rating': None, 'tries': 0, 'retry_at': None, 'updated_at': 'v1', 'model': None, 'held': False, 'concerns': [], 'corrections': 0, 'topics': [], 'guide': GUIDE, **tx} if tx else None
 
         def sb(method, path, **kw):
             if method == 'GET' and path.startswith('audio_messages'):
@@ -110,7 +117,7 @@ class Flow(unittest.TestCase):
                 return [dict(self.tx)] if self.tx else []
             if method == 'PATCH' and kw['params']['updated_at'] != f"eq.{self.tx['updated_at']}":
                 return []
-            self.tx = {**(self.tx or {'tries': 0, 'held': False, 'rating': None, 'retry_at': None}), **kw['json']}
+            self.tx = {**(self.tx or {'tries': 0, 'held': False, 'rating': None, 'retry_at': None, 'concerns': [], 'corrections': 0, 'topics': []}), **kw['json']}
             return [dict(self.tx)]
         got = mock.MagicMock(); got.__enter__.return_value.iter_content.return_value = [b'x']
         t.USED.clear(); t.GONE.clear()
@@ -125,9 +132,33 @@ class Flow(unittest.TestCase):
         r = self.run_job(None, [({**GUIDE, 'topics': []}, 'm'), (GOOD, 'n')])
         self.assertEqual((r['status'], r['rating'], r['approved_by']), ('approved', 95, None))
 
-    def test_low_rating_waits_with_notes(self):
-        r = self.run_job({'status': 'ready'}, [({**GOOD, 'cleanliness': 80}, 'n')])
-        self.assertEqual((r['status'], r['rating'], len(r['concerns'])), ('ready', 80, 1))
+    def test_low_rating_is_corrected_once_then_published(self):
+        r = self.run_job({'status': 'ready'}, [({**GOOD, 'cleanliness': 80}, 'n'), ({**GUIDE}, 'm'), (GOOD, 'n')])
+        self.assertEqual((r['status'], r['rating'], r['corrections']), ('approved', 95, 1))
+
+    def test_still_low_after_one_correction_waits_with_notes(self):
+        low = ({**GOOD, 'cleanliness': 80}, 'n')
+        r = self.run_job({'status': 'ready'}, [low, ({**GUIDE}, 'm'), low])
+        self.assertEqual((r['status'], r['rating'], len(r['concerns']), self.asked), ('ready', 80, 1, 3))
+        self.run_job(r, []); self.assertEqual(self.asked, 0)
+
+    def test_nothing_to_correct_when_only_the_sound_is_poor(self):
+        r = self.run_job({'status': 'ready'}, [({**GOOD, 'audible': 70}, 'n')])
+        self.assertEqual((r['status'], r['rating'], r['corrections']), ('ready', 70, 0))
+
+    def test_team_guides_are_never_corrected(self):
+        r = {'status': 'ready', 'rating': 80, 'concerns': [{'about': 'Highlight 1', 'issue': 'x'}], 'held': True}
+        self.run_job(r, []); self.assertEqual(self.asked, 0)
+        self.run_job({**r, 'held': False}, [({**GUIDE}, 'm'), (GOOD, 'n')]); self.assertEqual(self.asked, 2)
+
+    def test_correction_kept_for_rating_when_allowance_ends(self):
+        r = self.run_job({'status': 'ready', 'rating': 80, 'concerns': [{'about': 'Highlight 1', 'issue': 'x'}]}, [({**GUIDE}, 'm'), t.UsedUp()])
+        self.assertEqual((r['rating'], r['corrections']), (None, 1))
+
+    def test_longer_message_more_points(self):
+        self.assertIn('the 3-5 main', t.writing_prompt({'duration': 1800}))
+        self.assertIn('the 6-9 main', t.writing_prompt({'duration': 6900}))
+        self.assertNotIn('<P', t.writing_prompt({'duration': None}))
 
     def test_held_is_rated_but_not_published(self):
         r = self.run_job({'status': 'ready', 'held': True}, [(GOOD, 'n')])
