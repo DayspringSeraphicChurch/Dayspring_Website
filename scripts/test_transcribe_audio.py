@@ -27,13 +27,14 @@ class Rule(unittest.TestCase):
                'Resounding Victory 2 Pst. Sam Makanju 2nd Mar. 2025', 'Easter Sunday Pst Sam Makanju 20 Apr 2025', 'vigil 24/04/26',
                'Shilo Sunday 5 Pst Sam Makanju 2nd Feb. 2025', 'Word Feast Day 2_Session 2_The Gospel of His Grace _ Pst Sam Makanju…',
                'Church, Politics and Governance', 'Church, Politics and Governance_Part 2']
-        no = ['PRAYER HOUR 10TH MARCH, 2026', 'PRAYER HOUR - DEC 1ST', 'PRAYER MEETING 16 JUNE, 2026', 'PRAYER MEETING 02 JUNE, 2026', 'BIBLE STUDY 19/06/2025',
-              'Gratitude', "Words Don't Die", 'Covenant', 'When God Seems Silent', 'Charge - Pst Sam Makanju  - 30th Mar. 2025',
-              'Traveling prayer 2nd July', 'Traveling prayer 3rd July', 'The Normal Christian Life - Pst Sam MAkanju - 25th May 2025']
-        rows = [{'id': i, 'title': x, 'posted_at': '2026-01-05'} for i, x in enumerate(yes + no)]
-        for r in rows:
-            self.assertEqual(t.in_rule(r, rows), r['title'] in yes, r['title'])
-        self.assertFalse(t.in_rule({'id': 99, 'title': 'Grace_Pt 1', 'posted_at': '2024-12-29'}, rows))
+        yes += ['BIBLE STUDY 19/06/2025', 'Discovery Bible Study 7th Aug 25', 'Gratitude', "Words Don't Die", 'Covenant', 'Pst Sam Makanju',
+                'Charge - Pst Sam Makanju  - 30th Mar. 2025', 'Why Do We Come To Church.mp3', 'Prophetic Declaration']
+        no = ['PRAYER HOUR 10TH MARCH, 2026', 'PRAYER HOUR - DEC 1ST', 'PRAYER HOUR_14TH OCT 2025', 'PRAYER MEETING 16 JUNE, 2026', 'PRAYER MEETING',
+              'Tuesday Prayer Meeting 12th Aug 2025 - Pst Sam Makanju', 'Traveling prayer 2nd July', 'NMNM (New Morning New Mercy) \u2014 Thu, 2 Jul 2026',
+              'TUESDAY 22/06/2026', '2025-07-01', 'Media_Technical Unit Presentation', '', None]
+        for x in yes + no:
+            self.assertEqual(t.in_rule({'title': x, 'posted_at': '2026-01-05'}), x in yes, x)
+        self.assertFalse(t.in_rule({'title': 'Grace_Pt 1', 'posted_at': '2024-12-29'}))
 
 
 class Rating(unittest.TestCase):
