@@ -591,10 +591,10 @@ const ICON = {
     b.addEventListener('click', async () => {
       b.disabled = true;
       const sbc = supabase();
-      const { error } = await sbc!.from('audio_transcripts').upsert({ audio_id: t.id, status: 'pending', error: null, updated_at: new Date().toISOString() });
+      const { error } = await sbc!.from('audio_transcripts').upsert({ audio_id: t.id, status: 'pending', error: null, tries: 0, retry_at: null, updated_at: new Date().toISOString() });
       if (error) { b.disabled = false; return toast('Could not queue it: ' + error.message); }
       txStatus.set(t.id, 'pending'); b.textContent = '📝 Queued';
-      toast('Queued: the discussion guide will be ready for review in Admin → Discussion guides within about an hour.');
+      toast('Queued: the AI takes it first at its next run. A guide rated above 92% is published by itself; others wait in Admin → Discussion guides.');
     });
     return b;
   }

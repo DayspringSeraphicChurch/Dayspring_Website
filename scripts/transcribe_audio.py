@@ -1,28 +1,80 @@
 """Make home-cell discussion guides for uploaded sermons (never live replays) with Google Gemini.
-Gemini listens to the audio and writes the guide directly (no full transcript is kept).
+Gemini listens to the audio and writes the guide directly (no full transcript is kept). A second request then
+listens again and checks the guide against the recording: that gives the rating.
 
-Picks messages from audio_messages that were uploaded (Telegram bot or the admin upload page), are not
-hidden, and have no transcript row yet; newest first, a few per run so it stays inside Gemini's free
-allowance. Saves the guide (jsonb `guide`) + summary/scriptures/topics (for search) to audio_transcripts with
-status 'ready'; the team approves it in Admin -> Discussion guides before visitors see it.
+Which messages: see in_rule() (from January 2025: special services and series). The media team can still ask for
+any message in Admin -> Discussion guides or the audio library (a 'pending' row): those skip the rule.
 
-Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, optional GEMINI_MODEL, PER_RUN, SITE.
+Rating (0-100) = the lower of certainty (is each point really in the recording, and could it be heard clearly) and
+cleanliness (spelling, grammar, ready to read). Above PUBLISH_ABOVE it is published at once; otherwise it waits in
+Admin -> Discussion guides with notes on what to look at. A guide the team chose to hold is rated, never published.
+
+Nothing needs a manual retry: when Gemini's free daily allowance is used up the run stops and the next runs carry
+on after it resets (midnight Pacific, 9 AM in Lagos in winter). Other errors are tried again the next day, and only
+after MAX_TRIES tries does a message show as failed.
+
+Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, optional GEMINI_MODEL, PER_RUN.
 """
-import json, os, re, sys, tempfile, time
+import json, os, re, tempfile, time
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import requests
 
 SB = os.environ['SUPABASE_URL'].rstrip('/')
 KEY = os.environ['SUPABASE_SERVICE_ROLE_KEY']
 GEMINI = os.environ.get('GEMINI_API_KEY', '')
-MODEL = os.environ.get('GEMINI_MODEL') or 'gemini-3.8-flash'
-# If the first model is busy (503) or not available (404), try the next one.
-MODELS = list(dict.fromkeys([MODEL, 'gemini-3.5-flash', 'gemini-2.5-flash']))
+# Each model has its own free allowance. One that is busy, used up or not offered to us is passed over for the next.
+MODELS = list(dict.fromkeys([os.environ.get('GEMINI_MODEL') or 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.6-flash']))
 # Songs (choir renditions, hymns) are not sermons: nothing to transcribe.
 MUSIC = re.compile(r'\b(hymn|choir|chior|rendition|ministration|minstration|song|special number|praise session|worship session)s?\b', re.I)
-SITE = os.environ.get('SITE', 'https://www.dayspringsc.org')
 PER_RUN = int(os.environ.get('PER_RUN', '3'))
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '150'))  # skip anything longer (not a sermon upload)
+MAX_TRIES = 5
+PUBLISH_ABOVE = 92
+START_WITHIN = 30 * 60  # seconds: no new message is started later than this into a run
 H = {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'application/json'}
+
+# ---- which messages get a guide --------------------------------------------------------------------------------
+RULE_FROM = '2025-01-01'
+OUTSIDE = 'outside the guide rule so far'  # looked at again each run: a message can become part of a series later
+SPECIAL = re.compile(r"\b(camp|nehemiah|gap\s*'?\s*\d{2,4}|isc|swc|flc|word\s*feast|miracle service|holy ghost service|impartation"
+                     r"|vigil|convergence|retreat|easter|christmas|carol|shiloh?|fasting|spec\w*al (prayer|service|programme|program)"
+                     r"|7 hours|convention|conference|revival|thanksgiving|cross\s?over|anniversary)\b", re.I)
+WEEKLY = re.compile(r'\b(prayer (meeting|hour)|travell?ing prayer|bible study|nmnm|new morning new mercy|(sun|mon|tues|wednes|thurs|fri|satur)day service)\b', re.I)
+MONTH = r'(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*'
+DATE = re.compile(rf'\b\d{{1,2}}(st|nd|rd|th)?\s*(of\s+)?{MONTH}\b[\s.,]*(\d{{2,4}})?|\b\d{{1,4}}[/-]\d{{1,2}}[/-]\d{{2,4}}\b', re.I)
+PREACHER = re.compile(r'\b(pst|pastor|prophet|pro|min|minister|bro|sis|dr|rev|evang|evangelist|apostle)\b.*', re.I)
+PART = re.compile(r'\b(pt|part)[\s.]*\d+', re.I)
+
+
+def name_of(title):
+    """The message's own name: no file ending, date or preacher."""
+    t = re.sub(r'\.(mp3|m4a|wav|ogg|aac)$', '', title or '', flags=re.I).replace('_', ' - ')
+    return PREACHER.sub('', DATE.sub(' ', t)).strip()
+
+
+def series_of(title):
+    """'THE BIG PICTURE - PART 5' and 'The Big Picture: Wisdom' -> 'the big picture'."""
+    first = next((p for p in re.split(r'[-:;|\u2013\u2014]', name_of(title)) if p.strip()), '')
+    first = re.sub(r'\s+(l+|I+)\s*$', '', first)  # "l" and "II" typed as separators
+    first = re.sub(r'\b(pt|part)?[\s.]*\d+\s*$', '', first.strip(), flags=re.I)
+    return re.sub(r'[^a-z0-9]+', ' ', first.lower()).strip()
+
+
+def in_rule(row, all_rows):
+    if row['posted_at'] < RULE_FROM:
+        return False
+    title = row.get('title') or ''
+    if SPECIAL.search(title.replace('_', ' ')):
+        return True
+    if WEEKLY.search(title.replace('_', ' ')):
+        return False
+    if PART.search(name_of(title)):
+        return True
+    s = series_of(title)
+    return len(s) >= 8 and ' ' in s and any(
+        o['id'] != row['id'] and o['posted_at'] >= RULE_FROM and series_of(o.get('title')) == s for o in all_rows)
+
 
 PROMPT = """Listen to this sermon from Dayspring Seraphic Church (Cherubim & Seraphim), Akure, Nigeria. Speech is mostly
 Nigerian English, sometimes Yoruba. Do NOT transcribe it. Write a home-cell discussion guide from it, in the preacher's
@@ -42,28 +94,90 @@ own ideas (never invent points he did not make). Plain, warm English. Return ONL
 If the recording is mostly music or singing with no real message, return {"summary": [], "music": true}."""
 
 
+CHECK = """Listen to this recording from Dayspring Seraphic Church, Akure, Nigeria (Nigerian English, sometimes Yoruba).
+Below is a discussion guide that was written from it. It may be published without anyone reading it, so check it
+strictly against what is really said in the recording. Do not assume the guide is right. Return ONLY JSON:
+{"items": [{"id": "H1", "verdict": "yes|partly|no", "heard": "...", "issue": "..."}],
+ "audible": 0, "cleanliness": 0, "concerns": [{"about": "...", "issue": "...", "major": true}]}
+- items: one entry for EVERY id in "to_check". yes = the preacher clearly says this; partly = some of it is said, or it is
+  stretched; no = not said, wrong, or you cannot find it. For a scripture: was that passage read or referred to?
+  heard = about when, and in a few words what is said. issue = what is wrong, in one plain sentence (empty for yes).
+- audible: 0-100, how much of the preaching you could hear and understand well enough to judge.
+- cleanliness: 0-100, how ready the whole guide is to read: spelling, grammar, complete sentences, clear questions, no repetition.
+- concerns: anything else a pastor should look at. major = true if it should not go on a public website unread: a main point of
+  the message is missing, a question or prayer teaches something the preacher did not, private details about a person who is
+  not a public figure (health, money, family, a testimony with a name), or anything hurtful. Empty list if there is nothing.
+
+The guide:
+"""
+
+
 def sb(method, path, **kw):
     r = requests.request(method, f'{SB}/rest/v1/{path}', headers={**H, **kw.pop('headers', {})}, timeout=60, **kw)
     r.raise_for_status()
     return r.json() if r.text else None
 
 
+def now():
+    return datetime.now(timezone.utc)
+
+
+def tomorrow():
+    """Just after Gemini's free daily allowance resets (midnight Pacific)."""
+    pacific = now().astimezone(ZoneInfo('America/Los_Angeles'))
+    return (pacific.replace(hour=0, minute=10, second=0, microsecond=0) + timedelta(days=1)).astimezone(timezone.utc).isoformat()
+
+
+def save(row, **fields):
+    """Write the row, unless the team changed it while we were listening. True if saved."""
+    fields['updated_at'] = now().isoformat()
+    back = {'Prefer': 'return=representation'}
+    if row.get('tx'):
+        got = sb('PATCH', 'audio_transcripts', params={'audio_id': f"eq.{row['id']}", 'updated_at': f"eq.{row['tx']['updated_at']}"}, json=fields, headers=back)
+    else:
+        got = sb('POST', 'audio_transcripts', json={'audio_id': row['id'], **fields}, headers={'Prefer': 'return=representation,resolution=ignore-duplicates'})
+    if not got:
+        print('  changed by the team meanwhile: left alone', flush=True)
+        return False
+    row['tx'] = got[0]
+    return True
+
+
 def todo():
-    # A failure because Gemini was busy (5xx) is tried again on the next run.
-    have = sb('GET', 'audio_transcripts?select=audio_id,status,error')
-    asked = {r['audio_id'] for r in have if r['status'] == 'pending'}  # the media team pressed "Transcribe"
-    done = {r['audio_id'] for r in have
-            if r['status'] != 'pending' and not (r['status'] == 'failed' and re.search(r'\b5\d\d\b', r.get('error') or ''))}
-    rows = sb('GET', 'audio_messages?select=id,title,duration,source,size,mime,file_id,audio_url&hidden=is.false'
+    """Messages to work on, in order: new and asked for by the team, then drafts with no rating yet, then the queue."""
+    have = {r['audio_id']: r for r in sb('GET', 'audio_transcripts?select=audio_id,status,error,rating,tries,retry_at,updated_at,model')}
+    rows = sb('GET', 'audio_messages?select=id,title,duration,posted_at,size,mime,file_id,audio_url&hidden=is.false'
               '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=1000')
+    first, unrated, queue = [], [], []
     for r in rows:
-        r['asked'] = r['id'] in asked
-    rows = [r for r in rows if r['id'] not in done]
-    return sorted(rows, key=lambda r: not r['asked'])  # requested ones first
+        t = r['tx'] = have.get(r['id'])
+        if t and t['retry_at'] and datetime.fromisoformat(t['retry_at']) > now():
+            continue
+        if not t or (t['status'] == 'skipped' and t['error'] == OUTSIDE):
+            why = ('song, not a sermon' if MUSIC.search(r.get('title') or '') else
+                   OUTSIDE if not in_rule(r, rows) else
+                   'longer than limit' if (r.get('duration') or 0) > MAX_MIN * 60 else None)
+            if not why:
+                first.append(r)
+            elif not t or why != OUTSIDE:
+                save(r, status='skipped', error=why)
+        elif t['status'] == 'pending':
+            (queue if t['error'] or t['tries'] else first).append(r)
+        elif t['status'] == 'ready' and t['rating'] is None and t['tries'] < MAX_TRIES:
+            unrated.append(r)
+    return first + unrated + sorted(queue, key=lambda r: r['tx']['tries'])
 
 
 class NotYet(Exception):
-    pass
+    """The recording isn't there yet."""
+
+
+class Busy(Exception):
+    """Gemini is overloaded: try at the next run."""
+
+
+class UsedUp(Exception):
+    """Today's free allowance is finished on every model."""
 
 
 def source_url(row):
@@ -100,84 +214,201 @@ def gemini_upload(path, mime):
     raise RuntimeError('Gemini did not finish processing the file')
 
 
-def transcribe(row):
+def why_429(res):
+    """Gemini names the limit that was hit, such as GenerateRequestsPerDayPerProjectPerModel-FreeTier."""
+    try:
+        return ' '.join(v.get('quotaId', '') for d in res.json()['error'].get('details', []) for v in d.get('violations', []))
+    except Exception:  # noqa: BLE001
+        return ''
+
+
+USED, GONE = set(), set()  # models finished for today / not offered to us, remembered for this run
+
+
+def ask(info, prompt, order):
+    """Send the recording and a prompt; returns (answer, model)."""
+    busy = False
+    body = {'contents': [{'parts': [{'file_data': {'mime_type': info['mimeType'], 'file_uri': info['uri']}}, {'text': prompt}]}],
+            'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.2, 'maxOutputTokens': 16384}}
+    for model in order:
+        if model in USED | GONE:
+            continue
+        for wait in (0, 30, 90):
+            time.sleep(wait)
+            res = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI}', json=body, timeout=900)
+            limit = why_429(res) if res.status_code == 429 else ''
+            if res.status_code in (500, 502, 503, 504) or 'PerMinute' in limit and 'PerDay' not in limit:
+                busy = True
+                print(f'  {model} busy ({res.status_code} {limit}), waiting', flush=True)
+                continue
+            break
+        if res.status_code in (500, 502, 503, 504):
+            continue
+        if res.status_code == 429:
+            print(f'  {model}: allowance used up ({limit or "no limit named"})', flush=True)
+            if 'PerMinute' not in limit or 'PerDay' in limit:
+                USED.add(model)
+            continue
+        if res.status_code == 404:
+            print(f'  {model}: not offered to us (404)', flush=True)
+            GONE.add(model)
+            continue
+        res.raise_for_status()
+        cand = (res.json().get('candidates') or [{}])[0]
+        text = ''.join(p.get('text', '') for p in (cand.get('content') or {}).get('parts', []) if not p.get('thought'))
+        if not text:
+            raise ValueError(f"empty answer from the AI ({cand.get('finishReason')})")
+        out = json.loads(text)
+        if isinstance(out, list):
+            out = out[0]
+        if not isinstance(out, dict):
+            raise ValueError('json answer was not an object')
+        return out, model
+    if len(GONE) == len(MODELS):
+        raise SystemExit('None of the Gemini models are offered to this key any more: update MODELS.')
+    raise Busy('Gemini is busy') if busy else UsedUp()
+
+
+def texts(v):
+    return [str(x).strip() for x in (v if isinstance(v, list) else []) if str(x).strip()]
+
+
+def clean_guide(out):
+    return {'summary': texts(out.get('summary')), 'scriptures': texts(out.get('scriptures')),
+            'highlights': [{'point': str(h['point']).strip(), 'detail': str(h.get('detail') or '').strip()} for h in (out.get('highlights') or []) if isinstance(h, dict) and h.get('point')],
+            'starter': str(out.get('starter') or '').strip(), 'highlightQuestions': texts(out.get('highlightQuestions')),
+            'additionalQuestions': texts(out.get('additionalQuestions')), 'prayerPrompt': str(out.get('prayerPrompt') or '').strip(),
+            'prayer': str(out.get('prayer') or '').strip()}
+
+
+def check_items(guide):
+    """{id: (label for the team, text to check)}"""
+    items = {f'S{i}': (f'Summary, paragraph {i}', x) for i, x in enumerate(guide.get('summary') or [], 1)}
+    items |= {f'H{i}': (f'Highlight {i}', f"{h.get('point', '')} {h.get('detail') or ''}".strip()) for i, h in enumerate(guide.get('highlights') or [], 1)}
+    return items | {f'R{i}': (f'Scripture: {x}', x) for i, x in enumerate(guide.get('scriptures') or [], 1)}
+
+
+def percent(v):
+    try:
+        return max(0, min(100, int(float(v))))
+    except (TypeError, ValueError):
+        return 0  # no figure given: never publish on a guess
+
+
+def rate(guide, out):
+    """The checker says what it heard; the figures are worked out here. Anything it leaves out counts against the guide."""
+    items = check_items(guide)
+    said = {str(x.get('id')): x for x in (out.get('items') or []) if isinstance(x, dict)}
+    points, notes, stop = 0.0, [], not guide.get('summary') or not guide.get('highlights')
+    if stop:
+        notes.append({'about': 'Guide', 'issue': 'The summary or the highlights are missing.'})
+    for key, (label, _) in items.items():
+        x = said.get(key) or {}
+        verdict, issue = str(x.get('verdict')).lower(), str(x.get('issue') or '').strip()
+        if verdict == 'yes' and str(x.get('heard') or '').strip():
+            points += 1
+        elif verdict in ('yes', 'partly'):
+            points += 0.5
+            notes.append({'about': label, 'issue': issue or 'Only partly heard in the recording.'})
+        else:
+            stop = True
+            notes.append({'about': label, 'issue': issue or 'Not found in the recording.'})
+    for c in out.get('concerns') or []:
+        if isinstance(c, dict) and c.get('issue'):
+            stop = stop or c.get('major') is not False
+            notes.append({'about': str(c.get('about') or 'Guide').strip(), 'issue': str(c['issue']).strip()})
+    audible, cleanliness = percent(out.get('audible')), percent(out.get('cleanliness'))
+    if audible <= PUBLISH_ABOVE:
+        notes.append({'about': 'Recording', 'issue': f'Only about {audible}% of the preaching could be heard clearly.'})
+    if cleanliness <= PUBLISH_ABOVE:
+        notes.append({'about': 'Wording', 'issue': 'The spelling, grammar or wording needs a read-through.'})
+    certainty = min(int(100 * points / max(1, len(items))), audible)
+    if stop:  # one point that was never preached is enough to need a person, however many others are right
+        certainty = min(certainty, 85)
+    return {'rating': min(certainty, cleanliness), 'certainty': certainty, 'cleanliness': cleanliness, 'concerns': notes[:20]}
+
+
+def check(row, info):
+    guide = sb('GET', f"audio_transcripts?select=guide&audio_id=eq.{row['id']}")[0]['guide'] or {}
+    ask_about = {'to_check': {k: v for k, (_, v) in check_items(guide).items()},
+                 'also_read': {k: guide.get(k) for k in ('starter', 'highlightQuestions', 'additionalQuestions', 'prayerPrompt', 'prayer')}}
+    # Another model than the one that wrote it goes first: a second pair of ears.
+    out, _ = ask(info, CHECK + json.dumps(ask_about, ensure_ascii=False), sorted(MODELS, key=lambda m: m == row['tx'].get('model')))
+    got = rate(guide, out)
+    # "held" is read again as part of saving: save() refuses if the team touched the row meanwhile.
+    held = sb('GET', f"audio_transcripts?select=held&audio_id=eq.{row['id']}")[0]['held']
+    publish = got['rating'] > PUBLISH_ABOVE and not held
+    if save(row, **got, checked_at=now().isoformat(), error=None, tries=0, retry_at=None,
+            **({'status': 'approved', 'approved_at': now().isoformat(), 'approved_by': None} if publish else {})):
+        print(f"  rated {got['rating']} (certainty {got['certainty']}, cleanliness {got['cleanliness']}): {'published' if publish else 'waits for the team'}", flush=True)
+
+
+def write(row, info):
+    """True if a guide was written and saved."""
+    turn = ((row.get('tx') or {}).get('tries') or 0) % len(MODELS)  # after an error, start with another model
+    out, model = ask(info, PROMPT, MODELS[turn:] + MODELS[:turn])
+    if out.get('music') or not out.get('summary'):
+        save(row, status='skipped', error='song, not a sermon (no message heard)', tries=0, retry_at=None)
+        print('  music only: skipped', flush=True)
+        return False
+    guide = clean_guide(out)
+    return save(row, status='ready', model=model, error=None, guide=guide, transcript=None, summary=' '.join(guide['summary']),
+                key_points=[h['point'] for h in guide['highlights']], scriptures=guide['scriptures'], topics=texts(out.get('topics')),
+                rating=None, certainty=None, cleanliness=None, concerns=[], checked_at=None, tries=0, retry_at=None)
+
+
+def work(row):
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, f"a{row['id']}.mp3")
-        url = source_url(row)
-        with requests.get(url, stream=True, timeout=300, allow_redirects=True, headers={'User-Agent': 'DayspringTranscribe/1.0'}) as r:
+        with requests.get(source_url(row), stream=True, timeout=300, allow_redirects=True, headers={'User-Agent': 'DayspringTranscribe/1.0'}) as r:
             r.raise_for_status()
             mime = row.get('mime') or (r.headers.get('content-type') or 'audio/mpeg').split(';')[0]
             with open(path, 'wb') as f:
                 for chunk in r.iter_content(1 << 20):
                     f.write(chunk)
         info = gemini_upload(path, mime if mime.startswith('audio/') else 'audio/mpeg')
-        try:
-            body = {'contents': [{'parts': [{'file_data': {'mime_type': info['mimeType'], 'file_uri': info['uri']}}, {'text': PROMPT}]}],
-                    'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.2, 'maxOutputTokens': 8192}}
-            last = None
-            for model in MODELS:
-                for wait in (0, 30, 90):
-                    time.sleep(wait)
-                    res = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI}', json=body, timeout=900)
-                    if res.status_code in (500, 502, 503, 504):
-                        last = res; print(f'  {model} busy ({res.status_code}), waiting', flush=True); continue
-                    break
-                if res.status_code in (404, 429, 500, 502, 503, 504):  # 429: this model's free allowance is used up: try the next
-                    last = res; continue  # model missing or still busy: next model
-                res.raise_for_status()
-                text = res.json()['candidates'][0]['content']['parts'][0]['text']
-                out = json.loads(text); out['_model'] = model
-                return out
-            last.raise_for_status()
-        finally:
-            requests.delete(f"https://generativelanguage.googleapis.com/v1beta/{info['name']}?key={GEMINI}", timeout=30)
+    try:
+        if (row.get('tx') or {}).get('status') == 'ready' or write(row, info):
+            check(row, info)
+    finally:
+        requests.delete(f"https://generativelanguage.googleapis.com/v1beta/{info['name']}?key={GEMINI}", timeout=30)
+
+
+def failed(row, e):
+    """Try again tomorrow; after MAX_TRIES it needs a person."""
+    tx = row.get('tx') or {}
+    tries = (tx.get('tries') or 0) + 1
+    msg = str(e) or repr(e)
+    for secret in (GEMINI, os.environ.get('TELEGRAM_BOT_TOKEN')):
+        msg = msg.replace(secret, '***') if secret else msg
+    print(f'  try {tries} did not work: {msg}', flush=True)
+    status = 'ready' if tx.get('status') == 'ready' else 'failed' if tries >= MAX_TRIES else 'pending'
+    save(row, status=status, error=msg[:500], tries=tries, retry_at=tomorrow())
 
 
 def main():
     if not GEMINI:
         print('GEMINI_API_KEY is not set in GitHub secrets; nothing to do.')
         return
-    done = 0
-    for row in todo():
-        if done >= PER_RUN:
+    start, done = time.monotonic(), 0
+    rows = todo()
+    print(f'{len(rows)} waiting', flush=True)
+    for row in rows:
+        if done >= PER_RUN or time.monotonic() - start > START_WITHIN:
             break
-        if not row['asked'] and row.get('duration') and row['duration'] > MAX_MIN * 60:
-            sb('POST', 'audio_transcripts', json={'audio_id': row['id'], 'status': 'skipped', 'error': 'longer than limit'}, headers={'Prefer': 'resolution=merge-duplicates'})
-            continue
-        if not row['asked'] and MUSIC.search(row.get('title') or ''):
-            sb('POST', 'audio_transcripts', json={'audio_id': row['id'], 'status': 'skipped', 'error': 'song, not a sermon'}, headers={'Prefer': 'resolution=merge-duplicates'})
-            continue
         print(f"#{row['id']} {row['title']}", flush=True)
         try:
-            out = transcribe(row)
-            if out.get('music') or not out.get('summary'):
-                sb('POST', 'audio_transcripts', headers={'Prefer': 'resolution=merge-duplicates'},
-                   json={'audio_id': row['id'], 'status': 'skipped', 'error': 'song, not a sermon (no message heard)'})
-                print('  music only: skipped', flush=True)
-                done += 1
-                continue
-            lst = lambda k: [str(x).strip() for x in (out.get(k) or []) if str(x).strip()]
-            guide = {'summary': lst('summary'), 'scriptures': lst('scriptures'),
-                     'highlights': [{'point': str(h.get('point', '')).strip(), 'detail': str(h.get('detail', '')).strip()} for h in (out.get('highlights') or []) if isinstance(h, dict) and h.get('point')],
-                     'starter': str(out.get('starter') or '').strip(), 'highlightQuestions': lst('highlightQuestions'),
-                     'additionalQuestions': lst('additionalQuestions'), 'prayerPrompt': str(out.get('prayerPrompt') or '').strip(),
-                     'prayer': str(out.get('prayer') or '').strip()}
-            sb('POST', 'audio_transcripts', headers={'Prefer': 'resolution=merge-duplicates'}, json={
-                'audio_id': row['id'], 'status': 'ready', 'model': out.get('_model', MODEL), 'error': None,
-                'guide': guide, 'transcript': None, 'summary': ' '.join(guide['summary']),
-                'key_points': [h['point'] for h in guide['highlights']], 'scriptures': guide['scriptures'], 'topics': lst('topics'),
-                'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
-            print('  done', flush=True)
+            work(row)
         except NotYet as e:
             print(f'  later: {e}', flush=True)
             continue
+        except Busy:
+            print('  Gemini is busy: next run', flush=True)
+        except UsedUp:
+            print("Today's free allowance is used up; the rest carry on after it resets.", flush=True)
+            break
         except Exception as e:  # noqa: BLE001
-            print(f'  FAILED: {e!r}'.replace(GEMINI, '***'), flush=True)
-            if '429' in str(e) or 'RESOURCE_EXHAUSTED' in str(e):
-                print('Gemini allowance used up for now; the rest wait for the next run.')
-                break
-            sb('POST', 'audio_transcripts', headers={'Prefer': 'resolution=merge-duplicates'},
-               json={'audio_id': row['id'], 'status': 'failed', 'error': str(e).replace(GEMINI, '***')[:500]})
+            failed(row, e)
         done += 1
 
 

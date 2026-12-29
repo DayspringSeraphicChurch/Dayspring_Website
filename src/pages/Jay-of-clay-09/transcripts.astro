@@ -10,11 +10,12 @@ import Base from '../../layouts/Base.astro';
       <header>
         <p class="eyebrow"><a class="adm-home" href="/Jay-of-clay-09/">← Admin home</a> · Media team</p>
         <h1 class="tw:text-step-4">Discussion guides</h1>
-        <p class="tw:text-muted">For each uploaded message (never live replays) the AI listens and drafts a home-cell guide: summary, highlights, scriptures, questions and a prayer, like Elevation’s sermon discussions. Read it, fix anything the preacher didn’t say, then <b>Publish</b>: it appears under Sermons → Discussions. Not right for the website (a song, a recording problem)? Choose <b>Don’t publish</b>. New ones arrive every hour.</p>
+        <p class="tw:text-muted">For special services and series from January 2025, the AI listens and drafts a home-cell guide, then listens again and rates it. <b>Above 92%</b> it is published by itself under Sermons → Discussions. At 92% or less it waits here with notes on what to look at: read it, fix anything the preacher didn’t say, then <b>Publish</b>, or choose <b>Don’t publish</b>. The AI works within a free daily allowance; what is left carries on the next day by itself.</p>
       </header>
       <p class="tw:text-muted" data-msg>Loading…</p>
       <div class="tw:flex tw:flex-wrap tw:gap-2" role="tablist" data-tabs>
         <button type="button" class="chip on" data-s="ready">To check</button>
+        <button type="button" class="chip" data-s="pending">Waiting for the AI</button>
         <button type="button" class="chip" data-s="approved">Published</button>
         <button type="button" class="chip" data-s="skipped">Not published</button>
         <button type="button" class="chip" data-s="failed">Failed</button>
@@ -24,7 +25,7 @@ import Base from '../../layouts/Base.astro';
         <label>Preacher<select data-flt="speaker"></select></label>
         <label>Type<select data-flt="kind"></select></label>
         <label data-reason hidden>Reason<select data-flt="reason"></select></label>
-        <label>Order<select data-flt="sort"><option value="changed">Last changed</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A to Z</option></select></label>
+        <label>Order<select data-flt="sort"><option value="changed">Last changed</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A to Z</option><option value="rating">Highest rating</option></select></label>
         <label>Date<select data-flt="year"></select></label>
         <label data-range hidden>From<input type="date" data-flt="from" /></label>
         <label data-range hidden>To<input type="date" data-flt="to" /></label>
@@ -34,6 +35,7 @@ import Base from '../../layouts/Base.astro';
       <dialog class="tx" data-dlg>
         <form method="dialog" class="tw:grid tw:gap-space-s tw:p-space-l">
           <h2 class="tw:text-step-2" data-dt></h2>
+          <div class="tx-rate" data-rate hidden><p data-rate-line></p><ul data-concerns></ul></div>
           <label class="tw:grid tw:gap-1">Sermon summary <small>(blank line = new paragraph)</small><textarea rows="5" data-f="summary"></textarea></label>
           <label class="tw:grid tw:gap-1">Sermon highlights <small>(one block per point: first line = the point, next line(s) = explanation; blank line between points)</small><textarea rows="9" data-f="highlights"></textarea></label>
           <div class="tw:grid tw:gap-2 tw:sm:grid-cols-2">
@@ -64,7 +66,7 @@ import Base from '../../layouts/Base.astro';
   import { canUse } from '../../scripts/access';
   import { speakerFrom, spKey } from '../../scripts/speakers';
   type Guide = { summary?: string[]; highlights?: { point: string; detail?: string }[]; scriptures?: string[]; starter?: string; highlightQuestions?: string[]; additionalQuestions?: string[]; prayerPrompt?: string; prayer?: string };
-  type Tx = { audio_id: number; status: string; summary: string | null; transcript: string | null; guide: Guide | null; key_points: string[]; scriptures: string[]; topics: string[]; error: string | null; updated_at: string; audio_messages: { title: string; performer: string | null; posted_at: string } | null };
+  type Tx = { audio_id: number; status: string; summary: string | null; transcript: string | null; guide: Guide | null; key_points: string[]; scriptures: string[]; topics: string[]; error: string | null; updated_at: string; approved_by: string | null; rating: number | null; certainty: number | null; cleanliness: number | null; concerns: { about: string; issue: string }[]; held: boolean; tries: number; retry_at: string | null; audio_messages: { title: string; performer: string | null; posted_at: string } | null };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const sb = supabase();
   // What each guide is filtered by, worked out once when the list loads.
@@ -74,15 +76,15 @@ import Base from '../../layouts/Base.astro';
   const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
   async function load() {
-    const { data, error } = await sb!.from('audio_transcripts').select('audio_id,status,summary,transcript,guide,key_points,scriptures,topics,error,updated_at,audio_messages(title,performer,posted_at)').order('updated_at', { ascending: false });
-    if (error) { $('[data-msg]').textContent = 'Transcripts aren’t set up yet (run setup/supabase-transcripts.sql).'; return; }
+    const { data, error } = await sb!.from('audio_transcripts').select('audio_id,status,summary,transcript,guide,key_points,scriptures,topics,error,updated_at,approved_by,rating,certainty,cleanliness,concerns,held,tries,retry_at,audio_messages(title,performer,posted_at)').order('updated_at', { ascending: false });
+    if (error) { $('[data-msg]').textContent = 'Transcripts aren’t set up yet (run setup/supabase-transcripts.sql and setup/supabase-guide-ratings.sql).'; return; }
     all = ((data ?? []) as unknown as Tx[]).map(enrich);
     // One spelling per preacher: the one used most.
     const names = new Map<string, Map<string, number>>();
     all.forEach((t) => { const m = names.get(t.spk) ?? new Map<string, number>(); m.set(t.speaker, (m.get(t.speaker) ?? 0) + 1); names.set(t.spk, m); });
     all.forEach((t) => { t.speaker = [...names.get(t.spk)!].sort((a, b) => b[1] - a[1])[0][0]; });
     const n = (s: string) => all.filter((t) => t.status === s).length;
-    $('[data-msg]').textContent = `${n('ready')} to check · ${n('approved')} published · ${n('skipped')} not published · ${n('failed')} failed`;
+    $('[data-msg]').textContent = `${n('ready')} to check · ${n('pending')} waiting for the AI · ${n('approved')} published · ${n('skipped')} not published · ${n('failed')} failed`;
     $('[data-filters]').hidden = $('[data-found-row]').hidden = false;
     draw();
   }
@@ -97,6 +99,8 @@ import Base from '../../layouts/Base.astro';
   function reasonOf(t: Tx) {
     const e = t.error ?? '';
     if (!hasReason(t)) return '';
+    if (/^outside the guide rule/i.test(e)) return 'Not a special service or series';
+    if (/^uploaded twice/i.test(e)) return 'Uploaded twice';
     if (/longer than limit/i.test(e)) return 'Recording too long';
     if (/^song/i.test(e)) return 'Song, not a sermon';
     if (/team decision/i.test(e)) return 'Team decision';
@@ -117,6 +121,16 @@ import Base from '../../layouts/Base.astro';
       kind: /prayer|praying|inter[cs]ession|vigil/i.test(`${title} ${m?.performer ?? ''}`) ? 'Prayer meetings' : 'Messages',
       q: plain([title.replace(/_/g, ' '), speaker, m?.performer, t.summary, ...(t.topics ?? []), ...(t.scriptures ?? [])].filter(Boolean).join(' ')),
     };
+  }
+  /** "88%", and how it stands. */
+  function rated(t: Tx) {
+    if (t.rating === null) return t.status === 'ready' ? (t.tries >= 5 ? 'Could not be rated' : 'Not rated yet') : '';
+    return `Rated ${t.rating}%${t.status === 'approved' && !t.approved_by ? ', published by itself' : ''}`;
+  }
+  function waiting(t: Tx) {
+    if (!t.tries) return 'In the queue';
+    const next = t.retry_at && new Date(t.retry_at) > new Date() ? new Date(t.retry_at).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : 'the next run';
+    return `Tried ${t.tries === 1 ? 'once' : `${t.tries} times`}, tries again ${next.startsWith('the') ? 'at' : 'after'} ${next}`;
   }
   /** Passes every filter; `skip` leaves one out, so its own choices can be counted. */
   function passes(t: Row, skip?: Key) {
@@ -153,6 +167,7 @@ import Base from '../../layouts/Base.astro';
     changed: () => 0, // the order they load in
     new: (a, b) => b.day.localeCompare(a.day) || b.audio_id - a.audio_id,
     old: (a, b) => a.day.localeCompare(b.day) || a.audio_id - b.audio_id,
+    rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
     az: (a, b) => a.title.localeCompare(b.title, 'en', { numeric: true }),
   };
   document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-flt]').forEach((el) => el.addEventListener('input', () => {
@@ -184,16 +199,17 @@ import Base from '../../layouts/Base.astro';
       const info = [t.audio_messages?.performer, t.audio_messages && new Date(t.audio_messages.posted_at).toLocaleDateString('en-GB')];
       // Failed or skipped: the reason first, so a phone shows it before the line is cut.
       const why = t.status === 'failed' || (t.status === 'skipped' && !t.guide);
-      li.querySelector('small')!.textContent = (why ? [t.reason, ...info, t.status === 'failed' && t.error] : [...info, t.summary?.slice(0, 120)]).filter(Boolean).join(' · ');
+      li.querySelector('small')!.textContent = (why ? [t.reason, ...info, t.status === 'failed' && t.error] : t.status === 'pending' ? [waiting(t), ...info] : [rated(t), ...info, t.summary?.slice(0, 120)]).filter(Boolean).join(' · ');
       const box = li.querySelector('div:last-child')!;
       if (t.status === 'skipped') {
         const b = document.createElement('button'); b.className = 'btn btn-ghost dark btn-sm';
         if (t.guide) { b.textContent = 'Move back to check'; b.onclick = () => setStatus(t, 'ready'); }
-        else { b.textContent = 'Transcribe anyway'; b.onclick = () => setStatus(t, 'pending'); }
+        else { b.textContent = 'Transcribe anyway'; b.onclick = () => queue(t); }
         box.append(b);
       }
       if (t.status === 'ready' || t.status === 'approved' || (t.status === 'skipped' && t.guide)) { const b = document.createElement('button'); b.className = 'btn btn-primary btn-sm'; b.textContent = t.status === 'approved' ? 'Edit' : 'Check'; b.onclick = () => open(t); box.append(b); }
       if (t.status === 'approved') { const a = document.createElement('a'); a.className = 'btn btn-ghost dark btn-sm'; a.href = `/sermons/message/${t.audio_id}/`; a.target = '_blank'; a.textContent = 'View'; box.append(a); }
+      if (t.status === 'pending') { const b = document.createElement('button'); b.className = 'btn btn-ghost dark btn-sm'; b.textContent = 'Don’t make one'; b.onclick = () => setStatus(t, 'skipped', 'Not published (team decision)'); box.append(b); }
       if (t.status === 'failed') { const b = document.createElement('button'); b.className = 'btn btn-ghost dark btn-sm'; b.textContent = 'Try again'; b.onclick = () => redo(t); box.append(b); }
       ul.append(li);
     }
@@ -202,6 +218,9 @@ import Base from '../../layouts/Base.astro';
     cur = t;
     $('[data-dt]').textContent = t.audio_messages?.title ?? '';
     const g = t.guide ?? {};
+    $('[data-rate]').hidden = t.rating === null;
+    $('[data-rate-line]').textContent = `Rated ${t.rating}%: ${t.certainty}% sure it matches the message, ${t.cleanliness}% clean wording.${t.concerns.length ? ' Please look at:' : ''}`;
+    $('[data-concerns]').replaceChildren(...t.concerns.map((c) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = `${c.about}: `; li.append(b, c.issue); return li; }));
     f('summary').value = (g.summary ?? []).join('\n\n');
     f('highlights').value = (g.highlights ?? []).map((h) => [h.point, h.detail].filter(Boolean).join('\n')).join('\n\n');
     f('scriptures').value = (g.scriptures ?? t.scriptures ?? []).join('\n'); f('topics').value = (t.topics ?? []).join('\n');
@@ -211,7 +230,7 @@ import Base from '../../layouts/Base.astro';
     $<HTMLDialogElement>('[data-dlg]').showModal();
   }
   async function setStatus(t: Tx, status: string, note?: string) {
-    const { error } = await sb!.from('audio_transcripts').update({ status, updated_at: new Date().toISOString(), ...(note !== undefined ? { error: note } : {}), ...(status !== 'approved' ? { approved_at: null } : {}) }).eq('audio_id', t.audio_id);
+    const { error } = await sb!.from('audio_transcripts').update({ status, held: true, updated_at: new Date().toISOString(), ...(note !== undefined ? { error: note } : {}), ...(status !== 'approved' ? { approved_at: null } : {}) }).eq('audio_id', t.audio_id);
     if (error) { alert('Could not change it. Do you have Sermons & audio access?'); return; }
     load();
   }
@@ -222,9 +241,14 @@ import Base from '../../layouts/Base.astro';
     await setStatus(cur, 'skipped', 'Not published (team decision)');
   });
   async function redo(t: Tx) {
-    if (!confirm('Delete this guide and make a new one at the next run (within the hour)?')) return;
-    await sb!.from('audio_transcripts').delete().eq('audio_id', t.audio_id);
+    if (t.guide && !confirm('Delete this guide and make a new one? It goes to the front of the queue. If the new one rates above 92%, it is published by itself.')) return;
     $<HTMLDialogElement>('[data-dlg]').close();
+    await queue(t);
+  }
+  // No error and no tries = asked for by the team: the job takes these first, whatever the rule says.
+  async function queue(t: Tx) {
+    const { error } = await sb!.from('audio_transcripts').update({ status: 'pending', error: null, tries: 0, retry_at: null, held: false, guide: null, summary: null, rating: null, certainty: null, cleanliness: null, concerns: [], approved_at: null, approved_by: null, updated_at: new Date().toISOString() }).eq('audio_id', t.audio_id);
+    if (error) { alert('Could not queue it. Do you have Sermons & audio access?'); return; }
     load();
   }
   document.querySelectorAll<HTMLButtonElement>('[data-save]').forEach((b) => b.addEventListener('click', async () => {
@@ -242,7 +266,7 @@ import Base from '../../layouts/Base.astro';
     if (status === 'approved' && !guide.summary!.length) { $('[data-dm]').textContent = 'Add a summary before publishing.'; return; }
     const { error } = await sb!.from('audio_transcripts').update({
       guide, summary: guide.summary!.join(' '), key_points: guide.highlights!.map((h) => h.point), scriptures: guide.scriptures, topics: lines(f('topics').value),
-      status, updated_at: new Date().toISOString(), ...(status === 'approved' ? { approved_at: new Date().toISOString(), approved_by: u.user?.id } : {}),
+      status, held: true, updated_at: new Date().toISOString(), ...(status === 'approved' ? { approved_at: new Date().toISOString(), approved_by: u.user?.id } : {}),
     }).eq('audio_id', cur.audio_id);
     if (error) { $('[data-dm]').textContent = 'Could not save. Do you have Sermons & audio access?'; return; }
     $<HTMLDialogElement>('[data-dlg]').close();
@@ -262,6 +286,9 @@ import Base from '../../layouts/Base.astro';
   .tx { width: min(52rem, 95vw); border: 0; border-radius: var(--radius-lg); padding: 0; }
   .tx::backdrop { background: rgba(20, 18, 24, 0.55); }
   .tx textarea { width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line-dark, #ccc); border-radius: 12px; font: inherit; font-size: 15px; background: transparent; color: inherit; }
+  .tx-rate { padding: 0.75rem 1rem; border: 1.5px solid var(--line); border-radius: 12px; font-size: 0.95rem; }
+  .tx-rate p { font-weight: 700; }
+  .tx-rate ul { margin: 0.4rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
   .chip { border: 1.5px solid var(--line); border-radius: 999px; padding: 0.35rem 0.9rem; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
   .flt { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; align-items: end; }
   .flt label { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.9rem; font-weight: 700; }
