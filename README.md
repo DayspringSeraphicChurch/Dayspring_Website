@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-29 — The app opens without the still picture
+- The phone's own launch screen (which a website can't animate) is now plain dark `#141218`, so the first picture is the animation, which starts from the rising sun again (`public/app-opening-2.svg`).
+- **Android (Chrome):** `/manifest-android-232|330|440.webmanifest` (`src/pages/manifest-android-[size].webmanifest.ts`) offer the logo at the size Chrome uses for the home screen icon and a plain picture for the launch screen. `Base.astro` picks one by screen density, only in Chrome on Android; every other browser keeps `manifest.webmanifest`. Edit the app's name, colours and shortcuts in `public/manifest.webmanifest`; the Android copies are made from it.
+- **iPhone/iPad:** `Base.astro` adds a plain dark `apple-touch-startup-image` of the phone's exact screen size.
+- Apps already on a phone need removing and adding again to pick this up at once (Android may also update by itself later).
+
 ### 2026-12-29 — Sleep timer in the audio library
 - Moon button on the audio library's player: stop after 15, 30, 45 or 60 minutes, or at the end of this message; Off. The time left shows under the moon, the last 20 seconds fade out, and the listener's place is kept.
 - `src/scripts/sleeptimer.ts` is one timer for the whole site, so it carries on in the bottom player (PlayDock) on other pages, which shows "🌙 29:41". It counts to a clock time and is also checked by the sound's own `timeupdate` events, because phones slow page timers down while the screen is locked. iPhones don't let a website change the volume, so there the sound stops without the fade.
