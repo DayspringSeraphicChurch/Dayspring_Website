@@ -39,6 +39,7 @@
   const err = root.querySelector<HTMLElement>('[data-err]')!;
   const jump = root.querySelector<HTMLButtonElement>('[data-jump]')!;
   const seen = new Map<string, HTMLLIElement>();
+  const msgs = new Map<string, Msg>();
   const me = deviceId();
 
   nameIn.value = savedName();
@@ -51,8 +52,13 @@
   function render(m: Msg) {
     const key = String(m.id);
     const existing = seen.get(key);
-    if (m.hidden) { existing?.remove(); seen.delete(key); return; }
-    if (existing) return;
+    if (m.hidden) { existing?.remove(); seen.delete(key); msgs.delete(key); return; }
+    if (existing) { // edited, or re-read after un-hiding
+      msgs.set(key, m);
+      existing.querySelector('.txt')!.textContent = m.body;
+      existing.querySelector<HTMLElement>('.edited')!.hidden = !m.edited_at;
+      return;
+    }
     const stick = atBottom();
     const li = document.createElement('li');
     li.className = 'msg' + (m.from_admin ? ' admin' : '') + (m.device === me ? ' mine' : '');
@@ -69,7 +75,11 @@
     if (m.from_admin) { const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = 'Host'; top.append(badge); }
     const t = document.createElement('time');
     t.textContent = timeLabel(m.created_at);
-    top.append(t);
+    const ed = document.createElement('span');
+    ed.className = 'edited';
+    ed.textContent = '(edited)';
+    ed.hidden = !m.edited_at;
+    top.append(t, ed);
     const body = document.createElement('p');
     body.className = 'txt';
     body.textContent = m.body;
@@ -81,10 +91,71 @@
     paint(key, []);
     list.append(li);
     seen.set(key, li);
+    msgs.set(key, m);
+    offerEdit(key);
     while (list.children.length > 300) list.firstElementChild?.remove();
     if (stick) list.scrollTop = list.scrollHeight;
     else jump.hidden = false;
   }
+
+  // Your own message shows "Edit" for 15 minutes after you send it.
+  let chatNow: Awaited<ReturnType<typeof joinChat>> | null = null;
+  function offerEdit(key: string) {
+    const li = seen.get(key), m = msgs.get(key);
+    if (!li || !m) return;
+    const btn = li.querySelector<HTMLButtonElement>('.edit');
+    const ok = !!chatNow?.canEdit(m);
+    if (!ok) { btn?.remove(); return; }
+    if (btn) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'edit';
+    b.textContent = 'Edit';
+    b.setAttribute('aria-label', 'Edit your message');
+    b.addEventListener('click', () => startEdit(key));
+    li.querySelector('.who')!.append(b);
+  }
+  function startEdit(key: string) {
+    const li = seen.get(key)!, m = msgs.get(key)!;
+    if (li.querySelector('.editing')) return;
+    const txt = li.querySelector<HTMLElement>('.txt')!;
+    const btn = li.querySelector<HTMLButtonElement>('.edit');
+    const form = document.createElement('form');
+    form.className = 'editing';
+    form.innerHTML = '<textarea aria-label="Edit your message" maxlength="500" rows="2" enterkeyhint="done"></textarea><p class="edit-err" role="alert"></p><div><button type="submit">Save</button><button type="button">Cancel</button></div>';
+    const area = form.querySelector('textarea')!;
+    const save = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+    const note = form.querySelector<HTMLElement>('.edit-err')!;
+    area.value = m.body;
+    const fit = () => { area.style.height = 'auto'; area.style.height = area.scrollHeight + 2 + 'px'; };
+    const close = () => { form.remove(); txt.hidden = false; if (btn) btn.hidden = false; offerEdit(key); li.querySelector<HTMLElement>('.edit')?.focus({ preventScroll: true }); };
+    form.querySelector('[type=button]')!.addEventListener('click', close);
+    area.addEventListener('input', fit);
+    area.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (save.disabled) return;
+      const body = area.value.trim();
+      note.textContent = '';
+      if (!body) { note.textContent = 'Your message can’t be empty.'; return; }
+      if (body === msgs.get(key)?.body) return close();
+      save.disabled = true;
+      try { await chatNow!.edit(msgs.get(key) ?? m, body); close(); }
+      catch (x) { note.textContent = (x as Error).message; }
+      save.disabled = false;
+    });
+    txt.hidden = true;
+    if (btn) btn.hidden = true;
+    txt.after(form);
+    fit();
+    area.focus();
+    form.scrollIntoView({ block: 'nearest' });
+  }
+  ctx.every(() => msgs.forEach((_, key) => offerEdit(key)), 10_000); // take "Edit" away once the time is up
 
   let reactNow: (id: string, emoji: string) => void = () => {};
   function paint(id: string, rs: Reaction[]) {
@@ -114,6 +185,8 @@
   });
   if (!ctx.alive()) { chat.leave(); return; }
   ctx.add(() => chat.leave());
+  chatNow = chat;
+  msgs.forEach((_, key) => offerEdit(key));
   list.scrollTop = list.scrollHeight;
   reactNow = async (id, emoji) => {
     err.textContent = '';
@@ -158,6 +231,17 @@
   :global(.msg .who b) { font-weight: 700; color: #fff; }
   :global(.msg.mine .who b) { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.4); }
   :global(.msg .who time) { color: rgba(255, 255, 255, 0.45); font-size: max(12px, 0.72rem); }
+  :global(.msg .edited) { color: rgba(255, 255, 255, 0.45); font-size: max(12px, 0.72rem); }
+  :global(.msg .edited[hidden]), :global(.msg .edit[hidden]), :global(.msg .txt[hidden]) { display: none; }
+  :global(.msg .edit) { margin: -0.4rem 0; padding: 0.4rem 0.5rem; border: 0; background: none; color: #ffb38a; font: inherit; font-size: max(12px, 0.75rem); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  :global(.msg .editing) { display: grid; gap: 0.7rem; margin-top: 0.3rem; }
+  :global(.msg .editing textarea) { width: 100%; max-height: 40vh; padding: 0.55rem 0.7rem; border: 1px solid var(--orange); border-radius: 10px; background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 16px; line-height: 1.4; resize: none; }
+  :global(.msg .editing div) { display: flex; gap: 0.5rem; }
+  :global(.msg .editing button) { min-height: 40px; padding: 0 1rem; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+  :global(.msg .editing [type=submit]) { border-color: var(--orange); background: var(--orange); color: var(--ink); }
+  :global(.msg .editing button:disabled) { opacity: 0.6; }
+  :global(.msg .edit-err) { margin: 0; color: #ffb38a; font-size: max(12px, 0.8rem); }
+  :global(.msg .edit-err:empty) { display: none; }
   :global(.msg .badge) { padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--orange); color: var(--ink); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
   :global(.rxs) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.3rem; }
   :global(.rxs .rx) { border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #fff; border-radius: 999px; padding: 0.05rem 0.5rem; font-size: max(12px, 0.78rem); cursor: pointer; }

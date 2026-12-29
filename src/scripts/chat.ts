@@ -3,7 +3,7 @@
 // messages stay in this browser only, so the design can be tried before setup.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-export interface Msg { id: number | string; created_at: string; name: string; body: string; hidden?: boolean; from_admin?: boolean; device?: string | null }
+export interface Msg { id: number | string; created_at: string; name: string; body: string; hidden?: boolean; from_admin?: boolean; device?: string | null; edit_hash?: string | null; edited_at?: string | null }
 
 const URL_ = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
@@ -26,6 +26,23 @@ export const deviceId = () => {
 };
 export const savedName = (v?: string) => store('ds-chat-name', v);
 
+// Editing: a secret key stays in this browser; each message carries only its hash, so nobody else can edit it.
+export const EDIT_MS = 15 * 60_000; // the database enforces the same limit (chat_edit)
+let editKey = '';
+const myKey = () => {
+  editKey ||= store('ds-chat-key');
+  if (!editKey) { editKey = crypto.randomUUID(); store('ds-chat-key', editKey); }
+  return editKey;
+};
+let hashP: Promise<string | null> | null = null;
+/** Hash of this browser's key, or null where the browser can't make one (editing is then simply not offered). */
+const myHash = () => hashP ??= (async () => {
+  try {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(myKey()));
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+})();
+
 const ROOM = 'live';
 
 /** Connect to the room. Calls onMessage for history and each new/updated message; onCount with people online. */
@@ -35,6 +52,9 @@ export const REACTIONS = ['🙏🏾', '❤️', '🙌🏾', '🔥', '👏🏾', 
 
 export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => void; onCount?: (n: number) => void; onStatus?: (s: string) => void; onReactions?: (id: Msg['id'], list: Reaction[]) => void }) {
   const sb = supabase();
+  const hash = await myHash();
+  /** Was this sent from this browser, less than 15 minutes ago? */
+  const canEdit = (m: Msg) => !!hash && m.edit_hash === hash && Date.now() - new Date(m.created_at).getTime() < EDIT_MS;
   if (!sb) {
     const demo: Msg[] = [
       { id: 'd1', created_at: new Date(Date.now() - 240e3).toISOString(), name: 'Dayspring Media', body: 'Welcome to Victory Service! Say hello and tell us where you are watching from 🙌', from_admin: true },
@@ -45,7 +65,9 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
     opts.onCount?.(1);
     opts.onStatus?.('preview');
     return {
-      send: async (name: string, body: string) => opts.onMessage({ id: crypto.randomUUID(), created_at: new Date().toISOString(), name, body, device: deviceId() }),
+      send: async (name: string, body: string) => opts.onMessage({ id: crypto.randomUUID(), created_at: new Date().toISOString(), name, body, device: deviceId(), edit_hash: hash }),
+      canEdit,
+      edit: async (m: Msg, body: string) => opts.onMessage({ ...m, body, edited_at: new Date().toISOString() }),
       setHidden: async () => {},
       react: async (id: Msg['id'], emoji: string, name: string) => opts.onReactions?.(id, [{ emoji, name, device: deviceId(), from_admin: false }]),
     };
@@ -94,11 +116,22 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
   });
 
   return {
+    canEdit,
     /** Close the live connection (leaving the page with smooth navigation). */
     leave: () => { void sb.removeChannel(ch); },
     send: async (name: string, body: string, fromAdmin = false) => {
-      const { error } = await sb.from('chat_messages').insert({ room: ROOM, name, body, device: deviceId(), from_admin: fromAdmin });
+      const { error } = await sb.from('chat_messages').insert({ room: ROOM, name, body, device: deviceId(), from_admin: fromAdmin, edit_hash: hash });
       if (error) throw new Error(error.message.includes('wait') ? 'Please wait a moment before sending again.' : 'Message not sent. Please try again.');
+    },
+    /** Change the words of your own message (everyone's page updates through the realtime feed). */
+    edit: async (m: Msg, body: string) => {
+      const { data: r, error } = await sb.rpc('chat_edit', { p_message: Number(m.id), p_body: body, p_key: myKey() });
+      if (error || !r?.ok) throw new Error(
+        r?.error === 'too late' ? 'Messages can only be edited for 15 minutes after sending.'
+        : r?.error === 'slow down' ? 'Please wait a moment before editing again.'
+        : r?.error === 'not allowed' ? 'This message can’t be edited.'
+        : 'Edit not saved. Please try again.');
+      opts.onMessage({ ...m, body, edited_at: r.edited_at });
     },
     setHidden: async (id: Msg['id'], hidden: boolean) => {
       const { error } = await sb.from('chat_messages').update({ hidden }).eq('id', id);

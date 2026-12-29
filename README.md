@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-29 — People can edit their live chat messages for 15 minutes
+- On `/live/`, your own message shows **Edit** for 15 minutes after you send it. An edited message says "(edited)" for everyone, on the chat admin page too. The original words are not kept.
+- The database enforces it: `chat_edit()` checks the 15 minutes on its own clock, that the media team hasn't hidden the message, and a secret key kept in the sender's browser (`ds-chat-key`). The message stores only the key's hash (`edit_hash`); the `device` id is visible to everyone, so it must not be used to prove who sent a message. Editing therefore works only in the browser that sent the message.
+- SQL: `setup/supabase-chat-edit.sql` (applied to the live project 2026-12-29).
+
 ### 2026-12-29 — Discussion guides: which messages, a rating, automatic publishing, no manual retries
 - **Rule** (`in_rule()` in `scripts/transcribe_audio.py`): from January 2025, special services and series only. Special services go by words in the title (`SPECIAL`), series by "Pt/Part 3" or by sharing the same opening name with another message; weekly prayer meetings and Bible studies are left out. Others are listed under Not published ("Not a special service or series") and can still be asked for there or in the audio library.
 - **Rating**: after writing, Gemini listens again, with another model where possible, and says for every summary paragraph, highlight and scripture whether it was really preached. `rate()` works out certainty and cleanliness; the rating is the lower one. Above 92 it is published by itself; 92 or less waits under To check with notes. One point not found in the recording, or a major concern, keeps certainty at 85 or below. A guide the team saved as unpublished or moved back (`held`) is never published by the job.
