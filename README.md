@@ -576,7 +576,7 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 Newest first. One line per major change.
 
 ### 2026-12-29 (steering people to sermon discussions)
-- **Sermon Discussion link in the top bar on phones and tablets** (`Header.astro`); computers keep it under Sermons. On narrow phones, or while the Live badge shows, the church name gives way to it.
+- **Discussion shortcut** in the homepage's icon row on phones and tablets (`QuickLinks.astro`), after Sermons. It was in the top bar for a few hours; Samuel wanted it in this row instead.
 - **Audio library:** every message with a published guide shows a "Sermon discussion" button, also in the player. When such a message ends, the player (and the bottom player on other pages) offers "Discuss this message". All appear by themselves once a guide is published.
 - **Homepage card for the newest discussion** (`DiscussionCard.astro`, `lib/latest-discussion.ts`): "This week's discussion" while the message is under 8 days old, then "Latest sermon discussion". Can be moved, renamed or hidden in Admin → Page content → Homepage. Sections added after an order was saved now slot into their built-in place instead of the end (`sectionOrder`).
 - **Share on WhatsApp** button on each discussion (`ShareWhatsApp.astro`).
