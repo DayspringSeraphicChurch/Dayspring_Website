@@ -94,7 +94,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
     li.innerHTML = '';
     const t = document.createElement('time'); t.textContent = timeLabel(r.m.created_at);
     const n = document.createElement('b'); n.textContent = r.m.name + (r.m.from_admin ? ' (Host)' : '');
-    const p = document.createElement('p'); p.textContent = r.m.body;
+    const p = document.createElement('p'); p.textContent = r.m.body + (r.m.edited_at ? ' (edited)' : '');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = r.m.hidden ? 'Unhide' : 'Hide';
