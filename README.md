@@ -151,7 +151,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 ### 2026-12-24 — Discussion guides instead of full transcripts
 - `scripts/transcribe_audio.py`: Gemini now listens and writes a home-cell discussion guide (no transcript): summary, highlights (point + detail), scriptures, conversation starter, highlight questions, additional questions, prayer prompt, closing prayer, topics. Stored in `audio_transcripts.guide` (jsonb; setup/supabase-discussion-guides.sql, applied). Music-only recordings come back as skipped. Output limit 8k tokens.
 - New `components/sermons/DiscussionBody.astro` (the Elevation layout body), shared by `/sermon-discussions/[slug]` (video sermons) and `/sermons/message/[id]` (audio messages, now a discussion page with "Listen to the full message").
-- `/sermon-discussions/` also lists published audio guides (🎧 Audio message cards).
+- `/sermon-discussions/` also lists published audio guides (🎧 Audio message cards), with search and filters by preacher, series and year.
 - Admin page renamed **Discussion guides** with a field per section. Old transcript text cleared; real messages requeued.
 
 ### 2026-12-24 — Transcripts: "Don't publish" and a Not published tab
@@ -590,6 +590,9 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-29 (filters on Sermon Discussions)
+- **Sermon Discussions page** (`/sermon-discussions/`): search (title, preacher, topic, scripture, summary), preacher, series, year and order, each choice with its count. The filters stay in the address, so Back returns to the same list and a filtered list can be shared. New guides join the choices by themselves; a series is listed once two of its messages have discussions. Audio and video discussions are now in one list by date, and preachers' names have one spelling. Series names come from `scripts/series.ts`, shared with the audio library.
 
 ### 2026-12-29 (share menu in dark theme)
 - **Share menu** (`scripts/share.ts`, used on Live, sermons, audio library, events, testimonies, Pastor's Desk and Vision 2030): the words were near-black on a dark menu in dark theme; they now follow the theme, and the menu has a thin outline. The Live page's share icon is larger and clearer.
