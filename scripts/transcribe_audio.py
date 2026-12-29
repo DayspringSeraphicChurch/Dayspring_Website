@@ -23,15 +23,18 @@ import requests
 SB = os.environ['SUPABASE_URL'].rstrip('/')
 KEY = os.environ['SUPABASE_SERVICE_ROLE_KEY']
 GEMINI = os.environ.get('GEMINI_API_KEY', '')
-# Each model has its own free allowance. One that is busy, used up or not offered to us is passed over for the next.
-MODELS = list(dict.fromkeys([os.environ.get('GEMINI_MODEL') or 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.6-flash']))
+# Each model has its own free allowance (about 20 requests a day), so more models clear the queue faster. One that is
+# busy, used up or not offered to us is passed over for the next. The five added on 29 Dec 2026 each caught
+# a false point planted in a guide. Not the "lite" ones: they are quick, but got scriptures wrong, writing and checking.
+MODELS = list(dict.fromkeys([os.environ.get('GEMINI_MODEL') or 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-4-helium',
+                             'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.7-flash']))
 # Songs (choir renditions, hymns) are not sermons: nothing to transcribe.
 MUSIC = re.compile(r'\b(hymn|choir|chior|rendition|ministration|minstration|song|special number|praise session|worship session)s?\b', re.I)
-PER_RUN = int(os.environ.get('PER_RUN', '3'))
+PER_RUN = int(os.environ.get('PER_RUN', '12'))
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '150'))  # skip anything longer (not a sermon upload)
 MAX_TRIES = 5
 PUBLISH_ABOVE = 92
-START_WITHIN = 30 * 60  # seconds: no new message is started later than this into a run
+START_WITHIN = 40 * 60  # seconds: no new message is started later than this into a run
 H = {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'application/json'}
 
 # ---- which messages get a guide --------------------------------------------------------------------------------
@@ -227,27 +230,28 @@ USED, GONE = set(), set()  # models finished for today / not offered to us, reme
 
 def ask(info, prompt, order):
     """Send the recording and a prompt; returns (answer, model)."""
-    busy = False
     body = {'contents': [{'parts': [{'file_data': {'mime_type': info['mimeType'], 'file_uri': info['uri']}}, {'text': prompt}]}],
             'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.2, 'maxOutputTokens': 16384}}
-    for model in order:
-        if model in USED | GONE:
+    busy, again = set(), None
+    # A busy model is not asked again straight away: refused requests seem to eat into its allowance too.
+    for model in [*order, None, *order]:
+        if model is None:  # everything asked once: wait before a second go at the busy ones
+            if not busy:
+                break
+            time.sleep(90)
+            again, busy = busy, set()
             continue
-        for wait in (0, 30, 90):
-            time.sleep(wait)
-            res = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI}', json=body, timeout=900)
-            limit = why_429(res) if res.status_code == 429 else ''
-            if res.status_code in (500, 502, 503, 504) or 'PerMinute' in limit and 'PerDay' not in limit:
-                busy = True
-                print(f'  {model} busy ({res.status_code} {limit}), waiting', flush=True)
-                continue
-            break
-        if res.status_code in (500, 502, 503, 504):
+        if model in USED | GONE or again is not None and model not in again:
+            continue
+        res = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI}', json=body, timeout=900)
+        limit = why_429(res) if res.status_code == 429 else ''
+        if res.status_code in (500, 502, 503, 504) or 'PerMinute' in limit and 'PerDay' not in limit:
+            busy.add(model)
+            print(f'  {model} busy ({res.status_code} {limit})', flush=True)
             continue
         if res.status_code == 429:
             print(f'  {model}: allowance used up ({limit or "no limit named"})', flush=True)
-            if 'PerMinute' not in limit or 'PerDay' in limit:
-                USED.add(model)
+            USED.add(model)
             continue
         if res.status_code == 404:
             print(f'  {model}: not offered to us (404)', flush=True)

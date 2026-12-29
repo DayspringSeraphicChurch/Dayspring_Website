@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-29 — Discussion guides: more free Gemini models, so the queue clears faster
+- `scripts/transcribe_audio.py` now shares the work between eight full Gemini models instead of three. Each has its own free daily allowance (about 20 requests), on the same key. The five new ones were tried on a real message and each caught a false point planted in its guide.
+- A busy model is passed over at once and asked again only after the others; the old quick retries appeared to use up the allowance. Up to 12 messages a run instead of 3.
+- Tried and not used: the "lite" models (about 500 free requests a day). They write a guide in under a minute, but named scriptures the preacher didn't use, and as checkers they rejected scriptures he did.
+
 ### 2026-12-29 — People can edit their live chat messages for 15 minutes
 - On `/live/`, your own message shows **Edit** for 15 minutes after you send it. An edited message says "(edited)" for everyone, on the chat admin page too. The original words are not kept.
 - The database enforces it: `chat_edit()` checks the 15 minutes on its own clock, that the media team hasn't hidden the message, and a secret key kept in the sender's browser (`ds-chat-key`). The message stores only the key's hash (`edit_hash`); the `device` id is visible to everyone, so it must not be used to prove who sent a message. Editing therefore works only in the browser that sent the message.
