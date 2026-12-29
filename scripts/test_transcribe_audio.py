@@ -87,10 +87,14 @@ class Asking(unittest.TestCase):
 
     def test_busy(self, _):
         with self.assertRaises(t.Busy):
-            self.ask(*[reply(503)] * 3, reply(429, quota='PerDay'))
+            self.ask(reply(503), reply(429, quota='PerDay'), reply(503))
+        self.assertEqual(self.calls, 3)
 
-    def test_per_minute_limit_waits(self, _):
-        self.assertEqual(self.ask(reply(429, quota='PerMinute'), reply(200, [{'x': 1}]))[1], 'a')
+    def test_busy_model_is_asked_again_only_after_the_others(self, _):
+        self.assertEqual(self.ask(reply(503), reply(503), reply(200, {'x': 1}))[1], 'a')
+
+    def test_per_minute_limit_is_not_the_daily_one(self, _):
+        self.assertEqual(self.ask(reply(429, quota='PerMinute'), reply(200, [{'x': 1}]))[1], 'b')
         self.assertEqual(t.USED, set())
 
 
