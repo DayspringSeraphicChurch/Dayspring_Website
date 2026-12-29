@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-29 — Discussion guides: corrections come first
+- Guides with notes to act on are now corrected before drafts that have no rating yet (`todo()`). They were waiting behind about 80 drafts, although the notes already said what was missing.
+
 ### 2026-12-29 — Discussion guides: single messages too
 - The job now takes every message from January 2025, single messages and Bible studies included. Left out: prayer meetings, prayer hours, travelling prayers, NMNM, unit presentations and recordings titled only with a date, unless the title also names a special service (`in_rule()`). It no longer needs to work out which messages form a series.
 - SQL, run once: `setup/guides-single-messages-2026-12-29.sql` brings back the 36 single messages that had been set aside.
