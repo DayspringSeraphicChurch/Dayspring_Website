@@ -2,6 +2,7 @@
 // Icon shortcuts under the top bar on phones & tablets (Elevation-style). Scrolls sideways.
 const links = [
   { label: 'Sermons', href: '/sermons/', d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM10 8.5v7l5.5-3.5z' },
+  { label: 'Discussion', name: 'Sermon Discussion', href: '/sermon-discussions/', d: 'M4 5h16v10H9l-5 4zM8 9h8M8 12h5' },
   { label: 'Live', href: '/live/', d: 'M3 5h18v12H3zM8 21h8M10 8.5v5l4.5-2.5z' },
   { label: 'Visit', href: '/plan-a-visit/', d: 'M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21ZM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z' },
   { label: 'Souls won', href: '/vision-2030/report/', d: 'M15 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1M8.5 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 11l2 2 4-4' },
@@ -16,10 +17,10 @@ const links = [
 ---
 
 <nav class="quick tw:border-b tw:border-line-light tw:bg-[#141218] tw:text-white tw:lg:hidden" aria-label="Shortcuts">
-  <ul class="tw:m-0 tw:flex tw:list-none tw:snap-x tw:snap-proximity tw:gap-2 tw:overflow-x-auto tw:px-4 tw:py-3 tw:[scrollbar-width:none] tw:sm:justify-center tw:[&::-webkit-scrollbar]:hidden">
+  <ul class="tw:m-0 tw:flex tw:list-none tw:snap-x tw:snap-proximity tw:gap-2 tw:overflow-x-auto tw:px-4 tw:py-3 tw:[scrollbar-width:none] tw:sm:justify-center-safe tw:[&::-webkit-scrollbar]:hidden">
     {links.map((l) => (
       <li class="tw:flex-none tw:snap-start">
-        <a class="tw:grid tw:w-[68px] tw:justify-items-center tw:gap-[0.4rem] tw:rounded-[16px] tw:bg-white/6 tw:px-0 tw:py-[0.65rem] tw:text-[max(12px,0.78rem)] tw:font-semibold tw:text-white/90 tw:no-underline tw:hover:bg-white/12 tw:hover:text-white tw:focus-visible:bg-white/12 tw:focus-visible:text-white" href={l.href}>
+        <a class="tw:grid tw:w-[68px] tw:justify-items-center tw:gap-[0.4rem] tw:rounded-[16px] tw:bg-white/6 tw:px-0 tw:py-[0.65rem] tw:text-[max(12px,0.78rem)] tw:font-semibold tw:text-white/90 tw:no-underline tw:hover:bg-white/12 tw:hover:text-white tw:focus-visible:bg-white/12 tw:focus-visible:text-white" href={l.href} aria-label={l.name}>
           <svg class="tw:size-[24px] tw:text-gold" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={l.d} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <span>{l.label}</span>
         </a>
