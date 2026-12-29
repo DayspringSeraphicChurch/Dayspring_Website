@@ -18,10 +18,9 @@ const tools = [
     { title: 'Prayer excerpts', text: 'The daily excerpt from Telegram — hide any that shouldn’t show.', href: '/live/nmnm/', icon: '📜', stat: 'excerpt', section: 'live' },
   ] },
   { group: 'Messages', items: [
-    { title: 'Sermon discussions', text: 'Transcribe a sermon and draft its discussion guide with AI.', href: '/Jay-of-clay-09/sermon-discussions/', icon: '📖', stat: 'guides', section: 'sermons' },
     { title: 'Audio library', text: 'Hide or show audio messages (the #number buttons).', href: '/sermons/audio/', icon: '🎧', stat: 'audio', section: 'sermons' },
     { title: 'Upload audio', text: 'Add a message from your phone or computer (up to 50 MB) and announce it on Telegram.', href: '/Jay-of-clay-09/audio-upload/', icon: '⬆️', section: 'sermons' },
-    { title: 'Discussion guides', text: 'Check the AI home-cell guides (summary, questions, prayer) for uploaded messages, then publish.', href: '/Jay-of-clay-09/transcripts/', icon: '📄', section: 'sermons' },
+    { title: 'Discussion guides', text: 'Home-cell guides the AI writes from each sermon (summary, questions, prayer): check, edit and publish.', href: '/Jay-of-clay-09/transcripts/', icon: '📄', stat: 'guides', section: 'sermons' },
     { title: 'Daily Devotional', text: 'Schedule devotionals by date and moderate responses.', href: '/Jay-of-clay-09/devotionals/', icon: '📖', section: 'devotionals' },
     { title: 'From the Pastor’s Desk', text: 'Write, tidy and publish letters.', href: '/Jay-of-clay-09/pastors-desk/', icon: '✍️', stat: 'letters', section: 'pastors_desk' },
   ] },
@@ -116,7 +115,7 @@ const tools = [
     const [pending, drafts, guides, audio] = await Promise.all([
       c('testimonies', (q) => q.eq('status', 'pending').eq('visibility', 'public')),
       c('letters', (q) => q.eq('status', 'draft')),
-      c('sermon_meta', (q) => q.eq('status', 'published')),
+      c('audio_transcripts', (q) => q.eq('status', 'approved')),
       c('audio_messages', (q) => q),
     ]);
     stat('testimonies', pending ? `${pending} waiting for review` : 'Nothing waiting', pending > 0);
