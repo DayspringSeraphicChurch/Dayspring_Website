@@ -112,15 +112,16 @@ const tools = [
     if (!['live', 'sermons', 'pastors_desk', 'testimonies', 'learning'].some(has)) return;
     const sb = supabase()!;
     const c = async (table: string, f: (q: any) => any) => (await f(sb.from(table).select('*', { count: 'exact', head: true }))).count ?? 0;
-    const [pending, drafts, guides, audio] = await Promise.all([
+    const [pending, drafts, guides, audio, unsure] = await Promise.all([
       c('testimonies', (q) => q.eq('status', 'pending').eq('visibility', 'public')),
       c('letters', (q) => q.eq('status', 'draft')),
       c('audio_transcripts', (q) => q.eq('status', 'approved')),
       c('audio_messages', (q) => q),
+      c('audio_transcripts', (q) => q.eq('status', 'skipped').like('error', 'unsure:%')),
     ]);
     stat('testimonies', pending ? `${pending} waiting for review` : 'Nothing waiting', pending > 0);
     stat('letters', drafts ? `${drafts} draft${drafts > 1 ? 's' : ''}` : 'No drafts');
-    stat('guides', `${guides} published`);
+    stat('guides', `${guides} published${unsure ? ` · ${unsure} for you to decide` : ''}`, unsure > 0);
     stat('audio', `${audio} messages`);
     const { data: pts } = await sb.from('prayer_points').select('day').gte('day', today()).order('day').limit(5);
     const dow = new Date().toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Africa/Lagos' });

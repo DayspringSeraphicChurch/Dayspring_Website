@@ -2,7 +2,7 @@
 Gemini listens to the audio and writes the guide directly (no full transcript is kept). A second request then
 listens again and checks the guide against the recording: that gives the rating.
 
-Which messages: see in_rule() (from January 2025: every message except prayer meetings). The media team can still ask for
+Which messages: see why_not() (from January 2025: every message except prayer meetings; the team decides on unsure ones). The media team can still ask for
 any message in Admin -> Discussion guides or the audio library (a 'pending' row): those skip the rule.
 
 Rating (0-100) = the lower of certainty (is each point really in the recording, and, below HEARD_ENOUGH, how clearly it could be heard) and
@@ -32,7 +32,9 @@ MODELS = list(dict.fromkeys([os.environ.get('GEMINI_MODEL') or 'gemini-3.8-flash
 # Songs (choir renditions, hymns) are not sermons: nothing to transcribe.
 MUSIC = re.compile(r'\b(hymn|choir|chior|rendition|ministration|minstration|song|special number|praise session|worship session)s?\b', re.I)
 PER_RUN = int(os.environ.get('PER_RUN', '12'))
-MAX_MIN = int(os.environ.get('MAX_MINUTES', '240'))  # skip anything longer (not a sermon upload)
+MAX_MIN = int(os.environ.get('MAX_MINUTES', '200'))  # 3 h 20 min, set by the church; the team decides on anything longer
+MIN_MIN = 10  # shorter ones have mostly been songs: the team decides
+AI_MAX_MIN = 240  # beyond this it would have to be played at more than twice the speed
 PLAY_WITHIN = 120  # minutes; the free tier limits audio per minute: a 132-minute message was refused by one model on 29 Dec 2026
 MAX_TRIES = 5
 PUBLISH_ABOVE = 92
@@ -46,21 +48,37 @@ OUTSIDE = 'outside the guide rule so far'  # looked at again each run: the title
 SPECIAL = re.compile(r"\b(camp|nehemiah|gap\s*'?\s*\d{2,4}|isc|swc|flc|word\s*feast|miracle service|holy ghost service|impartation"
                      r"|vigil|convergence|retreat|easter|christmas|carol|shiloh?|fasting|spec\w*al (prayer|service|programme|program)"
                      r"|7 hours|convention|conference|revival|thanksgiving|cross\s?over|anniversary)\b", re.I)
-# Prayer gatherings and unit reports get no guide unless the title also names a special service.
-NOT_A_MESSAGE = re.compile(r'\b(prayer (meeting|hour)|travell?ing prayer|nmnm|new morning new mercy|tuesday service|unit presentation)\b', re.I)
+UNSURE = 'unsure: '  # waits under "Is it a message?" in Admin -> Discussion guides until the team says yes or no
+# Prayer gatherings get no guide unless the title also names a special service.
+PRAYER = re.compile(r'\b(prayer (meeting|hour)|travell?ing prayer|nmnm|new morning new mercy|tuesday service)\b', re.I)
 MONTH = r'(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*'
 DATE = re.compile(rf'\b\d{{1,2}}(st|nd|rd|th)?\s*(of\s+)?{MONTH}\b[\s.,]*(\d{{2,4}})?|\b\d{{1,4}}[/-]\d{{1,2}}[/-]\d{{2,4}}\b', re.I)
+TOO_LONG = UNSURE + 'longer than 4 hours, so it must be split before the AI can listen'
+PREACHER = re.compile(r'\b(pst|pastor|prophet|pro|min|minister|bro|sis|dr|rev|evang|evangelist|apostle)\b.*', re.I)
 WEEKDAY = re.compile(r'\b(sun|mon|tues|wednes|thurs|fri|satur)day\b', re.I)
 
 
-def in_rule(row):
-    if row['posted_at'] < RULE_FROM:
-        return False
-    title = (row.get('title') or '').replace('_', ' ')
-    if SPECIAL.search(title):
-        return True
-    # A title that is only a date has been a Tuesday prayer meeting so far.
-    return not NOT_A_MESSAGE.search(title) and bool(re.search('[a-z]', WEEKDAY.sub('', DATE.sub(' ', title)), re.I))
+def why_not(row):
+    """None if the message gets a guide; otherwise why not. What starts with UNSURE is for the team to decide."""
+    title, minutes = (row.get('title') or '').replace('_', ' '), (row.get('duration') or 0) / 60
+    song, special = MUSIC.search(title), SPECIAL.search(title)
+    if song and minutes < 20:
+        return 'song, not a sermon'
+    if row['posted_at'] < RULE_FROM or PRAYER.search(title) and not special:
+        return OUTSIDE
+    if minutes > AI_MAX_MIN:
+        return TOO_LONG
+    if minutes > MAX_MIN:
+        return UNSURE + 'longer than 3 hours 20 minutes'
+    if song:
+        return UNSURE + 'the title sounds like a song'
+    if re.search(r'\bunit presentation\b', title, re.I):
+        return UNSURE + 'unit presentation'
+    if 0 < minutes < MIN_MIN:
+        return UNSURE + 'shorter than 10 minutes'
+    if not special and not re.search('[a-z]', PREACHER.sub('', WEEKDAY.sub('', DATE.sub(' ', title))), re.I):
+        return UNSURE + 'the title does not say what it is'
+    return None
 
 
 PROMPT = """Listen to this sermon from Dayspring Seraphic Church (Cherubim & Seraphim), Akure, Nigeria. Speech is mostly
@@ -163,13 +181,13 @@ def todo():
         if t and t['retry_at'] and datetime.fromisoformat(t['retry_at']) > now():
             continue
         if not t or (t['status'] == 'skipped' and t['error'] == OUTSIDE):
-            why = ('song, not a sermon' if MUSIC.search(r.get('title') or '') else
-                   OUTSIDE if not in_rule(r) else
-                   'longer than limit' if (r.get('duration') or 0) > MAX_MIN * 60 else None)
+            why = why_not(r)
             if not why:
                 first.append(r)
             elif not t or why != OUTSIDE:
                 save(r, status='skipped', error=why)
+        elif t['status'] == 'pending' and (r.get('duration') or 0) > AI_MAX_MIN * 60:
+            save(r, status='skipped', error=TOO_LONG)
         elif t['status'] == 'pending':
             (rest if t['error'] or t['tries'] else first).append(r)
         elif (t['status'] == 'ready' and t['rating'] is None or to_correct(t)) and t['tries'] < MAX_TRIES:
