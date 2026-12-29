@@ -5,7 +5,7 @@ listens again and checks the guide against the recording: that gives the rating.
 Which messages: see in_rule() (from January 2025: special services and series). The media team can still ask for
 any message in Admin -> Discussion guides or the audio library (a 'pending' row): those skip the rule.
 
-Rating (0-100) = the lower of certainty (is each point really in the recording, and could it be heard clearly) and
+Rating (0-100) = the lower of certainty (is each point really in the recording, and, below HEARD_ENOUGH, how clearly it could be heard) and
 cleanliness (spelling, grammar, ready to read). Above PUBLISH_ABOVE it is published at once; otherwise it waits in
 Admin -> Discussion guides with notes on what to look at. Before that the AI gets one go at correcting the guide from
 those notes, and it is rated again. A guide the team chose to hold is rated, never published.
@@ -35,6 +35,7 @@ PER_RUN = int(os.environ.get('PER_RUN', '12'))
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '150'))  # skip anything longer (not a sermon upload)
 MAX_TRIES = 5
 PUBLISH_ABOVE = 92
+HEARD_ENOUGH = 80  # percent of the preaching the checker could hear; only below this does the sound lower the rating
 START_WITHIN = 40 * 60  # seconds: no new message is started later than this into a run
 H = {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'application/json'}
 
@@ -348,11 +349,13 @@ def rate(guide, out):
             stop = stop or c.get('major') is not False
             notes.append({'about': str(c.get('about') or 'Guide').strip(), 'issue': str(c['issue']).strip()})
     audible, cleanliness = percent(out.get('audible')), percent(out.get('cleanliness'))
-    if audible <= PUBLISH_ABOVE:
+    if audible < HEARD_ENOUGH:
         notes.append({'about': 'Recording', 'issue': f'Only about {audible}% of the preaching could be heard clearly.'})
     if cleanliness <= PUBLISH_ABOVE:
         notes.append({'about': 'Wording', 'issue': 'The spelling, grammar or wording needs a read-through.'})
-    certainty = min(int(100 * points / max(1, len(items))), audible)
+    certainty = int(100 * points / max(1, len(items)))
+    if audible < HEARD_ENOUGH:
+        certainty = min(certainty, audible)
     if stop:  # one point that was never preached is enough to need a person, however many others are right
         certainty = min(certainty, 85)
     return {'rating': min(certainty, cleanliness), 'certainty': certainty, 'cleanliness': cleanliness, 'concerns': notes[:20]}

@@ -49,6 +49,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 ### 2026-12-29 — Discussion guides: fuller guides, and the AI corrects its own
 - Longer messages get more points: 3-5 up to 45 minutes, 5-7 up to 90, 6-9 beyond (`writing_prompt()`). It used to be 3-5 for every message, so whole sections of a two-hour message were left out. Scriptures: only the verses read; just the chapter if only that was named.
 - A guide rated 92 or less is corrected once from the checker's notes, listening again, then rated again (`correct()`). It waits for the team only if it is still not above 92. Guides the team saved are never touched. The list says "the AI will correct it" or "corrected by the AI".
+- Sound: how clearly the AI heard the recording lowers the rating only below 80% (`HEARD_ENOUGH`), because its estimate of 85-92% was holding back guides with no other fault. Guides held only by that are rated again: `setup/guides-sound-rule-2026-12-29.sql`.
 - A corrected guide takes two more Gemini requests. SQL: `setup/supabase-guide-corrections.sql`.
 
 ### 2026-12-29 — Discussion guides: more free Gemini models, so the queue clears faster

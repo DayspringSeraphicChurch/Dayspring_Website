@@ -41,11 +41,18 @@ class Rating(unittest.TestCase):
         return t.rate(GUIDE, {**GOOD, **change})
 
     def test_good(self):
-        self.assertEqual(self.rate(), {'rating': 95, 'certainty': 97, 'cleanliness': 95, 'concerns': []})
+        self.assertEqual(self.rate(), {'rating': 95, 'certainty': 100, 'cleanliness': 95, 'concerns': []})
 
     def test_92_waits_93_goes(self):
         self.assertFalse(self.rate(cleanliness=92.9)['rating'] > t.PUBLISH_ABOVE)
         self.assertTrue(self.rate(cleanliness=93)['rating'] > t.PUBLISH_ABOVE)
+
+    def test_sound_counts_only_below_80(self):
+        fine = self.rate(audible=80)
+        self.assertEqual((fine['certainty'], fine['concerns']), (100, []))
+        poor = self.rate(audible=79)
+        self.assertEqual((poor['certainty'], poor['concerns'][0]['about']), (79, 'Recording'))
+        self.assertEqual(self.rate(audible=88, items=GOOD['items'][:3])['certainty'], 75)  # a point not found still counts
 
     def test_never_publishes_on_gaps(self):
         for bad in ({'items': GOOD['items'][:3]}, {'items': []}, {'audible': None}, {'cleanliness': 'good'},
