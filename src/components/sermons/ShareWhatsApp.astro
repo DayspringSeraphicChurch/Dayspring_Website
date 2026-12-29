@@ -1,0 +1,11 @@
+---
+// "Share on WhatsApp" for a discussion guide, so cell leaders can send it to their groups.
+import { site } from '../../data/site';
+interface Props { title: string; who?: string; path: string }
+const { title, who, path } = Astro.props;
+const text = `*Sermon discussion: ${title}*\n${who ? `${who}\n` : ''}Read the summary, scriptures and questions here:\n${site.url}${path}`;
+---
+<a class="btn tw:bg-[#25d366] tw:text-[#0b2e17] tw:hover:bg-[#1fbd5a]" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M8.6 7.7c.3-.3.8-.3 1 .1l.7 1.4c.1.3.1.6-.1.8l-.5.6c.6 1.3 1.6 2.3 3 2.9l.7-.6c.2-.2.5-.2.8-.1l1.4.7c.4.2.4.7.2 1-.6.9-1.6 1.3-2.7 1-2.6-.8-4.5-2.7-5.3-5.2-.3-1 0-2 .8-2.6Z" fill="currentColor" /></svg>
+  Share on WhatsApp
+</a>

@@ -1,0 +1,35 @@
+---
+// Homepage card for the newest published sermon discussion. Nothing shows until one is published.
+import { Image } from 'astro:assets';
+import bibleStudy from '../assets/photos/notebook.jpg';
+import { latestDiscussion } from '../lib/latest-discussion';
+import { pageContent } from '../lib/content';
+const c = pageContent('home');
+const d = await latestDiscussion();
+// Only call it "this week's" when the message really is recent.
+const recent = d && Date.now() - Date.parse(d.at) < 8 * 864e5;
+const when = d && new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
+---
+
+{d && (
+  <section class="section" aria-labelledby="disc-card-title">
+    <div class="container">
+      <div class="tw:grid tw:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] tw:overflow-hidden tw:rounded-site-lg tw:border tw:border-line tw:bg-surface tw:max-md:grid-cols-1">
+        {d.video
+          ? <img class="tw:size-full tw:object-cover tw:max-md:aspect-[2/1]" src={`https://i.ytimg.com/vi/${d.video}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" />
+          : <Image class="tw:size-full tw:object-cover tw:max-md:aspect-[2/1]" src={bibleStudy} alt="" widths={[480, 800, 1200]} sizes="(max-width: 900px) 100vw, 40vw" />}
+        <div class="tw:grid tw:content-center tw:gap-space-s tw:p-space-xl tw:max-sm:p-space-m">
+          <p class="eyebrow">{recent ? c.t('discussion.eyebrow') : 'Latest sermon discussion'}</p>
+          <h2 id="disc-card-title" class="tw:text-step-3">{d.title}</h2>
+          <p class="tw:text-step--1 tw:text-muted">{d.who} · {when}</p>
+          <p class="tw:line-clamp-3">{d.summary}</p>
+          {d.question && <p class="tw:border-l-4 tw:border-orange tw:pl-space-s tw:font-semibold">{d.question}</p>}
+          <div class="btn-row">
+            <a class="btn btn-primary" href={d.href}>Open the discussion</a>
+            <a class="btn btn-outline tw:border-line tw:bg-surface tw:text-text tw:hover:border-text" href="/sermon-discussions/">All discussions</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+)}

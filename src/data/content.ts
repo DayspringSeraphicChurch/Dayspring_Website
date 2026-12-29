@@ -33,6 +33,14 @@ const formSlot = (where = 'on this page'): Section => ({ id: 'form', title: 'A f
 
 const tile = (title: string, text: string, href: string): Record<string, string> => ({ title, text, href, image: '' });
 
+/** Saved section order, with sections added since then slotted in after the one they follow by default. */
+export function sectionOrder(ids: string[], saved: string[] = []): string[] {
+  const out = saved.filter((x) => ids.includes(x));
+  if (!out.length) return [...ids];
+  ids.forEach((id, i) => { if (!out.includes(id)) out.splice(i ? out.indexOf(ids[i - 1]) + 1 : 0, 0, id); });
+  return out;
+}
+
 export const cmsPages: CmsPage[] = [
   {
     id: 'home', title: 'Homepage', path: '/', group: 'Main pages', orderable: true,
@@ -47,6 +55,9 @@ export const cmsPages: CmsPage[] = [
         { key: 'eyebrow', label: 'Small heading', default: 'Watch online' },
         { key: 'title', label: 'Heading', default: 'Worship with us live' },
         { key: 'intro', label: 'Text', type: 'textarea', default: 'Every service streams live on our YouTube channel. Catch up on recent messages any time.', help: 'The next live service time is added after this automatically.' },
+      ] },
+      { id: 'discussion', title: 'This week’s discussion (newest sermon discussion)', hideable: true, fields: [
+        { key: 'eyebrow', label: 'Small heading', default: 'This week’s discussion', help: 'Shows while the message is from the last 8 days; after that the card says “Latest sermon discussion”.' },
       ] },
       { id: 'vision', title: 'Vision 2030 band', hideable: true, fields: [
         { key: 'title', label: 'Heading', default: 'Seven goals. One praying church.' },

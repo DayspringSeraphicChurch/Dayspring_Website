@@ -79,12 +79,18 @@ const ICON = {
 
   <!-- Player -->
   <div class="player tw:fixed tw:inset-x-0 tw:bottom-0 tw:z-60 tw:border-t tw:border-white/8 tw:bg-[#0f0d18] tw:pb-[env(safe-area-inset-bottom)] tw:text-white tw:shadow-[0_-14px_40px_-14px_rgba(0,0,0,0.7)]" data-player hidden>
+    <div class="tw:flex tw:items-center tw:gap-3 tw:border-b tw:border-white/8 tw:bg-gold/10 tw:px-gutter tw:py-2" data-ended role="status" hidden>
+      <p class="tw:min-w-0 tw:flex-1 tw:text-[max(12px,0.8rem)] tw:leading-[1.3] tw:text-white/70">You finished <strong class="tw:block tw:truncate tw:text-white" data-ended-title></strong></p>
+      <a class="tw:inline-flex tw:min-h-[40px] tw:flex-none tw:items-center tw:rounded-full tw:bg-gold tw:px-4 tw:text-[max(12px,0.85rem)] tw:font-bold tw:text-ink tw:no-underline" data-ended-link href="/sermon-discussions/">Discuss this message</a>
+      <button type="button" class="ib" data-ended-x aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" /></svg></button>
+    </div>
     <div class="tw:grid tw:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] tw:items-center tw:gap-space-m tw:px-gutter tw:py-[0.7rem] tw:max-[901px]:grid-cols-[minmax(0,1fr)_auto] tw:max-[901px]:gap-y-[0.4rem] tw:max-[901px]:py-[0.6rem] tw:max-[901px]:[grid-template-areas:'now_side'_'mid_mid']">
       <div class="tw:flex tw:min-w-0 tw:items-center tw:gap-3 tw:max-[901px]:[grid-area:now]">
         <span class="tw:max-[481px]:hidden" aria-hidden="true"><img class="tw:size-[46px] tw:rounded-[10px] tw:bg-surface" src="/icon-192.png" alt="" width="44" height="44" /></span>
         <div class="tw:min-w-0">
           <p class="tw:truncate tw:font-bold" data-ptitle></p>
           <p class="tw:truncate tw:text-[max(12px,0.8rem)] tw:text-white/60" data-psub></p>
+          <a class="tw:mt-[2px] tw:inline-flex tw:min-h-[28px] tw:items-center tw:gap-1 tw:text-[max(12px,0.8rem)] tw:font-bold tw:text-gold tw:no-underline tw:hover:underline" data-pguide hidden>Sermon discussion <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <div class="tw:grid tw:justify-items-center tw:gap-1 tw:max-[901px]:[grid-area:mid]">
@@ -139,13 +145,14 @@ const ICON = {
   onPage('[data-player]', (ctx) => {
 
 
-  type Row = { id: number; source?: string | null; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean; plays?: number; downloads?: number; tx?: string };
+  type Row = { id: number; source?: string | null; title: string; performer: string | null; caption: string | null; duration: number | null; size: number | null; posted_at: string; link: string | null; audio_url?: string | null; hidden?: boolean; plays?: number; downloads?: number; tx?: string; guide?: boolean };
   type Track = Row & { name: string; kind: 'Message' | 'Prayer' | 'Live'; series: string | null; speaker: string; spKey: string; q: string };
 
   const ICON = {
     play: 'M8 5v14l11-7z',
     queue: 'M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-2v-3h2v3h3v2h-3v3h-2v-3h-3v-2z',
     dl: 'M11 4h2v8.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM5 18h14v2H5z',
+    chat: 'M4 4h16v12H10l-5 4v-4H4zm4 4v2h8V8zm0 3v2h5v-2z',
   };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
@@ -196,6 +203,7 @@ const ICON = {
     (t as any)._h = setTimeout(() => (t.hidden = true), 3200);
   };
   const playable = (t: Track) => !!t.audio_url || (t.size ?? 0) <= BIG;
+  const guideHref = (t: Track) => `/sermons/message/${t.id}/`;
   const src = (t: Track) => t.audio_url || `/api/audio/${t.id}`;
   const cleanName = (s: string) => s.replace(/_+/g, ' ').replace(/\s{2,}/g, ' ').trim();
   const titleCase = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()) : s);
@@ -304,7 +312,6 @@ const ICON = {
       <div class="r-act">
         <button type="button" class="ib" data-a="next" aria-label="Play next" title="Play next">${svg(ICON.queue)}</button>
         <button type="button" class="ib" data-a="dl" aria-label="Download" title="Download">${svg(ICON.dl)}</button>
-        ${t.tx ? `<a class="ib rd" href="/sermons/message/${t.id}/" aria-label="Discussion guide" title="Discussion guide">📄</a>` : ''}
       </div>`;
     li.querySelector('.t')!.textContent = t.name;
     const meta = [day(t.posted_at), t.series && state.series ? '' : t.series ? `Series: ${t.series}` : ''].filter(Boolean);
@@ -315,6 +322,14 @@ const ICON = {
     mob.className = 'm-mob';
     mob.textContent = [t.speaker, t.duration ? clock(t.duration) : ''].filter(Boolean).join(' · ');
     li.querySelector('.r-title')!.append(mob);
+    if (t.guide) {
+      const g = document.createElement('a');
+      g.className = 'r-guide';
+      g.href = guideHref(t);
+      g.innerHTML = `${svg(ICON.chat)}<span>Sermon discussion</span>`;
+      g.setAttribute('aria-label', `Sermon discussion: ${t.name}`);
+      li.querySelector('.r-title')!.append(g);
+    }
     li.querySelector('.r-sp')!.textContent = t.speaker || '—';
 
     if (isAdmin) {
@@ -336,7 +351,7 @@ const ICON = {
     }
 
     li.querySelector('.r-play')!.addEventListener('click', () => (ok ? start(t, view) : t.link && window.open(t.link, '_blank', 'noopener')));
-    li.querySelector('.r-title')!.addEventListener('click', () => ok && start(t, view));
+    li.querySelector('.r-title')!.addEventListener('click', (e) => ok && !(e.target as Element).closest('a') && start(t, view));
     li.querySelector('[data-a="next"]')!.addEventListener('click', () => playNext(t));
     li.querySelector('[data-a="dl"]')!.addEventListener('click', () => download(t));
     return li;
@@ -412,13 +427,13 @@ const ICON = {
   // (Registered first, so it runs after this page's own listeners have been removed.)
   ctx.add(() => {
     if (!current || audio.paused) sleep.off();
-    if (current && !audio.paused) dock()?.adopt(audio, { kind: 'sermon', id: current.id, title: current.name, sub: current.speaker });
+    if (current && !audio.paused) dock()?.adopt(audio, { kind: 'sermon', id: current.id, title: current.name, sub: current.speaker, guide: current.guide ? guideHref(current) : undefined });
     if ('mediaSession' in navigator) (['seekbackward', 'seekforward', 'previoustrack', 'nexttrack'] as MediaSessionAction[]).forEach((a) => { try { navigator.mediaSession.setActionHandler(a, null); } catch {} });
   });
   // Leaving with an ordinary page load: hand over through sessionStorage.
   ctx.on(window, 'pagehide', () => {
     if (current) sleep.handOver(!audio.paused);
-    if (current && !audio.paused) dock()?.save({ kind: 'sermon', id: current.id, src: audio.currentSrc || audio.src, title: current.name, sub: current.speaker, t: audio.currentTime, at: Date.now() });
+    if (current && !audio.paused) dock()?.save({ kind: 'sermon', id: current.id, src: audio.currentSrc || audio.src, title: current.name, sub: current.speaker, guide: current.guide ? guideHref(current) : undefined, t: audio.currentTime, at: Date.now() });
     else dock()?.save(null);
   });
 
@@ -433,6 +448,9 @@ const ICON = {
     else audio.src = src(t);
     $('[data-ptitle]').textContent = t.name;
     $('[data-psub]').textContent = [t.speaker, day(t.posted_at)].filter(Boolean).join(' · ');
+    const guide = $<HTMLAnchorElement>('[data-pguide]');
+    guide.hidden = !t.guide;
+    if (t.guide) guide.href = guideHref(t);
     $('[data-player]').hidden = false;
     document.body.classList.add('has-player');
     $$('.r').forEach((el) => el.classList.toggle('now', el.dataset.id === String(t.id)));
@@ -487,6 +505,14 @@ const ICON = {
       }),
     );
   }
+  // A finished message with a published guide: offer its discussion. It stays while the next one plays.
+  function offerDiscussion() {
+    if (!current?.guide) return;
+    $('[data-ended-title]').textContent = current.name;
+    $<HTMLAnchorElement>('[data-ended-link]').href = guideHref(current);
+    $('[data-ended]').hidden = false;
+  }
+  $('[data-ended-x]').addEventListener('click', () => { $('[data-ended]').hidden = true; });
   const toggle = () => (audio.paused ? audio.play().catch(() => {}) : audio.pause());
   const icon = () => {
     $('[data-icon]').setAttribute('d', audio.paused ? ICON.play : 'M7 5h4v14H7zM13 5h4v14h-4z');
@@ -494,7 +520,7 @@ const ICON = {
   };
   ctx.on(audio, 'play', () => { icon(); if (dock()?.current()) dock()!.stop(true); }); // the bottom player steps aside
   ctx.on(audio, 'pause', icon);
-  ctx.on(audio, 'ended', () => { if (!sleep.ended()) step(1); });
+  ctx.on(audio, 'ended', () => { offerDiscussion(); if (!sleep.ended()) step(1); });
   ctx.on(audio, 'error', () => current && toast('This message could not be played right now. Please try again shortly.'));
   ctx.on(audio, 'loadedmetadata', () => { $('[data-dur]').textContent = clock(audio.duration); seek.max = String(Math.floor(audio.duration) || 100); });
   ctx.on(audio, 'timeupdate', () => {
@@ -523,6 +549,7 @@ const ICON = {
   $('[data-close]').addEventListener('click', () => {
     audio.pause();
     $('[data-player]').hidden = true;
+    $('[data-ended]').hidden = true;
     document.body.classList.remove('has-player');
     qShow(false);
     sShow(false);
@@ -666,10 +693,11 @@ const ICON = {
         rows.push(...((data ?? []) as Row[]));
         if (!data || data.length < 1000) break;
       }
-      // Approved transcripts: a "Read" link, and their summary / topics / scriptures make search smarter.
-      const { data: tx } = await sb.from('audio_transcripts').select('audio_id,summary,topics,scriptures').eq('status', 'approved');
+      // Published guides: a "Sermon discussion" link (only when the guide has content, as the page needs it), and their summary / topics / scriptures make search smarter.
+      const { data: tx } = await sb.from('audio_transcripts').select('audio_id,summary,topics,scriptures,g:guide->summary->>0').eq('status', 'approved');
+      const guides = new Set((tx ?? []).filter((x) => x.g).map((x) => x.audio_id as number));
       const txMap = new Map((tx ?? []).map((x) => [x.audio_id as number, [x.summary, ...(x.topics ?? []), ...(x.scriptures ?? [])].join(' ')]));
-      rows.forEach((r) => { if (txMap.has(r.id)) r.tx = txMap.get(r.id) || ' '; });
+      rows.forEach((r) => { if (txMap.has(r.id)) r.tx = txMap.get(r.id) || ' '; r.guide = guides.has(r.id); });
       const { data: st } = await sb.from('site_settings').select('value').eq('key', 'audio_stats').maybeSingle();
       showCounts = !!(st?.value as any)?.show_public;
       if (isAdmin) {
@@ -724,6 +752,9 @@ const ICON = {
   :global(.lib .r-title .t) { font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   :global(.lib .r-title .m) { font-size: max(12px, 0.8rem); color: var(--mu); margin-top: 0.15rem; }
   :global(.lib .m-mob) { display: none; }
+  :global(.lib .r-guide) { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 32px; margin-top: 0.4rem; padding: 0 0.75rem; border-radius: 999px; border: 1px solid rgba(255, 201, 60, 0.5); background: rgba(255, 201, 60, 0.1); color: var(--gold); font-size: max(12px, 0.8rem); font-weight: 700; text-decoration: none; }
+  :global(.lib .r-guide:hover) { background: rgba(255, 201, 60, 0.2); }
+  :global(.lib .r-guide svg) { width: 16px; height: 16px; fill: currentColor; }
   :global(.lib .r-sp) { font-size: 0.92rem; color: rgba(243, 241, 248, 0.85); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :global(.lib .r-kind span) { font-size: max(12px, 0.7rem); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #8fb8ff; }
   :global(.lib .r-len) { font-size: 0.9rem; color: var(--mu); font-variant-numeric: tabular-nums; }
