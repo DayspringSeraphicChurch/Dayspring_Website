@@ -3,44 +3,154 @@ import Base from '../../layouts/Base.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import SermonThumb from '../../components/sermons/SermonThumb.astro';
 import bibleStudy from '../../assets/photos/notebook.jpg';
-import { sermons, formatSermonDate } from '../../data/sermons';
+import { sermons, type Sermon } from '../../data/sermons';
 import { discussions } from '../../data/discussions';
+import { speakerFrom, spKey } from '../../scripts/speakers';
+import { cleanName, seriesOf } from '../../scripts/series';
 import { Image } from 'astro:assets';
 import { db } from '../../lib/server';
-const list = sermons.filter((s) => discussions[s.id]);
+
+type Item = { href: string; title: string; who: string; at: string; video?: Sermon; speaker: string; spk: string; series: string; year: string; q: string };
+const lagos = (at: string, o: Intl.DateTimeFormatOptions) => new Date(at).toLocaleDateString('en-GB', { ...o, timeZone: 'Africa/Lagos' });
+// Letters without accents, straight quotes: the script below does the same to what is typed.
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'");
+function item(x: { href: string; title: string; performer: string | null; fallback: string; at: string; video?: Sermon; words: (string | null | undefined)[] }): Item {
+  const speaker = speakerFrom(x.performer, x.title);
+  const named = speaker !== 'Others';
+  return {
+    href: x.href, title: x.title, at: x.at, video: x.video, who: named ? speaker : x.performer || x.fallback,
+    speaker: named ? speaker : 'No name given', spk: named ? spKey(speaker) : 'others',
+    series: seriesOf(x.title), year: lagos(x.at, { year: 'numeric' }),
+    q: plain([x.title, speaker, x.performer, ...x.words].filter(Boolean).join(' ')),
+  };
+}
+
+const videos = sermons.filter((s) => discussions[s.id]).map((s) => {
+  const d = discussions[s.id];
+  return item({ href: `/sermon-discussions/${s.slug}/`, title: s.title, performer: s.speaker ?? null, fallback: s.label, at: s.published, video: s, words: [s.label, ...d.summary, ...(d.scriptures ?? [])] });
+});
 // Published guides for uploaded audio messages (Admin → Discussion guides).
 const sb = db();
-const { data: aud } = sb ? await sb.from('audio_transcripts').select('audio_id,updated_at,audio_messages!inner(title,performer,posted_at,hidden)').eq('status', 'approved').not('guide', 'is', null).eq('audio_messages.hidden', false) : { data: null };
-const audio = ((aud ?? []) as any[]).map((r) => ({ id: r.audio_id as number, title: String(r.audio_messages.title).replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_+/g, ' ').trim(), who: r.audio_messages.performer || 'Dayspring Seraphic Church', at: r.audio_messages.posted_at as string }))
-  .sort((a, b) => b.at.localeCompare(a.at));
+const { data: aud } = sb ? await sb.from('audio_transcripts').select('audio_id,summary,topics,scriptures,audio_messages!inner(title,performer,posted_at,hidden)').eq('status', 'approved').not('guide', 'is', null).eq('audio_messages.hidden', false) : { data: null };
+const audio = ((aud ?? []) as any[]).map((r) => item({
+  href: `/sermons/message/${r.audio_id}/`, title: cleanName(String(r.audio_messages.title).replace(/\.[a-z0-9]{2,4}$/i, '')),
+  performer: r.audio_messages.performer, fallback: 'Dayspring Seraphic Church', at: r.audio_messages.posted_at, words: [r.summary, ...(r.topics ?? []), ...(r.scriptures ?? [])],
+}));
+const list = [...audio, ...videos].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+
+// A series needs two or more discussions. One spelling for each: the newest one's.
+const seriesKey = (x: Item) => x.series.toLowerCase();
+const inSeries = new Map<string, Item[]>();
+list.forEach((x) => inSeries.set(seriesKey(x), [...(inSeries.get(seriesKey(x)) ?? []), x]));
+list.forEach((x) => { const all = inSeries.get(seriesKey(x))!; x.series = all.length > 1 ? all[0].series : ''; if (x.series) x.q += ` ${plain(x.series)}`; });
+
+const bare = (s: string) => s.replace(/^((pastor|prophet|min\.|minister|mrs|mr|rev\.|apostle|dr|evang\.|evangelist|bro|sis|matron|deacon|deaconess)\s+)+/i, '');
+const speakers = [...new Map(list.map((x) => [x.spk, x.speaker]))].sort((a, b) => Number(a[0] === 'others') - Number(b[0] === 'others') || bare(a[1]).localeCompare(bare(b[1])));
+const series = [...new Map(list.filter((x) => x.series).map((x) => [seriesKey(x), x.series]))].sort((a, b) => a[1].localeCompare(b[1], 'en', { numeric: true }));
+const years = [...new Set(list.map((x) => x.year))].sort().reverse();
+const selects = [
+  { key: 'speaker', label: 'Preacher', any: 'All preachers', options: speakers },
+  { key: 'series', label: 'Series', any: 'All series', options: series },
+  { key: 'year', label: 'Year', any: 'Any year', options: years.map((y) => [y, y]) },
+].filter((s) => s.options.length);
+const field = 'tw:placeholder:text-muted tw:min-h-[48px] tw:w-full tw:min-w-0 tw:rounded-site tw:border-[1.5px] tw:border-line tw:bg-surface tw:px-3 tw:font-[inherit] tw:text-[16px] tw:font-normal tw:text-text tw:focus-visible:outline-2 tw:focus-visible:outline-offset-1 tw:focus-visible:outline-orange';
+const label = 'tw:grid tw:min-w-0 tw:gap-1 tw:text-step--1 tw:font-bold';
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
 ---
 
 <Base title="Sermon Discussions" description="Summaries, scriptures and discussion questions for each sermon — for home cells and personal study.">
   <PageHeader title="Sermon Discussions" intro="Go deeper with each message — on your own, with your family or in your home cell." image={bibleStudy} crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Discussions' }]} />
   <section class="section">
-    <div class="container tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] tw:gap-x-space-l tw:gap-y-space-xl">
-      {
-        audio.map((a) => (
-          <a class="tw:group/i tw:grid tw:gap-space-xs tw:no-underline" href={`/sermons/message/${a.id}/`}>
-            <span class="tw:relative tw:block tw:overflow-hidden tw:rounded-site-lg">
-              <Image src={bibleStudy} alt="" width={640} class="tw:aspect-video tw:w-full tw:object-cover" />
-              <span class="tw:absolute tw:bottom-2 tw:left-2 tw:rounded-full tw:bg-black/70 tw:px-3 tw:py-1 tw:text-step--1 tw:font-bold tw:text-white">🎧 Audio message</span>
-            </span>
-            <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange-text">{a.title}</span>
-            <span class="tw:text-step--1 tw:text-muted">{a.who} · {new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}</span>
-          </a>
-        ))
-      }
-      {
-        list.map((s) => (
-          <a class="tw:group/i tw:grid tw:gap-space-xs tw:no-underline" href={`/sermon-discussions/${s.slug}/`}>
-            <SermonThumb sermon={s} />
-            <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange-text">{s.title}</span>
-            <span class="tw:text-step--1 tw:text-muted">{s.speaker ?? s.label} · {formatSermonDate(s.published)}</span>
-          </a>
-        ))
-      }
+    <div class="container">
+      {list.length > 1 && (
+        <form class="tw:mb-space-l tw:grid tw:gap-space-s" role="search" aria-label="Filter the discussions" data-disc-filters>
+          <label class={label}>Search<input class={field} type="search" name="q" placeholder="Title, topic or scripture" autocomplete="off" /></label>
+          <div class="tw:grid tw:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] tw:gap-space-s tw:max-sm:grid-cols-2">
+            {selects.map((s) => (
+              <label class={label}>{s.label}
+                <select class={field} name={s.key} autocomplete="off">
+                  <option value="">{s.any}</option>
+                  {s.options.map(([value, text]) => <option value={value} data-text={text}>{text}</option>)}
+                </select>
+              </label>
+            ))}
+            <label class={label}>Order
+              <select class={field} name="sort" autocomplete="off">
+                <option value="">Newest first</option>
+                <option value="old">Oldest first</option>
+                <option value="az">Title A to Z</option>
+              </select>
+            </label>
+          </div>
+          <p class="tw:flex tw:min-h-[44px] tw:flex-wrap tw:items-center tw:gap-3 tw:text-muted">
+            <span role="status" data-found>{list.length} discussions</span>
+            <button type="reset" class="btn btn-outline btn-sm tw:border-line tw:bg-surface tw:text-text tw:hover:border-text" data-clear hidden>Clear filters</button>
+          </p>
+        </form>
+      )}
+      <div class="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] tw:gap-x-space-l tw:gap-y-space-xl" data-disc-grid>
+        {
+          list.map((x) => (
+            <a class="tw:group/i tw:grid tw:content-start tw:gap-space-xs tw:no-underline" href={x.href} data-speaker={x.spk} data-series={x.series.toLowerCase()} data-year={x.year} data-title={x.title} data-q={x.q}>
+              {x.video ? <SermonThumb sermon={x.video} /> : (
+                <span class="tw:relative tw:block tw:overflow-hidden tw:rounded-site-lg">
+                  <Image src={bibleStudy} alt="" width={640} class="tw:aspect-video tw:w-full tw:object-cover" />
+                  <span class="tw:absolute tw:bottom-2 tw:left-2 tw:rounded-full tw:bg-black/70 tw:px-3 tw:py-1 tw:text-step--1 tw:font-bold tw:text-white">🎧 Audio message</span>
+                </span>
+              )}
+              <span class="tw:mt-space-2xs tw:text-step-0 tw:font-bold tw:group-hover/i:text-orange-text">{x.title}</span>
+              <span class="tw:text-step--1 tw:text-muted">{x.who} · {lagos(x.at, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+            </a>
+          ))
+        }
+      </div>
+      <p class="tw:py-space-xl tw:text-center tw:text-muted" data-empty hidden>No discussions match these filters.</p>
     </div>
   </section>
 </Base>
+
+<script>
+  import { onPage } from '../../scripts/page';
+
+  onPage('[data-disc-filters]', () => {
+    const form = document.querySelector<HTMLFormElement>('[data-disc-filters]')!;
+    const grid = document.querySelector<HTMLElement>('[data-disc-grid]')!;
+    const cards = [...grid.children] as HTMLElement[]; // newest first, as the page was drawn
+    const fields = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[name]')];
+    const picks = fields.filter((f) => ['speaker', 'series', 'year'].includes(f.name)) as HTMLSelectElement[];
+    const search = fields.find((f) => f.name === 'q')!, sort = fields.find((f) => f.name === 'sort')!;
+    const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'");
+    /** Passes every filter; `skip` leaves one out, so its own choices can be counted. */
+    const passes = (c: HTMLElement, words: string[], skip?: HTMLSelectElement) =>
+      words.every((w) => c.dataset.q!.includes(w)) && picks.every((p) => p === skip || !p.value || c.dataset[p.name] === p.value);
+
+    function draw() {
+      const words = plain(search.value).split(/\s+/).filter(Boolean);
+      const shown = cards.filter((c) => passes(c, words));
+      cards.forEach((c) => { c.hidden = !shown.includes(c); });
+      const order = sort.value === 'old' ? [...cards].reverse()
+        : sort.value === 'az' ? [...cards].sort((a, b) => a.dataset.title!.localeCompare(b.dataset.title!, 'en', { numeric: true }))
+        : cards;
+      grid.append(...order);
+      picks.forEach((p) => [...p.options].forEach((o) => {
+        if (o.value) o.text = `${o.dataset.text} (${cards.filter((c) => c.dataset[p.name] === o.value && passes(c, words, p)).length})`;
+      }));
+      const on = words.length > 0 || picks.some((p) => p.value);
+      form.querySelector('[data-found]')!.textContent = on ? `Showing ${shown.length} of ${cards.length}` : `${cards.length} discussions`;
+      form.querySelector<HTMLElement>('[data-clear]')!.hidden = !on;
+      document.querySelector<HTMLElement>('[data-empty]')!.hidden = shown.length > 0;
+    }
+    /** Kept in the address, so Back from a discussion returns to the same list and a filtered list can be shared. */
+    function remember() {
+      const u = new URL(location.href);
+      fields.forEach((f) => (f.value.trim() ? u.searchParams.set(f.name, f.value.trim()) : u.searchParams.delete(f.name)));
+      history.replaceState(history.state, '', u);
+    }
+    const asked = new URLSearchParams(location.search);
+    fields.forEach((f) => { f.value = asked.get(f.name) ?? ''; if (f instanceof HTMLSelectElement && f.selectedIndex < 0) f.value = ''; });
+    form.addEventListener('input', () => { draw(); remember(); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); });
+    form.addEventListener('reset', (e) => { e.preventDefault(); search.value = ''; picks.forEach((p) => { p.value = ''; }); draw(); remember(); search.focus(); });
+    draw();
+  });
+</script>
