@@ -2,9 +2,9 @@
 // The body of a sermon discussion guide (Elevation layout): Summary → Highlights → Scriptures →
 // Discussion → Prayer → Additional content. Used for video sermons and for audio messages.
 import type { Discussion } from '../../data/discussions';
+import ScriptureLink from './ScriptureLink.astro';
 interface Props { d: Discussion; fullHref: string; fullLabel: string }
 const { d, fullHref, fullLabel } = Astro.props;
-const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=KJV`;
 ---
     <div class="container tw:grid tw:max-w-[46rem] tw:gap-space-2xl tw:pt-space-2xl tw:[&_h2]:mb-space-2xs tw:[&_h2]:text-step-3 tw:[&_h3]:mt-space-s tw:[&_h3]:font-sans tw:[&_h3]:text-step-0 tw:[&_h3]:font-bold tw:[&_h3]:tracking-[0.04em] tw:[&_li]:text-step-0 tw:[&_li]:leading-[1.75] tw:[&_li]:text-(--d-text-soft,#2f2d39) tw:[&_p]:text-step-0 tw:[&_p]:leading-[1.75] tw:[&_p]:text-(--d-text-soft,#2f2d39) tw:[&_section]:grid tw:[&_section]:gap-space-s">
       <section>
@@ -23,6 +23,7 @@ const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${e
                   <li class="tw:border-l-[3px] tw:border-purple tw:pl-space-m">
                     <strong class="tw:block tw:font-bold">{h.point}</strong>
                     {h.detail && <p>{h.detail}</p>}
+                    {h.scripture && <ScriptureLink reference={h.scripture} class="tw:mt-space-2xs" />}
                   </li>
                 ))}
               </ul>
@@ -37,7 +38,7 @@ const bible = (ref: string) => `https://www.biblegateway.com/passage/?search=${e
             <h2>Scriptures</h2>
             <ul class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-space-xs tw:p-0">
               {d.scriptures.map((s) => (
-                <li><a class="tw:inline-block tw:rounded-full tw:bg-cream tw:px-[0.9rem] tw:py-[0.4rem] tw:text-step--1 tw:font-semibold tw:no-underline tw:hover:bg-orange tw:hover:text-on-orange" href={bible(s)} target="_blank" rel="noopener">{s}</a></li>
+                <li><ScriptureLink reference={s} /></li>
               ))}
             </ul>
           </section>

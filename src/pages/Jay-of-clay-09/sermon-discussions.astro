@@ -114,7 +114,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
           <label>Short description for the sermon page<textarea data-f="shortSummary" rows="2"></textarea></label>
           <label>Sermon summary <small>(blank line between paragraphs)</small><textarea data-f="summary" rows="6"></textarea></label>
           <label>Quotes <small>(exact words only)</small><textarea data-f="quotes" rows="3"></textarea></label>
-          <label>Highlights <small>(point | explanation)</small><textarea data-f="highlights" rows="5"></textarea></label>
+          <label>Highlights <small>(point | explanation | scripture, if any)</small><textarea data-f="highlights" rows="5"></textarea></label>
           <label>Scriptures<textarea data-f="scriptures" rows="3"></textarea></label>
           <label>Conversation starter<input data-f="starter" /></label>
           <label>Highlights questions<textarea data-f="highlightQuestions" rows="4"></textarea></label>
@@ -169,7 +169,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
     field('shortSummary').value = d.shortSummary ?? '';
     field('summary').value = (d.summary ?? []).join('\n\n');
     LINES.forEach((k) => (field(k).value = ((d as any)[k] ?? []).join('\n')));
-    field('highlights').value = (d.highlights ?? []).map((h) => (h.detail ? `${h.point} | ${h.detail}` : h.point)).join('\n');
+    field('highlights').value = (d.highlights ?? []).map((h) => [h.point, h.detail ?? '', h.scripture ?? ''].join(' | ').replace(/[ |]+$/, '')).join('\n');
     field('starter').value = d.starter ?? '';
     field('prayerPrompt').value = d.prayerPrompt ?? '';
     field('prayer').value = d.prayer ?? '';
@@ -179,7 +179,7 @@ const list = sermons.map((s) => ({ id: s.id, title: s.title, label: s.label, slu
   function read() {
     const d: Record<string, unknown> = {
       summary: field('summary').value.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean),
-      highlights: lines('highlights').map((l) => { const [point, ...rest] = l.split('|'); return { point: point.trim(), detail: rest.join('|').trim() || undefined }; }),
+      highlights: lines('highlights').map((l) => { const [point, detail, scripture] = l.split('|').map((x) => x.trim()); return { point, detail: detail || undefined, scripture: scripture || undefined }; }),
       starter: field('starter').value.trim() || undefined,
       prayerPrompt: field('prayerPrompt').value.trim() || undefined,
       prayer: field('prayer').value.trim() || undefined,

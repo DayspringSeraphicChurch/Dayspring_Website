@@ -58,8 +58,8 @@ const label = 'tw:grid tw:min-w-0 tw:gap-1 tw:text-step--1 tw:font-bold';
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
 ---
 
-<Base title="Sermon Discussions" description="Summaries, scriptures and discussion questions for each sermon — for home cells and personal study.">
-  <PageHeader title="Sermon Discussions" intro="Go deeper with each message — on your own, with your family or in your home cell." image={bibleStudy} crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Discussions' }]} />
+<Base title="Sermon Discussions" description="Summaries, scriptures and discussion questions for each sermon — for clusters and personal study.">
+  <PageHeader title="Sermon Discussions" intro="Go deeper with each message — on your own, with your family or in your cluster." image={bibleStudy} crumbs={[{ label: 'Sermons', href: '/sermons/' }, { label: 'Discussions' }]} />
   <section class="section">
     <div class="container">
       {list.length > 1 && (

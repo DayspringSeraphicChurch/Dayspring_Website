@@ -1,11 +1,12 @@
-// Sermon discussion guides (Elevation "sermon-discussions" style), for home cells,
+// Sermon discussion guides (Elevation "sermon-discussions" style), for clusters,
 // small groups and personal study. Key = YouTube video ID of the sermon.
 // Every field except `summary` is optional; empty sections are simply not shown.
 export interface Discussion {
   /** true = a sample/placeholder guide awaiting the pastor's notes: shows a banner, hidden from search engines. */
   draft?: boolean;
   summary: string[];
-  highlights?: { point: string; detail?: string }[];
+  /** scripture: the one passage the preacher used for that point; '' = looked for, none used. */
+  highlights?: { point: string; detail?: string; scripture?: string }[];
   quotes?: string[];
   scriptures?: string[];
   starter?: string;

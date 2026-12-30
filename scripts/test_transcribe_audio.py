@@ -208,6 +208,26 @@ class Flow(unittest.TestCase):
         self.run_job(r, []); self.assertEqual(self.asked, 0)
         self.assertEqual(self.run_job({'status': 'pending', 'tries': 4, 'error': 'x'}, [e])['status'], 'failed')
 
+    OLD = {'status': 'approved', 'rating': 95, 'first_point': 'b'}
+
+    def test_check_puts_the_scripture_on_the_highlight(self):
+        items = [{**x, 'scripture': {'H1': 'john 3:16', 'H2': 'Psalm 1'}.get(x['id'], '')} for x in GOOD['items']]
+        r = self.run_job({'status': 'ready'}, [({**GOOD, 'items': items}, 'n')])
+        self.assertEqual([h['scripture'] for h in r['guide']['highlights']], ['John 3:16', ''])  # Psalm 1 is not in the guide's list
+        items[3] = {'id': 'R1', 'verdict': 'no'}
+        self.assertEqual(t.with_verses(GUIDE, {'items': items})['highlights'][0]['scripture'], '')
+
+    def test_published_guides_get_scriptures_and_nothing_else_changes(self):
+        r = self.run_job(self.OLD, [({'items': [{'id': 'H1', 'scripture': 'John 3:16'}]}, 'n')])
+        self.assertEqual((r['status'], r['rating'], self.asked), ('approved', 95, 1))
+        self.assertEqual(r['guide'], {**GUIDE, 'highlights': [{'point': 'b', 'detail': 'c', 'scripture': 'John 3:16'}, {'point': 'd', 'scripture': ''}]})
+        self.run_job({**self.OLD, 'linked': ''}, []); self.assertEqual(self.asked, 0)
+
+    def test_an_error_never_unpublishes(self):
+        for tries in (0, 4):
+            r = self.run_job({**self.OLD, 'tries': tries}, [ValueError('x')])
+            self.assertEqual((r['status'], r['tries'], r['guide']), ('approved', tries + 1, GUIDE))
+
     def test_outside_the_rule(self):
         r = self.run_job(None, [], title='PRAYER HOUR - DEC 1ST')
         self.assertEqual((r['status'], r['error'], self.asked), ('skipped', t.OUTSIDE, 0))
