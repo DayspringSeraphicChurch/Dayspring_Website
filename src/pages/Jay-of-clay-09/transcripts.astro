@@ -10,7 +10,7 @@ import Base from '../../layouts/Base.astro';
       <header>
         <p class="eyebrow"><a class="adm-home" href="/Jay-of-clay-09/">← Admin home</a> · Media team</p>
         <h1 class="tw:text-step-4">Discussion guides</h1>
-        <p class="tw:text-muted">For every message from January 2025 except prayer meetings, the AI listens and drafts a home-cell guide, then listens again and rates it. <b>Above 92%</b> it is published by itself under Sermons → Discussions. At 92% or less the AI corrects it once and rates it again; if it is still not above 92% it waits for you with notes on what to look at: read it, fix anything the preacher didn’t say, then <b>Publish</b>, or choose <b>Don’t publish</b>. The AI works within a free daily allowance; what is left carries on the next day by itself.</p>
+        <p class="tw:text-muted">For every message from January 2025 except prayer meetings, the AI listens and drafts a cluster guide, then listens again and rates it. <b>Above 92%</b> it is published by itself under Sermons → Discussions. At 92% or less the AI corrects it once and rates it again; if it is still not above 92% it waits for you with notes on what to look at: read it, fix anything the preacher didn’t say, then <b>Publish</b>, or choose <b>Don’t publish</b>. The AI works within a free daily allowance; what is left carries on the next day by itself.</p>
         <p class="tw:text-muted"><b>Is it a message?</b> holds recordings the system is unsure about: over 3 hours 20 minutes, under 10 minutes, or with a title that doesn’t say what they are. No guide is made until you say yes.</p>
         <p class="tw:text-muted">Sermon only on YouTube, or you already have a transcript? <a class="tw:font-semibold tw:underline" href="/Jay-of-clay-09/sermon-discussions/">Make a guide from a video or transcript</a></p>
       </header>
@@ -40,7 +40,7 @@ import Base from '../../layouts/Base.astro';
           <h2 class="tw:text-step-2" data-dt></h2>
           <div class="tx-rate" data-rate hidden><p data-rate-line></p><ul data-concerns></ul></div>
           <label class="tw:grid tw:gap-1">Sermon summary <small>(blank line = new paragraph)</small><textarea rows="5" data-f="summary"></textarea></label>
-          <label class="tw:grid tw:gap-1">Sermon highlights <small>(one block per point: first line = the point, next line(s) = explanation; blank line between points)</small><textarea rows="9" data-f="highlights"></textarea></label>
+          <label class="tw:grid tw:gap-1">Sermon highlights <small>(one block per point: first line = the point, next line(s) = explanation, last line = “Scripture: John 3:16” if the preacher used one; blank line between points)</small><textarea rows="9" data-f="highlights"></textarea></label>
           <div class="tw:grid tw:gap-2 tw:sm:grid-cols-2">
             <label class="tw:grid tw:gap-1">Scriptures <small>(one per line)</small><textarea rows="4" data-f="scriptures"></textarea></label>
             <label class="tw:grid tw:gap-1">Topics <small>(one per line, for search)</small><textarea rows="4" data-f="topics"></textarea></label>
@@ -68,7 +68,7 @@ import Base from '../../layouts/Base.astro';
   import { supabase } from '../../scripts/chat';
   import { canUse } from '../../scripts/access';
   import { speakerFrom, spKey } from '../../scripts/speakers';
-  type Guide = { summary?: string[]; highlights?: { point: string; detail?: string }[]; scriptures?: string[]; starter?: string; highlightQuestions?: string[]; additionalQuestions?: string[]; prayerPrompt?: string; prayer?: string };
+  type Guide = { summary?: string[]; highlights?: { point: string; detail?: string; scripture?: string }[]; scriptures?: string[]; starter?: string; highlightQuestions?: string[]; additionalQuestions?: string[]; prayerPrompt?: string; prayer?: string };
   type Tx = { audio_id: number; status: string; summary: string | null; transcript: string | null; guide: Guide | null; key_points: string[]; scriptures: string[]; topics: string[]; error: string | null; updated_at: string; approved_by: string | null; rating: number | null; certainty: number | null; cleanliness: number | null; concerns: { about: string; issue: string }[]; held: boolean; corrections: number; tries: number; retry_at: string | null; audio_messages: { title: string; performer: string | null; posted_at: string; duration: number | null } | null };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const sb = supabase();
@@ -242,7 +242,7 @@ import Base from '../../layouts/Base.astro';
     $('[data-rate-line]').textContent = `Rated ${t.rating}%: ${t.certainty}% sure it matches the message, ${t.cleanliness}% clean wording.${t.concerns.length ? ' Please look at:' : ''}`;
     $('[data-concerns]').replaceChildren(...t.concerns.map((c) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = `${c.about}: `; li.append(b, c.issue); return li; }));
     f('summary').value = (g.summary ?? []).join('\n\n');
-    f('highlights').value = (g.highlights ?? []).map((h) => [h.point, h.detail].filter(Boolean).join('\n')).join('\n\n');
+    f('highlights').value = (g.highlights ?? []).map((h) => [h.point, h.detail, h.scripture && `Scripture: ${h.scripture}`].filter(Boolean).join('\n')).join('\n\n');
     f('scriptures').value = (g.scriptures ?? t.scriptures ?? []).join('\n'); f('topics').value = (t.topics ?? []).join('\n');
     f('starter').value = g.starter ?? ''; f('highlightQuestions').value = (g.highlightQuestions ?? []).join('\n');
     f('additionalQuestions').value = (g.additionalQuestions ?? []).join('\n'); f('prayerPrompt').value = g.prayerPrompt ?? ''; f('prayer').value = g.prayer ?? '';
@@ -276,9 +276,11 @@ import Base from '../../layouts/Base.astro';
     const status = b.dataset.save!;
     const { data: u } = await sb!.auth.getUser();
     const paras = (v: string) => v.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+    const searched = cur.guide?.highlights?.some((h) => h.scripture !== undefined); // the AI has looked for them already
     const guide: Guide = {
       summary: paras(f('summary').value),
-      highlights: paras(f('highlights').value).map((blk) => { const [point, ...rest] = blk.split('\n'); return { point: point.trim(), detail: rest.join(' ').trim() }; }),
+      highlights: paras(f('highlights').value).map((blk) => { const [point, ...rest] = blk.split('\n'); const verse = rest.map((l) => l.match(/^\s*scripture:\s*(.*)$/i)?.[1].trim()).find(Boolean);
+        return { point: point.trim(), detail: rest.filter((l) => !/^\s*scripture:/i.test(l)).join(' ').trim(), ...(verse || searched ? { scripture: verse ?? '' } : {}) }; }),
       scriptures: lines(f('scriptures').value), starter: f('starter').value.trim(),
       highlightQuestions: lines(f('highlightQuestions').value), additionalQuestions: lines(f('additionalQuestions').value),
       prayerPrompt: f('prayerPrompt').value.trim(), prayer: f('prayer').value.trim(),

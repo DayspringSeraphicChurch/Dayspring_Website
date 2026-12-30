@@ -15,9 +15,9 @@ const schema = {
     shortSummary: S('Two or three sentences describing the sermon, for the sermon web page.'),
     summary: LIST('Sermon summary: 2–4 short paragraphs.'),
     quotes: LIST('Up to 4 memorable lines the preacher actually said, word for word, each under 25 words. Leave out anything you are not sure was said exactly.'),
-    highlights: { type: 'ARRAY', description: 'The main points of the sermon, in order.', items: { type: 'OBJECT', properties: { point: S('The point, one sentence.'), detail: S('1–3 sentences explaining it as the preacher did.') }, required: ['point'] } },
+    highlights: { type: 'ARRAY', description: 'The main points of the sermon, in order.', items: { type: 'OBJECT', properties: { point: S('The point, one sentence.'), detail: S('1–3 sentences explaining it as the preacher did.'), scripture: S('The one Bible reference the preacher read or cited for this point, also listed under scriptures. Empty if there was none.') }, required: ['point'] } },
     scriptures: LIST('Bible references the preacher read or cited, e.g. "Romans 8:14". Only ones actually used.'),
-    starter: S('One easy, personal conversation-starter question for a home cell.'),
+    starter: S('One easy, personal conversation-starter question for a cluster (the church’s small home group).'),
     highlightQuestions: LIST('3–5 discussion questions tied to the main points and scriptures.'),
     additionalQuestions: LIST('2–3 application questions for the week ahead.'),
     prayerPrompt: S('One or two sentences inviting people to pray about the message.'),
@@ -26,7 +26,7 @@ const schema = {
   required: ['summary', 'highlights', 'scriptures', 'highlightQuestions', 'prayer'],
 };
 
-const PROMPT = `You are helping the media team of Dayspring Seraphic Church (a Cherubim & Seraphim church in Akure, Nigeria) turn a sermon into a discussion guide for home cells and personal study, in the style of Elevation Church's sermon discussions.
+const PROMPT = `You are helping the media team of Dayspring Seraphic Church (a Cherubim & Seraphim church in Akure, Nigeria) turn a sermon into a discussion guide for clusters (the church’s small home groups) and personal study, in the style of Elevation Church's sermon discussions.
 
 Rules:
 - Use only what the preacher actually taught. Do not add teaching, stories or scriptures that are not in the sermon.

@@ -170,7 +170,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 - Saved in `testimonies.programme` (setup/supabase-testimony-programme.sql, applied); shown on the admin Testimonies list next to the category and in the Telegram alert.
 
 ### 2026-12-24 — Discussion guides instead of full transcripts
-- `scripts/transcribe_audio.py`: Gemini now listens and writes a home-cell discussion guide (no transcript): summary, highlights (point + detail), scriptures, conversation starter, highlight questions, additional questions, prayer prompt, closing prayer, topics. Stored in `audio_transcripts.guide` (jsonb; setup/supabase-discussion-guides.sql, applied). Music-only recordings come back as skipped. Output limit 8k tokens.
+- `scripts/transcribe_audio.py`: Gemini now listens and writes a cluster discussion guide (no transcript): summary, highlights (point + detail), scriptures, conversation starter, highlight questions, additional questions, prayer prompt, closing prayer, topics. Stored in `audio_transcripts.guide` (jsonb; setup/supabase-discussion-guides.sql, applied). Music-only recordings come back as skipped. Output limit 8k tokens.
 - New `components/sermons/DiscussionBody.astro` (the Elevation layout body), shared by `/sermon-discussions/[slug]` (video sermons) and `/sermons/message/[id]` (audio messages, now a discussion page with "Listen to the full message").
 - `/sermon-discussions/` also lists published audio guides (🎧 Audio message cards), with search and filters by preacher, series and year.
 - Admin page renamed **Discussion guides** with a field per section. Old transcript text cleared; real messages requeued.
@@ -611,6 +611,11 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 ## Change log
 
 Newest first. One line per major change.
+
+### 2026-12-30 (scriptures on the sermon discussions)
+- **Scriptures open on the page:** resting the mouse on a scripture, or tapping it on a phone, shows its text (KJV) in a small box (`components/sermons/ScriptureLink.astro`, `lib/bible.ts`). The Bible is in `public/bible/kjv/`, one file per book, loaded only when a scripture is opened. A reference that can't be read still links to Bible Gateway.
+- **One scripture under each highlight:** the one the preacher used for that point, taken from the guide's own list, or nothing. `scripts/transcribe_audio.py` finds it while it listens to rate a guide; guides published before today are listened to once more for this only, and nothing else in them changes. The team can edit it in Admin → Discussion guides (a last line `Scripture: John 3:16` under the point).
+- **"Home Cells" is now "Clusters"** on the discussion pages and in new guides. `setup/guides-clusters-2026-12-30.sql` changes the wording in the guides already written.
 
 ### 2026-12-29 (filters on Sermon Discussions)
 - **Sermon Discussions page** (`/sermon-discussions/`): search (title, preacher, topic, scripture, summary), preacher, series, year and order, each choice with its count. The filters stay in the address, so Back returns to the same list and a filtered list can be shared. New guides join the choices by themselves; a series is listed once two of its messages have discussions. Audio and video discussions are now in one list by date, and preachers' names have one spelling. Series names come from `scripts/series.ts`, shared with the audio library.

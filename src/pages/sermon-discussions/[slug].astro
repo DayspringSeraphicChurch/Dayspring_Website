@@ -1,6 +1,6 @@
 ---
 // Sermon discussion guide — a copy of Elevation's sermon-discussions page:
-// video → title → meta (date • read time • Home Cells) → Watch full sermon / View more sermons →
+// video → title → meta (date • read time • Clusters) → Watch full sermon / View more sermons →
 // Summary → Highlights → Scriptures → Discussion (starter, highlight Qs, additional Qs) → Prayer → Additional content.
 import Base from '../../layouts/Base.astro';
 import VideoFacade from '../../components/sermons/VideoFacade.astro';
@@ -33,7 +33,7 @@ const readMins = Math.max(2, Math.round(words / 200));
         <span aria-hidden="true">•</span>
         <span>{readMins} min. read</span>
         <span aria-hidden="true">•</span>
-        <span class="tw:font-bold tw:text-orange-text">Home Cells</span>
+        <span class="tw:font-bold tw:text-orange-text">Clusters</span>
       </p>
       <div class="btn-row center tw:mt-space-s">
         <a class="btn btn-primary" href={`/sermons/${sermon.slug}/`}>Watch full sermon</a>

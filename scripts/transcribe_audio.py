@@ -1,6 +1,7 @@
-"""Make home-cell discussion guides for uploaded sermons (never live replays) with Google Gemini.
+"""Make cluster discussion guides for uploaded sermons (never live replays) with Google Gemini.
 Gemini listens to the audio and writes the guide directly (no full transcript is kept). A second request then
-listens again and checks the guide against the recording: that gives the rating.
+listens again and checks the guide against the recording: that gives the rating. The same request finds the one scripture,
+if any, that the preacher used for each highlight. Published guides from before 30 Dec 2026 get theirs from link().
 
 Which messages: see why_not() (from January 2025: every message except prayer meetings; the team decides on unsure ones). The media team can still ask for
 any message in Admin -> Discussion guides or the audio library (a 'pending' row): those skip the rule.
@@ -82,7 +83,7 @@ def why_not(row):
 
 
 PROMPT = """Listen to this sermon from Dayspring Seraphic Church (Cherubim & Seraphim), Akure, Nigeria. Speech is mostly
-Nigerian English, sometimes Yoruba. Do NOT transcribe it. Write a home-cell discussion guide from it, in the preacher's
+Nigerian English, sometimes Yoruba. Do NOT transcribe it. Write a discussion guide from it for clusters (the church's small home groups; say "cluster", never "home cell"), in the preacher's
 own ideas (never invent points he did not make). Plain, warm English. Return ONLY JSON:
 {"summary": ["..."], "highlights": [{"point": "...", "detail": "..."}], "scriptures": ["..."],
  "starter": "...", "highlightQuestions": ["..."], "additionalQuestions": ["..."],
@@ -104,12 +105,13 @@ If the recording is mostly music or singing with no real message, return {"summa
 CHECK = """Listen to this recording from Dayspring Seraphic Church, Akure, Nigeria (Nigerian English, sometimes Yoruba).
 Below is a discussion guide that was written from it. It may be published without anyone reading it, so check it
 strictly against what is really said in the recording. Do not assume the guide is right. Return ONLY JSON:
-{"items": [{"id": "H1", "verdict": "yes|partly|no", "heard": "...", "issue": "..."}],
+{"items": [{"id": "H1", "verdict": "yes|partly|no", "heard": "...", "issue": "...", "scripture": ""}],
  "audible": 0, "cleanliness": 0, "concerns": [{"about": "...", "issue": "...", "major": true}]}
 - items: one entry for EVERY id in "to_check". yes = the preacher clearly says this; partly = some of it is said, or it is
   stretched; no = not said, wrong, or you cannot find it. For a scripture: was that passage read or referred to? A whole
   chapter ("Deuteronomy 28") is yes if the chapter was named.
   heard = about when, and in a few words what is said. issue = what is wrong, in one plain sentence (empty for yes).
+- scripture: only for the H items. <VERSE>
 - audible: 0-100, how much of the preaching you could hear and understand well enough to judge.
 - cleanliness: 0-100, how ready the whole guide is to read: spelling, grammar, complete sentences, clear questions, no repetition.
 - concerns: anything else a pastor should look at. major = true if it should not go on a public website unread: a main point of
@@ -117,6 +119,20 @@ strictly against what is really said in the recording. Do not assume the guide i
   not a public figure (health, money, family, a testimony with a name), or anything hurtful. Empty list if there is nothing.
 
 The guide:
+"""
+
+
+VERSE = """The one scripture from the guide's own list, copied exactly, that the preacher read or referred to while making
+  that point. If there were several, the one the point rests on most. Never one that merely fits: leave it empty ("") if the
+  preacher used none for that point."""
+
+LINK = """Listen to this recording from Dayspring Seraphic Church, Akure, Nigeria (Nigerian English, sometimes Yoruba).
+Below are the main points of a discussion guide written from it, and the scriptures used in the message. For every point, find
+where the preacher makes it. Return ONLY JSON: {"items": [{"id": "H1", "heard": "...", "scripture": ""}]}
+- heard: about when, and in a few words what is said.
+- scripture: """ + VERSE + """
+
+The points and the scriptures:
 """
 
 
@@ -172,7 +188,8 @@ def save(row, **fields):
 
 def todo():
     """Messages to work on: new uploads and those asked for by the team, then everything else, the newest message first."""
-    have = {r['audio_id']: r for r in sb('GET', 'audio_transcripts?select=audio_id,status,error,rating,held,concerns,corrections,tries,retry_at,updated_at,model')}
+    have = {r['audio_id']: r for r in sb('GET', 'audio_transcripts?select=audio_id,status,error,rating,held,concerns,corrections,tries,retry_at,updated_at,model'
+            ',first_point:guide->highlights->0->>point,linked:guide->highlights->0->>scripture')}
     rows = sb('GET', 'audio_messages?select=id,title,duration,posted_at,size,mime,file_id,audio_url&hidden=is.false'
               '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=1000')
     first, rest = [], []
@@ -190,7 +207,7 @@ def todo():
             save(r, status='skipped', error=TOO_LONG)
         elif t['status'] == 'pending':
             (rest if t['error'] or t['tries'] else first).append(r)
-        elif (t['status'] == 'ready' and t['rating'] is None or to_correct(t)) and t['tries'] < MAX_TRIES:
+        elif (t['status'] == 'ready' and t['rating'] is None or to_correct(t) or to_link(t)) and t['tries'] < MAX_TRIES:
             rest.append(r)
     return first + rest  # both newest first, as the messages were read
 
@@ -316,6 +333,15 @@ def check_items(guide):
     return items | {f'R{i}': (f'Scripture: {x}', x) for i, x in enumerate(guide.get('scriptures') or [], 1)}
 
 
+def with_verses(guide, out):
+    """The guide with one scripture, or '', on each highlight. Only one from its own list, and not one the checker didn't hear."""
+    said = {str(x.get('id')): x for x in (out.get('items') or []) if isinstance(x, dict)}
+    plain = lambda x: re.sub(r'[^a-z0-9:,-]', '', str(x or '').lower().replace('\u2013', '-').replace('psalms', 'psalm'))
+    known = {plain(x): x for i, x in enumerate(guide.get('scriptures') or [], 1) if str((said.get(f'R{i}') or {}).get('verdict')).lower() != 'no'}
+    return {**guide, 'highlights': [{**h, 'scripture': h.get('scripture') or known.get(plain((said.get(f'H{i}') or {}).get('scripture')), '')}
+                                    for i, h in enumerate(guide.get('highlights') or [], 1)]}
+
+
 def percent(v):
     try:
         return max(0, min(100, int(float(v))))
@@ -382,14 +408,31 @@ def check(row, info):
                  'also_read': {k: guide.get(k) for k in ('starter', 'highlightQuestions', 'additionalQuestions', 'prayerPrompt', 'prayer')}}
     # Another model than the one that wrote it goes first: a second pair of ears.
     no_times = 'This recording is played faster than it was preached, so never mention times in minutes.\n\n' if speed(row) > 1 else ''
-    out, _ = ask(info, no_times + CHECK + json.dumps(ask_about, ensure_ascii=False), sorted(MODELS, key=lambda m: m == row['tx'].get('model')))
+    out, _ = ask(info, no_times + CHECK.replace('<VERSE>', VERSE) + json.dumps(ask_about, ensure_ascii=False), sorted(MODELS, key=lambda m: m == row['tx'].get('model')))
     got = rate(guide, out)
     # "held" is read again as part of saving: save() refuses if the team touched the row meanwhile.
     held = sb('GET', f"audio_transcripts?select=held&audio_id=eq.{row['id']}")[0]['held']
     publish = got['rating'] > PUBLISH_ABOVE and not held
-    if save(row, **got, checked_at=now().isoformat(), error=None, tries=0, retry_at=None,
+    if save(row, **got, guide=with_verses(guide, out), checked_at=now().isoformat(), error=None, tries=0, retry_at=None,
             **({'status': 'approved', 'approved_at': now().isoformat(), 'approved_by': None} if publish else {})):
         print(f"  rated {got['rating']} (certainty {got['certainty']}, cleanliness {got['cleanliness']}): {'published' if publish else 'waits for the team'}", flush=True)
+
+
+def to_link(tx):
+    """Published before highlights had scriptures. ('linked' is the first highlight's scripture: None = not looked for yet.)"""
+    return tx['status'] == 'approved' and tx.get('first_point') is not None and tx.get('linked') is None
+
+
+def link(row, info):
+    """Add the scriptures to a published guide's highlights. Nothing else in it changes."""
+    guide = sb('GET', f"audio_transcripts?select=guide&audio_id=eq.{row['id']}")[0]['guide'] or {}
+    points = {'points': {k: v for k, (_, v) in check_items(guide).items() if k[0] == 'H'}, 'scriptures': guide.get('scriptures') or []}
+    out = ask(info, LINK + json.dumps(points, ensure_ascii=False), turns(row))[0] if points['scriptures'] else {}
+    if points['scriptures'] and not out.get('items'):
+        raise ValueError('no points came back')
+    guide = with_verses(guide, out)
+    if save(row, guide=guide, tries=0, retry_at=None, error=None):
+        print(f"  scriptures on {sum(bool(h['scripture']) for h in guide['highlights'])} of {len(guide['highlights'])} highlights", flush=True)
 
 
 def write(row, info):
@@ -440,6 +483,8 @@ def work(row):
         info = gemini_upload(path, mime if mime.startswith('audio/') else 'audio/mpeg')
     try:
         tx = row.get('tx') or {}
+        if tx and to_link(tx):
+            return link(row, info)
         if tx.get('status') != 'ready' and not write(row, info):
             return
         if row['tx']['rating'] is None:
@@ -458,7 +503,7 @@ def failed(row, e):
     for secret in (GEMINI, os.environ.get('TELEGRAM_BOT_TOKEN')):
         msg = msg.replace(secret, '***') if secret else msg
     print(f'  try {tries} did not work: {msg}', flush=True)
-    status = 'ready' if tx.get('status') == 'ready' else 'failed' if tries >= MAX_TRIES else 'pending'
+    status = tx['status'] if tx.get('status') in ('ready', 'approved') else 'failed' if tries >= MAX_TRIES else 'pending'
     save(row, status=status, error=msg[:500], tries=tries, retry_at=tomorrow())
 
 
