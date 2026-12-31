@@ -615,6 +615,7 @@ Newest first. One line per major change.
 ### 2026-12-31 (discussion guides: fair ratings, less waste)
 - **Unfair low ratings fixed:** since 30 Dec some models answered the check for the highlights only, and the summary and scriptures were counted as "not found in the recording". The check now asks for highlight scriptures separately, and an answer that leaves anything out is never used for a rating: another model is asked. `setup/guides-rate-again-2026-12-31.sql` puts the guides marked down this way back for rating.
 - **Less of the free allowance wasted:** answers sent as a bare list are understood, a model that gives no answer in 6 minutes is passed over (it was 15 and the try was lost), and no message uses more than three bad answers a day.
+- **Order:** new uploads and what the team asks for, then drafts that only need a rating, then older messages without a guide; each newest first.
 - **The job is started twice an hour**, because GitHub skips some scheduled starts. Still one run at a time.
 
 ### 2026-12-30 (scriptures on the sermon discussions)

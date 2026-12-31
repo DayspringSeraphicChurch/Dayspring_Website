@@ -189,12 +189,13 @@ def save(row, **fields):
 
 
 def todo():
-    """Messages to work on: new uploads and those asked for by the team, then everything else, the newest message first."""
+    """Messages to work on: new uploads and those asked for by the team, then written guides that only need a rating
+    or a correction (one or two requests, and they can be published), then everything else. Each group newest message first."""
     have = {r['audio_id']: r for r in sb('GET', 'audio_transcripts?select=audio_id,status,error,rating,held,concerns,corrections,tries,retry_at,updated_at,model'
             ',first_point:guide->highlights->0->>point,linked:guide->highlights->0->>scripture')}
     rows = sb('GET', 'audio_messages?select=id,title,duration,posted_at,size,mime,file_id,audio_url&hidden=is.false'
               '&or=(source.is.null,source.neq.replay)&order=posted_at.desc&limit=1000')
-    first, rest = [], []
+    first, drafts, rest = [], [], []
     for r in rows:
         t = r['tx'] = have.get(r['id'])
         if t and t['retry_at'] and datetime.fromisoformat(t['retry_at']) > now():
@@ -210,8 +211,8 @@ def todo():
         elif t['status'] == 'pending':
             (rest if t['error'] or t['tries'] else first).append(r)
         elif (t['status'] == 'ready' and t['rating'] is None or to_correct(t) or to_link(t)) and t['tries'] < MAX_TRIES:
-            rest.append(r)
-    return first + rest  # both newest first, as the messages were read
+            (rest if to_link(t) else drafts).append(r)
+    return first + drafts + rest  # each newest first, as the messages were read
 
 
 class NotYet(Exception):
