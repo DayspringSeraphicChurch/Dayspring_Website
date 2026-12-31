@@ -43,7 +43,8 @@ export const site = {
      *  cover all of them; whichever is on air is the one the website plays. Add a key here (or in the
      *  Vercel variable SERAPHMEDIA_KEYS, comma-separated) and nothing else needs changing. */
     keys: ['p-2a039723e4', 'dayspring-seraphic-church'] as string[],
-    /** The channel "Go live" in the admin broadcasts on. SERAPHMEDIA_CONTROL_KEY must be made on this one. */
+    /** The channel "Go live" in the admin broadcasts on. The shared live chat
+     *  is this channel's too. SERAPHMEDIA_CONTROL_KEY and SERAPHMEDIA_CHAT_KEY must be made on this one. */
     control: 'dayspring-seraphic-church',
   },
   /** Joins the live voice/video chat in the Telegram group directly. */

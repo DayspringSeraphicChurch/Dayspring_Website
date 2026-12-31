@@ -49,6 +49,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
       </div>
 
       <div class="board" data-board hidden>
+        <p class="shared">This chat is shared with Seraphmedia while you are on air. <b>Hide</b> works on our website only. To remove a message from both, delete it in the studio on Seraphmedia.</p>
         <ol class="list" data-list></ol>
         <form class="reply" data-reply>
           <input data-reply-body placeholder="Reply as Dayspring Media (shows a Host badge)…" maxlength="500" />
@@ -93,7 +94,7 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
     li.className = 'row' + (r.m.hidden ? ' is-hidden' : '') + (r.m.from_admin ? ' host' : '');
     li.innerHTML = '';
     const t = document.createElement('time'); t.textContent = timeLabel(r.m.created_at);
-    const n = document.createElement('b'); n.textContent = r.m.name + (r.m.from_admin ? ' (Host)' : '');
+    const n = document.createElement('b'); n.textContent = r.m.name + (r.m.from_admin ? ' (Host)' : '') + (r.m.sm_id && !r.m.device ? ' · from Seraphmedia' : '');
     const p = document.createElement('p'); p.textContent = r.m.body + (r.m.edited_at ? ' (edited)' : '');
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -197,7 +198,8 @@ const sheet = import.meta.env.PUBLIC_RESPONSES_SHEET_URL as string | undefined;
   .nmsg { grid-column: 1 / -1; color: var(--gold) !important; }
   .nmsg:empty { display: none; }
   @media (max-width: 800px) { .notify-box { grid-template-columns: 1fr; } .notify-box form { grid-template-columns: 1fr; } }
-  .board { display: grid; grid-template-rows: 1fr auto; height: calc(100vh - var(--header-h) - 14rem); height: calc(100dvh - var(--header-h) - 14rem); min-height: 24rem; border-radius: var(--radius-lg); background: #1d1b26; overflow: hidden; }
+  .board { display: grid; grid-template-rows: auto 1fr auto; height: calc(100vh - var(--header-h) - 14rem); height: calc(100dvh - var(--header-h) - 14rem); min-height: 24rem; border-radius: var(--radius-lg); background: #1d1b26; overflow: hidden; }
+  .shared { padding: 0.7rem 1rem; border-bottom: 1px solid rgba(255,255,255,.08); font-size: var(--step--1); color: rgba(255,255,255,.75); }
   .list { list-style: none; margin: 0; padding: 0.5rem; overflow-y: auto; }
   :global(.row) { display: grid; grid-template-columns: 5.5rem 10rem 1fr auto; gap: var(--space-s); align-items: center; padding: 0.55rem 0.7rem; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 0.92rem; }
   :global(.row time) { color: rgba(255,255,255,.5); font-size: 0.8rem; }
