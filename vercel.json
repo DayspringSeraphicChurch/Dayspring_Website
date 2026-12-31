@@ -161,6 +161,15 @@
       ]
     },
     {
+      "source": "/Jay-of-clay-09/go-live(/?)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(self \"https://www.seraphmedia.com.ng\"), screen-wake-lock=(self \"https://www.seraphmedia.com.ng\"), geolocation=(), payment=(), usb=(), interest-cohort=()"
+        }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
         {

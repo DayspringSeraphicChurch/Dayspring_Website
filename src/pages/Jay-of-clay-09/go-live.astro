@@ -1,0 +1,136 @@
+---
+// Go live on Seraphmedia without leaving the website. The studio itself is Seraphmedia's, in a frame;
+// /api/broadcast.json asks for it with the control key. Only this page may use the microphone (vercel.json).
+import Admin from '../../layouts/Admin.astro';
+---
+
+<Admin title="Go live" eyebrow="Media team" section="live" lead="Broadcast live audio from this page. It plays on our Live page and on Seraphmedia, and the replay is saved as usual.">
+  <div class="golive">
+    <p class="gl-note" data-gl-nokey hidden>Going live from here isn’t switched on yet: the Seraphmedia control key still has to be added in Vercel. Until then, go live on Seraphmedia as usual.</p>
+    <div class="panel">
+      <p class="gl-state" role="status"><span class="gl-dot" data-gl-dot></span><span data-gl-state>Checking…</span></p>
+      <form class="gl-form" data-gl-form>
+        <label>Title of the broadcast
+          <input name="title" maxlength="120" autocomplete="off" placeholder="e.g. Victory Service" />
+        </label>
+        <button class="btn btn-primary" type="submit" data-gl-start disabled>Go live</button>
+      </form>
+      <p class="muted gl-small">People get the “we’re live” alert as soon as you press Start in the studio, so press it only when you are ready.</p>
+      <p class="note-err" data-gl-err role="alert"></p>
+      <iframe data-gl-studio title="Seraphmedia live studio" allow="microphone; screen-wake-lock" referrerpolicy="origin" hidden></iframe>
+      <p class="muted gl-small" data-gl-keep hidden>Keep this page open while you are on air. If it closes by mistake, open the studio on Seraphmedia within 5 minutes to carry on.</p>
+      <div class="gl-row">
+        <button class="btn gl-stop" type="button" data-gl-stop hidden>Stop the broadcast</button>
+        <a class="btn btn-ghost gl-link" href="/live/" target="_blank" rel="noopener">Open the Live page</a>
+        <a class="btn btn-ghost gl-link" href="/Jay-of-clay-09/live-chat/" target="_blank" rel="noopener">Open the live chat</a>
+      </div>
+    </div>
+  </div>
+</Admin>
+
+<script>
+  import { supabase } from '../../scripts/chat';
+  const STUDIO = 'https://www.seraphmedia.com.ng';
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const frame = $<HTMLIFrameElement>('[data-gl-studio]');
+  const startBtn = $<HTMLButtonElement>('[data-gl-start]'), stopBtn = $<HTMLButtonElement>('[data-gl-stop]');
+  let ready = false;
+  let studio = '';        // what the studio on this page last said ('' = not open)
+  let busy = false;
+
+  const here = () => ['connecting', 'live', 'reconnecting'].includes(studio); // this page is carrying the sound
+  const err = (t = '') => ($('[data-gl-err]').textContent = t);
+  function show(text: string, on: boolean, stoppable = on) {
+    $('[data-gl-state]').textContent = text;
+    $('[data-gl-dot]').classList.toggle('on', on);
+    stopBtn.hidden = !stoppable;
+    startBtn.disabled = busy || !ready || on;
+    $('[data-gl-keep]').hidden = !here();
+  }
+  function closeStudio() { frame.hidden = true; frame.removeAttribute('src'); }
+
+  async function api(method: 'GET' | 'POST', body?: unknown) {
+    const { data } = await supabase()!.auth.getSession();
+    const r = await fetch('/api/broadcast.json', { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'That did not work. Please try again.');
+    return j;
+  }
+
+  /** Ask whether the channel is on air (someone may have started or stopped it elsewhere). */
+  async function check() {
+    if (here() || busy) return;
+    try {
+      const s = await api('GET');
+      if (here() || busy) return;
+      ready = s.ready;
+      $('[data-gl-nokey]').hidden = ready;
+      if (s.live) show(`On air${s.title ? `: ${s.title}` : ''}`, true, ready && s.controls);
+      else show(studio === 'ready' ? 'Press Start in the studio below when you are ready' : 'Off air', false);
+    } catch (e) { show('Could not check the channel', false); err((e as Error).message); }
+  }
+
+  $('[data-gl-form]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy || here()) return;
+    err(); busy = true; show('Opening the studio…', false);
+    try {
+      const j = await api('POST', { action: 'start', title: new FormData(e.target as HTMLFormElement).get('title') });
+      frame.src = j.studio_url;
+      frame.hidden = false;
+      studio = 'ready';
+      busy = false;
+      show('Press Start in the studio below when you are ready', false);
+      frame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (x) { busy = false; err((x as Error).message); await check(); }
+  });
+
+  stopBtn.addEventListener('click', async () => {
+    if (!confirm('Stop the broadcast for everyone? The replay will be saved.')) return;
+    err(); busy = true; stopBtn.disabled = true;
+    try {
+      await api('POST', { action: 'stop' });
+      studio = '';
+      closeStudio();
+      show('Off air. The replay will be ready in a few minutes.', false);
+    } catch (x) { err((x as Error).message); }
+    busy = false; stopBtn.disabled = false;
+    startBtn.disabled = !ready || !stopBtn.hidden;
+  });
+
+  // The studio tells this page what it is doing.
+  window.addEventListener('message', (e) => {
+    if (e.origin !== STUDIO || e.source !== frame.contentWindow || e.data?.source !== 'seraphmedia-studio') return;
+    studio = String(e.data.state ?? '');
+    err();
+    if (studio === 'ready') show('Press Start in the studio below when you are ready', false);
+    else if (studio === 'connecting') show('Connecting…', false, true);
+    else if (studio === 'live') show('On air', true);
+    else if (studio === 'reconnecting') show('Reconnecting…', true);
+    else if (studio === 'moved') { closeStudio(); show('On air. It carries on in Seraphmedia, so you can close this page.', true); }
+    else if (studio === 'ended') { closeStudio(); show('Off air. The replay will be ready in a few minutes.', false); }
+    else if (studio === 'error') err(String(e.data.message || 'The studio had a problem. Press Go live to try again.'));
+  });
+  // Leaving would cut the sound.
+  window.addEventListener('beforeunload', (e) => { if (here()) e.preventDefault(); });
+
+  document.addEventListener('ds-admin-ready', () => { check(); setInterval(check, 30_000); }, { once: true });
+</script>
+
+<style is:global>
+  .golive { max-width: 44rem; }
+  .gl-note { margin-bottom: var(--space-m); padding: 0.75rem 1rem; border-radius: 12px; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); font-weight: 600; }
+  .golive .panel { display: grid; gap: var(--space-m); }
+  .gl-state { display: flex; align-items: center; gap: 0.6rem; font-size: var(--step-1); font-weight: 800; overflow-wrap: anywhere; }
+  .gl-dot { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--muted); }
+  .gl-dot.on { background: #ff3b30; box-shadow: 0 0 0 5px rgba(255, 59, 48, 0.2); }
+  .gl-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-s); align-items: end; }
+  .gl-small { font-size: var(--step--1); }
+  .golive [role='alert']:empty { display: none; }
+  .golive iframe { width: 100%; height: 380px; border: 0; border-radius: var(--radius-lg); background: #1d1b26; }
+  .gl-row { display: flex; flex-wrap: wrap; gap: var(--space-s); }
+  .golive .gl-stop { background: #b42318; color: #fff; }
+  .golive .gl-link { color: var(--text); }
+  .golive .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  @media (max-width: 560px) { .gl-form { grid-template-columns: 1fr; } .gl-row .btn { width: 100%; justify-content: center; } }
+</style>
