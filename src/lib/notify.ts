@@ -35,6 +35,11 @@ export async function resumedWithin(minutes: number, mark = true) {
   return same;
 }
 
+// One alert per service, however it was noticed.
+export const ONE_ALERT_PER = 90; // minutes
+/** A break shorter than this is the same service coming back: no new alert. (20 min + one check.) */
+export const SAME_STREAM = 22; // minutes
+
 /** True when any automatic "we're live" went out in the last `minutes` (so people get one alert per service). */
 export async function sentRecently(minutes: number) {
   const sb = db();
@@ -50,10 +55,14 @@ export async function sendLive(opts: { key: string; title: string; body: string;
   const path = opts.path ?? '/live/';
   const link = `${siteUrl(opts.origin)}${path}`;
 
-  const { data: done } = await sb.from('notify_log').select('key').eq('key', opts.key).maybeSingle();
-  if (done && !opts.force) return { sent: false, reason: 'Already sent for this stream.' };
-  // Claim the key first so two checks running together don't both send.
-  await sb.from('notify_log').upsert({ key: opts.key, pushed: 0, sent_at: new Date().toISOString() });
+  // Claim the key first. The database lets only one insert through, so Seraphmedia's own notice and the
+  // 2-minute check arriving together can't both send.
+  const claim = { key: opts.key, pushed: 0, sent_at: new Date().toISOString() };
+  if (opts.force) await sb.from('notify_log').upsert(claim);
+  else {
+    const { error } = await sb.from('notify_log').insert(claim);
+    if (error?.code === '23505') return { sent: false, reason: 'Already sent for this stream.' };
+  }
 
   let pushed = 0;
   let removed = 0;
@@ -100,6 +109,13 @@ export function lagosClock() {
   const minutes = Number(g('hour')) * 60 + Number(g('minute'));
   const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short' }).format(new Date()));
   return { date: `${g('year')}-${g('month')}-${g('day')}`, hour: g('hour'), minutes, day };
+}
+
+/** The automatic "we're live on audio" alert. Used by Seraphmedia's own notice and by the 2-minute check,
+ *  with the same key, so whichever comes first sends it and the other does nothing. */
+export async function sendAudioLive(origin: string, streamTitle?: string) {
+  const { date, hour } = lagosClock();
+  return sendLive({ origin, key: `audio-${date}-${hour}`, ...(await audioMessage(streamTitle)), path: '/live/#audio' });
 }
 
 export async function audioMessage(streamTitle?: string) {

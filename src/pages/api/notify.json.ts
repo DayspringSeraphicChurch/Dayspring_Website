@@ -3,13 +3,15 @@
 //  • Automatic: a free scheduler (cron-job.org) calls  GET /api/notify.json?key=CRON_SECRET
 //    every 2 minutes. It checks YouTube (video) and Seraphmedia (audio) and sends once per
 //    stream — and only one alert per service even when both go live together.
+//  • Seraphmedia tells /api/seraphmedia the moment a broadcast starts, and the alert goes out from there.
+//    This check is the backup (Seraphmedia sends each notice once), and the only one that sees YouTube.
 //  • The Telegram bot also triggers it the moment a live voice/video chat starts in the group.
 //  • Manual: the "Notify everyone" button on /Jay-of-clay-09/live-chat/ (POST, signed in as media team).
 import type { APIRoute } from 'astro';
 import { db, isAdmin, json, sameSecret } from '../../lib/server';
 import { youtubeLive } from '../../lib/youtube';
 import { seraphLive } from '../../lib/seraph';
-import { sendLive, sentRecently, resumedWithin, lagosClock, audioMessage, siteUrl } from '../../lib/notify';
+import { sendLive, sendAudioLive, sentRecently, resumedWithin, audioMessage, siteUrl, ONE_ALERT_PER, SAME_STREAM } from '../../lib/notify';
 import { env } from '../../lib/env';
 import { dailyRun } from '../../lib/followup';
 import { importReplays, replayRetention } from '../../lib/replays';
@@ -17,9 +19,6 @@ import { releaseHeldAnnouncements } from '../../lib/announce';
 import { recordPeak, fileOnlineAttendance } from '../../lib/livepeak';
 
 export const prerender = false;
-const ONE_ALERT_PER = 90; // minutes
-// A break shorter than this is the same service coming back: no new alert. (20 min + one check.)
-const SAME_STREAM = 22; // minutes
 
 export const GET: APIRoute = async ({ url }) => {
   if (!sameSecret(url.searchParams.get('key'), env('CRON_SECRET'))) return json({ error: 'Not allowed' }, 401);
@@ -44,8 +43,7 @@ export const GET: APIRoute = async ({ url }) => {
   }
   if (audio.live) {
     if (await sentRecently(ONE_ALERT_PER)) return json({ sent: false, reason: 'An alert already went out for this service.', audio: true });
-    const { date, hour } = lagosClock();
-    return json(await sendLive({ origin: url.origin, key: `audio-${date}-${hour}`, ...(await audioMessage(audio.title)), path: '/live/#audio' }));
+    return json(await sendAudioLive(url.origin, audio.title));
   }
   return json({ sent: false, reason: 'Not live.', link: `${siteUrl(url.origin)}/live/` });
 };

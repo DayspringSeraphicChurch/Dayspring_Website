@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-31 — Go live from the admin, and instant live alerts
+- New **Admin → Go live** (`/Jay-of-clay-09/go-live/`, section `live`): type a title, press Go live, then Start inside Seraphmedia's studio, which opens on the page. **Stop the broadcast** ends it for everyone, wherever it was started. `POST /api/broadcast.json` talks to Seraphmedia with `SERAPHMEDIA_CONTROL_KEY`; the key never reaches the browser. Until the key is in Vercel the page says so.
+- Only that page may use the microphone (`Permissions-Policy` in `vercel.json`); it stays off everywhere else.
+- The "we're live" alert now goes out when Seraphmedia's `live.started` message arrives, not at the next 2-minute check. The check stays as the backup (Seraphmedia sends each message once) and for YouTube. Both use the same `notify_log` key, and the claim is now a plain insert, so they can't both send.
+- Fixed: a `live.started` title was written on the stream before it when that one was under 12 hours old.
+
 ### 2026-12-29 — Discussion guides: the team decides on recordings that may not be messages
 - New section **Is it a message?** in Admin → Discussion guides, with Listen, **Yes, make a guide** and **No, leave it out**. The admin home card shows how many are waiting. No guide is made until someone says yes.
 - What goes there (`why_not()` in `scripts/transcribe_audio.py`): over 3 hours 20 minutes, under 10 minutes, unit presentations, titles that are only a date or a preacher's name, and song-like titles of 20 minutes or more. Prayer meetings and shorter songs are still left out without asking.
@@ -561,6 +567,8 @@ Never paste secrets into chat or commit them. Use the **Secret/Sensitive** type 
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_NOTIFY_CHATS` | Telegram bot — **secret** |
 | `TELEGRAM_ANNOUNCE_CHAT` | Optional: channel for “new audio” posts (e.g. `@dayspringSC`); defaults to the first of `TELEGRAM_SOURCE_CHATS` |
 | `PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push |
+| `SERAPHMEDIA_WEBHOOK_KEY` | The `?k=` in the webhook address on Seraphmedia — **secret** |
+| `SERAPHMEDIA_CONTROL_KEY` | Go live and Stop in the admin. Made on Seraphmedia: Live studio → Your website → Create control key, on the channel in `site.seraph.control`, allowed to start and end broadcasts (not delete replays) — **secret** |
 | `SHEETS_SYNC_SECRET`, `CRON_SECRET` | Google Sheets sync and scheduled jobs — **secret** |
 | `PUBLIC_FORMS_URL`, `PUBLIC_RESPONSES_SHEET_URL` | Apps Script form endpoint and the responses sheet link |
 | `VERCEL_DEPLOY_HOOK_URL` | Optional rebuild hook (no longer needed for settings) |

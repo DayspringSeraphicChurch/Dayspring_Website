@@ -1,14 +1,15 @@
 // POST /api/seraphmedia?k=<SERAPHMEDIA_WEBHOOK_KEY> — Seraphmedia webhooks (goes live / ends / replay ready).
-// Seraphmedia hasn't published its message format, so for now every message is saved as it arrives
-// (table seraph_webhooks) and the broadcast title, if the message carries one, is saved against the
-// current stream (live_peaks.title) — replays and attendance then use the real name. Alerts and replays
-// still come from the 2-minute check, so nothing depends on these messages yet.
+// Every message is saved as it arrives (table seraph_webhooks) and its broadcast title is kept for replays
+// and attendance. live.started sends the "we're live" alert at once. Seraphmedia sends each message only
+// once, so the 2-minute check (/api/notify.json) stays as the backup.
 // The ?k= key (set by the church in Vercel and in the webhook address on Seraphmedia) keeps strangers out.
 import type { APIRoute } from 'astro';
 import { db, json, sameSecret } from '../../lib/server';
 import { env } from '../../lib/env';
 import { importReplays } from '../../lib/replays';
-import { siteUrl } from '../../lib/notify';
+import { recordPeak } from '../../lib/livepeak';
+import { seraphKeys } from '../../lib/seraph';
+import { sendAudioLive, sentRecently, resumedWithin, siteUrl, ONE_ALERT_PER, SAME_STREAM } from '../../lib/notify';
 
 export const prerender = false;
 
@@ -47,6 +48,15 @@ export const POST: APIRoute = async ({ request, url }) => {
   //   audio_url?, duration?, expires_at?, replays_rss_url? } }
   const data = (body.data ?? {}) as Record<string, unknown>;
   const started = typeof data.started_at === 'string' ? new Date(data.started_at) : null;
+  // Live now: alert everyone straight away. Old messages and other channels are ignored.
+  const slug = String((body.channel as Record<string, unknown> | undefined)?.slug ?? '');
+  if (event === 'live.started' && started && Math.abs(Date.now() - started.getTime()) < 15 * 60e3 && seraphKeys().includes(slug)) {
+    // Alert first, then mark the stream as seen: if this fails, the 2-minute check still sends it.
+    if (!(await resumedWithin(SAME_STREAM, false)) && !(await sentRecently(ONE_ALERT_PER))) await sendAudioLive(url.origin, title ?? undefined);
+    await resumedWithin(SAME_STREAM);
+    // Start this stream's own record, so the title below is not written on the one before it.
+    await recordPeak(sb, undefined, title ?? undefined);
+  }
   // Seraphmedia's own peak is exact (we only sample every 2 minutes): keep the higher of the two.
   if (event === 'live.ended' && typeof data.peak_listeners === 'number' && started) {
     const { data: p } = await sb.from('live_peaks').select('started_at,seraph_peak,total_peak,attendance_id')
