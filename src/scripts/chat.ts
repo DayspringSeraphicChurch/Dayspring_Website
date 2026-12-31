@@ -3,6 +3,7 @@
 // messages stay in this browser only, so the design can be tried before setup.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { site } from '../data/site';
+import { deletedThere } from '../lib/chatGone';
 
 export interface Msg { id: number | string; created_at: string; name: string; body: string; hidden?: boolean; from_admin?: boolean; device?: string | null; edit_hash?: string | null; edited_at?: string | null; sm_id?: string | null }
 
@@ -54,23 +55,26 @@ const ROOM = 'live';
 function watchSeraph(known: Map<string, Msg>, onGone: (m: Msg) => void) {
   const url = `https://www.seraphmedia.com.ng/api/v1/live/${site.seraph.control}/chat`;
   const asked = new Map<string, number>(); // a message hidden here never arrives: stop asking after 3 tries
-  let on = false, stopped = false;
+  let absentBefore = new Set<string>();
+  let on = false, stopped = false, since: string | undefined;
   const sync = () => fetch('/api/chat-bridge', { method: 'POST' }).catch(() => null);
   const status = async () => {
     if (document.hidden) return;
-    try { const a = (await (await fetch('/api/live.json')).json()).audio; on = !!a?.live && a.key === site.seraph.control; } catch {}
+    try { const a = (await (await fetch('/api/live.json')).json()).audio; on = !!a?.live && a.key === site.seraph.control; since = on ? a.since : undefined; } catch {}
   };
   const look = async () => {
     if (!on || document.hidden) return;
     try {
-      const list = ((await (await fetch(url)).json()).data ?? []) as { id: string | number; at: string }[];
-      if (!list.length || stopped) return;
+      const r = await fetch(url);
+      const list = (await r.json()).data as { id: string | number; at: string }[];
+      if (stopped || !r.ok || !Array.isArray(list)) return;
       const there = new Set(list.map((t) => String(t.id)));
       const missing = () => [...there].filter((id) => !known.has(id) && (asked.get(id) ?? 0) < 3);
-      // Deleted by the host on Seraphmedia (same rule as the server).
-      const oldest = Math.min(...list.map((t) => Date.parse(t.at)));
-      const gone = [...known].filter(([id, m]) => !there.has(id) && Date.parse(m.created_at) > oldest + 10_000 && Date.parse(m.created_at) < Date.now() - 60_000);
-      gone.forEach(([id, m]) => { known.delete(id); onGone(m); });
+      // Deleted by the host on Seraphmedia. Missing twice running, so one bad answer can't empty the chat.
+      const absent = deletedThere([...known.values()], list, since);
+      const gone = absent.filter((m) => absentBefore.has(m.sm_id!));
+      absentBefore = new Set(absent.map((m) => m.sm_id!));
+      gone.forEach((m) => { known.delete(m.sm_id!); onGone(m); });
       if (!gone.length && !missing().length) return;
       // Pages take turns, so usually one asks and the rest have the message by then.
       await new Promise((r) => setTimeout(r, Math.random() * 2500));
@@ -81,8 +85,11 @@ function watchSeraph(known: Map<string, Msg>, onGone: (m: Msg) => void) {
     } catch {}
   };
   void status().then(look);
+  // Back to this page: check at once, not at the next minute.
+  const back = () => { if (!document.hidden) void status().then(look); };
+  document.addEventListener('visibilitychange', back);
   const timers = [setInterval(status, 60_000), setInterval(look, 6000)];
-  return { sent: () => { if (on) void sync(); }, stop: () => { stopped = true; timers.forEach(clearInterval); } };
+  return { sent: () => void sync(), stop: () => { stopped = true; document.removeEventListener('visibilitychange', back); timers.forEach(clearInterval); } };
 }
 
 /** Connect to the room. Calls onMessage for history and each new/updated message; onCount with people online. */
