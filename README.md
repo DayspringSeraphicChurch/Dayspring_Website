@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-31 — One live chat with Seraphmedia
+- While we're on air, people on our Live page and on Seraphmedia see each other's messages. Our database stays the chat shown here, so reactions, hiding and the admin page work on messages from Seraphmedia too.
+- `src/lib/chatBridge.ts`, run by `POST /api/chat-bridge` when someone sends and when a page sees a message we don't have. Pages look at Seraphmedia's public chat every 6 s (only on air, only while the page is in view), so our own server runs only when there is something to copy.
+- Not carried to Seraphmedia: edits, reactions and **Hide** (they have no way to do it). A message deleted by the host on Seraphmedia is hidden here within seconds.
+- Needs `SERAPHMEDIA_CHAT_KEY`; without it, their messages still show here but ours don't go there. SQL: `setup/supabase-chat-seraphmedia.sql` (adds `sm_id`).
+
 ### 2026-12-31 — Go live from the admin, and instant live alerts
 - New **Admin → Go live** (`/Jay-of-clay-09/go-live/`, section `live`): type a title, press Go live, then Start inside Seraphmedia's studio, which opens on the page. **Stop the broadcast** ends it for everyone, wherever it was started. `POST /api/broadcast.json` talks to Seraphmedia with `SERAPHMEDIA_CONTROL_KEY`; the key never reaches the browser. Until the key is in Vercel the page says so.
 - Only that page may use the microphone (`Permissions-Policy` in `vercel.json`); it stays off everywhere else.
@@ -569,6 +575,7 @@ Never paste secrets into chat or commit them. Use the **Secret/Sensitive** type 
 | `PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push |
 | `SERAPHMEDIA_WEBHOOK_KEY` | The `?k=` in the webhook address on Seraphmedia — **secret** |
 | `SERAPHMEDIA_CONTROL_KEY` | Go live and Stop in the admin. Made on Seraphmedia: Live studio → Your website → Create control key, on the channel in `site.seraph.control`, allowed to start and end broadcasts (not delete replays) — **secret** |
+| `SERAPHMEDIA_CHAT_KEY` | Sends our live chat messages to Seraphmedia's chat. Made in the same place, on the same channel — **secret** |
 | `SHEETS_SYNC_SECRET`, `CRON_SECRET` | Google Sheets sync and scheduled jobs — **secret** |
 | `PUBLIC_FORMS_URL`, `PUBLIC_RESPONSES_SHEET_URL` | Apps Script form endpoint and the responses sheet link |
 | `VERCEL_DEPLOY_HOOK_URL` | Optional rebuild hook (no longer needed for settings) |

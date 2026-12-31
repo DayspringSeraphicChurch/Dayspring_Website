@@ -2,8 +2,9 @@
 // Without PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY it runs in "preview" mode:
 // messages stay in this browser only, so the design can be tried before setup.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { site } from '../data/site';
 
-export interface Msg { id: number | string; created_at: string; name: string; body: string; hidden?: boolean; from_admin?: boolean; device?: string | null; edit_hash?: string | null; edited_at?: string | null }
+export interface Msg { id: number | string; created_at: string; name: string; body: string; hidden?: boolean; from_admin?: boolean; device?: string | null; edit_hash?: string | null; edited_at?: string | null; sm_id?: string | null }
 
 const URL_ = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
@@ -45,6 +46,45 @@ const myHash = () => hashP ??= (async () => {
 
 const ROOM = 'live';
 
+/**
+ * One chat with Seraphmedia. While we're on air there, look at their public chat every few seconds and ask
+ * our server to copy across (/api/chat-bridge) only when it holds something we don't. New messages then
+ * reach every page through our own chat, so hiding, reactions and the admin page work on them too.
+ */
+function watchSeraph(known: Map<string, Msg>, onGone: (m: Msg) => void) {
+  const url = `https://www.seraphmedia.com.ng/api/v1/live/${site.seraph.control}/chat`;
+  const asked = new Map<string, number>(); // a message hidden here never arrives: stop asking after 3 tries
+  let on = false, stopped = false;
+  const sync = () => fetch('/api/chat-bridge', { method: 'POST' }).catch(() => null);
+  const status = async () => {
+    if (document.hidden) return;
+    try { const a = (await (await fetch('/api/live.json')).json()).audio; on = !!a?.live && a.key === site.seraph.control; } catch {}
+  };
+  const look = async () => {
+    if (!on || document.hidden) return;
+    try {
+      const list = ((await (await fetch(url)).json()).data ?? []) as { id: string | number; at: string }[];
+      if (!list.length || stopped) return;
+      const there = new Set(list.map((t) => String(t.id)));
+      const missing = () => [...there].filter((id) => !known.has(id) && (asked.get(id) ?? 0) < 3);
+      // Deleted by the host on Seraphmedia (same rule as the server).
+      const oldest = Math.min(...list.map((t) => Date.parse(t.at)));
+      const gone = [...known].filter(([id, m]) => !there.has(id) && Date.parse(m.created_at) > oldest + 10_000 && Date.parse(m.created_at) < Date.now() - 60_000);
+      gone.forEach(([id, m]) => { known.delete(id); onGone(m); });
+      if (!gone.length && !missing().length) return;
+      // Pages take turns, so usually one asks and the rest have the message by then.
+      await new Promise((r) => setTimeout(r, Math.random() * 2500));
+      const still = missing();
+      if (stopped || (!gone.length && !still.length)) return;
+      still.forEach((id) => asked.set(id, (asked.get(id) ?? 0) + 1));
+      await sync();
+    } catch {}
+  };
+  void status().then(look);
+  const timers = [setInterval(status, 60_000), setInterval(look, 6000)];
+  return { sent: () => { if (on) void sync(); }, stop: () => { stopped = true; timers.forEach(clearInterval); } };
+}
+
 /** Connect to the room. Calls onMessage for history and each new/updated message; onCount with people online. */
 export type Reaction = { emoji: string; name: string; device: string; from_admin: boolean };
 // Medium-dark skin tone (🏾) on the hands. Twelve, on one row.
@@ -81,6 +121,10 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
     if (ce) ({ data: cut } = await sb.rpc('chat_cutoff'));
     if (typeof cut === 'string') q = q.gte('created_at', cut);
   }
+  // Messages that are on Seraphmedia too, by their id there.
+  const onSeraph = new Map<string, Msg>();
+  const show = opts.onMessage;
+  opts = { ...opts, onMessage: (m) => { if (m.sm_id) onSeraph.set(m.sm_id, m); show(m); } };
   const { data } = await q;
   (data ?? []).reverse().forEach((m) => opts.onMessage(m as Msg));
   // Reactions for the messages shown, and a way to re-read one message's reactions.
@@ -115,13 +159,16 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
     if (s === 'SUBSCRIBED' && !opts.admin) await ch.track({ at: Date.now() });
   });
 
+  const seraph = watchSeraph(onSeraph, (m) => show({ ...m, hidden: true }));
+
   return {
     canEdit,
     /** Close the live connection (leaving the page with smooth navigation). */
-    leave: () => { void sb.removeChannel(ch); },
+    leave: () => { seraph.stop(); void sb.removeChannel(ch); },
     send: async (name: string, body: string, fromAdmin = false) => {
       const { error } = await sb.from('chat_messages').insert({ room: ROOM, name, body, device: deviceId(), from_admin: fromAdmin, edit_hash: hash });
       if (error) throw new Error(error.message.includes('wait') ? 'Please wait a moment before sending again.' : 'Message not sent. Please try again.');
+      seraph.sent(); // and on to Seraphmedia
     },
     /** Change the words of your own message (everyone's page updates through the realtime feed). */
     edit: async (m: Msg, body: string) => {
