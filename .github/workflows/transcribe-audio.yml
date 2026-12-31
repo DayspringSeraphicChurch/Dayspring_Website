@@ -4,7 +4,7 @@ name: Transcribe sermons
 
 on:
   schedule:
-    - cron: '15 * * * *'   # every hour
+    - cron: '7,37 * * * *'   # twice an hour: GitHub skips some; one run at a time (concurrency below)
   workflow_dispatch:
 
 concurrency:
