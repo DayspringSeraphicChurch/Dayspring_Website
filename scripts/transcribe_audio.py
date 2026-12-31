@@ -40,6 +40,7 @@ PLAY_WITHIN = 120  # minutes; the free tier limits audio per minute: a 132-minut
 MAX_TRIES = 5
 PUBLISH_ABOVE = 92
 HEARD_ENOUGH = 80  # percent of the preaching the checker could hear; only below this does the sound lower the rating
+ANSWER_WITHIN = 6 * 60  # seconds for one answer; most take one to three minutes
 START_WITHIN = 40 * 60  # seconds: no new message is started later than this into a run
 H = {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'application/json'}
 
@@ -105,13 +106,14 @@ If the recording is mostly music or singing with no real message, return {"summa
 CHECK = """Listen to this recording from Dayspring Seraphic Church, Akure, Nigeria (Nigerian English, sometimes Yoruba).
 Below is a discussion guide that was written from it. It may be published without anyone reading it, so check it
 strictly against what is really said in the recording. Do not assume the guide is right. Return ONLY JSON:
-{"items": [{"id": "H1", "verdict": "yes|partly|no", "heard": "...", "issue": "...", "scripture": ""}],
+{"items": [{"id": "H1", "verdict": "yes|partly|no", "heard": "...", "issue": "..."}],
+ "links": {"H1": ""},
  "audible": 0, "cleanliness": 0, "concerns": [{"about": "...", "issue": "...", "major": true}]}
 - items: one entry for EVERY id in "to_check". yes = the preacher clearly says this; partly = some of it is said, or it is
   stretched; no = not said, wrong, or you cannot find it. For a scripture: was that passage read or referred to? A whole
   chapter ("Deuteronomy 28") is yes if the chapter was named.
   heard = about when, and in a few words what is said. issue = what is wrong, in one plain sentence (empty for yes).
-- scripture: only for the H items. <VERSE>
+- links: for each highlight (every H id), its scripture. <VERSE>
 - audible: 0-100, how much of the preaching you could hear and understand well enough to judge.
 - cleanliness: 0-100, how ready the whole guide is to read: spelling, grammar, complete sentences, clear questions, no repetition.
 - concerns: anything else a pastor should look at. major = true if it should not go on a public website unread: a main point of
@@ -269,13 +271,15 @@ def why_429(res):
 USED, GONE = set(), set()  # models finished for today / not offered to us, remembered for this run
 
 
-def ask(info, prompt, order):
-    """Send the recording and a prompt; returns (answer, model)."""
+def ask(info, prompt, order, fits=lambda out: True):
+    """Send the recording and a prompt; returns (answer, model). An answer that doesn't fit is passed over for the next model."""
     body = {'contents': [{'parts': [{'file_data': {'mime_type': info['mimeType'], 'file_uri': info['uri']}}, {'text': prompt}]}],
             'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.2, 'maxOutputTokens': 16384}}
-    busy, again = set(), None
+    busy, again, bad = set(), None, []
     # A busy model is not asked again straight away: refused requests seem to eat into its allowance too.
     for model in [*order, None, *order]:
+        if len(bad) == 3:  # it is this recording, not the model: don't spend the whole day's allowance on it
+            break
         if model is None:  # everything asked once: wait before a second go at the busy ones
             if not busy:
                 break
@@ -284,7 +288,12 @@ def ask(info, prompt, order):
             continue
         if model in USED | GONE or again is not None and model not in again:
             continue
-        res = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI}', json=body, timeout=900)
+        try:
+            res = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI}', json=body, timeout=ANSWER_WITHIN)
+        except requests.Timeout:  # three that hung for 15 minutes each once took a whole run
+            print(f'  {model}: no answer in {ANSWER_WITHIN // 60} minutes', flush=True)
+            bad.append('no answer in time')
+            continue
         limit = why_429(res) if res.status_code == 429 else ''
         if res.status_code in (500, 502, 503, 504) or 'PerMinute' in limit and 'PerDay' not in limit:
             busy.add(model)
@@ -301,16 +310,21 @@ def ask(info, prompt, order):
         res.raise_for_status()
         cand = (res.json().get('candidates') or [{}])[0]
         text = ''.join(p.get('text', '') for p in (cand.get('content') or {}).get('parts', []) if not p.get('thought'))
-        if not text:
-            raise ValueError(f"empty answer from the AI ({cand.get('finishReason')})")
-        out = json.loads(text)
-        if isinstance(out, list):
-            out = out[0]
-        if not isinstance(out, dict):
-            raise ValueError('json answer was not an object')
+        try:
+            out = json.loads(text)
+        except ValueError:
+            out = None
+        if isinstance(out, list) and out:  # some models leave out the object around it
+            out = {'items': out} if isinstance(out[0], dict) and 'id' in out[0] else out[0]
+        if not isinstance(out, dict) or not fits(out):
+            bad.append(f"incomplete answer from the AI ({cand.get('finishReason')})")
+            print(f'  {model}: {bad[-1]}', flush=True)
+            continue
         return out, model
     if len(GONE) == len(MODELS):
         raise SystemExit('None of the Gemini models are offered to this key any more: update MODELS.')
+    if len(bad) == 3 or bad and not busy:
+        raise ValueError(bad[-1])
     raise Busy('Gemini is busy') if busy else UsedUp()
 
 
@@ -337,8 +351,9 @@ def with_verses(guide, out):
     """The guide with one scripture, or '', on each highlight. Only one from its own list, and not one the checker didn't hear."""
     said = {str(x.get('id')): x for x in (out.get('items') or []) if isinstance(x, dict)}
     plain = lambda x: re.sub(r'[^a-z0-9:,-]', '', str(x or '').lower().replace('\u2013', '-').replace('psalms', 'psalm'))
+    links = out.get('links') if isinstance(out.get('links'), dict) else {k: x.get('scripture') for k, x in said.items()}
     known = {plain(x): x for i, x in enumerate(guide.get('scriptures') or [], 1) if str((said.get(f'R{i}') or {}).get('verdict')).lower() != 'no'}
-    return {**guide, 'highlights': [{**h, 'scripture': h.get('scripture') or known.get(plain((said.get(f'H{i}') or {}).get('scripture')), '')}
+    return {**guide, 'highlights': [{**h, 'scripture': h.get('scripture') or known.get(plain(links.get(f'H{i}')), '')}
                                     for i, h in enumerate(guide.get('highlights') or [], 1)]}
 
 
@@ -347,6 +362,11 @@ def percent(v):
         return max(0, min(100, int(float(v))))
     except (TypeError, ValueError):
         return 0  # no figure given: never publish on a guess
+
+
+def answered(out, wanted):
+    """Is there an entry for every id? Leaving some out says nothing about the guide, so another model is asked."""
+    return set(wanted) <= {str(x.get('id')) for x in (out.get('items') or []) if isinstance(x, dict)}
 
 
 def rate(guide, out):
@@ -408,7 +428,8 @@ def check(row, info):
                  'also_read': {k: guide.get(k) for k in ('starter', 'highlightQuestions', 'additionalQuestions', 'prayerPrompt', 'prayer')}}
     # Another model than the one that wrote it goes first: a second pair of ears.
     no_times = 'This recording is played faster than it was preached, so never mention times in minutes.\n\n' if speed(row) > 1 else ''
-    out, _ = ask(info, no_times + CHECK.replace('<VERSE>', VERSE) + json.dumps(ask_about, ensure_ascii=False), sorted(MODELS, key=lambda m: m == row['tx'].get('model')))
+    out, _ = ask(info, no_times + CHECK.replace('<VERSE>', VERSE) + json.dumps(ask_about, ensure_ascii=False), sorted(MODELS, key=lambda m: m == row['tx'].get('model')),
+                 fits=lambda out: answered(out, check_items(guide)))
     got = rate(guide, out)
     # "held" is read again as part of saving: save() refuses if the team touched the row meanwhile.
     held = sb('GET', f"audio_transcripts?select=held&audio_id=eq.{row['id']}")[0]['held']
@@ -427,9 +448,7 @@ def link(row, info):
     """Add the scriptures to a published guide's highlights. Nothing else in it changes."""
     guide = sb('GET', f"audio_transcripts?select=guide&audio_id=eq.{row['id']}")[0]['guide'] or {}
     points = {'points': {k: v for k, (_, v) in check_items(guide).items() if k[0] == 'H'}, 'scriptures': guide.get('scriptures') or []}
-    out = ask(info, LINK + json.dumps(points, ensure_ascii=False), turns(row))[0] if points['scriptures'] else {}
-    if points['scriptures'] and not out.get('items'):
-        raise ValueError('no points came back')
+    out = ask(info, LINK + json.dumps(points, ensure_ascii=False), turns(row), lambda out: answered(out, points['points']))[0] if points['scriptures'] else {}
     guide = with_verses(guide, out)
     if save(row, guide=guide, tries=0, retry_at=None, error=None):
         print(f"  scriptures on {sum(bool(h['scripture']) for h in guide['highlights'])} of {len(guide['highlights'])} highlights", flush=True)

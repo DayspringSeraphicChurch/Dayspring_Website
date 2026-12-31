@@ -612,6 +612,11 @@ Waiting on content: Foundational PDFs, Discipleship details, Oke-Aro pin, Camp t
 
 Newest first. One line per major change.
 
+### 2026-12-31 (discussion guides: fair ratings, less waste)
+- **Unfair low ratings fixed:** since 30 Dec some models answered the check for the highlights only, and the summary and scriptures were counted as "not found in the recording". The check now asks for highlight scriptures separately, and an answer that leaves anything out is never used for a rating: another model is asked. `setup/guides-rate-again-2026-12-31.sql` puts the guides marked down this way back for rating.
+- **Less of the free allowance wasted:** answers sent as a bare list are understood, a model that gives no answer in 6 minutes is passed over (it was 15 and the try was lost), and no message uses more than three bad answers a day.
+- **The job is started twice an hour**, because GitHub skips some scheduled starts. Still one run at a time.
+
 ### 2026-12-30 (scriptures on the sermon discussions)
 - **Scriptures open on the page:** resting the mouse on a scripture, or tapping it on a phone, shows its text (KJV) in a small box (`components/sermons/ScriptureLink.astro`, `lib/bible.ts`). The Bible is in `public/bible/kjv/`, one file per book, loaded only when a scripture is opened. A reference that can't be read still links to Bible Gateway.
 - **One scripture under each highlight:** the one the preacher used for that point, taken from the guide's own list, or nothing. `scripts/transcribe_audio.py` finds it while it listens to rate a guide; guides published before today are listened to once more for this only, and nothing else in them changes. The team can edit it in Admin → Discussion guides (a last line `Scripture: John 3:16` under the point).

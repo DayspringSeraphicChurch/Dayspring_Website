@@ -111,6 +111,17 @@ class Asking(unittest.TestCase):
     def test_busy_model_is_asked_again_only_after_the_others(self, _):
         self.assertEqual(self.ask(reply(503), reply(503), reply(200, {'x': 1}))[1], 'a')
 
+    def test_incomplete_or_late_answers_go_to_the_next_model(self, _):
+        whole = lambda out: t.answered(out, ['S1', 'H1'])
+        half, full = {'items': [{'id': 'H1'}]}, [{'id': 'S1'}, {'id': 'H1'}]
+        with mock.patch.object(t.requests, 'post', side_effect=[reply(200, half), reply(200, full)]):
+            self.assertEqual(t.ask(self.INFO, 'p', ['a', 'b'], whole), ({'items': full}, 'b'))  # a bare list is understood
+        with mock.patch.object(t.requests, 'post', side_effect=[t.requests.ReadTimeout(), reply(200, {'x': 1})]):
+            self.assertEqual(t.ask(self.INFO, 'p', ['a', 'b'])[1], 'b')
+        with mock.patch.object(t.requests, 'post', side_effect=[reply(200, half)] * 9) as p, self.assertRaises(ValueError):
+            t.ask(self.INFO, 'p', list('abcdefgh'), whole)
+        self.assertEqual(p.call_count, 3)
+
     def test_per_minute_limit_is_not_the_daily_one(self, _):
         self.assertEqual(self.ask(reply(429, quota='PerMinute'), reply(200, [{'x': 1}]))[1], 'b')
         self.assertEqual(t.USED, set())
@@ -211,11 +222,11 @@ class Flow(unittest.TestCase):
     OLD = {'status': 'approved', 'rating': 95, 'first_point': 'b'}
 
     def test_check_puts_the_scripture_on_the_highlight(self):
-        items = [{**x, 'scripture': {'H1': 'john 3:16', 'H2': 'Psalm 1'}.get(x['id'], '')} for x in GOOD['items']]
-        r = self.run_job({'status': 'ready'}, [({**GOOD, 'items': items}, 'n')])
+        items, links = [*GOOD['items']], {'H1': 'john 3:16', 'H2': 'Psalm 1'}
+        r = self.run_job({'status': 'ready'}, [({**GOOD, 'links': links}, 'n')])
         self.assertEqual([h['scripture'] for h in r['guide']['highlights']], ['John 3:16', ''])  # Psalm 1 is not in the guide's list
         items[3] = {'id': 'R1', 'verdict': 'no'}
-        self.assertEqual(t.with_verses(GUIDE, {'items': items})['highlights'][0]['scripture'], '')
+        self.assertEqual(t.with_verses(GUIDE, {'items': items, 'links': links})['highlights'][0]['scripture'], '')
 
     def test_published_guides_get_scriptures_and_nothing_else_changes(self):
         r = self.run_job(self.OLD, [({'items': [{'id': 'H1', 'scripture': 'John 3:16'}]}, 'n')])
