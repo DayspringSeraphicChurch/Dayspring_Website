@@ -9,10 +9,11 @@ import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { env } from './env';
 import { site } from '../data/site';
+import { seraphLive } from './seraph';
+import { deletedThere } from './chatGone';
 
 const CHAT = `https://www.seraphmedia.com.ng/api/v1/live/${site.seraph.control}/chat`;
 const SEND_WITHIN = 2 * 60_000; // an older unsent message is out of place in their chat
-const SETTLE = 60_000;          // their list may lag, so a newer message missing from it proves nothing
 
 type Row = { id: number; created_at: string; name: string; body: string; device: string | null; sm_id: string | null };
 type Theirs = { id: string; author: string; is_host?: boolean; body: string; at: string };
@@ -43,14 +44,21 @@ async function sendOurs(sb: SupabaseClient) {
   }
 }
 
-async function takeTheirs(sb: SupabaseClient) {
+/** Their list, or null if it can't be read. */
+async function readTheirs() {
   const res = await fetch(CHAT, { signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } }).catch(() => null);
-  if (!res?.ok) return;
-  const list = (((await res.json().catch(() => null)) as { data?: Theirs[] } | null)?.data ?? [])
+  const data = res?.ok ? ((await res.json().catch(() => null)) as { data?: Theirs[] } | null)?.data : null;
+  if (!Array.isArray(data)) return null;
+  return data
     .filter((t) => t?.id != null && typeof t.body === 'string' && t.body.trim() && !isNaN(Date.parse(t.at)))
     .map((t) => ({ ...t, id: String(t.id) }));
-  if (!list.length) return;
-  const oldest = Math.min(...list.map((t) => Date.parse(t.at)));
+}
+
+async function takeTheirs(sb: SupabaseClient) {
+  const [list, air] = await Promise.all([readTheirs(), seraphLive()]);
+  if (!list) return;
+  const since = air.live && air.key === site.seraph.control ? air.since : undefined;
+  const oldest = Math.min(Date.parse(since ?? '') || Date.now(), ...list.map((t) => Date.parse(t.at)));
   const { data, error } = await sb.from('chat_messages').select('id,created_at,name,body,device,sm_id').eq('room', 'live')
     .gte('created_at', new Date(oldest - 120_000).toISOString()).limit(1000);
   if (error) return;
@@ -66,9 +74,11 @@ async function takeTheirs(sb: SupabaseClient) {
     fresh.push({ room: 'live', sm_id: t.id, name, body, from_admin: t.is_host === true, created_at: new Date(t.at).toISOString() });
   }
   if (fresh.length) await sb.from('chat_messages').upsert(fresh, { onConflict: 'sm_id', ignoreDuplicates: true });
-  // Deleted by the host on Seraphmedia: hide it here too.
-  const there = new Set(list.map((t) => t.id));
-  const gone = rows.filter((r) => r.sm_id && !there.has(r.sm_id) && Date.parse(r.created_at) > oldest + 10_000 && Date.parse(r.created_at) < Date.now() - SETTLE).map((r) => r.id);
+  // Deleted by the host on Seraphmedia: hide it here too. Look twice, so one bad answer can't empty the chat.
+  if (!deletedThere(rows, list, since).length) return;
+  await new Promise((r) => setTimeout(r, 1500));
+  const again = await readTheirs();
+  const gone = again ? deletedThere(deletedThere(rows, list, since), again, since).map((r) => r.id) : [];
   if (gone.length) await sb.from('chat_messages').update({ hidden: true }).in('id', gone).eq('hidden', false);
 }
 

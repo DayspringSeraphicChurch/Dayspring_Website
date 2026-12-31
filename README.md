@@ -46,6 +46,10 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2026-12-31 — Shared chat: deleting on Seraphmedia, and quicker sending
+- A message deleted on Seraphmedia stayed here when it was the first or only one in their list. `src/lib/chatGone.ts` now compares with everything since the broadcast started, for the server and the pages alike. Usually gone within 15 seconds; up to 3 minutes for one of ours with nothing newer after it.
+- Every message sent here is now passed on at once. Before, it could wait until the page had noticed we were on air.
+
 ### 2026-12-31 — One live chat with Seraphmedia
 - While we're on air, people on our Live page and on Seraphmedia see each other's messages. Our database stays the chat shown here, so reactions, hiding and the admin page work on messages from Seraphmedia too.
 - `src/lib/chatBridge.ts`, run by `POST /api/chat-bridge` when someone sends and when a page sees a message we don't have. Pages look at Seraphmedia's public chat every 6 s (only on air, only while the page is in view), so our own server runs only when there is something to copy.
