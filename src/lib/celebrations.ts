@@ -38,6 +38,10 @@ export const CELEBRATIONS: Record<string, Def> = {
   church_anniversary: { title: 'Happy Anniversary, Dayspring!', line: 'Thank you for being part of this family. God has done great things.', verse: 'The LORD hath done great things for us; whereof we are glad.', ref: 'Psalm 126:3', emoji: '🎉', a: '#ffb14a', b: '#2a1d4a', when: () => null, calendar: /anniversar/i },
   pastor_day: { title: 'Celebrating our Pastor', line: 'Join us in honouring our Pastor today.', verse: 'Esteem them very highly in love for their work’s sake.', ref: '1 Thessalonians 5:13', emoji: '🙏🏾', a: '#ffd36b', b: '#2a1d4a', when: () => null, calendar: /pastor.*(birthday|appreciation)|(birthday|appreciation).*pastor/i },
 };
+/** The church's theme for a year: it replaces the New Year's Day words in that year only. Add a line each year. */
+const YEAR_THEMES: Record<number, Partial<Omit<Celebration, 'key'>>> = {
+  2027: { title: 'The Year of the Spirit', line: 'Happy New Year! Welcome to 2027 from all of us at Dayspring SC.' },
+};
 export const CELEBRATION_NAMES: Record<string, string> = {
   new_year: 'New Year’s Day (1 Jan)', palm_sunday: 'Palm Sunday', good_friday: 'Good Friday', easter: 'Easter Sunday', easter_monday: 'Easter Monday',
   mothering_sunday: 'Mothering Sunday', pentecost: 'Pentecost Sunday', children_day: 'Children’s Day (27 May)', democracy_day: 'Democracy Day (12 June)',
@@ -49,7 +53,7 @@ export const CELEBRATION_NAMES: Record<string, string> = {
 /** Fixed and moving days for a date (YYYY-MM-DD). Calendar-based ones are checked separately. */
 export function celebrationOn(day: string, on: Record<string, boolean>): Celebration | null {
   const y = Number(day.slice(0, 4));
-  for (const [key, d] of Object.entries(CELEBRATIONS)) if (on[key] !== false && !d.calendar && d.when(y) === day) return { key, ...strip(d) };
+  for (const [key, d] of Object.entries(CELEBRATIONS)) if (on[key] !== false && !d.calendar && d.when(y) === day) return { key, ...strip(d), ...(key === 'new_year' ? YEAR_THEMES[y] : {}) };
   return null;
 }
 /** Days that come from the church calendar: match today's events by title/description (most specific first). */
