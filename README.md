@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2027-01-01 — New Year greeting carries the theme of the year
+- The app's 1 January greeting now reads "The Year of the Spirit" for 2027. Each year's theme is one line in `YEAR_THEMES` (`src/lib/celebrations.ts`); a year without one shows the usual "Happy New Year!".
+
 ### 2026-12-31 — Shared chat: deleting on Seraphmedia, and quicker sending
 - A message deleted on Seraphmedia stayed here when it was the first or only one in their list. `src/lib/chatGone.ts` now compares with everything since the broadcast started, for the server and the pages alike. Usually gone within 15 seconds; up to 3 minutes for one of ours with nothing newer after it.
 - Every message sent here is now passed on at once. Before, it could wait until the page had noticed we were on air.
