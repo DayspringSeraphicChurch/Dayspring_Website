@@ -57,6 +57,11 @@ export const POST: APIRoute = async ({ request, url }) => {
     // Start this stream's own record, so the title below is not written on the one before it.
     await recordPeak(sb, undefined, title ?? undefined);
   }
+  // Ended: note the real end time, which the live chat clears by. The 2-minute check normally does this, but if
+  // it wasn't running, the chat would think the stream ended long ago and keep everything said since.
+  const ended = typeof data.ended_at === 'string' ? new Date(data.ended_at) : null;
+  if (event === 'live.ended' && ended && ended.getTime() <= Date.now() + 60e3 && seraphKeys().includes(slug))
+    await sb.from('live_seen').update({ seen_at: ended.toISOString() }).eq('id', 'stream').lt('seen_at', ended.toISOString());
   // Seraphmedia's own peak is exact (we only sample every 2 minutes): keep the higher of the two.
   if (event === 'live.ended' && typeof data.peak_listeners === 'number' && started) {
     const { data: p } = await sb.from('live_peaks').select('started_at,seraph_peak,total_peak,attendance_id')
