@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2027-01-01 — Speak on the live from our own website
+- **Live page:** while we broadcast from a studio, "Speak on this live" shows who is on stage, who is muted and who is speaking, and lets anyone ask to speak, mute, unmute and leave, with no account (`src/scripts/stage.ts`, Seraphmedia's stage panel). Our own sound stops while they are on stage, so they don't hear themselves late.
+- **Admin → Go live:** "Who is speaking" opens while on air, for letting people in, muting and moving them off. The control key needs **Run the stage** ticked as well; `POST /api/broadcast.json { action: 'stage' }` gets the panel.
+- The microphone may now be used by our pages and Seraphmedia's frames across the site (`vercel.json`): smooth page changes keep the first page's rules, so allowing it on `/live/` alone would fail for anyone who came from another page. The browser still asks each person.
+- **Fixed:** Go live could not open the studio, because Seraphmedia sends the link inside `data`.
+
 ### 2027-01-01 — Live chat clears even if the 2-minute check was not running
 - After the crossover service the chat stayed up. The check (cron-job.org) made no calls from 11 PM to 5 AM, so `live_seen.seen_at` stopped at 11:26 PM and only messages before 11:56 PM cleared. Seraphmedia's `live.ended` message now records the real end time itself.
 
@@ -64,7 +70,7 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 
 ### 2026-12-31 — Go live from the admin, and instant live alerts
 - New **Admin → Go live** (`/Jay-of-clay-09/go-live/`, section `live`): type a title, press Go live, then Start inside Seraphmedia's studio, which opens on the page. **Stop the broadcast** ends it for everyone, wherever it was started. `POST /api/broadcast.json` talks to Seraphmedia with `SERAPHMEDIA_CONTROL_KEY`; the key never reaches the browser. Until the key is in Vercel the page says so.
-- Only that page may use the microphone (`Permissions-Policy` in `vercel.json`); it stays off everywhere else.
+- Only that page may use the microphone (`Permissions-Policy` in `vercel.json`); it stays off everywhere else. (Changed 2027-01-01.)
 - The "we're live" alert now goes out when Seraphmedia's `live.started` message arrives, not at the next 2-minute check. The check stays as the backup (Seraphmedia sends each message once) and for YouTube. Both use the same `notify_log` key, and the claim is now a plain insert, so they can't both send.
 - Fixed: a `live.started` title was written on the stream before it when that one was under 12 hours old.
 

@@ -25,6 +25,7 @@ import still from '../assets/dayspring-loader-still.svg?url'; // for visitors wh
     function soon() { clearTimeout(wait); wait = setTimeout(function () { show('moving', 15000); }, 300); }
 
     window.dsLoader = {
+      hide: hide, // the page change was called off (scripts/stage.ts)
       // Called at the end of <body>: the page is here, so wait only for pictures on the first screen.
       arrived: function () {
         if (root.dataset.loading !== 'opening') return;

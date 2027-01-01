@@ -89,6 +89,13 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
                 </div>
               </div>
             </div>
+            <!-- Who is on stage, and ask to speak (scripts/stage.ts). Hidden unless there is a stage. -->
+            <div class="tw:mt-space-m tw:grid tw:gap-space-xs" data-stage={site.seraph.control} hidden>
+              <h3 class="tw:text-step-1">Speak on this live</h3>
+              <p class="tw:text-step--1 tw:text-white/75">See who is on stage and who is speaking. If you have a part to take, ask to speak and a leader will let you in. Headphones are best.</p>
+              <p class="tw:text-step--1 tw:font-bold tw:text-gold" data-stage-note role="status" hidden>You are on stage, so the live sound here is stopped. Keep this page open until you finish.</p>
+              <div class="tw:overflow-clip tw:rounded-site-lg tw:border tw:border-white/8" data-stage-frame></div>
+            </div>
             <div class="tw:mt-space-m tw:h-[min(70vh,34rem)] tw:empty:hidden" data-chat-slot></div>
             <div class="tw:mt-space-m tw:grid tw:gap-space-xs">
               <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
@@ -199,6 +206,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   import { supabase } from '../../scripts/chat';
   import { onPage } from '../../scripts/page';
   import { liveVideo } from '../../scripts/livevideo';
+  import { stagePanel } from '../../scripts/stage';
 
   onPage('#screen', (pg) => {
 
@@ -467,7 +475,9 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       clearTimeout(retry);
       retry = setTimeout(start, Math.min(1500 * tries, 5000));
     };
+    let staged = false, resume = false; // this visitor is speaking on the live (stage.ts)
     btn.addEventListener('click', () => {
+      if (staged) return;
       if (want) return stop();
       if (dockApi()?.current()) dockApi()!.stop(); // the bottom player steps aside
       want = true; tries = 0; set('connecting'); meter.wire(audio); start();
@@ -509,7 +519,16 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     return {
       onAir(on: boolean) {
         live = on;
-        if (!want) set(on ? 'ready' : 'off');
+        if (!want) set(on && !staged ? 'ready' : 'off');
+        if (staged) { stateEl.textContent = 'You’re on stage'; hint.textContent = ''; }
+      },
+      // On stage they hear the others in the stage panel; the live sound would be their own voice, late.
+      // Afterwards it carries on if they were listening before.
+      stage(on: boolean) {
+        staged = on;
+        if (on) { resume = want; stop(); }
+        this.onAir(live);
+        if (!on && resume && live) btn.click();
       },
       // Our main page and our channel have different stream keys: play whichever one is on air.
       useStream(stream: string, page?: string) {
@@ -520,6 +539,11 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       },
     };
   })();
+
+  const stage = stagePanel(pg, $('[data-stage]'), (on) => {
+    if (on) { dockApi()?.stop(); liveVideo.mute(); }
+    player.stage(on);
+  });
 
   // On phones / narrow windows the chat sits at the bottom of the page. While audio is live, move it
   // right under the audio player so listeners can chat without scrolling; put it back afterwards.
@@ -535,12 +559,13 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   pg.on(narrow, 'change', placeChat);
 
   let since: number | null = null;
-  function setAudio(a?: { live: boolean; listeners?: number; since?: string; stream?: string; page?: string }) {
+  function setAudio(a?: { live: boolean; key?: string; listeners?: number; since?: string; stream?: string; page?: string }) {
     if (!a) return;
     if (a.live && a.stream) player.useStream(a.stream, a.page);
     audioOn = a.live;
     announce();
     player.onAir(a.live);
+    stage.onAir(a.live && a.key === $('[data-stage]').dataset.stage);
     placeChat();
     const box = $('[data-audio-status]');
     box.classList.toggle('on', a.live);
