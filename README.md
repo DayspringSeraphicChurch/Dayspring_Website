@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2027-01-01 — Approved speakers
+- Admin → Go live → **Approved speakers** (table `stage_speakers`, SQL: `setup/supabase-stage-speakers.sql`): people who come on stage at any meeting without being let in. Each has their own link, `/speak/#k=…`, which can be switched off or replaced.
+- On that link the page is ours (`src/scripts/speaker.ts`), not Seraphmedia's panel: **Get ready** checks the microphone and can be pressed before the live starts; the page then joins by itself, muted, and shows one big Unmute / Mute button. It comes back by itself after a network drop, a reload or a broadcast restart. The sound uses `livekit-client`, loaded only for these links.
+- `POST /api/speaker.json` checks the link and accepts the person's request with the control key. If that fails, the request waits for a leader like anyone else's, and "Use the ordinary way" opens the normal panel.
+
 ### 2027-01-01 — Who spoke, pinned message, deleting replays
 - **Who spoke** (Admin → Go live): each person who came on stage, when they came and left, how often they unmuted and for how long. Seraphmedia only shows the stage as it happens, so speakers' own pages and the Go live page ask `/api/stage-log.json` to look every 10 s, and the 2-minute check is the backup (`src/lib/stageLog.ts`, table `stage_log`, SQL: `setup/supabase-stage-log.sql`). Only the `live` section can read it.
 - **Pinned message:** what the host pins on Seraphmedia shows at the top of our live chat while on air.

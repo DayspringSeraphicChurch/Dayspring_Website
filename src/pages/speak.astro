@@ -1,5 +1,7 @@
 ---
 // The speakers' page: one link to send to the choir, Bible study teachers or anyone with a part to take.
+// Approved speakers have their own link (#k=…) and come on without being let in: scripts/speaker.ts.
+// Everyone else asks:
 // Seraphmedia's stage panel does the work (scripts/stage.ts); this page says, in one line, what to do now.
 import Base from '../layouts/Base.astro';
 import { site } from '../data/site';
@@ -11,7 +13,17 @@ import { site } from '../data/site';
     <div class="container tw:grid tw:max-w-[34rem] tw:gap-space-m" data-stage={site.seraph.control} data-speak data-now="wait">
       <h1 class="tw:text-step-3">Speak on the live</h1>
       <div class="speak-now" role="status"><strong data-sp-do>Opening…</strong><span data-sp-more></span></div>
-      <div class="tw:min-h-[360px] tw:overflow-clip tw:rounded-site-lg tw:border tw:border-white/8 tw:bg-white/4" data-stage-frame></div>
+      <div class="sp-own" data-sp-own hidden>
+        <button type="button" class="sp-big" data-sp-big></button>
+        <div class="sp-level" data-sp-level hidden><span>Your microphone</span><i><b data-sp-bar></b></i></div>
+        <div data-sp-stage hidden><p class="tw:font-bold">On stage now</p><ul data-sp-people></ul></div>
+        <div class="tw:flex tw:flex-wrap tw:gap-space-xs">
+          <button type="button" class="btn btn-ghost tw:text-white" data-sp-leave hidden>Leave the stage</button>
+          <button type="button" class="btn btn-ghost tw:text-white" data-sp-plain>Use the ordinary way</button>
+        </div>
+      </div>
+      <div class="tw:min-h-[360px] tw:overflow-clip tw:rounded-site-lg tw:border tw:border-white/8 tw:bg-white/4" data-stage-frame data-sp-panel></div>
+      <p class="tw:text-step--1 tw:text-gold" data-sp-off hidden>Your personal link is no longer on. You can still ask to speak here, or ask the media team for a new link.</p>
       <ul class="tw:m-0 tw:grid tw:gap-[0.4rem] tw:pl-[1.2rem] tw:text-step--1 tw:text-white/75">
         <li>If your phone asks to use the microphone, tap <b>Allow</b>.</li>
         <li>Use earphones, and stay in a quiet place.</li>
@@ -25,6 +37,7 @@ import { site } from '../data/site';
 <script>
   import { onPage } from '../scripts/page';
   import { stagePanel } from '../scripts/stage';
+  import { speaker, speakerName } from '../scripts/speaker';
 
   // What to do now, for each thing the panel tells us.
   const SAY: Record<string, [look: string, now: string, more: string]> = {
@@ -39,13 +52,13 @@ import { site } from '../data/site';
 
   onPage('[data-speak]', (pg) => {
     const box = document.querySelector<HTMLElement>('[data-speak]')!;
-    const say = (k: string) => {
-      const s = SAY[k];
-      if (!s) return;
-      box.dataset.now = s[0];
-      box.querySelector('[data-sp-do]')!.textContent = s[1];
-      box.querySelector('[data-sp-more]')!.textContent = s[2];
+    const $ = <T extends HTMLElement>(q: string) => box.querySelector<T>(q)!;
+    const show = (look: string, now: string, more = '') => {
+      box.dataset.now = look;
+      if ($('[data-sp-do]').textContent !== now) $('[data-sp-do]').textContent = now;
+      if ($('[data-sp-more]').textContent !== more) $('[data-sp-more]').textContent = more;
     };
+    const say = (k: string) => { const s = SAY[k]; if (s) show(...s); };
     // A phone that locks itself can cut the microphone, so the screen stays on while they are on stage.
     let staged = false, lock: WakeLockSentinel | null = null;
     async function awake() {
@@ -56,22 +69,89 @@ import { site } from '../data/site';
         if (!staged) lock.release();
       } catch { /* not supported, or battery saver */ }
     }
-    const stage = stagePanel(pg, box, (on) => {
+    const staging = (on: boolean) => {
       staged = on;
       if (on) { (window as unknown as { dsDock?: { stop: () => void } }).dsDock?.stop(); awake(); } else lock?.release();
-    }, (state, muted) => say(state === 'on_stage' ? (muted ? 'muted' : 'speaking') : state));
+    };
     pg.on(document, 'visibilitychange', awake);
     pg.add(() => { staged = false; lock?.release(); });
-    stage.onAir(true); // no waiting for our own live check
-    pg.every(() => { if (document.visibilityState === 'visible') stage.again(); }, 20_000);
-    // The panel never spoke to us: it explains itself, so don't leave "Opening…" up.
-    pg.later(() => { if (box.querySelector('[data-sp-do]')!.textContent === 'Opening…') say('open'); }, 10_000);
+
+    // Anyone: Seraphmedia's own panel, where a leader lets them in.
+    let panel = false;
+    function ordinary() {
+      if (panel) return;
+      panel = true;
+      $('[data-sp-own]').hidden = true;
+      $('[data-sp-panel]').hidden = false;
+      show('wait', 'Opening…');
+      const stage = stagePanel(pg, box, staging, (state, muted) => say(state === 'on_stage' ? (muted ? 'muted' : 'speaking') : state));
+      stage.onAir(true); // no waiting for our own live check
+      pg.every(() => { if (document.visibilityState === 'visible') stage.again(); }, 20_000);
+      // The panel never spoke to us: it explains itself, so don't leave "Opening…" up.
+      pg.later(() => { if ($('[data-sp-do]').textContent === 'Opening…') say('open'); }, 10_000);
+    }
+
+    // Approved speakers: the key is in their link, and kept on their phone so /speak/ alone works next time.
+    const KEY = 'ds-speaker';
+    let k = location.hash.match(/^#k=([0-9a-f]{32})$/)?.[1] ?? '';
+    try { if (k) localStorage.setItem(KEY, k); else k = localStorage.getItem(KEY) ?? ''; } catch {}
+    async function own() {
+      let name: string | null;
+      try { name = await speakerName(k); } catch {
+        if (!pg.alive()) return;
+        show('wait', 'Opening your link…', 'Your network may be slow. This page keeps trying.');
+        pg.later(() => void own(), 4000);
+        return;
+      }
+      if (!pg.alive()) return;
+      if (!name) {
+        try { localStorage.removeItem(KEY); } catch {}
+        ordinary();
+        $('[data-sp-off]').hidden = false;
+        return;
+      }
+      $('[data-sp-own]').hidden = false;
+      const big = $<HTMLButtonElement>('[data-sp-big]');
+      const me = speaker(pg, k, name, {
+        say: show,
+        button: (label, tone = 'go') => { big.hidden = !label; big.textContent = label; big.dataset.tone = tone; },
+        level: (v) => { $('[data-sp-level]').hidden = v === null; $('[data-sp-bar]').style.width = `${Math.min(100, Math.round((v ?? 0) * 160))}%`; },
+        people: (list) => {
+          $('[data-sp-stage]').hidden = !list.length;
+          $('[data-sp-people]').replaceChildren(...list.map((p) => {
+            const li = document.createElement('li');
+            li.textContent = `${p.muted ? '🔇' : p.speaking ? '🔊' : '🎙️'} ${p.name}${p.muted ? ', muted' : p.speaking ? ', speaking' : ', microphone on'}`;
+            return li;
+          }));
+        },
+        staged: (on) => { staging(on); $('[data-sp-leave]').hidden = !on; },
+      });
+      big.addEventListener('click', me.press);
+      $('[data-sp-leave]').addEventListener('click', me.leave);
+      $('[data-sp-plain]').addEventListener('click', () => { if (me.active()) me.leave(); ordinary(); });
+      // Leaving the page takes them off the stage, so the browser asks first (as in scripts/stage.ts).
+      pg.on(window, 'beforeunload', (e) => { if (me.active()) e.preventDefault(); });
+      pg.on(document, 'astro:before-preparation', (e) => {
+        if (!me.active()) return;
+        e.preventDefault();
+        (window as unknown as { dsLoader?: { hide: () => void } }).dsLoader?.hide();
+      });
+    }
+    if (k) { $('[data-sp-panel]').hidden = true; void own(); } else ordinary();
   });
 </script>
 
 <style>
   .speak-now { display: grid; gap: 0.2rem; padding: 1rem 1.2rem; border-radius: 16px; background: rgba(255, 255, 255, 0.1); }
   .speak-now strong { font-size: var(--step-1); line-height: 1.25; }
+  .sp-own { display: grid; gap: 1rem; }
+  .sp-big { min-height: 120px; border: 0; border-radius: 24px; background: #157347; color: #fff; font: inherit; font-size: var(--step-2); font-weight: 800; cursor: pointer; }
+  .sp-big[data-tone='stop'] { background: #b42318; }
+  .sp-big:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .sp-level { display: grid; gap: 0.3rem; font-size: var(--step--1); }
+  .sp-level i { display: block; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+  .sp-level b { display: block; width: 0; height: 100%; background: #3ddc84; transition: width 0.12s; }
+  .sp-own ul { margin: 0.3rem 0 0; padding: 0; list-style: none; }
   [data-now='do'] .speak-now { background: var(--orange); color: #1a1208; }
   [data-now='on'] .speak-now { background: #157347; color: #fff; }
 </style>
