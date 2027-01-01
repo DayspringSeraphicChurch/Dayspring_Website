@@ -1,6 +1,8 @@
 ---
 // Go live on Seraphmedia without leaving the website. The studio itself is Seraphmedia's, in a frame;
-// /api/broadcast.json asks for it with the control key. Only this page may use the microphone (vercel.json).
+// /api/broadcast.json asks for it with the control key. The leaders' panel
+// (who is asking to speak, let in, mute, move off) is Seraphmedia's too and opens while we are on air.
+// People ask to speak on /live/ (scripts/stage.ts).
 import Admin from '../../layouts/Admin.astro';
 ---
 
@@ -25,6 +27,14 @@ import Admin from '../../layouts/Admin.astro';
         <a class="btn btn-ghost gl-link" href="/Jay-of-clay-09/live-chat/" target="_blank" rel="noopener">Open the live chat</a>
       </div>
     </div>
+    <div class="panel gl-stage" data-gl-stage hidden>
+      <h2>Who is speaking</h2>
+      <p class="muted gl-small">People ask to speak on our Live page. Let them in here, mute anyone, or move them off. Only the speaker can unmute themselves. Another leader can do this on their own phone: they sign in and open this same page.</p>
+      <p class="muted gl-small">Use headphones on the computer that is broadcasting, so the speakers’ voices don’t echo.</p>
+      <p class="note-err" data-gl-stage-err role="alert"></p>
+      <iframe data-gl-panel title="Speakers’ controls" allow="autoplay" referrerpolicy="origin" hidden></iframe>
+      <div class="gl-row"><button class="btn btn-ghost gl-link" type="button" data-gl-stage-again hidden>Try again</button></div>
+    </div>
   </div>
 </Admin>
 
@@ -47,6 +57,23 @@ import Admin from '../../layouts/Admin.astro';
     startBtn.disabled = busy || !ready || on;
     $('[data-gl-keep]').hidden = !here();
   }
+  // The leaders' panel: asked for once per broadcast, closed when we are off air.
+  const panel = $<HTMLIFrameElement>('[data-gl-panel]'), again = $<HTMLButtonElement>('[data-gl-stage-again]');
+  let asked = false;
+  async function stage(on: boolean) {
+    $('[data-gl-stage]').hidden = !on;
+    if (!on) { asked = false; panel.hidden = true; panel.removeAttribute('src'); return; }
+    if (asked) return;
+    asked = true; again.hidden = true;
+    $('[data-gl-stage-err]').textContent = '';
+    try {
+      const j = await api('POST', { action: 'stage' });
+      if (!asked) return; // stopped meanwhile
+      panel.src = j.panel_url;
+      panel.hidden = false;
+    } catch (x) { if (asked) { $('[data-gl-stage-err]').textContent = (x as Error).message; again.hidden = false; } }
+  }
+  again.addEventListener('click', () => { asked = false; stage(true); });
   function closeStudio() { frame.hidden = true; frame.removeAttribute('src'); }
 
   async function api(method: 'GET' | 'POST', body?: unknown) {
@@ -65,6 +92,7 @@ import Admin from '../../layouts/Admin.astro';
       if (here() || busy) return;
       ready = s.ready;
       $('[data-gl-nokey]').hidden = ready;
+      stage(s.live && ready && s.controls);
       if (s.live) show(`On air${s.title ? `: ${s.title}` : ''}`, true, ready && s.controls);
       else show(studio === 'ready' ? 'Press Start in the studio below when you are ready' : 'Off air', false);
     } catch (e) { show('Could not check the channel', false); err((e as Error).message); }
@@ -91,7 +119,7 @@ import Admin from '../../layouts/Admin.astro';
     try {
       await api('POST', { action: 'stop' });
       studio = '';
-      closeStudio();
+      closeStudio(); stage(false);
       show('Off air. The replay will be ready in a few minutes.', false);
     } catch (x) { err((x as Error).message); }
     busy = false; stopBtn.disabled = false;
@@ -105,10 +133,10 @@ import Admin from '../../layouts/Admin.astro';
     err();
     if (studio === 'ready') show('Press Start in the studio below when you are ready', false);
     else if (studio === 'connecting') show('Connecting…', false, true);
-    else if (studio === 'live') show('On air', true);
+    else if (studio === 'live') { show('On air', true); stage(true); }
     else if (studio === 'reconnecting') show('Reconnecting…', true);
     else if (studio === 'moved') { closeStudio(); show('On air. It carries on in Seraphmedia, so you can close this page.', true); }
-    else if (studio === 'ended') { closeStudio(); show('Off air. The replay will be ready in a few minutes.', false); }
+    else if (studio === 'ended') { closeStudio(); stage(false); show('Off air. The replay will be ready in a few minutes.', false); }
     else if (studio === 'error') err(String(e.data.message || 'The studio had a problem. Press Go live to try again.'));
   });
   // Leaving would cut the sound.
@@ -128,6 +156,8 @@ import Admin from '../../layouts/Admin.astro';
   .gl-small { font-size: var(--step--1); }
   .golive [role='alert']:empty { display: none; }
   .golive iframe { width: 100%; height: 380px; border: 0; border-radius: var(--radius-lg); background: #1d1b26; }
+  .gl-stage { margin-top: var(--space-m); }
+  .golive .gl-stage iframe { height: 460px; }
   .gl-row { display: flex; flex-wrap: wrap; gap: var(--space-s); }
   .golive .gl-stop { background: #b42318; color: #fff; }
   .golive .gl-link { color: var(--text); }

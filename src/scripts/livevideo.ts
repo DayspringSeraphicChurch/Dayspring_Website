@@ -91,6 +91,7 @@ export const liveVideo = {
     changed();
   },
   unmute() { ['unMute', 'playVideo'].forEach((func) => post({ event: 'command', func, args: [] })); },
+  mute() { post({ event: 'command', func: 'mute', args: [] }); },
   src: () => frame?.src ?? null,
   playing: () => !!frame && state === 1,
   muted: () => muted,
