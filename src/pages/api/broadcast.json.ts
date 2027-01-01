@@ -1,5 +1,5 @@
 // Go live / stop from the admin (/Jay-of-clay-09/go-live/), for people with the "live" section.
-//  GET                              → { ready, live, title?, channel }   (ready = the control key is set)
+//  GET                              → { ready, live, title?, listeners?, channel }   (ready = the control key is set)
 //  POST { action: 'start', title }  → { studio_url, expires_at }  a one-time link, good for 15 minutes.
 //                                     Nothing is on air until the leader presses Start in it.
 //  POST { action: 'stop' }          → { ok }   ends the broadcast for everyone; the replay is still saved.
@@ -19,7 +19,7 @@ const DENIED = { error: 'Please sign in with an account that can do this.' };
 export const GET: APIRoute = async ({ request }) => {
   if (!(await isAdmin(request, 'live'))) return json(DENIED, 401);
   const s = await seraphLive();
-  return json({ ready: !!env('SERAPHMEDIA_CONTROL_KEY'), live: s.live, title: s.title, channel: s.key, controls: !s.live || s.key === channel });
+  return json({ ready: !!env('SERAPHMEDIA_CONTROL_KEY'), live: s.live, title: s.title, listeners: s.listeners, channel: s.key, controls: !s.live || s.key === channel });
 };
 
 /** Seraphmedia's refusals, in plain words. */

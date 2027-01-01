@@ -1,10 +1,11 @@
-// Approved speakers (table stage_speakers; list on Admin → Go live). The key from their own link is the proof.
+// People who may speak without being let in: approved speakers (table stage_speakers; list on Admin → Go live),
+// proved by the key from their own link, and leaders signed in with the "live" section (no k).
 //  POST { k, action: 'me' }            → { name }   who this link belongs to; 404 when it is off or unknown
 //  POST { k, action: 'let-in', id }    → { ok }     accepts their own request to speak (id from Seraphmedia)
 // The phone asks Seraphmedia to speak (scripts/speaker.ts); we only say yes, with the control key, which
 // never leaves the server. If we can't, the request simply waits for a leader, like anyone else's.
 import type { APIRoute } from 'astro';
-import { db, json } from '../../lib/server';
+import { db, isAdmin, json } from '../../lib/server';
 import { env } from '../../lib/env';
 import { site } from '../../data/site';
 
@@ -15,8 +16,10 @@ export const POST: APIRoute = async ({ request }) => {
   if (!sb) return json({ error: 'busy' }, 503);
   const body = await request.json().catch(() => ({}));
   const k = String(body.k ?? '');
-  if (!/^[0-9a-f]{32}$/.test(k)) return json({ error: 'unknown' }, 404);
-  const { data: who, error } = await sb.from('stage_speakers').select('id,name').eq('key', k).eq('active', true).maybeSingle();
+  const leader = !k && (await isAdmin(request, 'live'));
+  if (!leader && !/^[0-9a-f]{32}$/.test(k)) return json({ error: 'unknown' }, 404);
+  const { data: who, error } = leader ? { data: { id: 0, name: '' }, error: null }
+    : await sb.from('stage_speakers').select('id,name').eq('key', k).eq('active', true).maybeSingle();
   if (error) return json({ error: 'busy' }, 503); // not "unknown": the phone must not forget a good link
   if (!who) return json({ error: 'unknown' }, 404);
   if (body.action === 'me') return json({ name: who.name });
@@ -38,6 +41,6 @@ export const POST: APIRoute = async ({ request }) => {
     if ([401, 403, 423, 429].includes(status)) break;
   }
   if (status !== 200) return json({ error: status === 423 ? 'full' : status === 401 || status === 403 ? 'key' : 'busy' }, 502);
-  await sb.from('stage_speakers').update({ last_at: new Date().toISOString() }).eq('id', who.id);
+  if (!leader) await sb.from('stage_speakers').update({ last_at: new Date().toISOString() }).eq('id', who.id);
   return json({ ok: true });
 };

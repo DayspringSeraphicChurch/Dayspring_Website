@@ -2,6 +2,7 @@
 // Our own live page: YouTube carries the video (free, unlimited viewers, automatic replay,
 // adapts down to 144p on weak networks), everything around it is ours — chat, responses, giving.
 import Base from '../../layouts/Base.astro';
+import SpeakerBox from '../../components/live/SpeakerBox.astro';
 import LiveChat from '../../components/live/LiveChat.astro';
 import RespondForms from '../../components/live/RespondForms.astro';
 import { Image } from 'astro:assets';
@@ -89,6 +90,12 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
                 </div>
               </div>
             </div>
+            <!-- Approved speakers, once their own link has been opened on this phone (scripts/speakerbox.ts). -->
+            <div class="tw:mt-space-m tw:grid tw:gap-space-s" data-approved hidden>
+              <h3 class="tw:text-step-1">Speak on the live</h3>
+              <SpeakerBox plain />
+            </div>
+            <p class="tw:mt-space-m tw:text-step--1 tw:text-gold" data-sp-off hidden>Your personal link is no longer on. When we are live you can still ask to speak here, or ask the media team for a new link.</p>
             <!-- Who is on stage, and ask to speak (scripts/stage.ts). Hidden unless there is a stage. -->
             <div class="tw:mt-space-m tw:grid tw:gap-space-xs" data-stage={site.seraph.control} hidden>
               <h3 class="tw:text-step-1">Speak on this live</h3>
@@ -207,6 +214,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
   import { onPage } from '../../scripts/page';
   import { liveVideo } from '../../scripts/livevideo';
   import { stagePanel } from '../../scripts/stage';
+  import { approvedBox, savedKey } from '../../scripts/speakerbox';
 
   onPage('#screen', (pg) => {
 
@@ -525,6 +533,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
       // On stage they hear the others in the stage panel; the live sound would be their own voice, late.
       // Afterwards it carries on if they were listening before.
       stage(on: boolean) {
+        if (on === staged) return;
         staged = on;
         if (on) { resume = want; stop(); }
         this.onAir(live);
@@ -540,10 +549,20 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     };
   })();
 
-  const stage = stagePanel(pg, $('[data-stage]'), (on) => {
+  const onStage = (on: boolean) => {
     if (on) { dockApi()?.stop(); liveVideo.mute(); }
     player.stage(on);
-  });
+  };
+  const stage = stagePanel(pg, $('[data-stage]'), onStage);
+  // Approved speakers get their own button here instead of the panel for asking.
+  let approved = !!savedKey();
+  if (approved) {
+    const mine = $('[data-approved]');
+    const plain = () => { approved = false; mine.hidden = true; void check(); };
+    mine.hidden = false;
+    void approvedBox(pg, mine.querySelector<HTMLElement>('[data-speaker]')!, savedKey(), { onStage, plain }, () => { plain(); $('[data-sp-off]').hidden = false; });
+    if (location.hash.startsWith('#k=')) pg.later(() => mine.scrollIntoView({ block: 'center' }), 400);
+  }
 
   // On phones / narrow windows the chat sits at the bottom of the page. While audio is live, move it
   // right under the audio player so listeners can chat without scrolling; put it back afterwards.
@@ -565,7 +584,7 @@ const ts = 'tw:font-serif tw:text-step-2 tw:leading-[1.15] tw:font-normal';
     audioOn = a.live;
     announce();
     player.onAir(a.live);
-    stage.onAir(a.live && a.key === $('[data-stage]').dataset.stage);
+    stage.onAir(!approved && a.live && a.key === $('[data-stage]').dataset.stage);
     placeChat();
     const box = $('[data-audio-status]');
     box.classList.toggle('on', a.live);

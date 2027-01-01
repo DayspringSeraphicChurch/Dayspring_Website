@@ -46,6 +46,11 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2027-01-01 — Speaking from the Live page and the admin
+- **Live page:** approved speakers get their Unmute / Mute button on `/live/` itself. Their link now opens the Live page, and after the first time the plain page works on that phone. `/speak/` still works.
+- **Admin → Go live:** every leader who signs in can speak from there without being let in ("Your microphone"), and sees how many are listening. The one who started the broadcast mutes in the studio, which already has their microphone.
+- The box is `components/live/SpeakerBox.astro` with `scripts/speakerbox.ts`, on top of `scripts/speaker.ts`. `/api/speaker.json` also accepts a sign-in with the `live` section.
+
 ### 2027-01-01 — Approved speakers
 - Admin → Go live → **Approved speakers** (table `stage_speakers`, SQL: `setup/supabase-stage-speakers.sql`): people who come on stage at any meeting without being let in. Each has their own link, `/speak/#k=…`, which can be switched off or replaced.
 - On that link the page is ours (`src/scripts/speaker.ts`), not Seraphmedia's panel: **Get ready** checks the microphone and can be pressed before the live starts; the page then joins by itself, muted, and shows one big Unmute / Mute button. It comes back by itself after a network drop, a reload or a broadcast restart. The sound uses `livekit-client`, loaded only for these links.
