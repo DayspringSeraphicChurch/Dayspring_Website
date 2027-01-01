@@ -46,6 +46,9 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2027-01-01 — Live chat clears even if the 2-minute check was not running
+- After the crossover service the chat stayed up. The check (cron-job.org) made no calls from 11 PM to 5 AM, so `live_seen.seen_at` stopped at 11:26 PM and only messages before 11:56 PM cleared. Seraphmedia's `live.ended` message now records the real end time itself.
+
 ### 2027-01-01 — New Year greeting carries the theme of the year
 - The app's 1 January greeting now reads "The Year of the Spirit" for 2027. Each year's theme is one line in `YEAR_THEMES` (`src/lib/celebrations.ts`); a year without one shows the usual "Happy New Year!".
 
