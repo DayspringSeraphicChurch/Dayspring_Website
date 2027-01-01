@@ -1,0 +1,39 @@
+---
+// The speaker's own controls: one line saying what to do now, and one big Unmute / Mute button.
+// Used on the Live page, /speak/ and Admin → Go live. Brought to life by scripts/speakerbox.ts.
+// plain: show "Use the ordinary way", for pages that also have Seraphmedia's own panel.
+interface Props { plain?: boolean }
+const { plain = false } = Astro.props;
+---
+<div class="spk" data-speaker data-now="wait">
+  <div class="speak-now" role="status"><strong data-sp-do>Opening…</strong><span data-sp-more></span></div>
+  <div class="sp-own" data-sp-own hidden>
+    <button type="button" class="sp-big" data-sp-big></button>
+    <div class="sp-level" data-sp-level hidden><span>Your microphone</span><i><b data-sp-bar></b></i></div>
+    <div data-sp-stage hidden><p class="sp-h">On stage now</p><ul data-sp-people></ul></div>
+    <div class="sp-row">
+      <button type="button" class="btn btn-ghost" data-sp-leave hidden>Leave the stage</button>
+      {plain && <button type="button" class="btn btn-ghost" data-sp-plain>Use the ordinary way</button>}
+    </div>
+  </div>
+</div>
+
+<style>
+  .spk { display: grid; gap: 1rem; color: #fff; }
+  .speak-now { display: grid; gap: 0.2rem; padding: 1rem 1.2rem; border-radius: 16px; background: rgba(255, 255, 255, 0.1); }
+  .speak-now strong { font-size: var(--step-1); line-height: 1.25; }
+  .sp-own { display: grid; gap: 1rem; }
+  .sp-big { min-height: 110px; border: 0; border-radius: 24px; background: #157347; color: #fff; font: inherit; font-size: var(--step-2); font-weight: 800; cursor: pointer; }
+  .sp-big[data-tone='stop'] { background: #b42318; }
+  .sp-big:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .sp-level { display: grid; gap: 0.3rem; font-size: var(--step--1); }
+  .sp-level i { display: block; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+  .sp-level b { display: block; width: 0; height: 100%; background: #3ddc84; transition: width 0.12s; }
+  .sp-h { font-weight: 700; }
+  .sp-own ul { margin: 0.3rem 0 0; padding: 0; list-style: none; }
+  .sp-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .sp-row .btn { color: #fff; }
+  .spk [hidden] { display: none; }
+  [data-now='do'] .speak-now { background: var(--orange); color: #1a1208; }
+  [data-now='on'] .speak-now { background: #157347; color: #fff; }
+</style>

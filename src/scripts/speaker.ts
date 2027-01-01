@@ -1,4 +1,5 @@
-// An approved speaker on /speak/ (their own link, #k=…). One tap on "Get ready" and the page does the rest:
+// Someone who may speak without being let in: an approved speaker (their own link, #k=…) on the Live page or
+// /speak/, or a signed-in leader on Admin → Go live. One tap on "Get ready" and the page does the rest:
 // it checks the microphone, waits for the live to start, asks Seraphmedia for a place, has our server say yes
 // (/api/speaker.json), and joins with the microphone off. After that it is one big Unmute / Mute button.
 // If the network drops, or the broadcast restarts, it comes back by itself.
@@ -19,19 +20,29 @@ type UI = {
   button: (label: string | null, tone?: 'go' | 'stop') => void;
   level: (v: number | null) => void;
   people: (list: Person[]) => void;
-  staged: (on: boolean) => void;
+  /** They pressed Get ready, and until they leave. */
+  ready: (on: boolean) => void;
+  /** Connected, so they hear the stage itself. */
+  onStage: (on: boolean) => void;
 };
+/** What tells our server they may speak: the key from their link, or their sign-in. */
+export type Proof = () => Promise<{ body?: object; headers?: Record<string, string> }>;
 
-async function post(url: string, body: object) {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) });
+async function post(url: string, body: object, headers: Record<string, string> = {}) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) });
   const j = await r.json().catch(() => ({}));
   return { ok: r.ok, status: r.status, ...(j.data && typeof j.data === 'object' ? j.data : j) } as Record<string, any> & { ok: boolean };
 }
 const guest = (action: string, more: object) => post(`${LIVE}/stage/guest`, { action, ...more });
 
+async function ours(proof: Proof, body: object) {
+  const p = await proof();
+  return post('/api/speaker.json', { ...body, ...p.body }, p.headers);
+}
+
 /** Whose link is this? null = switched off or unknown. Throws when we can't tell (no network). */
-export async function speakerName(k: string): Promise<string | null> {
-  const j = await post('/api/speaker.json', { k, action: 'me' });
+export async function speakerName(proof: Proof): Promise<string | null> {
+  const j = await ours(proof, { action: 'me' });
   if (j.ok) return j.name;
   if (j.status === 404) return null;
   throw new Error('busy');
@@ -47,7 +58,7 @@ function fresh() {
   return keep({ secret: [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join(''), at: Date.now() });
 }
 
-export function speaker(pg: PageCtx, k: string, name: string, ui: UI) {
+export function speaker(pg: PageCtx, proof: Proof, name: string, ui: UI) {
   const lk = import('livekit-client'); // fetched now, so nothing is left to load when the live starts
   lk.catch(() => null);
   let mic: LocalAudioTrack | null = null, meter: { calculateVolume: () => number; cleanup: () => Promise<void> } | null = null;
@@ -82,7 +93,7 @@ export function speaker(pg: PageCtx, k: string, name: string, ui: UI) {
       return;
     }
     busy = false; ready = true; nextTry = 0;
-    ui.staged(true);
+    ui.ready(true);
     void tick();
   }
 
@@ -108,7 +119,7 @@ export function speaker(pg: PageCtx, k: string, name: string, ui: UI) {
         state = String(a.status ?? 'pending');
       }
       if (state !== 'accepted') {
-        const yes = await post('/api/speaker.json', { k, action: 'let-in', id: s.id });
+        const yes = await ours(proof, { action: 'let-in', id: s.id });
         if (!yes.ok) {
           // Still asking: a leader can let them in by hand, and the next look will see it.
           nextTry = Date.now() + 5000;
@@ -123,7 +134,7 @@ export function speaker(pg: PageCtx, k: string, name: string, ui: UI) {
   }
 
   async function connect(url: string, token: string) {
-    const { Room, RoomEvent, Track } = await lk;
+    const { Room, RoomEvent, Track, DisconnectReason } = await lk;
     const r = new Room({
       stopLocalTrackOnUnpublish: false, publishDefaults: { stopMicTrackOnMute: false },
       // Short drops: LiveKit picks the call up again. After 6 seconds we join afresh instead, which is quicker.
@@ -139,9 +150,11 @@ export function speaker(pg: PageCtx, k: string, name: string, ui: UI) {
     r.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((a) => a.remove()));
     r.on(RoomEvent.Reconnecting, () => { if (room === r) ui.say('wait', 'Your network dropped. Getting you back…', 'Keep this page open.'); });
     r.on(RoomEvent.Reconnected, () => { if (room === r) painted(); });
-    r.on(RoomEvent.Disconnected, () => {
+    r.on(RoomEvent.Disconnected, (why) => {
       if (room !== r) return;
-      room = null; hush();
+      // The same person on a second page: the newer one keeps the place, or they would push each other off.
+      if (why === DisconnectReason.DUPLICATE_IDENTITY) { finish('You are on stage from another page', 'Close the other page first if you want to speak from this one.'); return; }
+      room = null; hush(); ui.onStage(false);
       ui.button(null);
       if (done) return;
       ui.say('wait', 'Getting you back on stage…', 'Keep this page open.');
@@ -156,6 +169,7 @@ export function speaker(pg: PageCtx, k: string, name: string, ui: UI) {
     await r.localParticipant.publishTrack(mic!, { source: Track.Source.Microphone });
     await r.startAudio().catch(() => null);
     room = r; fails = 0;
+    ui.onStage(true);
     painted();
   }
   function hush() { sounds.forEach((a) => a.remove()); sounds.clear(); }
@@ -181,7 +195,7 @@ export function speaker(pg: PageCtx, k: string, name: string, ui: UI) {
     hush();
     void meter?.cleanup().catch(() => null); meter = null;
     mic?.stop(); mic = null;
-    ui.level(null); ui.people([]); ui.staged(false);
+    ui.level(null); ui.people([]); ui.ready(false); ui.onStage(false);
     ui.say('wait', now, more);
     ui.button('Come back on', 'go');
   }
@@ -205,7 +219,7 @@ export function speaker(pg: PageCtx, k: string, name: string, ui: UI) {
       if (!ready || room) return;
       // Longer between tries each time: Seraphmedia allows 30 requests to speak in 10 minutes.
       nextTry = Date.now() + Math.min(5000 * ++fails, 25_000);
-      ui.say('wait', navigator.onLine ? 'Still trying to bring you on…' : 'You have no network', navigator.onLine ? 'If this goes on, tap “Use the ordinary way” below.' : 'You will come on when it is back.');
+      ui.say('wait', navigator.onLine ? 'Still trying to bring you on…' : 'You have no network', navigator.onLine ? 'If this goes on, ask a leader to let you in.' : 'You will come on when it is back.');
     } finally { looking = false; }
   }
   pg.every(() => void tick(), 4000);
