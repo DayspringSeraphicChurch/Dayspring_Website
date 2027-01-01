@@ -29,17 +29,35 @@ import Admin from '../../layouts/Admin.astro';
     </div>
     <div class="panel gl-stage" data-gl-stage hidden>
       <h2>Who is speaking</h2>
-      <p class="muted gl-small">People ask to speak on our Live page. Let them in here, mute anyone, or move them off. Only the speaker can unmute themselves. Another leader can do this on their own phone: they sign in and open this same page.</p>
+      <p class="muted gl-small">Send choir members and teachers the speakers’ link; they can also ask from our Live page. Let them in here, mute anyone, or move them off. Only the speaker can unmute themselves. Another leader can do this on their own phone: they sign in and open this same page.</p>
+      <div class="gl-row">
+        <button class="btn btn-primary" type="button" data-share="/speak/" data-title="Speak on the Dayspring live">Send the speakers’ link</button>
+        <a class="btn btn-ghost gl-link" href="/speak/" target="_blank" rel="noopener">See what speakers see</a>
+      </div>
       <p class="muted gl-small">Use headphones on the computer that is broadcasting, so the speakers’ voices don’t echo.</p>
       <p class="note-err" data-gl-stage-err role="alert"></p>
       <iframe data-gl-panel title="Speakers’ controls" allow="autoplay" referrerpolicy="origin" hidden></iframe>
       <div class="gl-row"><button class="btn btn-ghost gl-link" type="button" data-gl-stage-again hidden>Try again</button></div>
     </div>
+    <details class="panel gl-more" data-gl-log>
+      <summary>Who spoke</summary>
+      <p class="muted gl-small">Everyone who came on stage in the last 30 days, newest first. Times are Lagos time and can be a few seconds out.</p>
+      <div data-gl-log-list>Loading…</div>
+    </details>
+    <details class="panel gl-more" data-gl-replays>
+      <summary>Replays on Seraphmedia</summary>
+      <p class="muted gl-small">Delete a wrong broadcast from Seraphmedia. This can’t be undone there.</p>
+      <p class="note-err" data-gl-rep-err role="alert"></p>
+      <div data-gl-rep-list>Loading…</div>
+    </details>
   </div>
 </Admin>
 
 <script>
+  import '../../scripts/share';
   import { supabase } from '../../scripts/chat';
+  import { lagosNow } from '../../scripts/schedule';
+  import { services, dailyPrayer } from '../../data/site';
   const STUDIO = 'https://www.seraphmedia.com.ng';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const frame = $<HTMLIFrameElement>('[data-gl-studio]');
@@ -76,9 +94,9 @@ import Admin from '../../layouts/Admin.astro';
   again.addEventListener('click', () => { asked = false; stage(true); });
   function closeStudio() { frame.hidden = true; frame.removeAttribute('src'); }
 
-  async function api(method: 'GET' | 'POST', body?: unknown) {
+  async function api(method: 'GET' | 'POST', body?: unknown, path = '/api/broadcast.json') {
     const { data } = await supabase()!.auth.getSession();
-    const r = await fetch('/api/broadcast.json', { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'That did not work. Please try again.');
     return j;
@@ -142,6 +160,75 @@ import Admin from '../../layouts/Admin.astro';
   // Leaving would cut the sound.
   window.addEventListener('beforeunload', (e) => { if (here()) e.preventDefault(); });
 
+  // While someone may be on stage, keep the record of who spoke (lib/stageLog.ts).
+  setInterval(() => { if (asked) void fetch('/api/stage-log.json', { method: 'POST' }).catch(() => null); }, 10_000);
+
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+  const time = (t: string) => new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+  const dayOf = (t: string) => new Date(t).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', weekday: 'long', day: 'numeric', month: 'long' });
+  const length = (s: number) => (s < 60 ? `${Math.round(s)} sec` : `${Math.floor(s / 60)} min${Math.round(s % 60) ? ` ${Math.round(s % 60)} sec` : ''}`);
+
+  async function drawLog() {
+    const list = $('[data-gl-log-list]');
+    const { data, error } = await supabase()!.from('stage_log').select('name,came_at,seen_at,unmuted_at,unmutes,mic_s')
+      .gte('came_at', new Date(Date.now() - 30 * 864e5).toISOString()).order('came_at', { ascending: false }).limit(500);
+    if (error) { list.textContent = 'Could not load the record. Close this and open it again.'; return; }
+    if (!data.length) { list.textContent = 'Nobody has come on stage yet.'; return; }
+    list.replaceChildren();
+    let day = '', ul!: HTMLUListElement;
+    for (const r of data) {
+      const d = dayOf(r.came_at);
+      if (d !== day) { day = d; ul = el('ul'); list.append(el('h3', d), ul); }
+      const li = el('li');
+      const now = Date.now() - Date.parse(r.seen_at) < 30_000;
+      li.append(el('strong', r.name), el('span', `${time(r.came_at)} to ${now ? 'now' : time(r.seen_at)}`),
+        el('span', r.unmuted_at ? `Unmuted ${r.unmutes === 1 ? 'once' : `${r.unmutes} times`}, first at ${time(r.unmuted_at)}. Microphone on for ${length(r.mic_s)}.` : 'Never unmuted.', 'muted'));
+      ul.append(li);
+    }
+  }
+
+  type Replay = { id: string; title: string; started_at: string; duration: string; ours: { title: string; hidden: boolean; saved: boolean } | null };
+  async function drawReplays() {
+    const list = $('[data-gl-rep-list]'), bad = $('[data-gl-rep-err]');
+    bad.textContent = '';
+    let replays: Replay[];
+    try { replays = (await api('GET', undefined, '/api/seraph-replays.json')).replays; } catch (x) { list.textContent = ''; bad.textContent = (x as Error).message; return; }
+    if (!replays.length) { list.textContent = 'No replays there now.'; return; }
+    const ul = el('ul');
+    for (const r of replays) {
+      const li = el('li'), name = r.ours?.title || r.title;
+      li.append(el('strong', name), el('span', `${dayOf(r.started_at)}, ${time(r.started_at)}, length ${r.duration}`));
+      const keepsOurs = r.ours && !r.ours.hidden;
+      const tick = Object.assign(el('input'), { type: 'checkbox', checked: true, disabled: !r.ours?.saved });
+      if (keepsOurs) { const l = el('label', '', 'gl-tick'); l.append(tick, r.ours!.saved ? 'Hide it in our audio library too' : 'It will be hidden in our audio library too (our own copy is not made yet)'); li.append(l); }
+      const b = Object.assign(el('button', 'Delete', 'btn gl-stop'), { type: 'button' });
+      b.addEventListener('click', async () => {
+        if (!confirm(`Delete “${name}” from Seraphmedia for good?`)) return;
+        b.disabled = true; bad.textContent = '';
+        try {
+          const j = await api('POST', { id: r.id, hide: !!keepsOurs && tick.checked }, '/api/seraph-replays.json');
+          li.replaceChildren(el('strong', name), el('span', j.missed ? 'Deleted from Seraphmedia, but still showing in our audio library. Hide it there.' : j.hidden ? 'Deleted from Seraphmedia and hidden in our audio library.' : 'Deleted from Seraphmedia.'));
+        } catch (x) { b.disabled = false; bad.textContent = (x as Error).message; }
+      });
+      li.append(b);
+      ul.append(li);
+    }
+    list.replaceChildren(ul);
+  }
+  for (const [sel, draw] of [['[data-gl-log]', drawLog], ['[data-gl-replays]', drawReplays]] as const)
+    $<HTMLDetailsElement>(sel).addEventListener('toggle', (e) => { if ((e.target as HTMLDetailsElement).open) void draw(); });
+
+  // Fill in the title when a regular programme is on or starts within the hour.
+  function usualTitle() {
+    const { day, minutes } = lagosNow();
+    const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+    const on = (start: string, length: number) => minutes >= mins(start) - 60 && minutes < mins(start) + length;
+    if (dailyPrayer.days.includes(day) && on(dailyPrayer.start, mins(dailyPrayer.end) - mins(dailyPrayer.start))) return dailyPrayer.name;
+    return services.find((s) => s.day === day && on(s.start, s.durationMins))?.name ?? '';
+  }
+  const title = $<HTMLInputElement>('[data-gl-form] [name=title]');
+  if (!title.value) title.value = usualTitle();
+
   document.addEventListener('ds-admin-ready', () => { check(); setInterval(check, 30_000); }, { once: true });
 </script>
 
@@ -156,7 +243,15 @@ import Admin from '../../layouts/Admin.astro';
   .gl-small { font-size: var(--step--1); }
   .golive [role='alert']:empty { display: none; }
   .golive iframe { width: 100%; height: 380px; border: 0; border-radius: var(--radius-lg); background: #1d1b26; }
-  .gl-stage { margin-top: var(--space-m); }
+  .gl-stage, .gl-more { margin-top: var(--space-m); }
+  .golive .gl-more:not([open]) { gap: 0; }
+  .gl-more summary { cursor: pointer; font-weight: 800; }
+  .gl-more h3 { margin: var(--space-s) 0 0.3rem; font-size: 1rem; }
+  .gl-more ul { margin: 0; padding: 0; list-style: none; }
+  .gl-more li { display: grid; gap: 0.15rem; justify-items: start; padding: 0.7rem 0; border-top: 1px solid var(--line); font-size: var(--step--1); overflow-wrap: anywhere; }
+  .gl-more li strong { font-size: 1rem; }
+  .golive .gl-more li .gl-tick { display: flex; align-items: center; gap: 0.5rem; margin: 0.3rem 0; font-weight: 400; }
+  .golive .gl-more li .gl-tick input { width: auto; }
   .golive .gl-stage iframe { height: 460px; }
   .gl-row { display: flex; flex-wrap: wrap; gap: var(--space-s); }
   .golive .gl-stop { background: #b42318; color: #fff; }

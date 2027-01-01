@@ -1,0 +1,77 @@
+---
+// The speakers' page: one link to send to the choir, Bible study teachers or anyone with a part to take.
+// Seraphmedia's stage panel does the work (scripts/stage.ts); this page says, in one line, what to do now.
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+---
+<Base title="Speak on the live" description="For choir members, teachers and anyone taking part in a Dayspring live broadcast.">
+  <meta slot="head" name="robots" content="noindex" />
+  <link slot="head" rel="preconnect" href="https://www.seraphmedia.com.ng" />
+  <section class="tw:bg-ink tw:py-space-l tw:text-white">
+    <div class="container tw:grid tw:max-w-[34rem] tw:gap-space-m" data-stage={site.seraph.control} data-speak data-now="wait">
+      <h1 class="tw:text-step-3">Speak on the live</h1>
+      <div class="speak-now" role="status"><strong data-sp-do>Opening…</strong><span data-sp-more></span></div>
+      <div class="tw:min-h-[360px] tw:overflow-clip tw:rounded-site-lg tw:border tw:border-white/8 tw:bg-white/4" data-stage-frame></div>
+      <ul class="tw:m-0 tw:grid tw:gap-[0.4rem] tw:pl-[1.2rem] tw:text-step--1 tw:text-white/75">
+        <li>If your phone asks to use the microphone, tap <b>Allow</b>.</li>
+        <li>Use earphones, and stay in a quiet place.</li>
+        <li>Mute yourself when you are not speaking.</li>
+      </ul>
+      <p class="tw:text-step--1 tw:text-white/75 tw:[&_a]:text-white">Only want to listen? <a href="/live/">Open the Live page</a>.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { onPage } from '../scripts/page';
+  import { stagePanel } from '../scripts/stage';
+
+  // What to do now, for each thing the panel tells us.
+  const SAY: Record<string, [look: string, now: string, more: string]> = {
+    closed: ['wait', 'The live has not opened for speakers yet', 'Keep this page open. It gets ready by itself.'],
+    open: ['do', 'Type your name, then tap Ask to speak', 'A leader will let you in.'],
+    asking: ['wait', 'Waiting for a leader to let you in', 'Keep this page open.'],
+    muted: ['do', 'You are muted. Tap Unmute to speak', 'Nobody can hear you yet.'],
+    speaking: ['on', 'You are on. Everyone can hear you', 'Tap Mute when you finish.'],
+    declined: ['do', 'Not this time', 'You can ask again when the leader is ready for you.'],
+    removed: ['wait', 'You have been moved off the stage', 'Thank you. You can carry on listening on the Live page.'],
+  };
+
+  onPage('[data-speak]', (pg) => {
+    const box = document.querySelector<HTMLElement>('[data-speak]')!;
+    const say = (k: string) => {
+      const s = SAY[k];
+      if (!s) return;
+      box.dataset.now = s[0];
+      box.querySelector('[data-sp-do]')!.textContent = s[1];
+      box.querySelector('[data-sp-more]')!.textContent = s[2];
+    };
+    // A phone that locks itself can cut the microphone, so the screen stays on while they are on stage.
+    let staged = false, lock: WakeLockSentinel | null = null;
+    async function awake() {
+      if (!staged || lock || document.visibilityState !== 'visible') return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => (lock = null));
+        if (!staged) lock.release();
+      } catch { /* not supported, or battery saver */ }
+    }
+    const stage = stagePanel(pg, box, (on) => {
+      staged = on;
+      if (on) { (window as unknown as { dsDock?: { stop: () => void } }).dsDock?.stop(); awake(); } else lock?.release();
+    }, (state, muted) => say(state === 'on_stage' ? (muted ? 'muted' : 'speaking') : state));
+    pg.on(document, 'visibilitychange', awake);
+    pg.add(() => { staged = false; lock?.release(); });
+    stage.onAir(true); // no waiting for our own live check
+    pg.every(() => { if (document.visibilityState === 'visible') stage.again(); }, 20_000);
+    // The panel never spoke to us: it explains itself, so don't leave "Opening…" up.
+    pg.later(() => { if (box.querySelector('[data-sp-do]')!.textContent === 'Opening…') say('open'); }, 10_000);
+  });
+</script>
+
+<style>
+  .speak-now { display: grid; gap: 0.2rem; padding: 1rem 1.2rem; border-radius: 16px; background: rgba(255, 255, 255, 0.1); }
+  .speak-now strong { font-size: var(--step-1); line-height: 1.25; }
+  [data-now='do'] .speak-now { background: var(--orange); color: #1a1208; }
+  [data-now='on'] .speak-now { background: #157347; color: #fff; }
+</style>

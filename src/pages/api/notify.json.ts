@@ -16,6 +16,7 @@ import { env } from '../../lib/env';
 import { dailyRun } from '../../lib/followup';
 import { importReplays, replayRetention } from '../../lib/replays';
 import { releaseHeldAnnouncements } from '../../lib/announce';
+import { recordStage } from '../../lib/stageLog';
 import { recordPeak, fileOnlineAttendance } from '../../lib/livepeak';
 
 export const prerender = false;
@@ -35,6 +36,7 @@ export const GET: APIRoute = async ({ url }) => {
   const same = (video.live || audio.live) ? await resumedWithin(SAME_STREAM) : false;
   // Online attendance: keep this stream's peak (Seraphmedia listeners + live-page visitors).
   if (sbf && (video.live || audio.live)) await recordPeak(sbf, audio.listeners, audio.title).catch(() => null);
+  if (sbf && audio.live) await recordStage(sbf).catch(() => null);
   if (sbf) await fileOnlineAttendance(sbf).catch(() => null);
   if (same) return json({ sent: false, reason: 'Back after a short break — same service, no new alert.', video: video.live, audio: audio.live });
   if (video.live && video.videoId) {
