@@ -46,6 +46,15 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2027-01-01 — Who spoke, pinned message, deleting replays
+- **Who spoke** (Admin → Go live): each person who came on stage, when they came and left, how often they unmuted and for how long. Seraphmedia only shows the stage as it happens, so speakers' own pages and the Go live page ask `/api/stage-log.json` to look every 10 s, and the 2-minute check is the backup (`src/lib/stageLog.ts`, table `stage_log`, SQL: `setup/supabase-stage-log.sql`). Only the `live` section can read it.
+- **Pinned message:** what the host pins on Seraphmedia shows at the top of our live chat while on air.
+- **Replays on Seraphmedia** (Admin → Go live): delete one there for good, and hide our copy in the audio library (`/api/seraph-replays.json`). If our own copy isn't on archive.org yet, it must be hidden too, because it still plays from Seraphmedia. The control key needs deleting replays ticked.
+
+### 2027-01-01 — A very simple page for speakers
+- `/speak/`: one link to send on WhatsApp. It holds only the stage panel and one plain message that follows what is happening (not started, type your name, waiting to be let in, you are muted, everyone can hear you). It can be opened early and gets ready by itself, and the phone's screen stays on while speaking. Not listed on Google or in the menu.
+- **Admin → Go live:** the title is filled in when NMNM or a service is on or about to start, and "Send the speakers' link" shares `/speak/`.
+
 ### 2027-01-01 — Speak on the live from our own website
 - **Live page:** while we broadcast from a studio, "Speak on this live" shows who is on stage, who is muted and who is speaking, and lets anyone ask to speak, mute, unmute and leave, with no account (`src/scripts/stage.ts`, Seraphmedia's stage panel). Our own sound stops while they are on stage, so they don't hear themselves late.
 - **Admin → Go live:** "Who is speaking" opens while on air, for letting people in, muting and moving them off. The control key needs **Run the stage** ticked as well; `POST /api/broadcast.json { action: 'stage' }` gets the panel.

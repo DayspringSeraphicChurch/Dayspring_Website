@@ -52,7 +52,7 @@ const ROOM = 'live';
  * our server to copy across (/api/chat-bridge) only when it holds something we don't. New messages then
  * reach every page through our own chat, so hiding, reactions and the admin page work on them too.
  */
-function watchSeraph(known: Map<string, Msg>, onGone: (m: Msg) => void) {
+function watchSeraph(known: Map<string, Msg>, onGone: (m: Msg) => void, onPin?: (p: Pinned | null) => void) {
   const url = `https://www.seraphmedia.com.ng/api/v1/live/${site.seraph.control}/chat`;
   const asked = new Map<string, number>(); // a message hidden here never arrives: stop asking after 3 tries
   let absentBefore = new Set<string>();
@@ -60,14 +60,18 @@ function watchSeraph(known: Map<string, Msg>, onGone: (m: Msg) => void) {
   const sync = () => fetch('/api/chat-bridge', { method: 'POST' }).catch(() => null);
   const status = async () => {
     if (document.hidden) return;
-    try { const a = (await (await fetch('/api/live.json')).json()).audio; on = !!a?.live && a.key === site.seraph.control; since = on ? a.since : undefined; } catch {}
+    try { const a = (await (await fetch('/api/live.json')).json()).audio; on = !!a?.live && a.key === site.seraph.control; since = on ? a.since : undefined; if (!on) onPin?.(null); } catch {}
   };
   const look = async () => {
     if (!on || document.hidden) return;
     try {
       const r = await fetch(url);
-      const list = (await r.json()).data as { id: string | number; at: string }[];
+      const j = await r.json();
+      const list = j.data as { id: string | number; at: string }[];
       if (stopped || !r.ok || !Array.isArray(list)) return;
+      // The message the host pinned. Its format isn't documented, so take the words wherever they are.
+      const text = typeof j.pinned === 'string' ? j.pinned : j.pinned?.body ?? j.pinned?.text;
+      if (on) onPin?.(typeof text === 'string' && text.trim() ? { body: text.trim().slice(0, 500), author: typeof j.pinned.author === 'string' ? j.pinned.author : '' } : null);
       const there = new Set(list.map((t) => String(t.id)));
       const missing = () => [...there].filter((id) => !known.has(id) && (asked.get(id) ?? 0) < 3);
       // Deleted by the host on Seraphmedia. Missing twice running, so one bad answer can't empty the chat.
@@ -92,12 +96,15 @@ function watchSeraph(known: Map<string, Msg>, onGone: (m: Msg) => void) {
   return { sent: () => void sync(), stop: () => { stopped = true; document.removeEventListener('visibilitychange', back); timers.forEach(clearInterval); } };
 }
 
+/** The message the host pinned on Seraphmedia, while we are on air. */
+export type Pinned = { body: string; author: string };
+
 /** Connect to the room. Calls onMessage for history and each new/updated message; onCount with people online. */
 export type Reaction = { emoji: string; name: string; device: string; from_admin: boolean };
 // Medium-dark skin tone (🏾) on the hands. Twelve, on one row.
 export const REACTIONS = ['🙏🏾', '❤️', '🙌🏾', '🔥', '👏🏾', '😂', '👍🏾', '😭', '🎉', '💯', '🕊️', '✨'];
 
-export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => void; onCount?: (n: number) => void; onStatus?: (s: string) => void; onReactions?: (id: Msg['id'], list: Reaction[]) => void }) {
+export async function joinChat(opts: { admin?: boolean; onPinned?: (p: Pinned | null) => void; onMessage: (m: Msg) => void; onCount?: (n: number) => void; onStatus?: (s: string) => void; onReactions?: (id: Msg['id'], list: Reaction[]) => void }) {
   const sb = supabase();
   const hash = await myHash();
   /** Was this sent from this browser, less than 15 minutes ago? */
@@ -166,7 +173,7 @@ export async function joinChat(opts: { admin?: boolean; onMessage: (m: Msg) => v
     if (s === 'SUBSCRIBED' && !opts.admin) await ch.track({ at: Date.now() });
   });
 
-  const seraph = watchSeraph(onSeraph, (m) => show({ ...m, hidden: true }));
+  const seraph = watchSeraph(onSeraph, (m) => show({ ...m, hidden: true }), opts.onPinned);
 
   return {
     canEdit,

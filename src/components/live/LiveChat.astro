@@ -7,6 +7,10 @@
     <strong class="tw:font-serif tw:text-step-1 tw:font-normal">Live chat</strong>
     <span class="tw:inline-flex tw:items-center tw:gap-[0.4rem] tw:text-step--1 tw:text-white/70" data-count hidden><span class="tw:size-[8px] tw:rounded-full tw:bg-[#3ddc84]"></span><span data-n>0</span> online</span>
   </header>
+  <div class="tw:max-h-[7.5rem] tw:overflow-y-auto tw:border-b tw:border-line-light tw:bg-white/8 tw:px-[1.1rem] tw:py-[0.6rem]" data-pin role="status" hidden>
+    <p class="tw:text-[max(12px,0.75rem)] tw:font-bold tw:text-gold">📌 Pinned</p>
+    <p class="tw:text-step--1 tw:whitespace-pre-line tw:[overflow-wrap:anywhere]" data-pin-text></p>
+  </div>
   <ol class="tw:m-0 tw:grid tw:min-h-0 tw:flex-1 tw:list-none tw:content-start tw:gap-[0.15rem] tw:overflow-y-auto tw:overscroll-contain tw:px-[0.6rem] tw:py-3 tw:[scrollbar-color:rgba(255,255,255,.2)_transparent] tw:[scrollbar-width:thin]" data-msgs aria-live="polite" aria-relevant="additions"></ol>
   <button type="button" class="tw:absolute tw:bottom-[8.5rem] tw:left-1/2 tw:-translate-x-1/2 tw:rounded-full tw:border-0 tw:bg-orange tw:px-[0.9rem] tw:py-[0.4rem] tw:text-[max(12px,0.8rem)] tw:font-bold tw:text-ink tw:shadow-[0_6px_18px_-6px_#000]" data-jump hidden>New messages ↓</button>
   <form class="tw:grid tw:gap-2 tw:border-t tw:border-line-light tw:bg-[#17151f] tw:p-3" data-compose>
@@ -177,6 +181,11 @@
   (async () => {
   const chat = await joinChat({
     onMessage: render,
+    onPinned: (p) => {
+      root.querySelector<HTMLElement>('[data-pin]')!.hidden = !p;
+      const t = root.querySelector<HTMLElement>('[data-pin-text]')!;
+      if (t.textContent !== (p?.body ?? '')) t.textContent = p?.body ?? ''; // unchanged: don't read it out again
+    },
     onReactions: (id, rs) => paint(String(id), rs),
     onCount: (n) => {
       root.querySelector<HTMLElement>('[data-count]')!.hidden = false;
