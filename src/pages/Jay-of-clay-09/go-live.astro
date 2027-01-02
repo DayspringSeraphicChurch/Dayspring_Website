@@ -54,7 +54,7 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
       <p class="muted gl-small">These people come on stage at any meeting without waiting to be let in. They always join muted.</p>
       <div class="gl-group">
         <h3>One link for the whole group</h3>
-        <p class="gl-small">Post it in the speakers’ WhatsApp group. Each person opens it once and types their name. After that they only open our Live page on that phone. They show in the list below, and you can switch off anyone by themselves.</p>
+        <p class="gl-small">Post it in the speakers’ WhatsApp group. Each person opens it once and types their name. After that they only open our Live page on that phone and tap “Speak on the live”. They show in the list below, and you can switch off anyone by themselves.</p>
         <p class="gl-small" data-gl-group-off hidden><strong>The group link is switched off.</strong> Nobody new can join with it. People already on the list still can speak.</p>
         <div class="gl-row" data-gl-group></div>
       </div>
@@ -322,7 +322,7 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     };
     $('[data-gl-group-off]').hidden = g.active;
     row.replaceChildren(...(g.active ? [
-      button('Send the group link', 'btn btn-primary', (b) => void shareLink(`${location.origin}/live/#join=${g.key}`, 'Speak on the Dayspring live', 'For everyone who speaks on the Dayspring live. Open this link once and type your name. From then on, open our Live page on the same phone, tap Get ready, and unmute when it is your turn. Please keep this link inside the group.', b)),
+      button('Send the group link', 'btn btn-primary', (b) => void shareLink(`${location.origin}/live/#join=${g.key}`, 'Speak on the Dayspring live', 'For everyone who speaks on the Dayspring live. Open this link once and type your name. From then on, open our Live page on the same phone, tap “Speak on the live”, then Get ready, and unmute when it is your turn. Please keep this link inside the group.', b)),
       button('New group link', 'btn btn-ghost gl-link', () => { if (confirm('Make a new group link? The old one stops adding people. Those already on the list are not affected.')) void set({ key: crypto.randomUUID().replaceAll('-', '') }); }),
     ] : []), button(g.active ? 'Switch off' : 'Switch on', 'btn btn-ghost gl-link', () => void set({ active: !g.active })));
   }
@@ -344,7 +344,7 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
       li.append(el('strong', p.name), el('span', !p.active ? 'Switched off. Their link no longer lets them in.' : p.last_at ? `Last came on ${dayOf(p.last_at)}, ${time(p.last_at)}` : 'Has not come on yet', 'muted'));
       const add = (text: string, fn: (b: HTMLButtonElement) => void, cls = 'btn btn-ghost gl-link') => row.append(button(text, cls, fn));
       if (p.by_link) li.append(el('span', 'Joined with the group link', 'muted'));
-      if (p.active) add('Send link', (b) => void shareLink(`${location.origin}/live/#k=${p.key}`, 'Your link to speak on the Dayspring live', `Hello ${p.name}. This is your own link to speak on the Dayspring live, for every meeting. Open it a few minutes before, tap Get ready, and keep it open. After the first time, our Live page on the same phone works too. Please don’t share it.`, b), 'btn btn-primary');
+      if (p.active) add('Send link', (b) => void shareLink(`${location.origin}/live/#k=${p.key}`, 'Your link to speak on the Dayspring live', `Hello ${p.name}. This is your own link to speak on the Dayspring live, for every meeting. Open it a few minutes before, tap Get ready, and keep it open. After the first time, you can also open our Live page on the same phone and tap “Speak on the live”. Please don’t share it.`, b), 'btn btn-primary');
       add(p.active ? 'Switch off' : 'Switch on', () => void change(p, { active: !p.active }));
       add('New link', () => { if (confirm(`Give ${p.name} a new link? The old one stops working.`)) void change(p, { key: crypto.randomUUID().replaceAll('-', '') }); });
       add('Remove', () => { if (confirm(`Remove ${p.name}? Their link stops working.`)) void change(p, null); });
