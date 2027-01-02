@@ -1,6 +1,7 @@
 ---
 // Go live on Seraphmedia without leaving the website. The studio itself is Seraphmedia's, in a frame;
-// /api/broadcast.json asks for it with the control key. The leaders' panel
+// /api/broadcast.json asks for it with the control key. The live doesn't depend on the device that started it:
+// while someone is on stage Seraphmedia carries it, and any leader can take it over here. The leaders' panel
 // (who is asking to speak, let in, mute, move off) is Seraphmedia's too and opens while we are on air.
 // People ask to speak on /live/ (scripts/stage.ts).
 import Admin from '../../layouts/Admin.astro';
@@ -10,19 +11,22 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
 <Admin title="Go live" eyebrow="Media team" section="live" lead="Broadcast live audio from this page. It plays on our Live page and on Seraphmedia, and the replay is saved as usual.">
   <div class="golive">
     <p class="gl-note" data-gl-nokey hidden>Going live from here isn’t switched on yet: the Seraphmedia control key still has to be added in Vercel. Until then, go live on Seraphmedia as usual.</p>
+    <p class="gl-note" data-gl-key hidden></p>
     <div class="panel">
       <p class="gl-state" role="status"><span class="gl-dot" data-gl-dot></span><span data-gl-state>Checking…</span><span class="gl-online" data-gl-online hidden></span></p>
+      <p class="gl-safe" data-gl-safe role="status" hidden></p>
       <form class="gl-form" data-gl-form>
         <label>Title of the broadcast
           <input name="title" maxlength="120" autocomplete="off" placeholder="e.g. Victory Service" />
         </label>
         <button class="btn btn-primary" type="submit" data-gl-start disabled>Go live</button>
       </form>
-      <p class="muted gl-small">People get the “we’re live” alert as soon as you press Start in the studio, so press it only when you are ready.</p>
+      <p class="muted gl-small" data-gl-before>People get the “we’re live” alert as soon as you press Start in the studio, so press it only when you are ready.</p>
       <p class="note-err" data-gl-err role="alert"></p>
       <iframe data-gl-studio title="Seraphmedia live studio" allow="microphone; screen-wake-lock" referrerpolicy="origin" hidden></iframe>
-      <p class="muted gl-small" data-gl-keep hidden>Keep this page open while you are on air. If it closes by mistake, open the studio on Seraphmedia within 5 minutes to carry on.</p>
+      <p class="muted gl-small" data-gl-keep hidden>Keep this page open while you speak. If you have to go, press “Leave, keep it on air” in the studio. If this page closes by mistake, open it again and take over.</p>
       <div class="gl-row">
+        <button class="btn btn-primary" type="button" data-gl-take hidden>Take over the live</button>
         <button class="btn gl-stop" type="button" data-gl-stop hidden>Stop the broadcast</button>
         <a class="btn btn-ghost gl-link" href="/live/" target="_blank" rel="noopener">Open the Live page</a>
         <a class="btn btn-ghost gl-link" href="/Jay-of-clay-09/live-chat/" target="_blank" rel="noopener">Open the live chat</a>
@@ -30,14 +34,14 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     </div>
     <div class="panel gl-mine" data-gl-mine>
       <h2>Your microphone</h2>
-      <p class="gl-small" data-gl-mine-studio hidden>You started this broadcast here, so mute and unmute in the studio above.</p>
+      <p class="gl-small" data-gl-mine-studio hidden>You are running this broadcast here, so mute and unmute in the studio above.</p>
       <SpeakerBox />
     </div>
     <div class="panel gl-stage" data-gl-stage hidden>
       <h2>Who is speaking</h2>
       <p class="muted gl-small">Approved speakers and leaders come on by themselves. Others ask from our Live page or the link below. Let them in here, mute anyone, or move them off. Only the speaker can unmute themselves. Another leader can do this on their own phone: they sign in and open this same page.</p>
       <div class="gl-row">
-        <button class="btn btn-primary" type="button" data-share="/speak/" data-title="Speak on the Dayspring live">Send the speakers’ link</button>
+        <button class="btn btn-primary" type="button" data-share="/speak/" data-title="Speak on the Dayspring live">Send the guests’ link</button>
         <a class="btn btn-ghost gl-link" href="/speak/" target="_blank" rel="noopener">See what speakers see</a>
       </div>
       <p class="muted gl-small">Use headphones on the computer that is broadcasting, so the speakers’ voices don’t echo.</p>
@@ -47,7 +51,14 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     </div>
     <details class="panel gl-more" data-gl-people>
       <summary>Approved speakers</summary>
-      <p class="muted gl-small">These people come on stage at any meeting without waiting to be let in. Each has their own link, to use every time. They always join muted. Anyone holding a link can speak, so send each one only to its owner.</p>
+      <p class="muted gl-small">These people come on stage at any meeting without waiting to be let in. They always join muted.</p>
+      <div class="gl-group">
+        <h3>One link for the whole group</h3>
+        <p class="gl-small">Post it in the speakers’ WhatsApp group. Each person opens it once and types their name. After that they only open our Live page on that phone. They show in the list below, and you can switch off anyone by themselves.</p>
+        <p class="gl-small" data-gl-group-off hidden><strong>The group link is switched off.</strong> Nobody new can join with it. People already on the list still can speak.</p>
+        <div class="gl-row" data-gl-group></div>
+      </div>
+      <h3>Or add one person, with their own link</h3>
       <form class="gl-form" data-gl-add>
         <label>Name people will see
           <input name="name" minlength="2" maxlength="40" required autocomplete="off" placeholder="e.g. Sister Grace" />
@@ -80,8 +91,8 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
   import { services, dailyPrayer } from '../../data/site';
   const STUDIO = 'https://www.seraphmedia.com.ng';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
-  const frame = $<HTMLIFrameElement>('[data-gl-studio]');
-  const startBtn = $<HTMLButtonElement>('[data-gl-start]'), stopBtn = $<HTMLButtonElement>('[data-gl-stop]');
+  let frame = $<HTMLIFrameElement>('[data-gl-studio]');
+  const startBtn = $<HTMLButtonElement>('[data-gl-start]'), takeBtn = $<HTMLButtonElement>('[data-gl-take]'), stopBtn = $<HTMLButtonElement>('[data-gl-stop]');
   let ready = false;
   let studio = '';        // what the studio on this page last said ('' = not open)
   let busy = false;
@@ -93,7 +104,27 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     $('[data-gl-dot]').classList.toggle('on', on);
     stopBtn.hidden = !stoppable;
     startBtn.disabled = busy || !ready || on;
+    $('[data-gl-form]').hidden = $('[data-gl-before]').hidden = on;
     $('[data-gl-keep]').hidden = !here();
+    if (!on) { takeBtn.hidden = true; $('[data-gl-safe]').hidden = true; }
+  }
+
+  /** Can the live go on without the device that runs it? And who can take over. */
+  type Stage = { people: number; gone: boolean; left: boolean; carried: boolean; seconds_left: number | null };
+  function safe(s?: Stage) {
+    const out = $('[data-gl-safe]');
+    out.hidden = !s;
+    takeBtn.hidden = !s || here() || (studio === 'ready' && !frame.hidden); // already asked for
+    if (!s) return;
+    const n = s.people, who = n === 1 ? '1 person is' : `${n} people are`, mins = Math.max(1, Math.round((s.seconds_left ?? 300) / 60));
+    const [look, text] =
+      s.gone && n ? ['ok', `The device that ran this live ${s.left ? 'has left' : 'is off'}, and the live carries on. ${who} on stage, and listeners hear them.`]
+      : s.gone ? ['bad', `The device that ran this live ${s.left ? 'has left' : 'is off'} and nobody is on stage, so listeners hear nothing. It ends in about ${mins} minute${mins === 1 ? '' : 's'}. Take it over now.`]
+      : n ? ['ok', `Safe: ${who} on stage${here() ? ' with you' : ''}. If ${here() ? 'this device' : 'the device that runs it'} drops, the live carries on.`]
+      : ['warn', here() ? 'Only this device is on. Ask one more leader to open this page and tap Get ready. Then the live carries on even if this device drops.'
+        : 'Only the device that started it is on. Tap Get ready below, and the live carries on even if that device drops.'];
+    out.dataset.look = look;
+    if (out.textContent !== text) out.textContent = text;
   }
   // The leaders' panel: asked for once per broadcast, closed when we are off air.
   const panel = $<HTMLIFrameElement>('[data-gl-panel]'), again = $<HTMLButtonElement>('[data-gl-stage-again]');
@@ -115,9 +146,10 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
   // Any leader can speak from here, without being let in. Not the one carrying the broadcast: the studio has
   // their microphone already, and a second one would echo.
   let me: ReturnType<typeof speakerBox> | null = null;
+  // Taking over while on stage: they stay on it until the studio has the live, so there is no silence.
   function mine() {
-    const carrying = !frame.hidden;
-    if (carrying && me?.active()) me.leave();
+    if (here() && me?.active()) me.leave();
+    const carrying = !frame.hidden && !me?.active();
     $('[data-gl-mine-studio]').hidden = !carrying;
     $('[data-gl-mine] [data-speaker]').hidden = carrying;
   }
@@ -130,19 +162,41 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     }, name.length > 1 ? name : 'Leader');
   }), { once: true });
 
-  /** How many are listening now, also while this page carries the broadcast. */
-  async function online() {
-    const out = $('[data-gl-online]');
-    if (!$('[data-gl-dot]').classList.contains('on')) { out.hidden = true; return; }
-    try {
-      const s = await api('GET');
-      out.hidden = !s.live || typeof s.listeners !== 'number';
-      out.textContent = `${s.listeners} listening`;
-    } catch { /* keep the last number */ }
-  }
-  setInterval(() => void online(), 15_000);
-
   function closeStudio() { frame.hidden = true; frame.removeAttribute('src'); mine(); }
+  function openStudio(url: string) {
+    // A new frame each time: two links can differ only after the #, and that alone would not load the second.
+    const f = frame.cloneNode() as HTMLIFrameElement;
+    f.src = url; f.hidden = false;
+    frame.replaceWith(f); frame = f;
+    studio = 'ready';
+    mine();
+    f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // This browser was running the live. If the page reloads or the phone closes it, offer to carry on.
+  const MINE = 'ds-gl-running';
+  const running = (on?: boolean) => {
+    try { if (on === undefined) return !!sessionStorage.getItem(MINE); if (on) sessionStorage.setItem(MINE, '1'); else sessionStorage.removeItem(MINE); } catch {}
+    return false;
+  };
+  const TAKE = 'Press “Take over the broadcast” in the studio below';
+  let taking = false; // the studio below was opened to take over
+  async function takeOver() {
+    if (busy || here()) return;
+    err(); busy = taking = true; takeBtn.disabled = true;
+    try {
+      const j = await api('POST', { action: 'takeover' });
+      openStudio(j.studio_url);
+      show(TAKE, true);
+      takeBtn.hidden = true;
+    } catch (x) { taking = false; err((x as Error).message); }
+    busy = false; takeBtn.disabled = false;
+    if (!taking) void check();
+  }
+  let gone = false;
+  takeBtn.addEventListener('click', () => {
+    if (gone || confirm('Take over the live on this device? It carries on for listeners, and the device that runs it now lets go.')) void takeOver();
+  });
 
   async function api(method: 'GET' | 'POST', body?: unknown, path = '/api/broadcast.json') {
     const { data } = await supabase()!.auth.getSession();
@@ -154,17 +208,29 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
 
   /** Ask whether the channel is on air (someone may have started or stopped it elsewhere). */
   async function check() {
-    if (here() || busy) return;
+    if (busy) return;
     try {
       const s = await api('GET');
-      if (here() || busy) return;
+      if (busy) return;
+      const n = $('[data-gl-online]');
+      n.hidden = !s.live || typeof s.listeners !== 'number';
+      n.textContent = `${s.listeners} listening`;
+      gone = !!s.stage?.gone;
+      if (here()) { if (studio === 'live') safe(s.stage); return; } // the studio says the rest
       ready = s.ready;
       $('[data-gl-nokey]').hidden = ready;
+      const k = $('[data-gl-key]');
+      k.hidden = s.key === 'ok';
+      k.textContent = s.key === 'stage' ? 'One thing to switch on: on Seraphmedia, open Live studio → Connect your website and press “Turn on all live controls”. Until then, speakers can’t come on by themselves. The key stays the same, so nothing changes in Vercel.'
+        : 'Seraphmedia does not accept our control key. Check that SERAPHMEDIA_CONTROL_KEY in Vercel is the key from Live studio → Connect your website, then redeploy.';
       stage(s.live && ready && s.controls);
-      if (s.live) show(`On air${s.title ? `: ${s.title}` : ''}`, true, ready && s.controls);
-      else show(studio === 'ready' ? 'Press Start in the studio below when you are ready' : 'Off air', false);
-      void online();
-    } catch (e) { show('Could not check the channel', false); err((e as Error).message); }
+      if (taking && !s.live) { taking = false; studio = ''; closeStudio(); err('That broadcast has ended. Press Go live to start a new one.'); }
+      if (s.live) {
+        show(taking ? TAKE : `On air${s.title ? `: ${s.title}` : ''}`, true, ready && s.controls);
+        safe(s.controls ? s.stage : undefined);
+        if (gone && !s.stage.left && running() && !taking) { running(false); void takeOver(); }
+      } else show(studio === 'ready' ? 'Press Start in the studio below when you are ready' : 'Off air', false);
+    } catch (e) { if (here()) return; show('Could not check the channel', false); err((e as Error).message); }
   }
 
   $('[data-gl-form]').addEventListener('submit', async (e) => {
@@ -173,13 +239,9 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     err(); busy = true; show('Opening the studio…', false);
     try {
       const j = await api('POST', { action: 'start', title: new FormData(e.target as HTMLFormElement).get('title') });
-      frame.src = j.studio_url;
-      frame.hidden = false;
-      mine();
-      studio = 'ready';
-      busy = false;
+      busy = taking = false;
+      openStudio(j.studio_url);
       show('Press Start in the studio below when you are ready', false);
-      frame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (x) { busy = false; err((x as Error).message); await check(); }
   });
 
@@ -188,7 +250,7 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     err(); busy = true; stopBtn.disabled = true;
     try {
       await api('POST', { action: 'stop' });
-      studio = '';
+      studio = ''; taking = false; running(false);
       closeStudio(); stage(false);
       show('Off air. The replay will be ready in a few minutes.', false);
     } catch (x) { err((x as Error).message); }
@@ -201,11 +263,14 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     if (e.origin !== STUDIO || e.source !== frame.contentWindow || e.data?.source !== 'seraphmedia-studio') return;
     studio = String(e.data.state ?? '');
     err();
-    if (studio === 'ready') show('Press Start in the studio below when you are ready', false);
+    if (here()) { taking = false; running(true); mine(); }
+    else if (['moved', 'left', 'ended'].includes(studio)) { taking = false; running(false); }
+    if (studio === 'ready') show(taking ? TAKE : 'Press Start in the studio below when you are ready', taking);
     else if (studio === 'connecting') show('Connecting…', false, true);
-    else if (studio === 'live') { show('On air', true); stage(true); }
+    else if (studio === 'live') { show('On air', true); stage(true); void check(); }
     else if (studio === 'reconnecting') show('Reconnecting…', true);
-    else if (studio === 'moved') { closeStudio(); show('On air. It carries on in Seraphmedia, so you can close this page.', true); }
+    else if (studio === 'moved') { closeStudio(); show('On air. Another device has taken over, so you can close this page.', true); void check(); }
+    else if (studio === 'left') { closeStudio(); show('On air without you. You can close this page.', true); void check(); }
     else if (studio === 'ended') { closeStudio(); stage(false); show('Off air. The replay will be ready in a few minutes.', false); }
     else if (studio === 'error') err(String(e.data.message || 'The studio had a problem. Press Go live to try again.'));
   });
@@ -239,10 +304,32 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     }
   }
 
-  type Speaker = { id: number; name: string; key: string; active: boolean; last_at: string | null };
+  type Speaker = { id: number; name: string; key: string; active: boolean; by_link: boolean; last_at: string | null };
+  const button = (text: string, cls: string, fn: (b: HTMLButtonElement) => void) => {
+    const b = Object.assign(el('button', text, cls), { type: 'button' });
+    b.addEventListener('click', (e) => { e.stopPropagation(); fn(b); }); // or the share menu closes at once
+    return b;
+  };
+  /** The link for the whole group (table stage_invite, one row). */
+  async function drawGroup() {
+    const { data: g } = await supabase()!.from('stage_invite').select('key,active').maybeSingle();
+    const row = $('[data-gl-group]');
+    if (!g) { row.textContent = 'Could not load the group link. Close this and open it again.'; return; }
+    const set = async (what: { key?: string; active?: boolean }) => {
+      const { error } = await supabase()!.from('stage_invite').update(what).eq('id', true);
+      $('[data-gl-people-err]').textContent = error ? 'That was not saved. Please try again.' : '';
+      await drawGroup();
+    };
+    $('[data-gl-group-off]').hidden = g.active;
+    row.replaceChildren(...(g.active ? [
+      button('Send the group link', 'btn btn-primary', (b) => void shareLink(`${location.origin}/live/#join=${g.key}`, 'Speak on the Dayspring live', 'For everyone who speaks on the Dayspring live. Open this link once and type your name. From then on, open our Live page on the same phone, tap Get ready, and unmute when it is your turn. Please keep this link inside the group.', b)),
+      button('New group link', 'btn btn-ghost gl-link', () => { if (confirm('Make a new group link? The old one stops adding people. Those already on the list are not affected.')) void set({ key: crypto.randomUUID().replaceAll('-', '') }); }),
+    ] : []), button(g.active ? 'Switch off' : 'Switch on', 'btn btn-ghost gl-link', () => void set({ active: !g.active })));
+  }
   async function drawPeople() {
+    void drawGroup();
     const list = $('[data-gl-people-list]');
-    const { data, error } = await supabase()!.from('stage_speakers').select('id,name,key,active,last_at').order('name');
+    const { data, error } = await supabase()!.from('stage_speakers').select('id,name,key,active,by_link,last_at').order('name');
     if (error) { list.textContent = 'Could not load the list. Close this and open it again.'; return; }
     if (!data.length) { list.textContent = 'Nobody yet. Add the first person above.'; return; }
     const change = async (p: Speaker, what: Partial<Speaker> | null) => {
@@ -255,7 +342,8 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
     for (const p of data as Speaker[]) {
       const li = el('li'), row = el('div', '', 'gl-row');
       li.append(el('strong', p.name), el('span', !p.active ? 'Switched off. Their link no longer lets them in.' : p.last_at ? `Last came on ${dayOf(p.last_at)}, ${time(p.last_at)}` : 'Has not come on yet', 'muted'));
-      const add = (text: string, fn: (b: HTMLButtonElement) => void, cls = 'btn btn-ghost gl-link') => { const b = Object.assign(el('button', text, cls), { type: 'button' }); b.addEventListener('click', (e) => { e.stopPropagation(); fn(b); }); row.append(b); };
+      const add = (text: string, fn: (b: HTMLButtonElement) => void, cls = 'btn btn-ghost gl-link') => row.append(button(text, cls, fn));
+      if (p.by_link) li.append(el('span', 'Joined with the group link', 'muted'));
       if (p.active) add('Send link', (b) => void shareLink(`${location.origin}/live/#k=${p.key}`, 'Your link to speak on the Dayspring live', `Hello ${p.name}. This is your own link to speak on the Dayspring live, for every meeting. Open it a few minutes before, tap Get ready, and keep it open. After the first time, our Live page on the same phone works too. Please don’t share it.`, b), 'btn btn-primary');
       add(p.active ? 'Switch off' : 'Switch on', () => void change(p, { active: !p.active }));
       add('New link', () => { if (confirm(`Give ${p.name} a new link? The old one stops working.`)) void change(p, { key: crypto.randomUUID().replaceAll('-', '') }); });
@@ -317,7 +405,7 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
   const title = $<HTMLInputElement>('[data-gl-form] [name=title]');
   if (!title.value) title.value = usualTitle();
 
-  document.addEventListener('ds-admin-ready', () => { check(); setInterval(check, 30_000); }, { once: true });
+  document.addEventListener('ds-admin-ready', () => { check(); setInterval(check, 15_000); }, { once: true });
 </script>
 
 <style is:global>
@@ -334,6 +422,12 @@ import SpeakerBox from '../../components/live/SpeakerBox.astro';
   .gl-online { margin-left: auto; font-size: var(--step--1); font-weight: 700; white-space: nowrap; }
   .golive .gl-mine { margin-top: var(--space-m); background: #1d1b26; color: #fff; }
   .gl-mine [data-speaker][hidden] { display: none; }
+  .gl-safe { padding: 0.75rem 1rem; border-radius: 12px; font-weight: 600; background: var(--d-warm, #fff4e5); color: var(--d-warm-ink, #7a3d00); }
+  .gl-safe[data-look='ok'] { background: #157347; color: #fff; }
+  .gl-safe[data-look='bad'] { background: #b42318; color: #fff; }
+  .gl-group { display: grid; gap: 0.6rem; padding: var(--space-s); border: 1px solid var(--line); border-radius: 14px; }
+  .gl-more .gl-group h3 { margin: 0; }
+  .golive [hidden] { display: none; }
   .gl-stage, .gl-more { margin-top: var(--space-m); }
   .golive .gl-more:not([open]) { gap: 0; }
   .gl-more summary { cursor: pointer; font-weight: 800; }

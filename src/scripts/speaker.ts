@@ -2,7 +2,8 @@
 // /speak/, or a signed-in leader on Admin → Go live. One tap on "Get ready" and the page does the rest:
 // it checks the microphone, waits for the live to start, asks Seraphmedia for a place, has our server say yes
 // (/api/speaker.json), and joins with the microphone off. After that it is one big Unmute / Mute button.
-// If the network drops, or the broadcast restarts, it comes back by itself.
+// If the network drops, or the broadcast restarts, it comes back by itself. When the device that started the live
+// goes off, Seraphmedia carries the stage, so whoever is on it keeps the live on air (`holding`).
 // Docs: https://www.seraphmedia.com.ng/developers#live-stage (guest API; the sound runs on LiveKit).
 import type { PageCtx } from './page';
 import type { LocalAudioTrack, Room } from 'livekit-client';
@@ -11,6 +12,7 @@ import { site } from '../data/site';
 const SLUG = site.seraph.control;
 const LIVE = 'https://live.seraphmedia.com.ng';
 const SEAT = 'ds-stage-seat';
+const KEEP = 'The device that started this live is off, and you are helping to keep it on air, so keep this page open.';
 type Person = { id: string | number; name: string; muted: boolean; speaking: boolean };
 type Seat = { id?: string; secret: string; at: number };
 export type Look = 'wait' | 'do' | 'on';
@@ -48,6 +50,9 @@ export async function speakerName(proof: Proof): Promise<string | null> {
   throw new Error('busy');
 }
 
+/** The group's link: adds them to the approved speakers. */
+export const joinGroup = (g: string, name: string) => post('/api/speaker.json', { action: 'join', g, name });
+
 // The place on stage is kept, so a page that reloads (or a phone that restarts it) goes straight back.
 function seat(): Seat {
   try { const s = JSON.parse(localStorage.getItem(SEAT) || 'null') as Seat | null; if (s?.secret && Date.now() - s.at < 6 * 3600e3) return s; } catch {}
@@ -65,12 +70,13 @@ export function speaker(pg: PageCtx, proof: Proof, name: string, ui: UI) {
   let room: Room | null = null;
   let ready = false, busy = false, done = false, nextTry = 0, fails = 0;
   let wantOn = false; // microphone on, as they left it: kept when we reconnect
+  let holding = false, alone = false; // the starter's device is gone; nobody else is on stage
   const sounds = new Map<string, HTMLMediaElement>();
 
   const painted = () => {
     if (!room) return;
-    if (wantOn) { ui.say('on', 'You are on. Everyone can hear you', 'Tap Mute when you finish.'); ui.button('Mute', 'stop'); }
-    else { ui.say('do', 'You are on stage, and muted', 'When it is your turn, tap Unmute and speak.'); ui.button('Unmute', 'go'); }
+    if (wantOn) { ui.say('on', 'You are on. Everyone can hear you', holding ? `Tap Mute when you finish. ${KEEP}` : 'Tap Mute when you finish.'); ui.button('Mute', 'stop'); }
+    else { ui.say('do', 'You are on stage, and muted', holding ? `Tap Unmute to speak. ${KEEP}` : 'When it is your turn, tap Unmute and speak.'); ui.button('Unmute', 'go'); }
   };
 
   async function getMic() {
@@ -111,7 +117,7 @@ export function speaker(pg: PageCtx, proof: Proof, name: string, ui: UI) {
         const a = await guest('ask', { slug: SLUG, name, secret: s.secret, ...(s.id ? { id: s.id } : {}) });
         if (!a.id) {
           if (a.error === 'closed') { ui.say('wait', 'Speaking is switched off for this live', 'Ask the leader to allow guests in the studio. This page keeps trying.'); nextTry = Date.now() + 15_000; return; }
-          if (a.error === 'not_live') return waiting();
+          if (a.error === 'not_live') { nextTry = Date.now() + Math.min(5000 * ++fails, 25_000); return waiting(); }
           if (s.id) fresh(); // an old place that no longer counts
           throw new Error(String(a.error ?? 'ask'));
         }
@@ -209,10 +215,12 @@ export function speaker(pg: PageCtx, proof: Proof, name: string, ui: UI) {
       const raw = await r.json(), s = raw.data ?? raw;
       if (!ready) return;
       ui.people(Array.isArray(s.people) ? s.people : []);
+      alone = s.people?.length === 1;
+      if (r.ok && holding !== !!s.gone) { holding = !!s.gone; painted(); }
       if (room || Date.now() < nextTry) return;
       if (!r.ok) throw new Error('status');
-      if (!s.host) { waiting(); return; }
-      if (s.gone) { ui.say('wait', 'The broadcast has dropped for a moment', 'You will come back on by yourself.'); return; }
+      // gone: the device that started it is off. Coming on stage now is what keeps the live going.
+      if (!s.host && !s.gone) { waiting(); return; }
       ui.say('wait', 'Bringing you on stage…');
       await join();
     } catch {
@@ -242,5 +250,7 @@ export function speaker(pg: PageCtx, proof: Proof, name: string, ui: UI) {
       finish('You have left the stage', 'Thank you. You can come back on at any time.');
     },
     active: () => ready,
+    /** The live would end if they left now. */
+    last: () => !!room && holding && alone,
   };
 }
