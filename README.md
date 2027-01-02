@@ -46,6 +46,12 @@ For a local build without the real database: `PUBLIC_SUPABASE_URL=https://test.s
 7. **Other admin tools** write straight to Supabase (announcements, letters, testimonies, Vision 2030, e-learning, finance…), and the pages read them in the browser or on the server.
 8. **Code-only content** (for now): the Vision 2030 prayer manual (`src/data/vision.ts`), the Live and Sermons pages (mostly filled automatically), and anything not listed in Page content. These move into the CMS in later stages (see [Roadmap](#roadmap)).
 
+### 2027-01-02 — The live no longer depends on one person, and one link for all speakers
+- **Carries on:** Seraphmedia now keeps a live on air while anyone is on stage, when the device that started it goes off or leaves. Speakers can come on during that time too, and their page says they are keeping it on air. With nobody on stage it ends after 5 minutes; after 30 minutes if nobody speaks.
+- **Admin → Go live:** a green, orange or red line says whether the live would survive a drop. **Take over the live** moves it to this device (`POST /api/broadcast.json { action: 'takeover' }`), and opens by itself when the page that ran it is reloaded. The studio's new state `left` counts as still on air. The page also says when the control key may not run the stage yet (the fix is "Turn on all live controls" on Seraphmedia; the key stays the same).
+- **One link for the group** (Go live → Approved speakers; table `stage_invite`, SQL: `setup/supabase-stage-invite.sql`): `/live/#join=…` asks for a name once and adds the person to `stage_speakers` with a key of their own, so each can still be switched off. At most 150 people can join this way.
+- The speaker's key is now kept in a cookie set by `/api/speaker.json` (400 days, renewed at each visit), because iPhones clear what a page saves itself after 7 days without a visit.
+
 ### 2027-01-01 — Speaking from the Live page and the admin
 - **Live page:** approved speakers get their Unmute / Mute button on `/live/` itself. Their link now opens the Live page, and after the first time the plain page works on that phone. `/speak/` still works.
 - **Admin → Go live:** every leader who signs in can speak from there without being let in ("Your microphone"), and sees how many are listening. The one who started the broadcast mutes in the studio, which already has their microphone.

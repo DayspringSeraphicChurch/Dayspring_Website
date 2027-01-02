@@ -15,7 +15,7 @@ import { site } from '../data/site';
       <h1 class="tw:text-step-3">Speak on the live</h1>
       <SpeakerBox plain />
       <div class="tw:min-h-[360px] tw:overflow-clip tw:rounded-site-lg tw:border tw:border-white/8 tw:bg-white/4" data-stage-frame data-sp-panel></div>
-      <p class="tw:text-step--1 tw:text-gold" data-sp-off hidden>Your personal link is no longer on. You can still ask to speak here, or ask the media team for a new link.</p>
+      <p class="tw:text-step--1 tw:text-gold" data-sp-off hidden>Your speaker’s link is no longer on. You can still ask to speak here, or ask the media team for a new link.</p>
       <ul class="tw:m-0 tw:grid tw:gap-[0.4rem] tw:pl-[1.2rem] tw:text-step--1 tw:text-white/75">
         <li>If your phone asks to use the microphone, tap <b>Allow</b>.</li>
         <li>Use earphones, and stay in a quiet place.</li>
@@ -29,7 +29,7 @@ import { site } from '../data/site';
 <script>
   import { onPage } from '../scripts/page';
   import { stagePanel } from '../scripts/stage';
-  import { approvedBox, keepAwake, savedKey, show } from '../scripts/speakerbox';
+  import { keepAwake, show, speakHere } from '../scripts/speakerbox';
   import type { Look } from '../scripts/speaker';
 
   // What to do now, for each thing the panel tells us.
@@ -66,9 +66,7 @@ import { site } from '../data/site';
       pg.later(() => { if ($('[data-sp-do]').textContent === 'Opening…') say('open'); }, 10_000);
     }
 
-    const k = savedKey();
-    if (!k) return ordinary();
+    if (!speakHere(pg, box, { onStage: quiet, plain: ordinary }, () => { ordinary(); $('[data-sp-off]').hidden = false; })) return ordinary();
     $('[data-sp-panel]').hidden = true;
-    void approvedBox(pg, box, k, { onStage: quiet, plain: ordinary }, () => { ordinary(); $('[data-sp-off]').hidden = false; });
   });
 </script>

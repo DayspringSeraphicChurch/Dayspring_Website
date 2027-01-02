@@ -1,6 +1,6 @@
 // Joins components/live/SpeakerBox.astro to the speaking itself (scripts/speaker.ts).
 import type { PageCtx } from './page';
-import { speaker, speakerName, type Look, type Proof } from './speaker';
+import { joinGroup, speaker, speakerName, type Look, type Proof } from './speaker';
 
 const KEY = 'ds-speaker';
 const part = <T extends HTMLElement>(box: HTMLElement, q: string) => box.querySelector<T>(q)!;
@@ -48,7 +48,9 @@ export function speakerBox(pg: PageCtx, box: HTMLElement, proof: Proof, name: st
     onStage: (on) => hooks.onStage?.(on),
   });
   big.addEventListener('click', me.press);
-  part(box, '[data-sp-leave]').addEventListener('click', me.leave);
+  part(box, '[data-sp-leave]').addEventListener('click', () => {
+    if (!me.last() || confirm('You are the last person keeping this live on air. If nobody else comes on, it ends in 5 minutes. Leave?')) me.leave();
+  });
   box.querySelector('[data-sp-plain]')?.addEventListener('click', () => { if (me.active()) me.leave(); hooks.plain?.(); });
   // Leaving the page takes them off the stage, so the browser asks first (as in scripts/stage.ts).
   pg.on(window, 'beforeunload', (e) => { if (me.active()) e.preventDefault(); });
@@ -60,25 +62,73 @@ export function speakerBox(pg: PageCtx, box: HTMLElement, proof: Proof, name: st
   return me;
 }
 
-/** The approved speaker's key: in their link (#k=…), then kept on their phone, so the plain page works too. */
-export function savedKey() {
-  let k = location.hash.match(/^#k=([0-9a-f]{32})$/)?.[1] ?? '';
-  try { if (k) localStorage.setItem(KEY, k); else k = localStorage.getItem(KEY) ?? ''; } catch {}
+const HEX = '([0-9a-f]{32})';
+const cookie = () => document.cookie.match(new RegExp(`(?:^|; )${KEY}=${HEX}`))?.[1] ?? '';
+
+/** The approved speaker's key: in their own link (#k=…), then kept on their phone, so the plain page works too.
+ *  The cookie (set by /api/speaker.json) lasts; what we save ourselves covers the time before it is set. */
+function savedKey() {
+  let k = location.hash.match(new RegExp(`^#k=${HEX}$`))?.[1] ?? '';
+  try { if (k) localStorage.setItem(KEY, k); else k = cookie() || (localStorage.getItem(KEY) ?? ''); } catch { k ||= cookie(); }
   return k;
 }
+/** The group's link (#join=…), from Admin → Go live. */
+const invited = () => location.hash.match(new RegExp(`^#join=${HEX}$`))?.[1] ?? '';
+/** They came by a speaker's link. */
+export const byLink = () => /^#(k|join)=/.test(location.hash);
 
-/** Sets the box up for the owner of this key. Calls refused() when the link is off or unknown. */
-export async function approvedBox(pg: PageCtx, box: HTMLElement, k: string, hooks: Parameters<typeof speakerBox>[4], refused: () => void): Promise<void> {
-  const proof: Proof = async () => ({ body: { k } });
+type Hooks = Parameters<typeof speakerBox>[4];
+
+/** For an approved speaker, or someone with the group's link: sets the box up and returns true.
+ *  refused() runs when the link is switched off or unknown. */
+export function speakHere(pg: PageCtx, box: HTMLElement, hooks: Hooks, refused: () => void): boolean {
+  const k = savedKey(), g = invited();
+  if (!k && !g) return false;
+  // Already known on this phone: the group's link just opens their own button.
+  if (k) void approved(pg, box, k, hooks, g ? () => join(pg, box, g, hooks, refused) : refused);
+  else join(pg, box, g, hooks, refused);
+  return true;
+}
+
+function start(pg: PageCtx, box: HTMLElement, k: string, name: string, hooks: Hooks) {
+  // Once the phone remembers them, take the key out of the address, so it isn't shared with the page.
+  if (byLink() && cookie() === k) history.replaceState(history.state, '', location.pathname + location.search);
+  speakerBox(pg, box, async () => ({ body: { k } }), name, hooks);
+}
+
+async function approved(pg: PageCtx, box: HTMLElement, k: string, hooks: Hooks, refused: () => void): Promise<void> {
   let name: string | null;
-  try { name = await speakerName(proof); } catch {
+  try { name = await speakerName(async () => ({ body: { k } })); } catch {
     if (!pg.alive()) return;
-    show(box, 'wait', 'Opening your link…', 'Your network may be slow. This page keeps trying.');
-    pg.later(() => void approvedBox(pg, box, k, hooks, refused), 4000);
+    show(box, 'wait', 'Opening your microphone button…', 'Your network may be slow. This page keeps trying.');
+    pg.later(() => void approved(pg, box, k, hooks, refused), 4000);
     return;
   }
   if (!pg.alive()) return;
-  if (name) { speakerBox(pg, box, proof, name, hooks); return; }
+  if (name) return start(pg, box, k, name, hooks);
   try { localStorage.removeItem(KEY); } catch {}
   refused();
+}
+
+/** The group's link: their name once, and from then on they are an approved speaker on this phone. */
+function join(pg: PageCtx, box: HTMLElement, g: string, hooks: Hooks, refused: () => void) {
+  const form = part<HTMLFormElement>(box, '[data-sp-join]'), go = form.querySelector('button')!;
+  show(box, 'do', 'Type your name to speak on our lives', 'You do this once. After that, just open our Live page on this phone.');
+  form.hidden = false;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (go.disabled) return;
+    go.disabled = true;
+    const j = await joinGroup(g, String(new FormData(form).get('name'))).catch(() => null);
+    go.disabled = false;
+    if (!pg.alive()) return;
+    if (j?.k) {
+      form.hidden = true;
+      try { localStorage.setItem(KEY, j.k); } catch {}
+      start(pg, box, j.k, j.name, hooks);
+    } else if (j?.error === 'unknown') { form.hidden = true; refused(); }
+    else if (j?.error === 'name') show(box, 'do', 'Please check your name', 'Use 2 to 40 letters.');
+    else if (j?.error === 'many') show(box, 'do', 'The list of speakers is full', 'Please tell the media team.');
+    else show(box, 'do', 'That did not go through', 'Check your network, then tap Continue again.');
+  });
 }
