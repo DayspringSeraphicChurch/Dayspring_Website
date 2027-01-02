@@ -29,8 +29,9 @@ export function keepAwake(pg: PageCtx) {
   return set;
 }
 
-/** onStage: true while they are connected, when the page's own live sound must stop. plain: the other way in. */
-export function speakerBox(pg: PageCtx, box: HTMLElement, proof: Proof, name: string, hooks: { onStage?: (on: boolean) => void; plain?: () => void } = {}) {
+/** onStage: true while they are connected, when the page's own live sound must stop. plain: the other way in.
+ *  ready: from Get ready until they leave. */
+export function speakerBox(pg: PageCtx, box: HTMLElement, proof: Proof, name: string, hooks: { onStage?: (on: boolean) => void; plain?: () => void; ready?: (on: boolean) => void } = {}) {
   const awake = keepAwake(pg);
   const big = part<HTMLButtonElement>(box, '[data-sp-big]');
   part(box, '[data-sp-own]').hidden = false;
@@ -44,7 +45,7 @@ export function speakerBox(pg: PageCtx, box: HTMLElement, proof: Proof, name: st
         textContent: `${p.muted ? '🔇' : p.speaking ? '🔊' : '🎙️'} ${p.name}${p.muted ? ', muted' : p.speaking ? ', speaking' : ', microphone on'}`,
       })));
     },
-    ready: (on) => { awake(on); part(box, '[data-sp-leave]').hidden = !on; },
+    ready: (on) => { hooks.ready?.(on); awake(on); part(box, '[data-sp-leave]').hidden = !on; },
     onStage: (on) => hooks.onStage?.(on),
   });
   big.addEventListener('click', me.press);
@@ -76,6 +77,9 @@ function savedKey() {
 const invited = () => location.hash.match(new RegExp(`^#join=${HEX}$`))?.[1] ?? '';
 /** They came by a speaker's link. */
 export const byLink = () => /^#(k|join)=/.test(location.hash);
+
+/** This phone belongs to a speaker, or they came by a speaker's link. */
+export const isSpeaker = () => !!(savedKey() || invited());
 
 type Hooks = Parameters<typeof speakerBox>[4];
 
@@ -113,7 +117,7 @@ async function approved(pg: PageCtx, box: HTMLElement, k: string, hooks: Hooks, 
 /** The group's link: their name once, and from then on they are an approved speaker on this phone. */
 function join(pg: PageCtx, box: HTMLElement, g: string, hooks: Hooks, refused: () => void) {
   const form = part<HTMLFormElement>(box, '[data-sp-join]'), go = form.querySelector('button')!;
-  show(box, 'do', 'Type your name to speak on our lives', 'You do this once. After that, just open our Live page on this phone.');
+  show(box, 'do', 'Type your name to speak on our lives', 'You do this once. After that, open our Live page on this phone and tap “Speak on the live”.');
   form.hidden = false;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
